@@ -767,8 +767,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
 /* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--color-background); --color-text-muted: color-mix(in srgb, var(--color-background) 80%, transparent); }
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-background); --color-accent-text: var(--color-background); }   /* (on the parts, not the slide: its own background keeps the colour) */
-.scene[style*="background-color: var(--color-teal)"] > * { --color-teal: var(--color-background); }
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-background); --color-accent-text: var(--color-background); --color-teal: var(--color-background); --color-surface: color-mix(in srgb, var(--color-background) 16%, transparent); }   /* (on the parts, not the slide: its own background keeps the colour) */
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
 .deck-progress { position: absolute; left: 0; height: 6px; width: calc(var(--deck-progress, 0) * 100%); background: var(--color-accent); z-index: 6; pointer-events: none; transition: width .6s var(--ease-out); }
 .deck-progress[hidden] { display: none; }
@@ -24107,7 +24106,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     Object.entries({ btnPrevious: 'back', btnNext: 'chevron', btnPen: 'pen', btnPresenter: 'present', btnEditor: 'edit', btnSettings: 'settings', btnFullscreen: 'fullscreen' })
       .forEach(([id, icon]) => byId(id).insertAdjacentHTML('afterbegin', uiIcon(icon)));   // (the bar's icons are the interface's one set, UI_ICONS)
     byId('btnNarrated').innerHTML = uiIcon('pause', 'ic-pause') + uiIcon('play', 'ic-play');   // (a narration's play / pause: CSS shows the one that fits)
-    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); if (event.detail) event.currentTarget.blur(); action(); }   // (a key press keeps the keyboard on the button));
+    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); if (event.detail) event.currentTarget.blur(); action(); });   // (a key press keeps the keyboard on the button)
     onClick('btnNext', goNext);
     onClick('btnPrevious', goBack);
     onClick('btnFullscreen', toggleFullscreen);
@@ -42627,6 +42626,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     writeBack() {
       clearTimeout(this.writeTimer);
+      if (this.typingHero) { const hero = this.typingHero; this.typingHero = null; if (hero.isConnected) fitHeroTitle(hero); }   // (the full fit of a cover title, also when a click saves before the pause)
       if (!this.scene || !editor.selected) return;
       if (editorCode.running) { editorTools.stopPlaying(); return; }   // the canvas holds what scripts made (▶ in the Code tab): never written
       runSafely('connectors', () => editorTools.updateConnectors(this.scene));   // connected arrows follow their elements (section 19)
@@ -42698,7 +42698,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.typingHero && !heroTitleFits(this.typingHero)) fitHeroTitle(this.typingHero);   // (a cover title gets smaller as you type when it must; the full fit comes with the pause)
       this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
-      this.writeTimer = setTimeout(() => { if (this.typingHero) fitHeroTitle(this.typingHero); this.typingHero = null; this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
+      this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
       this.drawSelection();
     },
     /** After typing in the heading: the slide's name (the slide list, the chapter bar) becomes the new heading, if the name
@@ -48678,11 +48678,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';
-      if (!this.checkReady) {   // (the first run on a big deck: measured a few slides at a time, then drawn)
+      if (!this.checkReady && !this.checkedOnce) {   // (the first run on a big deck: measured a few slides at a time, then drawn; later redraws measure at once)
         const pending = this.cachedMeasures(editor.modelScenes()).todo.map(([scene]) => scene);
-        if (pending.length > 8) { this.measureInSteps(pending); return '<p class="editor-note" data-check-progress>' + escapeHtml(ui('editor.checkProgress', { done: 0, total: pending.length })) + '</p>'; }
+        if (pending.length > 8) { this.measureInSteps(pending); return '<h4 data-ui="cmd.checkDeck"></h4><p class="editor-note" data-check-progress>' + escapeHtml(ui('editor.checkProgress', { done: 0, total: pending.length })) + '</p>'; }
       }
       this.checkReady = false;
+      this.checkedOnce = true;
       const groups = this.checkGroups(this.deckFindings());
       this.checkTargets = groups;
       const deckElement = editor.model.getElementById('deck');

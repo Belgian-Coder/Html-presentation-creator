@@ -346,11 +346,12 @@
     },
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';
-      if (!this.checkReady) {   // (the first run on a big deck: measured a few slides at a time, then drawn)
+      if (!this.checkReady && !this.checkedOnce) {   // (the first run on a big deck: measured a few slides at a time, then drawn; later redraws measure at once)
         const pending = this.cachedMeasures(editor.modelScenes()).todo.map(([scene]) => scene);
-        if (pending.length > 8) { this.measureInSteps(pending); return '<p class="editor-note" data-check-progress>' + escapeHtml(ui('editor.checkProgress', { done: 0, total: pending.length })) + '</p>'; }
+        if (pending.length > 8) { this.measureInSteps(pending); return '<h4 data-ui="cmd.checkDeck"></h4><p class="editor-note" data-check-progress>' + escapeHtml(ui('editor.checkProgress', { done: 0, total: pending.length })) + '</p>'; }
       }
       this.checkReady = false;
+      this.checkedOnce = true;
       const groups = this.checkGroups(this.deckFindings());
       this.checkTargets = groups;
       const deckElement = editor.model.getElementById('deck');

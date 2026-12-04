@@ -479,6 +479,7 @@
     },
     writeBack() {
       clearTimeout(this.writeTimer);
+      if (this.typingHero) { const hero = this.typingHero; this.typingHero = null; if (hero.isConnected) fitHeroTitle(hero); }   // (the full fit of a cover title, also when a click saves before the pause)
       if (!this.scene || !editor.selected) return;
       if (editorCode.running) { editorTools.stopPlaying(); return; }   // the canvas holds what scripts made (▶ in the Code tab): never written
       runSafely('connectors', () => editorTools.updateConnectors(this.scene));   // connected arrows follow their elements (section 19)
@@ -550,7 +551,7 @@
       if (this.typingHero && !heroTitleFits(this.typingHero)) fitHeroTitle(this.typingHero);   // (a cover title gets smaller as you type when it must; the full fit comes with the pause)
       this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
-      this.writeTimer = setTimeout(() => { if (this.typingHero) fitHeroTitle(this.typingHero); this.typingHero = null; this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
+      this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
       this.drawSelection();
     },
     /** After typing in the heading: the slide's name (the slide list, the chapter bar) becomes the new heading, if the name
