@@ -35,7 +35,7 @@
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
       settingsPanel.close();
-      showToast(ui('toast.boothStarted'));
+      if (!new URLSearchParams(location.search).has('booth')) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
     stop(showMessage) {

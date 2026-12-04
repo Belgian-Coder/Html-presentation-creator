@@ -52,7 +52,7 @@
 
     /** At start-up: the first-visit hint of a viewer's copy. */
     start() {
-      if (sync.isAudience || hasEditor() || storage.read(CONFIG.storageKeys.keyHint)) return;
+      if (sync.isAudience || hasEditor() || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       setTimeout(() => this.showHint(), CONFIG.viewerHint.delayMs);
     },
     showHint() {
