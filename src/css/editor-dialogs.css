@@ -288,6 +288,18 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-steps, .narr-captions { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
 .narr-steps:empty { display: none; }
 .narr-buttons { flex-wrap: wrap; }
+.narr-media-box { display: grid; gap: 12px; }
+.narr-media-box[hidden] { display: none; }
+/* the slide switcher: previous and next slide around "Slide 7 of 38" and its title */
+.narr-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.narr .narr-nav button { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+.narr-nav .ic { width: 20px; height: 20px; }
+.narr-slide { display: grid; margin: 0; text-align: center; min-width: 0; }
+.narr-slide b { font-size: .8rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.narr-slide span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.narr-ask { grid-column: 1 / -1; display: grid; gap: 14px; }
+.narr-ask p { margin: 0; }
+.editor.is-touch .narr .narr-nav button { width: 44px; height: 44px; min-height: 44px; }
 .narr-buttons button, .narr [data-narr="next-click"] { display: inline-flex; align-items: center; gap: 6px; }
 /* the studio: a big record button with a pulse, the clock, a live level meter */
 .narr-studio { --level: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 22px; align-items: center; padding: 16px 18px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-background); }
