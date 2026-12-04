@@ -552,6 +552,7 @@
       if (text && text !== watch.title) {
         scene.setAttribute('data-title', text);
         if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
+        if (scene === editor.modelScenes()[0] && (editor.model.title || '').trim() === ui('editor.newTitle')) editor.model.title = text;   // (a new presentation is named after its first title, in the same undo step)
         editor.changed(scene);
       }
     },

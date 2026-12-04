@@ -267,4 +267,6 @@
 .narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 /* a phone: no progress track, buttons on one line, the pause note below the bar */
 @media (max-width: 479px) { .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
+/* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
+@media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: .8rem; transition: opacity var(--duration-medium) ease; } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }

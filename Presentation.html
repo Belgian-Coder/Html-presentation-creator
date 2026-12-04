@@ -3434,6 +3434,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 /* a phone: no progress track, buttons on one line, the pause note below the bar */
 @media (max-width: 479px) { .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
+/* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
+@media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: .8rem; transition: opacity var(--duration-medium) ease; } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
@@ -7698,7 +7700,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · break timer. data-minutes on the <time> is the length of the break (also in the Texts drawer).
          "Back at" shows the end time; the countdown runs in both windows. -->
-    <section class="scene" data-name="template-break" data-category="audience" data-keywords="break pause coffee lunch" data-title="Template: break" data-estimate="0" data-transition="fade">
+    <section class="scene" data-name="template-break" data-category="audience" data-keywords="break pause coffee lunch countdown timer" data-title="Template: break" data-estimate="0" data-transition="fade">
       <div class="content">
         <div class="break-timer">
           <div class="eyebrow reveal" style="--order:0">Short break</div>
@@ -42540,6 +42542,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (text && text !== watch.title) {
         scene.setAttribute('data-title', text);
         if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
+        if (scene === editor.modelScenes()[0] && (editor.model.title || '').trim() === ui('editor.newTitle')) editor.model.title = text;   // (a new presentation is named after its first title, in the same undo step)
         editor.changed(scene);
       }
     },
@@ -42878,7 +42881,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawEffectHints() {
       const overlay = this.stageElement.querySelector('.editor-overlay');
       if (!overlay || !this.scene) return;
-      const found = effectsIn(this.scene).filter(([effect, element]) => (effect.build || effect.enter || effect.step) && element.getClientRects().length);
+      const seen = new Set();   // (a poll: one hint over its list, not one per bar)
+      const found = effectsIn(this.scene).filter(([effect, element]) => (effect.build || effect.enter || effect.step) && element.getClientRects().length)
+        .map(([effect, element]) => [effect, element.closest('.fx-poll-list') || element]).filter(([, element]) => !seen.has(element) && seen.add(element));
       const hints = Array.from(overlay.querySelectorAll(':scope > .editor-fx-hint'));
       while (hints.length > found.length) hints.pop().remove();
       found.forEach(([effect, element], index) => {

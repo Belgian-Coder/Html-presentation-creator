@@ -310,7 +310,9 @@
     drawEffectHints() {
       const overlay = this.stageElement.querySelector('.editor-overlay');
       if (!overlay || !this.scene) return;
-      const found = effectsIn(this.scene).filter(([effect, element]) => (effect.build || effect.enter || effect.step) && element.getClientRects().length);
+      const seen = new Set();   // (a poll: one hint over its list, not one per bar)
+      const found = effectsIn(this.scene).filter(([effect, element]) => (effect.build || effect.enter || effect.step) && element.getClientRects().length)
+        .map(([effect, element]) => [effect, element.closest('.fx-poll-list') || element]).filter(([, element]) => !seen.has(element) && seen.add(element));
       const hints = Array.from(overlay.querySelectorAll(':scope > .editor-fx-hint'));
       while (hints.length > found.length) hints.pop().remove();
       found.forEach(([effect, element], index) => {
