@@ -82,7 +82,7 @@
   }
   /** Shows a short message at the top of the window. */
   function showToast(message, icon, action) {
-    deck.querySelectorAll('.toast').forEach(old => old.remove());
+    deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
@@ -103,22 +103,40 @@
     markInterface(toast);
     deck.appendChild(toast);
     announce(action ? ui('toast.withButton', { message, label: action.label }) : message, true);   // (a button is said, and how to reach it: Alt+T)
-    if (!action) { setTimeout(() => fadeOut(toast), CONFIG.toastMs); return; }
-    let left = CONFIG.toastActionMs, started = Date.now(), timer = 0;
-    const run = () => { started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
-    const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), 2000); };
-    const resume = () => { if (!timer && !toast.matches(':hover, :focus-within') && toast.isConnected) run(); };
+    // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
+    // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
+    let left = action ? CONFIG.toastActionMs : CONFIG.toastMs, started = Date.now(), timer = 0;
+    toast.style.setProperty('--toast-ms', left + 'ms');
+    const run = () => { if (timer || !toast.isConnected) return; started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
+    const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), action ? 2000 : 1000); };
+    const resume = () => { if (!toast.classList.contains('is-waiting') && !(action && toast.matches(':hover, :focus-within'))) run(); };
+    const hold = () => {   // a window open over the page: wait under it; closed: show and go on
+      if (!toast.isConnected) { done(); return; }
+      const wait = windowOverPage();
+      if (wait === toast.classList.contains('is-waiting')) return;
+      toast.classList.toggle('is-waiting', wait);
+      if (wait) pause(); else resume();
+    };
+    const watch = new MutationObserver(hold);
     const reach = event => {   // Alt+T: the keyboard goes to the message's button
       if (!toast.isConnected) { done(); return; }
       if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 't') { event.preventDefault(); event.stopPropagation(); button.focus({ preventScroll: true }); }
     };
-    const done = () => { clearTimeout(timer); window.removeEventListener('keydown', reach, true); };
-    toast.addEventListener('pointerenter', pause);
-    toast.addEventListener('focusin', pause);
-    toast.addEventListener('pointerleave', () => setTimeout(resume));
-    toast.addEventListener('focusout', () => setTimeout(resume));
-    window.addEventListener('keydown', reach, true);
-    run();
+    const done = () => { clearTimeout(timer); timer = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); };
+    if (action) {
+      toast.addEventListener('pointerenter', pause);
+      toast.addEventListener('focusin', pause);
+      toast.addEventListener('pointerleave', () => setTimeout(resume));
+      toast.addEventListener('focusout', () => setTimeout(resume));
+      window.addEventListener('keydown', reach, true);
+    }
+    toast.stopToast = done;
+    watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-modal'] });
+    if (windowOverPage()) toast.classList.add('is-waiting'); else run();
+  }
+  /** Whether a window that takes the page (an editor dialog, Settings, a modal window) is open: a message never covers it. */
+  function windowOverPage() {
+    return Array.from(document.querySelectorAll('.editor-dialog, .settings-panel, [aria-modal="true"]')).some(open => !open.closest('[hidden]') && open.getClientRects().length > 0);
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {

@@ -52,8 +52,8 @@
   --duration-medium: .45s;
   --duration-slow: .8s;
   --duration-step: .8s;                        /* a click's own motion in an effect is done within about this (CONFIG.stepMotionMs) */
-  --scene-enter-delay: 300ms;                  /* the incoming slide waits for the outgoing one */
-  --reveal-stagger: 130ms;                     /* time between items that rise in one after another */
+  --scene-enter-delay: 220ms;                  /* the incoming slide waits for the outgoing one */
+  --reveal-stagger: 90ms;                      /* time between items that rise in one after another */
   /* interface motion (menus, windows, messages, hover and press states): short, with the soft landing above */
   --motion-quick: 120ms;                       /* a colour or a press; something closing */
   --motion-base: 180ms;                        /* something opening */

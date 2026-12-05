@@ -4,7 +4,7 @@
 /* ===========================================================================
    6. SHARED ANIMATIONS
    =========================================================================== */
-@keyframes rise-in { from { opacity: 0; transform: translateY(24px); } to { opacity: var(--element-opacity, 1); transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: var(--element-opacity, 1); transform: none; } }   /* (no filter at the end: the element's own, a picture look or a shadow, is its end state) */
 /* text by word or letter (data-split, section 7): the parts rise in one after another, --split-stagger apart */
 @keyframes split-rise { from { opacity: 0; transform: translateY(.45em); } to { opacity: 1; transform: none; } }
 .split-word { display: inline-block; white-space: nowrap; }

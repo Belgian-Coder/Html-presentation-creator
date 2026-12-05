@@ -26,8 +26,8 @@
     let text;
     // the timer starts on slide 2, so the plan shown here leaves out the opening slide
     if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: formatMinutesSeconds((timePlan.totalMs() - timePlan.startMs(talkRoutes.sequence ? (talkRoutes.sequence.length > 1 ? talkRoutes.sequence[1] : mainSlideCount) : firstSlideOfTalk() + 1)) / 1000) }));
-    else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b> · ' + planTotal;
-    else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b> · ' + planTotal;
+    else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
+    else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
     panel.querySelector('.presenter-pace').innerHTML = text;
     updateCountdown(panel);
     deck.dataset.pace = presenterTimer.waitingForFirstAdvance ? 'on-time' : status;

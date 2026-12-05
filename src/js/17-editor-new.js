@@ -38,7 +38,7 @@
       strip.setAttribute('aria-label', ui('editor.starterThemes'));
       strip.innerHTML = '<span class="starter-themes-label"></span>';
       strip.firstChild.textContent = ui('editor.starterThemes');
-      const names = themeLibrary.usableNames();
+      const names = themeLibrary.usableNames(), current = colorSettings.activeThemeName() || '';   // (the theme in use shows chosen)
       names.forEach(name => {
         const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name));
         const swatch = document.createElement('button');
@@ -48,8 +48,8 @@
         swatch.title = name;
         swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name }));
         swatch.setAttribute('role', 'radio');
-        swatch.setAttribute('aria-checked', 'false');
-        swatch.tabIndex = strip.children.length === 1 ? 0 : -1;
+        swatch.setAttribute('aria-checked', String(name === current));
+        swatch.tabIndex = (names.includes(current) ? name === current : strip.children.length === 1) ? 0 : -1;
         swatch.style.setProperty('--sw-back', isHexColor(colors['--color-background']) ? colors['--color-background'] : '#222');
         swatch.style.setProperty('--sw-accent', isHexColor(colors['--color-accent']) ? colors['--color-accent'] : '#2bb');
         swatch.style.setProperty('--sw-text', isHexColor(colors['--color-text']) ? colors['--color-text'] : '#eee');
@@ -70,9 +70,7 @@
         chip.type = 'button';
         chip.className = 'starter-lang';
         chip.dataset.lang = code;
-        chip.textContent = code.toUpperCase();
-        chip.title = LANGUAGE_NAMES[code];
-        chip.setAttribute('aria-label', LANGUAGE_NAMES[code]);
+        chip.textContent = LANGUAGE_NAMES[code];   // (the name, not a bare code)
         chip.setAttribute('role', 'radio');
         chip.setAttribute('aria-checked', String(code === this.starterLang));
         chip.tabIndex = code === this.starterLang ? 0 : -1;
@@ -102,7 +100,7 @@
         if (undoTrial) { undoTrial(); undoTrial = null; }
         chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
         if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
-        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === chosenTheme)); other.tabIndex = other === swatch ? 0 : -1; });
+        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
         grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : title); });
         this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
       });
@@ -127,7 +125,11 @@
       }));
       scaleThumbnails(grid);
       const first = grid.querySelector('.starter-tile');
-      if (first && !editorTouch.on) first.focus({ preventScroll: true });   // (the keyboard starts on the starter, not on the window's close button)
+      if (first && !editorTouch.on) {   // (the keyboard starts on the starter, not on the window's close button; this focus looks calm, not like a keyboard ring)
+        first.classList.add('is-first-focus');
+        first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
+        first.focus({ preventScroll: true });
+      }
       if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
         grid.hasPaging = true;
         grid.stopPaging = watchGalleryPreview(grid, tile => {

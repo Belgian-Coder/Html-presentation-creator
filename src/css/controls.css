@@ -123,6 +123,14 @@
 .toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
 .toast.has-action button:hover { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
 .toast > .ic { color: var(--color-accent-text, var(--color-accent)); }
+/* a message with a button: a thin line along its foot runs out over its time (--toast-ms, js 3c showToast); it stops while the pointer or the keyboard is on it */
+.toast.has-action::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: currentColor; opacity: .25; transform-origin: left; animation: toast-countdown var(--toast-ms, 8s) linear forwards; pointer-events: none; }
+.toast.has-action:is(:hover, :focus-within)::after { animation-play-state: paused; }
+@keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .toast.has-action::after { display: none; } }   /* (no running line: the time is still the same) */
+/* a window open over the page (a dialog, Settings): the message waits under it, unseen, and comes in when it closes (js 3c windowOverPage) */
+.toast.is-waiting { visibility: hidden; animation: none; }
+.toast.is-waiting::after { animation-play-state: paused; }
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
