@@ -83,7 +83,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-what-if.js, 575 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 747 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-cover-title.js, 128 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
-- js/08-navigation.js, 362 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
+- js/08-navigation.js, 364 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/09-controls-bar.js, 467 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 183 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
 - js/09-controls-input.js, 446 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
@@ -161,7 +161,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-help.js [editor], 142 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-welcome.js [editor], 120 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
 - js/20e-editor-share.js [editor], 122 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
-- js/20f-editor-touch.js [editor], 500 lines: Section 20f: editorTouch, tablets and phones
+- js/20f-editor-touch.js [editor], 501 lines: Section 20f: editorTouch, tablets and phones
 - js/20f-editor-touch-2.js [editor], 464 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
 - js/20g-editor-form.js [editor], 805 lines: Section 20g: editorForm, the form view: all slides as a scrolling document of cards. Closes the EDITOR-ONLY block
 - js/21-audience-window.js, 111 lines: Section 21: the audience window (?audience=1)

@@ -278,6 +278,7 @@
     docksChanged() {
       const element = editor.element;
       if (!element) return;
+      if (editor.panelStale && !this.panelHidden()) editor.renderPanel();   // (docked or opened after a selection made while it was hidden)
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
       const sheetOpen = (this.sheet && open('right')) || !!insertMenu;

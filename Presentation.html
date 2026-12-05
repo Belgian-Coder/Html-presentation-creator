@@ -23409,7 +23409,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cancelPendingReset(scene);
     wakeHiddenSlide(scene);   // (its endless animations go on)
     scene.classList.remove(...SCENE_STATE_CLASSES);
+    scene.style.contentVisibility = 'visible';   // (a waiting slide skips its contents' styles: shown for the reflow, so the cleared state classes really end its animations)
     forceReflow(scene);                         // so its entrance animations play again
+    scene.style.removeProperty('content-visibility');
     scene.classList.add('is-active', 'is-visible');
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
@@ -37230,7 +37232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return index >= 0 && picture && picture.item === list.children[index] && picture.node === scene && picture.stamp === this.slideChanged.get(scene) && picture.index === index ? picture : null;
       };
       const before = from && line(from), now = this.selected && line(this.selected);
-      if (list.children.length !== scenes.length || this.slidePicks || (from && !before) || !now) return false;
+      if (list.children.length !== scenes.length || this.slidePicks || list.querySelector('.is-picked') || (from && !before) || !now) return false;
       const hadKeyboard = list.contains(document.activeElement);
       [[before, false], [now, true]].forEach(([picture, on]) => {
         if (!picture) return;
@@ -58752,6 +58754,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     docksChanged() {
       const element = editor.element;
       if (!element) return;
+      if (editor.panelStale && !this.panelHidden()) editor.renderPanel();   // (docked or opened after a selection made while it was hidden)
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
       const sheetOpen = (this.sheet && open('right')) || !!insertMenu;

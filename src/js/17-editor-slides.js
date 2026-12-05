@@ -654,7 +654,7 @@
         return index >= 0 && picture && picture.item === list.children[index] && picture.node === scene && picture.stamp === this.slideChanged.get(scene) && picture.index === index ? picture : null;
       };
       const before = from && line(from), now = this.selected && line(this.selected);
-      if (list.children.length !== scenes.length || this.slidePicks || (from && !before) || !now) return false;
+      if (list.children.length !== scenes.length || this.slidePicks || list.querySelector('.is-picked') || (from && !before) || !now) return false;
       const hadKeyboard = list.contains(document.activeElement);
       [[before, false], [now, true]].forEach(([picture, on]) => {
         if (!picture) return;
