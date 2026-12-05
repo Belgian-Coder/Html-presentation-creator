@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, DEFAULT_TITLE, mediaInventory, currentFileName, formatClockTime, formatDay (from 17-editor-core, 03-helpers, 02-state, 17-editor-routes, 17-editor-links-media, 17-editor-languages, 10-timer-rehearsal-audio)
+//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, DEFAULT_TITLE, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug (from 17-editor-core, 03-helpers, 02-state, 17-editor-routes, 17-editor-links-media, 17-editor-languages, 10-timer-rehearsal-audio)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…; round 16B) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -15,7 +15,7 @@
       return editorRoutes.scenesOf(route).concat(backups ? all.filter(scene => scene.hasAttribute('data-backup')) : []);
     },
     /** "10-minute-version": a file name part from a version's name. */
-    slugOf(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); },
+    slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
     html(withCurrent) {   // withCurrent: a first choice, the selected slide only (round 17B)
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;

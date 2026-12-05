@@ -137,6 +137,16 @@
     return node;
   }
 
+  /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
+  function fileSlug(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  /** The djb2 hash of `text` as an unsigned number; `stride` reads only every stride-th character (quicker for a long text). */
+  function djb2(text, stride = 1) {
+    let hash = 5381;
+    for (let at = 0; at < text.length; at += stride) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
+    return hash;
+  }
+
   /** "1:30" or "90" -> 90 seconds; anything else -> null. */
   function parseMinutesSeconds(text) {
     const match = String(text).trim().match(/^(?:(\d+):)?(\d+)$/);

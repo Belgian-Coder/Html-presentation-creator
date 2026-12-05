@@ -19,6 +19,7 @@
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)
+    pushSpeedFactor: { fast: .5, slow: 1.85 },        // a gliding transition at a slide's data-transition-speed (fast, slow) runs this many times pushMs
     controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
@@ -91,6 +92,7 @@
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
+      previewUrlMs: 60000,                            // a preview tab's blob address lives this long
     },
     captions: {                                       // optional live captions (Settings)
       languages: [{ code: 'en-US', label: 'English' }, { code: 'nl-BE', label: 'Nederlands' }, { code: 'fr-BE', label: 'Français' }],
@@ -98,13 +100,16 @@
       keepWords: 40,
       hideAfterMs: 4000,                              // the bar hides after this much silence
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
+      quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
     },
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
       wellBehindMs: 60000,                            // more behind than this turns the status rose
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
+      maxPlanSeconds: 36000,                          // an imported time plan entry must be shorter than this (10 hours)
     },
+    lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
     speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
     recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
@@ -141,6 +146,8 @@
       language: 'language',                           // the language of the slides chosen in Settings (round 25A)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
+      readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
+      notebook: 'notebook',                           // the audience notebook's notes and bookmarks (round 34A)
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view

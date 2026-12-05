@@ -50,7 +50,7 @@
       let quickEnds = 0, startedAt = performance.now();
       recognition.onend = () => {
         if (!this.on) return;
-        quickEnds = performance.now() - startedAt < 1500 ? quickEnds + 1 : 0;
+        quickEnds = performance.now() - startedAt < CONFIG.captions.quickEndMs ? quickEnds + 1 : 0;
         if (quickEnds >= CONFIG.captions.maxQuickRestarts) { this.stop(); showToast(ui('toast.captionsStopped')); return; }
         startedAt = performance.now();
         try { recognition.start(); } catch (e) { /* already started */ }

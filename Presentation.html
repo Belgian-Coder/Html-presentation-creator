@@ -15952,6 +15952,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)
+    pushSpeedFactor: { fast: .5, slow: 1.85 },        // a gliding transition at a slide's data-transition-speed (fast, slow) runs this many times pushMs
     controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
@@ -16024,6 +16025,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
+      previewUrlMs: 60000,                            // a preview tab's blob address lives this long
     },
     captions: {                                       // optional live captions (Settings)
       languages: [{ code: 'en-US', label: 'English' }, { code: 'nl-BE', label: 'Nederlands' }, { code: 'fr-BE', label: 'Français' }],
@@ -16031,13 +16033,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       keepWords: 40,
       hideAfterMs: 4000,                              // the bar hides after this much silence
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
+      quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
     },
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
       wellBehindMs: 60000,                            // more behind than this turns the status rose
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
+      maxPlanSeconds: 36000,                          // an imported time plan entry must be shorter than this (10 hours)
     },
+    lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
     speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
     recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
@@ -16074,6 +16079,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       language: 'language',                           // the language of the slides chosen in Settings (round 25A)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
+      readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
+      notebook: 'notebook',                           // the audience notebook's notes and bookmarks (round 34A)
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
@@ -16322,6 +16329,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (text !== undefined) node.textContent = text;
     parent.appendChild(node);
     return node;
+  }
+
+  /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
+  function fileSlug(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  /** The djb2 hash of `text` as an unsigned number; `stride` reads only every stride-th character (quicker for a long text). */
+  function djb2(text, stride = 1) {
+    let hash = 5381;
+    for (let at = 0; at < text.length; at += stride) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
+    return hash;
   }
 
   /** "1:30" or "90" -> 90 seconds; anything else -> null. */
@@ -26886,9 +26903,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Transitions that open the new slide with a clip (css/04): its clip is laid out first, so it opens gliding. */
   const CLIP_TRANSITIONS = ['uncover', 'wipe', 'circle', 'split'];
-  /** How much longer a gliding transition runs at a slide's data-transition-speed (fast, slow) than CONFIG.pushMs. */
-  const PUSH_SPEED_FACTORS = { fast: .5, slow: 1.85 };
-
   /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
       or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap). */
   function pickTransition(index) {
@@ -26904,7 +26918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       transition = 'fade';
     }
     if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
-    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (PUSH_SPEED_FACTORS[scenes[index].dataset.transitionSpeed] || 1);
+    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (CONFIG.pushSpeedFactor[scenes[index].dataset.transitionSpeed] || 1);
     return transition;
   }
 
@@ -34239,7 +34253,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scenes.forEach((scene, index) => {
       if (!hasOwn(secondsByName, scene.dataset.name)) return;
       const seconds = Number(secondsByName[scene.dataset.name]);
-      if (Number.isFinite(seconds) && seconds >= 0 && seconds < 36000) {
+      if (Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) {
         timePlan.set(index, Math.round(seconds));
         matched++;
       }
@@ -34661,7 +34675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       onClick('btnExportTheme', () => {
         const theme = buildThemeExport();
-        const slug = theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'theme';
+        const slug = fileSlug(theme.name) || 'theme';
         downloadJson('theme-' + slug, theme);
       });
       const fileInput = byId('importFile');
@@ -35736,7 +35750,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const same = Object.keys(assets).find(key => assets[key] === dataUrl);   // (the same picture twice: one entry)
     if (same) return same;
     const extension = ((dataUrl.match(/^data:[a-z]+\/([a-z0-9.+-]+)/i) || [])[1] || 'bin').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
-    const base = 'img/' + String(nameHint || 'edited').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const base = 'img/' + fileSlug(nameHint || 'edited');
     let name = base + '.' + extension;
     for (let n = 2; hasOwn(assets, name) && assets[name] !== dataUrl; n++) name = base + '-' + n + '.' + extension;
     assets[name] = dataUrl;
@@ -35801,9 +35815,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A short fingerprint of an image source (its length and a hash), to notice that the HTML changed. */
   function fingerprintOf(text) {
-    let hash = 5381;
-    for (let i = 0; i < text.length; i += 7) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;   // every 7th character is enough here
-    return text.length + ':' + hash.toString(36);
+    return text.length + ':' + djb2(text, 7).toString(36);   // (every 7th character is enough here)
   }
 
   const imageSwaps = {
@@ -36529,9 +36541,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const quiz = this.quizOf(scene);
       if (!quiz) return '';
       const text = quiz.cards.map(card => this.answerText(card)).join('|') + '#' + quiz.rightIndex;
-      let hash = 5381;
-      for (let at = 0; at < text.length; at++) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
-      return hash.toString(36);
+      return djb2(text).toString(36);
     },
 
     /** The answers of a quiz slide: { cards, right, rightIndex } (the right one holds .quiz-correct, else it is the one with a click); null for another slide. */
@@ -36572,7 +36582,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (state.step < this.answerStep(scene)) return false;   // (the answers still appear one by one)
       const now = performance.now();
-      if (automatic || (this.nextScene === scene && now - this.nextAt < 4000)) {
+      if (automatic || (this.nextScene === scene && now - this.nextAt < CONFIG.lesson.skipPressMs)) {
         this.progress.skipped[scene.dataset.name] = true;
         this.save();
         this.nextAt = 0;
@@ -37184,7 +37194,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let quickEnds = 0, startedAt = performance.now();
       recognition.onend = () => {
         if (!this.on) return;
-        quickEnds = performance.now() - startedAt < 1500 ? quickEnds + 1 : 0;
+        quickEnds = performance.now() - startedAt < CONFIG.captions.quickEndMs ? quickEnds + 1 : 0;
         if (quickEnds >= CONFIG.captions.maxQuickRestarts) { this.stop(); showToast(ui('toast.captionsStopped')); return; }
         startedAt = performance.now();
         try { recognition.start(); } catch (e) { /* already started */ }
@@ -37691,7 +37701,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
   const readingView = {
-    KEY: DECK_ID + '-deck.readingView',
+    KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
     THEMES: ['light', 'dark', 'contrast'],
     box: null,
@@ -37961,7 +37971,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The audience notebook (round 34A): bookmarks and private notes of a viewer, kept in this browser for this deck id. */
   const audienceNotebook = {
-    KEY: DECK_ID + '-deck.notebook',
+    KEY: CONFIG.storageKeys.notebook,
     dialog: null,
     spotOpen: null,      // the slide and click the window's note field belongs to
     saveTimer: 0,
@@ -38161,7 +38171,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.flushNote();
       const list = this.items();
       if (!list.length) { showToast(ui('notebook.exportNone')); return; }
-      const slug = String(DEFAULT_TITLE).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'presentation';
+      const slug = fileSlug(DEFAULT_TITLE).slice(0, 40) || 'presentation';
       const fileName = slug + '-notes.' + kind;
       downloadFile(fileName, kind === 'md' ? this.markdown(list) : this.html(list), kind === 'md' ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8');
       showToast(ui('notebook.exported', { file: fileName }));
@@ -40503,7 +40513,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const source = templates && templates.content.querySelector('section[data-name="template-' + spec.layout + '"]');
         if (!source) { console.error('Starter ' + id + ': no layout named ' + spec.layout); return; }
         const scene = doc.importNode(source, true);
-        let name = String(spec.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slide';
+        let name = fileSlug(spec.title) || 'slide';
         for (let n = 2; used.has(name); n++) name = name.replace(/-\d+$/, '') + '-' + n;
         used.add(name);
         scene.setAttribute('data-name', name);
@@ -40625,7 +40635,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     openPreviewTab(hash) {
       const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
     },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */
@@ -43539,7 +43549,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return editorRoutes.scenesOf(route).concat(backups ? all.filter(scene => scene.hasAttribute('data-backup')) : []);
     },
     /** "10-minute-version": a file name part from a version's name. */
-    slugOf(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); },
+    slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
     html(withCurrent) {   // withCurrent: a first choice, the selected slide only (round 17B)
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
@@ -45778,9 +45788,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A short code of a text (for a comment that came without an id). */
     codeOf(text) {
-      let code = 5381;
-      for (let at = 0; at < text.length; at++) code = ((code * 33) ^ text.charCodeAt(at)) >>> 0;
-      return code.toString(36);
+      return djb2(text).toString(36);
     },
     /** The element a comment is written on in the editor's slide: the one it names ({ element, placed: true }), else a slide-level
         note on the first heading or element ({ element, placed: false }: the note says so). */
@@ -66655,7 +66663,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments }. */
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
-      const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      const slug = text => fileSlug(text || '').slice(0, 40);
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
       const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');

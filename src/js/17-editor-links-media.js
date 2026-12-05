@@ -1,5 +1,5 @@
 //@ Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies).
-//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, deck, assetRefsOf, slideRefs (from 17-editor-core, 03-helpers, 18-editor-canvas, 17-editor-routes, 15-images, 02-state)
+//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, deck, assetRefsOf, slideRefs, djb2 (from 17-editor-core, 03-helpers, 18-editor-canvas, 17-editor-routes, 15-images, 02-state)
 //@ where: editor-only
   /* ---- Links between slides… (Slide menu, and All slides › Links between slides; round 19A) ----
      Every link in the file that jumps to a slide, one row each, in slide order: an agenda item (data-goto), a button or
@@ -522,9 +522,7 @@
     },
     /** A short code of a text (for a comment that came without an id). */
     codeOf(text) {
-      let code = 5381;
-      for (let at = 0; at < text.length; at++) code = ((code * 33) ^ text.charCodeAt(at)) >>> 0;
-      return code.toString(36);
+      return djb2(text).toString(36);
     },
     /** The element a comment is written on in the editor's slide: the one it names ({ element, placed: true }), else a slide-level
         note on the first heading or element ({ element, placed: false }: the note says so). */

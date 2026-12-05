@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { load, plain } from './helpers.mjs';
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const { addAsset, parseCountUpValue, mdText } = load(['addAsset', 'parseCountUpValue', 'mdText'], { hasOwn });
+const { addAsset, parseCountUpValue, mdText } = load(['fileSlug', 'addAsset', 'parseCountUpValue', 'mdText'], { hasOwn });
 
 /** narratedPlay.planOf, read from its own part (talkRoutes has a planOf too, so the name alone does not find it). */
 function narratedPlanOf() {

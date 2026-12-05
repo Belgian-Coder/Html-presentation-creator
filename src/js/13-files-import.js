@@ -130,7 +130,7 @@
     scenes.forEach((scene, index) => {
       if (!hasOwn(secondsByName, scene.dataset.name)) return;
       const seconds = Number(secondsByName[scene.dataset.name]);
-      if (Number.isFinite(seconds) && seconds >= 0 && seconds < 36000) {
+      if (Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) {
         timePlan.set(index, Math.round(seconds));
         matched++;
       }

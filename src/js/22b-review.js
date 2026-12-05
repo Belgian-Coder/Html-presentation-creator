@@ -1,5 +1,5 @@
 //@ Section 22b: reviewMode, the comment bar of a review copy.
-//@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 13-files-import, 21-audience-window)
+//@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow, fileSlug (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 13-files-import, 21-audience-window)
 //@ where: shared
   /* ===========================================================================
      22b. REVIEW COPY (round 23B)
@@ -319,7 +319,7 @@
     /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments }. */
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
-      const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      const slug = text => fileSlug(text || '').slice(0, 40);
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
       const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');

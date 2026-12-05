@@ -45,7 +45,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/tables-blocks.html: deckTables, deckBlocks
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/02-state.js: byId, root, deckAssets, assetUrl, resolveAssets, deck, stage, chapterBar, slideCounter, SHOW_TEMPLATES, allScenes, scenes, mainSlideCount, DEFAULT_TITLE, +5 more
-- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +33 more
+- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +35 more
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, showToast, fadeOut, playAgain, +4 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, ui, shownTitle, applyInterfaceTexts
@@ -78,7 +78,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fitHeroTitleNow, heroTitleTooBig, fitHeroTitles, slideComponents
-- js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, PUSH_SPEED_FACTORS, pickTransition, goToSlide, pausedInHiddenSlides, quietHiddenSlide, quietHiddenSlides, wakeHiddenSlide, slideWarmUp, finishQuietly, slideCounterText, +16 more
+- js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pickTransition, goToSlide, pausedInHiddenSlides, quietHiddenSlide, quietHiddenSlides, wakeHiddenSlide, slideWarmUp, finishQuietly, slideCounterText, enterScene, +15 more
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, toggleControls, showCursorBriefly, setUpAutoHide, +13 more
 - js/09-controls-modal.js: focusReturn, modalWindow, setUpButtons, phoneWidth, pullSheet, slideJump
 - js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, clicker, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, handleKeyDown, touchView, setUpTouch
