@@ -468,11 +468,7 @@
     },
     /** Data effects as tables and effects that need a sentence, by effect name (the authored HTML is the end state). */
     EFFECT_READERS: {
-      donut(element, name) {
-        const rows = Array.from(element.querySelectorAll('.fx-donut-data li')).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
-        const total = rows.reduce((sum, row) => sum + effectNumber(row[1]), 0);   // (the ring's own numbers: effectNumber)
-        return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.map(row => row.concat([this.shareText(effectNumber(row[1]), total)])));
-      },
+      donut(element, name) { return this.donutHtml(element, name); },
       'bar-race'(element, name) {
         const table = element.querySelector('table');
         return table ? '<p class="effect">' + escapeHtml(ui('reading.barRace')) + '</p>\n' + this.tableHtml(table, name) : '';
@@ -484,11 +480,7 @@
         const rows = Array.from(element.querySelectorAll('li')).map(item => [this.text(item.querySelector('span')), this.text(item.querySelector('b')), item.getAttribute('data-callout') || '']);
         return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colNote')], rows);
       },
-      funnel(element, name) {
-        const rows = Array.from(element.querySelectorAll('li')).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
-        const first = rows.length ? effectNumber(rows[0][1]) : 0;
-        return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfFirst')], rows.map(row => row.concat([this.shareText(effectNumber(row[1]), first)])));
-      },
+      funnel(element, name) { return this.funnelHtml(element, name); },
       heatmap(element, name) {
         const levels = String(element.getAttribute('data-levels') || '').replace(/[^0-9]/g, '');
         if (!levels) return '';

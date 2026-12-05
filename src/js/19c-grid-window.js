@@ -296,7 +296,7 @@
         if (wrong) names.push(kind === 'levels' ? cell.trim() : (row.cells[0] ? row.cells[0] + ': ' : '') + cell.trim());
       }));
       if (!names.length) return '';
-      return ui(kind === 'levels' ? 'grid.noteLevels' : 'grid.noteNegative', { count: names.length, items: names.slice(0, 4).join(', ') + (names.length > 4 ? ', \u2026' : '') });
+      return ui(kind === 'levels' ? (names.length === 1 ? 'grid.noteLevelOne' : 'grid.noteLevels') : 'grid.noteNegative', { count: names.length, items: names.slice(0, 4).join(', ') + (names.length > 4 ? ', \u2026' : '') });
     },
     /** Shows the value note in the status line after a change (and takes it away again when the numbers are fine). */
     showNote(state) {

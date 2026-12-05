@@ -308,3 +308,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .chart-series[data-series-step] :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: var(--t, 0s); }
 .still-slide .chart-series[data-series-step]:not(.is-previewing) { opacity: 1 !important; }
 .scene.is-visible [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .chart-series * { animation-play-state: paused; }
+/* a phone: the stage is drawn at about 0.4 of its size, so a chart's numbers keep at least about 10 px on the screen (a number the chart set below 30 px shrinks less than the chart),
+   and the numbers inside thin stacked sections, which have no room for that, are left out (the hover tip and the reading view still give them) */
+@media (max-height: 500px) and (orientation: landscape), (max-width: 500px) {
+  .chart-drawing :is(.chart-value, .chart-seg-label.is-outside):is([style*="font-size:1"], [style*="font-size:2"]) { font-size: max(22px, calc(10px / var(--stage-scale, 1))) !important; }
+  .chart-drawing .chart-seg-label:not(.is-outside)[style*="font-size:1"] { display: none; }
+}

@@ -74,6 +74,31 @@
     const total = waterfallRows(el).find(row => row.kind === 'total');
     return total ? { sum: total.to, written: total.written, differs: total.differs, label: chartText(total.item.querySelector('b')), item: total.item } : null;
   }
+  /** The colour behind an element: the first background that is not see-through, from the element up ([r, g, b]; white when none is found). */
+  function backdropRgbOf(element) {
+    for (let node = element; node && node.nodeType === 1; node = node.parentElement) {
+      const rgb = wheelRgbOf(getComputedStyle(node).backgroundColor);
+      if (rgb) return rgb;
+    }
+    return [255, 255, 255];
+  }
+  /** Up and down bars that read on the slide's colour (3:1, the rule for graphics): a bar too close to the background is mixed with the text colour, or takes it. */
+  function waterfallInk(el, plot) {
+    const back = backdropRgbOf(el);
+    ['up', 'down'].forEach(kind => {
+      const bar = plot.querySelector('.bar.' + kind);
+      if (!bar) return;
+      const own = wheelRgbOf(getComputedStyle(bar).backgroundColor);
+      if (!own || wheelContrast(own, back) >= 3) return;
+      const base = kind === 'up' ? 'var(--color-teal)' : 'var(--color-rose)';
+      const tries = [40, 0].map(share => share ? 'color-mix(in srgb, ' + base + ' ' + share + '%, var(--color-text))' : 'var(--color-text)');
+      for (const colour of tries) {
+        plot.style.setProperty('--wf-' + kind, colour);
+        const mixed = wheelRgbOf(getComputedStyle(bar).backgroundColor);
+        if (mixed && wheelContrast(mixed, back) >= 3) return;
+      }
+    });
+  }
   effects.push({
     name: 'waterfall',
     selector: '.fx-waterfall',
@@ -118,6 +143,7 @@
         }
       });
       el.insertBefore(plot, el.firstChild);
+      waterfallInk(el, plot);
       chartScopedStyle(el, rows.map((row, index) => row.kind === 'up' || row.kind === 'down'
         ? ':scope > ol > li:nth-child(' + (index + 1) + ') > span { color: color-mix(in srgb, var(--color-' + (row.kind === 'up' ? 'teal' : 'rose') + ') 72%, var(--color-text)); }' : '').join(' '));
     },
@@ -279,18 +305,28 @@
   });
 
   /* ---- fx-sankey: proportional bands from sources through stages to outcomes; each click traces one source's share to the end ---- */
-  /** The lines of a sankey text: [{ names: [A, B, C], value }] ("A > B: 40" or "A > B > C: 40"), cut at ; or a line break; bad lines are left out. */
-  function sankeyLines(text) {
+  /** The lines of a sankey text: [{ names: [A, B, C], value, written }] ("A > B: 40" or "A > B > C: 40"), cut at ; or a line break; bad lines are left out, and so are amounts of 0 or less unless `keepAll` (the Element tab keeps them as typed). */
+  function sankeyLines(text, keepAll) {
     const lines = [];
     String(text || '').split(/[;\n]+/).forEach(line => {
       const cut = line.lastIndexOf(':');
       if (cut < 0) return;
       const names = line.slice(0, cut).split(/\s*(?:->|→|>)\s*/).map(name => name.trim());
-      const value = parseWrittenNumber(line.slice(cut + 1)).value;
-      if (names.length < 2 || names.some(name => !name) || !(value > 0)) return;
-      lines.push({ names, value });
+      const written = line.slice(cut + 1).trim(), value = parseWrittenNumber(written).value;
+      if (names.length < 2 || names.some(name => !name)) return;
+      if (!(value > 0) && !(keepAll && written)) return;
+      lines.push({ names, value, written });
     });
     return lines;
+  }
+  /** One sankey line as the Element tab writes it: the amount tidied when it is drawn, as typed when it is not. */
+  function sankeyLineText(line) {
+    return line.names.join(' > ') + ': ' + (line.value > 0 ? formatChartNumber(line.value) : line.written);
+  }
+  /** The Element tab's note on sankey lines that are kept but not drawn (an amount of 0, below 0 or not a number); [] when every line is drawn. */
+  function sankeySkippedNote(el) {
+    const skipped = sankeyLines(el.getAttribute('data-flows'), true).filter(line => !(line.value > 0));
+    return skipped.length ? [ui(skipped.length === 1 ? 'fx.set.sankeySkippedOne' : 'fx.set.sankeySkipped', { items: skipped.map(sankeyLineText).join('; ') })] : [];
   }
   /** The flows of a sankey text: [{ from, to, value }]. A chain (A > B > C: 40) counts for each of its steps; the same step twice adds up. */
   function sankeyFlows(text) {
