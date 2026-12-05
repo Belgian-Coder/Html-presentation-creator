@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click.
-//@ uses: chartTicks, chartAxisStart, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, chartCompactLocal, chartNumberText, chartGroupFrom, percentText, chartAxisWord, chartZeroTicks, chartCompactDiv, revealStepOf, stepsOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
+//@ uses: chartUnitScale, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, chartTicks, chartAxisStart, chartAxisWord, chartGroupAdd, chartZeroTicks, chartLabelLayout, chartGridSvg, chartLabelBox, chartLabelSvg, chartShow, chartNotesDraw, chartStoryDraw, drawStackedBars (from 07-chart-helpers, 05-sync, 04-texts, 07-components-charts-3, 03-helpers, 07-components-charts, 07-components-charts-4)
 //@ where: shared
   /* ---- Charts with several series (round 150) ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -32,7 +32,7 @@
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
     if (byUnit) return sign + units.pre + chartNumberText(size, group) + (bare.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post.trim()), post = scaled ? '' : [units.post, unit].find(text => text && text.trim().length <= (options.post || 99)) || '';
-    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post.trim()] : 0;
+    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? CHART_SCALE[post.trim()] : 0;
     if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0, '', options.top ? chartCompactDiv(Math.abs(options.top) * factor) : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
     const ending = post === '%' && !units.post.trim() ? percentText('') : post;   // (data-unit="%": the language's percent, "25 %" in French)
     if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + ending;   // (a percent is never shortened: "1,500%", never "1.5k%")
@@ -158,6 +158,22 @@
   /** The height of a bar in the horizontal chart: rows of `count` bars fit in about 360 px, never above 34. */
   function chartHBarSize(n, count) { return clamp(Math.floor((360 / n - (n > 6 ? 8 : 14) - (count - 1) * 4) / count), 6, 34); }
 
+  /** The room of columns or lines with several series: the names at the line ends (`direct`, with their texts `endTexts`) or a legend, a margin for the axis numbers
+      (`tickRoom`) and the right edge of the plot (`plotRight`, left of the end names and a bar chart's target label). */
+  function chartColumnRooms(figure, setup, isLine, tickWidth, axisText) {
+    const { rows, series } = setup, n = rows.length, count = series.length;
+    const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const plotHeight = baseHeight - labelSpace - valueSpace;
+    // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
+    const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + axisText(n - 1, s) : ''));
+    const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
+    const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
+    const endRoom0 = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;   // (the names at the line ends take their room first; the axis numbers get what is left)
+    const slot0 = (width - endRoom0) / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
+    const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - (width - tickRoom) / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
+    const targetRoom = setup.target !== null && !isLine ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0;   // (bars: the target's label stands right of its line, never over the first bars)
+    return { endTexts, direct, tickRoom, plotRight: width - tickRoom - endRoom - targetRoom };
+  }
   /** Several series drawn as columns (grouped bars) or as lines. */
   function drawMultiColumns(figure, setup) {
     const { rows, series, kind } = setup, n = rows.length, count = series.length;
@@ -170,15 +186,8 @@
     const axisText = (i, s) => chartAxisWord(rows[i].values[s], setup.unit, high);   // (a value counted in k under an axis in millions says millions too)
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
     const tickTexts = chartZeroTicks(list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), list), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
-    // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
-    const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + axisText(n - 1, s) : ''));
-    const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
-    const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
-    const endRoom0 = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;   // (the names at the line ends take their room first; the axis numbers get what is left)
-    const slot0 = (width - endRoom0) / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
-    const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - (width - tickRoom) / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
-    const targetRoom = setup.target !== null && !isLine ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0;   // (bars: the target's label stands right of its line, never over the first bars)
-    const plotRight = width - tickRoom - endRoom - targetRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
+    const { endTexts, direct, tickRoom, plotRight } = chartColumnRooms(figure, setup, isLine, tickWidth, axisText);
+    const columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
     const height = legendHeight + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(Math.max(0, low));

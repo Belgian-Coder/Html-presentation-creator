@@ -1,5 +1,5 @@
 //@ Section 7: effectSettings(), the fields of an effect in the editor Element tab.
-//@ uses: chartText, root, formatChartNumber, whatIfParts, effects, clamp, parseWrittenNumber, whatIfDecimals (from 07-fx-analysis, 02-state, 07-components-charts, 07-fx-what-if, 07-components-motion, 03-helpers)
+//@ uses: chartText, effects, ui, clamp (from 07-chart-helpers, 07-effects-registry, 04-texts, 03-helpers)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ==== EFFECT SETTINGS: the fields of an effect in the editor's Element tab (section Effect) ====
@@ -14,11 +14,9 @@
      write changes only the authored markup (texts, attributes, list items, click markers), never the run-time parts;
      the editor calls it on its canvas inside one undo step and draws the slide again. */
 
-  /** The text of a node with its spaces tidied ('' for none). */
-  function fxText(node) { return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''; }
   /** Writes `text` into a node: its text node takes it; an unchanged text is left alone (its formatting stays). */
   function fxSetText(node, text) {
-    if (!node || fxText(node) === text) return;
+    if (!node || chartText(node) === text) return;
     const textNodes = Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE);
     if (node.children.length || !textNodes.length) { node.textContent = text; return; }
     textNodes[0].nodeValue = text;
@@ -66,7 +64,7 @@
     const textOf = item => (textSelector && item.querySelector(textSelector)) || item;
     return {
       key, label, note, type: 'list', min, max,
-      read: el => items(el).map(item => fxText(textOf(item))),
+      read: el => items(el).map(item => chartText(textOf(item))),
       write(el, lines) {
         const old = items(el), first = fxFirstStep(old);
         const kept = fxWriteItems(old, lines, (item, line) => fxSetText(textOf(item), line));
@@ -76,7 +74,7 @@
   }
   /** A short text: the text of `selector` inside the effect. */
   function fxTextSetting(key, label, selector) {
-    return { key, label, type: 'text', read: el => fxText(el.querySelector(selector)), write: (el, text) => fxSetText(el.querySelector(selector), text) };
+    return { key, label, type: 'text', read: el => chartText(el.querySelector(selector)), write: (el, text) => fxSetText(el.querySelector(selector), text) };
   }
   /** A short text kept in an attribute of the element `selector` (the effect itself when it is ''). */
   function fxAttributeSetting(key, label, selector, attribute) {
@@ -134,15 +132,15 @@
 
   effectSettings('odometer', [
     fxAdjustSetting('odometer', 'fx.set.value'),
-    { key: 'prefix', label: 'fx.set.prefix', type: 'text', read: el => fxText(el.querySelector('.fx-odometer-prefix')),
+    { key: 'prefix', label: 'fx.set.prefix', type: 'text', read: el => chartText(el.querySelector('.fx-odometer-prefix')),
       write: (el, text) => fxOptionalText(el.querySelector('.fx-odometer-value'), el.querySelector('.fx-odometer-prefix'), 'span', 'fx-odometer-prefix', text, true) },
-    { key: 'suffix', label: 'fx.set.suffix', type: 'text', read: el => fxText(el.querySelector('.fx-odometer-suffix')),
+    { key: 'suffix', label: 'fx.set.suffix', type: 'text', read: el => chartText(el.querySelector('.fx-odometer-suffix')),
       write: (el, text) => fxOptionalText(el.querySelector('.fx-odometer-value'), el.querySelector('.fx-odometer-suffix'), 'span', 'fx-odometer-suffix', text, false) },
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
     key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
-    read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
+    read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => chartText(item.querySelector('b')) + ': ' + chartText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
       fxSetText(item.querySelector('b'), label);
@@ -152,13 +150,13 @@
     problems(el) {
       const effect = effects.find(item => item.name === 'donut');
       const bad = effect ? effect.items(el).filter(entry => entry.parsed.negative || !entry.parsed.ok) : [];
-      return bad.length ? [ui('fx.set.slicesLeftOut', { items: bad.map(entry => entry.label + ': ' + fxText(entry.item.querySelector('span'))).join(', ') })] : [];
+      return bad.length ? [ui('fx.set.slicesLeftOut', { items: bad.map(entry => entry.label + ': ' + chartText(entry.item.querySelector('span'))).join(', ') })] : [];
     },
   }]);
 
   effectSettings('bar-race', [{
     key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true, grid: { mode: 'pipes', numbers: [1, 2, 3, 4, 5, 6, 7] },
-    read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(fxText).join(' | ')),
+    read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(chartText).join(' | ')),
     write(el, lines) {
       fxWriteItems(Array.from(el.querySelectorAll('table tr')), lines, (row, line, index) => {
         const texts = line.includes('\t') ? line.split('\t').map(part => part.trim()) : fxParts(line);   // (pasted from a spreadsheet: tabs)
@@ -182,14 +180,14 @@
 
   effectSettings('gauge', [
     fxAdjustSetting('gauge', 'fx.set.percent'),
-    { key: 'unit', label: 'fx.set.unit', type: 'text', read: el => fxText(el.querySelector('.fx-gauge-value small')),
+    { key: 'unit', label: 'fx.set.unit', type: 'text', read: el => chartText(el.querySelector('.fx-gauge-value small')),
       write: (el, text) => fxOptionalText(el.querySelector('.fx-gauge-value b'), el.querySelector('.fx-gauge-value small'), 'small', '', text, false) },
   ], 'fx.hint.liveNumber');
 
   effectSettings('line-draw', [{
     key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true, grid: { mode: 'pair', note: true, numbers: [1] },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(item =>
-      fxText(item.querySelector('span')) + ': ' + fxText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
+      chartText(item.querySelector('span')) + ': ' + chartText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
       const parts = fxParts(line), [label, value] = fxPair(parts[0]), callout = parts.slice(1).join(' ').trim();
       fxSetText(item.querySelector('span'), label);
@@ -200,7 +198,7 @@
 
   effectSettings('funnel', [{
     key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
-    read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
+    read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => chartText(item.querySelector('b')) + ': ' + chartText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
       fxNumberSteps(fxWriteItems(old, lines, (item, line) => {
@@ -229,7 +227,7 @@
   effectSettings('map-pins', [{
     key: 'pins', label: 'fx.set.pins', note: 'fx.set.pinsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1, 2], heads: ['grid.name', 'grid.x', 'grid.y'] },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(pin =>
-      [fxText(pin), parseFloat(pin.style.getPropertyValue('--x')) || 0, parseFloat(pin.style.getPropertyValue('--y')) || 0].join(' | ')),
+      [chartText(pin), parseFloat(pin.style.getPropertyValue('--x')) || 0, parseFloat(pin.style.getPropertyValue('--y')) || 0].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ul > li')), first = fxFirstStep(old);
       fxNumberSteps(fxWriteItems(old, lines, (pin, line) => {
@@ -243,7 +241,7 @@
 
   effectSettings('equation', [{
     key: 'tiles', label: 'fx.set.tiles', note: 'fx.set.tilesNote', type: 'list', min: 2, max: 5,
-    read: el => Array.from(el.querySelectorAll(':scope > li')).map(fxText),
+    read: el => Array.from(el.querySelectorAll(':scope > li')).map(chartText),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > li'));
       const resultStep = (old.length && old[old.length - 1].getAttribute('data-reveal-step')) || '2';
@@ -265,8 +263,8 @@
   effectSettings('pyramid', [{
     key: 'layers', label: 'fx.set.layers', note: 'fx.set.layersNote', type: 'list', min: 3, max: 6, grid: { mode: 'pipes', heads: ['grid.layer', 'grid.note'] },
     read: el => Array.from(el.querySelectorAll(':scope > li')).map(layer => {
-      const note = fxText(layer.querySelector('.note'));
-      return fxText(layer.querySelector('.layer') || layer) + (note ? ' | ' + note : '');
+      const note = chartText(layer.querySelector('.note'));
+      return chartText(layer.querySelector('.layer') || layer) + (note ? ' | ' + note : '');
     }),
     write(el, lines) {
       const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > li')), lines, (layer, line) => {
@@ -289,7 +287,7 @@
   const matrixChips = el => Array.from(el.querySelectorAll('.fx-chip')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
   effectSettings('matrix', [{
     key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1], heads: ['grid.name', 'grid.quadrant'] },
-    read: el => matrixChips(el).map(chip => fxText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
+    read: el => matrixChips(el).map(chip => chartText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
     write(el, lines) {
       const old = matrixChips(el), first = fxFirstStep(old);
       const kept = fxWriteItems(old, lines, (chip, line) => fxSetText(chip, fxParts(line)[0]));
@@ -308,7 +306,7 @@
     key: 'cards', label: 'fx.set.cards', note: 'fx.set.cardsNote', type: 'list', min: 1, max: 6, grid: { mode: 'pipes', heads: ['grid.name', 'grid.lane'] },
     read: el => Array.from(el.querySelectorAll('.fx-cards > .fx-card')).map(card => {
       const path = (card.getAttribute('data-path') || 'todo').trim().split(/\s+/);
-      return fxText(card.querySelector('span') || card) + ' | ' + path[path.length - 1];
+      return chartText(card.querySelector('span') || card) + ' | ' + path[path.length - 1];
     }),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-cards > .fx-card')), lines, (card, line) => {
       const [text, laneText] = fxParts(line), lane = kanbanLane(laneText || '');
@@ -321,7 +319,7 @@
   effectSettings('orbit', [
     fxTextSetting('core', 'fx.set.core', '.fx-core'),
     { key: 'items', label: 'fx.set.items', note: 'fx.set.orbitNote', type: 'list', min: 4, max: 6, grid: { mode: 'pipes', heads: ['grid.name', 'grid.detail'] },
-      read: el => Array.from(el.querySelectorAll('.fx-items > li')).map(item => fxText(item.querySelector('b')) + ' | ' + fxText(item.querySelector('span'))),
+      read: el => Array.from(el.querySelectorAll('.fx-items > li')).map(item => chartText(item.querySelector('b')) + ' | ' + chartText(item.querySelector('span'))),
       write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-items > li')), lines, (item, line) => {
         const parts = fxParts(line);
         fxSetText(item.querySelector('b'), parts[0]);
@@ -347,7 +345,7 @@
 
   effectSettings('word-cloud', [{
     key: 'words', label: 'fx.set.words', note: 'fx.set.wordsNote', type: 'list', min: 3, max: 30, grid: { mode: 'pair', numbers: [1] },
-    read: el => Array.from(el.querySelectorAll(':scope > li')).map(word => fxText(word) + ': ' + (word.getAttribute('data-weight') || '3')),
+    read: el => Array.from(el.querySelectorAll(':scope > li')).map(word => chartText(word) + ': ' + (word.getAttribute('data-weight') || '3')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > li')), lines, (word, line) => {
       const [text, weight] = fxPair(line), number = parseInt(weight, 10);
       fxSetText(word, weight && !Number.isFinite(number) ? line.trim() : text);   // (a colon in the word itself)
@@ -358,7 +356,7 @@
   effectSettings('terminal', [
     fxTextSetting('title', 'fx.set.windowTitle', '.fx-term-title'),
     { key: 'lines', label: 'fx.set.lines', note: 'fx.set.terminalNote', type: 'list', min: 1, max: 16,
-      read: el => Array.from(el.querySelectorAll('.fx-term-body > p')).map(line => (line.classList.contains('cmd') ? '$ ' : '') + fxText(line)),
+      read: el => Array.from(el.querySelectorAll('.fx-term-body > p')).map(line => (line.classList.contains('cmd') ? '$ ' : '') + chartText(line)),
       write(el, lines) {
         const old = Array.from(el.querySelectorAll('.fx-term-body > p')), first = fxFirstStep(old);
         let step = first - 1;

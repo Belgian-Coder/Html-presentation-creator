@@ -1,5 +1,5 @@
 //@ Section 7: the cover title (.hero h1) shrinks to fit its room.
-//@ uses: runSafely, runEffects, stage, effectInfo, MEDIA_PLAYED, state, init, scenes (from 03-helpers, 07-components-motion, 02-state, 07-components-media, 23-startup, 07-components-charts)
+//@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-timer-routes-stills, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours)
 //@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
@@ -18,6 +18,7 @@
   function heroTitleFits(title, room = heroTitleRoom(title)) {
     return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
   }
+  /** Fits a cover title to its room; a slide that waits off screen is laid out just for the measuring. */
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
     const waiting = title.closest('.scene:not(.is-active):not(.is-leaving)');   // (a waiting slide is not laid out: it is shown while the title is measured)
@@ -25,6 +26,7 @@
     waiting.style.contentVisibility = 'visible';
     try { fitHeroTitleNow(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
   }
+  /** Fits a cover title now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
   function fitHeroTitleNow(title) {
     title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');

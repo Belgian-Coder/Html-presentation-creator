@@ -35,7 +35,7 @@ test('only negative values still keep 0 on the axis', () => {
 });
 
 test('compact tick labels get the decimals their step needs', () => {
-  const { chartCompact, formatChartNumber } = load(['chartCompact', 'formatChartNumber']);
+  const { chartCompact, formatChartNumber } = load(['chartCompactDiv', 'chartCompact', 'formatChartNumber']);
   const labels = [1300000, 1320000, 1340000].map(value => chartCompact(value, 20000));
   assert.deepEqual(labels, ['1.3M', '1.32M', '1.34M']);
   assert.equal(new Set(labels).size, 3);

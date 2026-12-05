@@ -1,5 +1,5 @@
 //@ Effects: kinetic, decode, split flap, word cloud, terminal (text effects).
-//@ uses: state, setPlainText, effects, clamp, seededRandom, isKey, isCalmMotion, effectSend (from 02-state, 03-helpers, 07-components-motion, 09-controls-input, 05-sync)
+//@ uses: effects, isKey, seededRandom, setPlainText, clamp, isCalmMotion, CONFIG, effectSend (from 07-effects-registry, 09-controls-input, 03-helpers, 05-sync, 01-config)
 //@ where: shared
   /* ---- fx-kinetic: each word hit shakes the whole line and flashes it; Back shows the finished sentence ---- */
   /** Stops the timers and the shake animations. */

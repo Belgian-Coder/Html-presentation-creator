@@ -1,5 +1,5 @@
 //@ Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation.
-//@ uses: state, stage, effects, clamp, parseWrittenNumber, isCalmMotion, seededRandom, percentText (from 02-state, 07-components-motion, 03-helpers, 05-sync)
+//@ uses: effects, parseWrittenNumber, clamp, percentText, isCalmMotion, chartSvg, seededRandom (from 07-effects-registry, 05-sync, 03-helpers, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-funnel: the conversion badges between the stages (computed from the numbers), shown with the stage below ---- */
   effects.push({
@@ -227,6 +227,8 @@
   });
 
   /* ---- fx-cycle: steps on a ring; a comet travels round, one step per click, then keeps circling slowly ---- */
+  const COMET_STEP_MS = 900;   // the comet's flight to the next step
+  const COMET_LOOP_MS = 9000;   // one slow round of the comet after the last step
   effects.push({
     name: 'cycle',
     selector: '.fx-cycle',
@@ -310,8 +312,8 @@
       }
       // the first click starts one gap behind the first step; Back winds back at most one gap
       const start = step === 1 ? target - gap : (from > target ? Math.min(from, target + gap) : Math.max(from, target - 360));
-      state.anim = comet.animate([{ transform: 'rotate(' + start + 'deg)' }, { transform: 'rotate(' + target + 'deg)' }], { duration: 900, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' });
-      if (last) state.timers.push(setTimeout(() => this.startLoop(el, target), 900));
+      state.anim = comet.animate([{ transform: 'rotate(' + start + 'deg)' }, { transform: 'rotate(' + target + 'deg)' }], { duration: COMET_STEP_MS, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' });
+      if (last) state.timers.push(setTimeout(() => this.startLoop(el, target), COMET_STEP_MS));
     },
     /** The comet circles slowly and endlessly, from this angle. */
     startLoop(el, angle) {
@@ -319,12 +321,12 @@
       if (!comet || !el._fx || isCalmMotion()) return;   // (Settings › Calm motion: the comet stays where it is, round 26B)
       if (el._fx.anim) el._fx.anim.cancel();
       el._fx.loopStart = angle;
-      el._fx.anim = comet.animate([{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + (angle + 360) + 'deg)' }], { duration: 9000, iterations: Infinity, easing: 'linear' });
+      el._fx.anim = comet.animate([{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + (angle + 360) + 'deg)' }], { duration: COMET_LOOP_MS, iterations: Infinity, easing: 'linear' });
     },
     /** Where the comet is now, in degrees (a running loop is read from its time). */
     currentAngle(state) {
       if (state.anim && state.loopStart !== undefined && state.anim.effect && state.anim.effect.getTiming().iterations === Infinity) {
-        return state.loopStart + 360 * ((Number(state.anim.currentTime) % 9000) / 9000);
+        return state.loopStart + 360 * ((Number(state.anim.currentTime) % COMET_LOOP_MS) / COMET_LOOP_MS);
       }
       return state.angle;
     },
@@ -516,21 +518,15 @@
         return numbers.length === 2 && numbers.every(Number.isFinite) ? [clamp(numbers[0], 0, 100), clamp(numbers[1], 0, 100)] : null;
       }).filter(Boolean)).filter(line => line.length > 0);
     },
-    /** One SVG element with the given attributes. */
-    make(tag, attributes) {
-      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-      Object.keys(attributes).forEach(name => node.setAttribute(name, attributes[name]));
-      return node;
-    },
     /** Builds the run-time sky: background stars, the lines of the shape and the stars on its corners. */
     build(element) {
       const lines = this.readPoints(element.getAttribute('data-points'));
       const place = point => [Math.round((560 + point[0] * 4.8) * 10) / 10, Math.round((10 + point[1] * 4.8) * 10) / 10];   // a square of 480 on the right of the 1280 x 500 sky
-      const sky = this.make('svg', { class: 'fx-sky', viewBox: '0 0 1280 500', 'data-fx-runtime': '', 'aria-hidden': 'true' });
-      const stars = this.make('g', {}), strokes = this.make('g', { class: 'fx-lines' }), nodes = this.make('g', {});
+      const sky = chartSvg('svg', { class: 'fx-sky', viewBox: '0 0 1280 500', 'data-fx-runtime': '', 'aria-hidden': 'true' });
+      const stars = chartSvg('g', {}), strokes = chartSvg('g', { class: 'fx-lines' }), nodes = chartSvg('g', {});
       for (let index = 0; index < 90; index++) {
         const random = name => seededRandom('constellation ' + name + index);
-        stars.appendChild(this.make('circle', {
+        stars.appendChild(chartSvg('circle', {
           class: 'fx-star', cx: Math.round(random('x') * 1280), cy: Math.round(random('y') * 500), r: (0.8 + random('r') * 1.5).toFixed(1),
           style: '--tw:' + (2.5 + random('t') * 3.5).toFixed(1) + 's;--td:-' + (random('d') * 5).toFixed(1) + 's',
         }));
@@ -546,12 +542,12 @@
           const delay = ((index === 0 ? drawn : drawn + index - 1) * gap).toFixed(2) + 's';   // a star lights when its line starts
           if (index > 0) {
             const [fromX, fromY] = place(line[index - 1]);
-            strokes.appendChild(this.make('line', { class: 'fx-line', x1: fromX, y1: fromY, x2: x, y2: y, pathLength: 1, style: '--dl:' + ((drawn + index - 1) * gap).toFixed(2) + 's' }));
+            strokes.appendChild(chartSvg('line', { class: 'fx-line', x1: fromX, y1: fromY, x2: x, y2: y, pathLength: 1, style: '--dl:' + ((drawn + index - 1) * gap).toFixed(2) + 's' }));
           }
           if (seen.has(x + ',' + y)) return;
           seen.add(x + ',' + y);
-          nodes.appendChild(this.make('circle', { class: 'fx-halo', cx: x, cy: y, r: 14, style: '--dl:' + delay }));
-          nodes.appendChild(this.make('circle', { class: 'fx-node', cx: x, cy: y, r: 4, style: '--dl:' + delay }));
+          nodes.appendChild(chartSvg('circle', { class: 'fx-halo', cx: x, cy: y, r: 14, style: '--dl:' + delay }));
+          nodes.appendChild(chartSvg('circle', { class: 'fx-node', cx: x, cy: y, r: 4, style: '--dl:' + delay }));
         });
         drawn += Math.max(0, line.length - 1);
       });

@@ -1,11 +1,11 @@
 //@ Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty.
-//@ uses: chartText, root, formatChartNumber, whatIfParts, effects, clamp, parseWrittenNumber, whatIfDecimals, effectSettings, fxText (from 07-fx-analysis, 02-state, 07-components-charts, 07-fx-what-if, 07-components-motion, 03-helpers, 07-effect-settings)
+//@ uses: effectSettings, chartText, fxFirstStep, fxWriteItems, fxSetText, fxParts, clamp, fxListSetting, fxTextSetting, fxNumberSteps, fxAdjustSetting, fxClicksSetting, fxPair, parseWrittenNumber, waterfallTotal, ui, formatChartNumber, waterfallRows, fxOptionalText, editorGrid, multiplesLabels, multiplesPanels, multiplesPair, sankeyLines, sankeyLineText, sankeySkippedNote, sankeyEstimateNote, sankeyFlows, sankeySources, whatIfChecks, whatIfLook, whatIfDecimals, whatIfParts, whatIfModel, intervalRows, intervalProblems, fxAttributeSetting (from 07-effect-settings, 07-chart-helpers, 03-helpers, 05-sync, 07-fx-analysis, 04-texts, 19c-grid, 07-fx-sankey-decision, 07-fx-what-if)
 //@ where: editor-only
   /** The balance's items in click order. */
   const balanceItems = el => Array.from(el.querySelectorAll('.bal-item')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
   effectSettings('balance', [{
     key: 'items', label: 'fx.set.arguments', note: 'fx.set.balanceNote', type: 'list', min: 1, max: 10, grid: { mode: 'pipes', numbers: [2], heads: ['grid.name', 'grid.side', 'grid.weight'] },
-    read: el => balanceItems(el).map(item => [fxText(item), item.closest('.bal-cons') ? 'con' : 'pro', item.getAttribute('data-weight') || '1'].join(' | ')),
+    read: el => balanceItems(el).map(item => [chartText(item), item.closest('.bal-cons') ? 'con' : 'pro', item.getAttribute('data-weight') || '1'].join(' | ')),
     write(el, lines) {
       const old = balanceItems(el), first = fxFirstStep(old);
       const kept = fxWriteItems(old, lines, (item, line) => fxSetText(item, fxParts(line)[0]));
@@ -27,7 +27,7 @@
 
   effectSettings('plans', [{
     key: 'best', label: 'fx.set.bestPlan', type: 'choice',
-    options: el => Array.from(el.querySelectorAll(':scope > .plan')).map((plan, index) => [String(index + 1), fxText(plan.querySelector('h3')) || String(index + 1)]),
+    options: el => Array.from(el.querySelectorAll(':scope > .plan')).map((plan, index) => [String(index + 1), chartText(plan.querySelector('h3')) || String(index + 1)]),
     read: el => String(Array.from(el.querySelectorAll(':scope > .plan')).findIndex(plan => plan.classList.contains('plan-best')) + 1),
     write(el, value) {   // class plan-best, the click and the ribbon move to the chosen card
       const plans = Array.from(el.querySelectorAll(':scope > .plan'));
@@ -44,7 +44,7 @@
 
   effectSettings('ranking', [{
     key: 'rows', label: 'fx.set.rows', note: 'fx.set.rankingNote', type: 'list', min: 2, max: 8, grid: { mode: 'pipes', numbers: [2], heads: ['grid.name', 'grid.note', 'grid.place'] },
-    read: el => Array.from(el.querySelectorAll('.rank-row')).map(row => [fxText(row.querySelector('.rank-name')), fxText(row.querySelector('.rank-note')), row.getAttribute('data-start') || ''].join(' | ')),
+    read: el => Array.from(el.querySelectorAll('.rank-row')).map(row => [chartText(row.querySelector('.rank-name')), chartText(row.querySelector('.rank-note')), row.getAttribute('data-start') || ''].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll('.rank-row'));
       const together = old.length > 1 && old.every(row => row.getAttribute('data-reveal-step') === old[0].getAttribute('data-reveal-step'));   // all placed on one click
@@ -73,7 +73,7 @@
 
   effectSettings('chat', [{
     key: 'messages', label: 'fx.set.messages', note: 'fx.set.messagesNote', type: 'list', min: 1, max: 12,
-    read: el => Array.from(el.querySelectorAll(':scope > .fx-msg')).map(message => (message.classList.contains('me') ? 'me' : 'them') + ': ' + fxText(message.querySelector('.fx-bubble'))),
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-msg')).map(message => (message.classList.contains('me') ? 'me' : 'them') + ': ' + chartText(message.querySelector('.fx-bubble'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > .fx-msg')), first = fxFirstStep(old);
       const avatars = {};   // each side's avatar, for a message that changes side
@@ -94,13 +94,13 @@
 
   effectSettings('notifications', [{
     key: 'notes', label: 'fx.set.notifications', note: 'fx.set.notificationsNote', type: 'list', min: 1, max: 6, grid: { mode: 'pipes', heads: ['grid.app', 'grid.time', 'grid.text'] },
-    read: el => Array.from(el.querySelectorAll(':scope > .fx-note')).map(note => [fxText(note.querySelector('.fx-note-top b')), fxText(note.querySelector('.fx-note-top small')), fxText(note.querySelector('.fx-note-body p'))].join(' | ')),
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-note')).map(note => [chartText(note.querySelector('.fx-note-top b')), chartText(note.querySelector('.fx-note-top small')), chartText(note.querySelector('.fx-note-body p'))].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > .fx-note')), first = fxFirstStep(old);
       fxNumberSteps(fxWriteItems(old, lines, (note, line) => {
         const parts = fxParts(line), app = note.querySelector('.fx-note-top b'), icon = note.querySelector('.fx-icon');
         if (parts.length < 3) { fxSetText(note.querySelector('.fx-note-body p'), parts.join(' ')); return; }   // (only a text)
-        if (app && fxText(app) !== parts[0] && icon && !icon.children.length && parts[0]) fxSetText(icon, parts[0].charAt(0).toUpperCase());   // a letter icon follows the app
+        if (app && chartText(app) !== parts[0] && icon && !icon.children.length && parts[0]) fxSetText(icon, parts[0].charAt(0).toUpperCase());   // a letter icon follows the app
         fxSetText(app, parts[0]);
         fxSetText(note.querySelector('.fx-note-top small'), parts[1]);
         fxSetText(note.querySelector('.fx-note-body p'), parts.slice(2).join(' | '));
@@ -119,7 +119,7 @@
 
   effectSettings('poll', [{   // (an effect element is one answer row: the setting works on all the rows of its list)
     key: 'answers', label: 'fx.set.answers', note: 'fx.set.answersNote', type: 'list', min: 2, max: 5, grid: { mode: 'pair', numbers: [1] }, fromTable: true,
-    read: el => Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')).map(row => fxText(row.querySelector('.poll-label')) + ': ' + fxText(row.querySelector('.poll-votes'))),
+    read: el => Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')).map(row => chartText(row.querySelector('.poll-label')) + ': ' + chartText(row.querySelector('.poll-votes'))),
     write: (el, lines) => fxWriteItems(Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')), lines, (row, line) => {
       const [label, votes] = fxPair(line);
       fxSetText(row.querySelector('.poll-label'), label);
