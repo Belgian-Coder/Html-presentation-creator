@@ -1,5 +1,5 @@
 //@ Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list).
-//@ uses: effects, chartText, chartSvg, chartNiceMax, chartTicks, chartInstant, formatChartNumber, multiplesCells, revealStepOf (from 07-fx-analysis, 07-components-charts, 07-components-motion, 03-helpers)
+//@ uses: effects, chartText, chartSvg, chartNiceMax, chartTicks, chartInstant, formatChartNumber, chartUnits, chartStagger, chartTextWidth, multiplesCells, revealStepOf (from 07-fx-analysis, 07-components-charts, 07-components-motion, 03-helpers)
 //@ where: shared
   /* ---- Four comparison charts (radar, slope, dumbbell, bubble): shared helpers ----
      The HTML as written is the list `<ul><li><b>Name</b><span>numbers</span></li></ul>` (a data-highlight on an item marks the one in the accent
@@ -16,20 +16,36 @@
         ok: values.length >= count && values.slice(0, count).every(Number.isFinite) };
     });
   }
-  /** The unit around a written number ("72%" gives { pre: '', post: '%' }, "€1.2k" gives { pre: '€', post: 'k' }). */
-  function chartUnits(token) {
-    const text = String(token || '').trim();
-    return { pre: (/^[^\d\-+\u2212.]*/.exec(text) || [''])[0], post: (/[^\d.,]*$/.exec(text) || [''])[0] };
-  }
-  /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other. */
+  /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other, all of them within about 1.6 s. */
   function chartDelays(rows, order) {
-    const seen = {}, delays = [];
-    order.forEach(index => { const step = rows[index].step; delays[index] = (seen[step] = (seen[step] || 0) + 1) * 0.26 - 0.26; });
+    const seen = {}, delays = [], groups = {};
+    order.forEach(index => { groups[rows[index].step] = (groups[rows[index].step] || 0) + 1; });
+    const gap = chartStagger(Math.max(1, ...Object.values(groups)), 0.26, 1.6);
+    order.forEach(index => { const step = rows[index].step; delays[index] = (seen[step] = (seen[step] || 0) + 1) * gap - gap; });
     return delays;
   }
-  /** Starts a drawing: the old one is gone, a new SVG `class` of this size is the last child of `el` and the written list is hidden from the eye. */
-  function chartPlot(el, width, height, className) {
+  /** Lifts the start of an axis whose values are all above 0 to a round mark below the smallest value, so the marks use the room. */
+  function chartLiftAxis(ticks, values) {
+    const low = Math.min(...values), span = Math.max(...values) - low, step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1;
+    if (low <= 0) return ticks;
+    ticks.low = Math.max(0, Math.floor((low - span * 0.5) / step) * step);
+    ticks.list = ticks.list.filter(value => value >= ticks.low);
+    if (ticks.list[0] !== ticks.low) ticks.list.unshift(ticks.low);
+    return ticks;
+  }
+  /** The first of the `options` (rectangles { x, y, w, h }, best first) that overlaps the `taken` rectangles least (nothing: at once). */
+  function chartLeastOverlap(options, taken) {
+    const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const cost = option => taken.reduce((sum, rect) => sum + area(option, rect), 0) + (option.x < 0 || option.x + option.w > 1280 || option.y < 0 ? 1e6 : 0);
+    return options.reduce((best, option) => (cost(option) < cost(best) ? option : best), options[0]);
+  }
+  /** Starts a drawing: the old one is gone, a new SVG `class` of this size is the last child of `el` and the written list is hidden from the eye; `caption` is the words a screen reader hears first. */
+  function chartPlot(el, width, height, className, caption) {
     el.classList.remove('fx-drawn');
+    const words = el.appendChild(document.createElement('p'));   // (a caption for screen readers: the drawing is hidden from them, the written list is not)
+    words.className = 'fx-c3-caption';
+    words.setAttribute('data-fx-runtime', '');
+    words.textContent = caption || '';
     const svg = chartSvg('svg', { viewBox: '0 0 ' + width + ' ' + height, width, height, class: 'fx-c3-plot ' + className });
     svg.setAttribute('data-fx-runtime', '');
     svg.setAttribute('aria-hidden', 'true');
@@ -56,6 +72,7 @@
   const chartMotion = {
     enter(el, scene, info) { chartInstant(el, info); },
     step(el, step, scene, info) { chartInstant(el, info); chartStepper(el, step); },
+    first(el) { el.classList.add('is-instant'); chartStepper(el, 0); },   // (a still copy at the start: the rows of no click are there, the rest wait)
     leave(el) { el.classList.remove('is-instant'); el.querySelectorAll('.is-on').forEach(part => part.classList.remove('is-on')); },
   };
   /** The colour class of the n-th row that is not the highlighted one (c1 teal, c2 violet, c3 rose). */
@@ -76,7 +93,7 @@
       if (!good.some(row => row.highlight)) good[0].highlight = true;
       const top = parseFloat(el.getAttribute('data-max')) || Math.max(...good.map(row => Math.max(...row.values.slice(0, count))));
       const ticks = chartTicks(0, top), high = ticks.high, cx = 470, cy = 266, radius = 200;
-      const svg = chartPlot(el, 1280, 540, 'fx-radar-plot');
+      const svg = chartPlot(el, 1280, 540, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
       const at = (index, size) => { const angle = -Math.PI / 2 + index * 2 * Math.PI / count; return [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]; };
       const ring = size => Array.from({ length: count }, (value, index) => at(index, size).map(number => number.toFixed(1)).join(',')).join(' ');
       ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'polygon', { class: 'ring', points: ring(value / high * radius) }));
@@ -85,22 +102,24 @@
         chartAdd(svg, 'line', { class: 'axis', x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1) });
         chartAdd(svg, 'text', { class: 'lab', x: lx.toFixed(1), y: (ly + 8).toFixed(1), 'text-anchor': side > 0.3 ? 'start' : side < -0.3 ? 'end' : 'middle' }, name);
       });
-      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, formatChartNumber(value)); });   // (between the first two axes, clear of their names)
       const delays = chartDelays(rows, rows.map((row, index) => index));
       let others = 0;
       const colours = rows.map(row => row.ok ? chartColour(row, row.highlight ? 0 : others++) : '');
-      rows.map((row, index) => index).filter(index => rows[index].ok).sort((a, b) => rows[a].highlight - rows[b].highlight).forEach(index => {
-        const row = rows[index], group = chartGroup(svg, 'shape ' + colours[index], index, delays[index], '--ox:' + cx + 'px; --oy:' + cy + 'px');
-        const points = row.values.slice(0, count).map((value, k) => at(k, Math.max(0, value) / high * radius));
+      const order = rows.map((row, index) => index).filter(index => rows[index].ok).sort((a, b) => rows[a].highlight - rows[b].highlight);   // (the highlighted one last, on top)
+      const outline = index => rows[index].values.slice(0, count).map((value, k) => at(k, Math.max(0, value) / high * radius));
+      ['fills', 'lines'].forEach(layer => order.forEach(index => {   // (all fills first, then the outlines and dots, so no fill covers a line)
+        const row = rows[index], group = chartGroup(svg, 'shape ' + layer + ' ' + colours[index], index, delays[index], '--ox:' + cx + 'px; --oy:' + cy + 'px');
+        const points = outline(index);
         chartAdd(group, 'polygon', { class: 'area', points: points.map(point => point.map(number => number.toFixed(1)).join(',')).join(' ') });
-        points.forEach(point => chartAdd(group, 'circle', { class: 'dot', cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: row.highlight ? 8 : 6 }));
-      });
+        if (layer === 'lines') points.forEach(point => chartAdd(group, 'circle', { class: 'dot', cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: row.highlight ? 8 : 6 }));
+      }));
       good.forEach((row, place) => {
         const index = rows.indexOf(row), key = chartGroup(svg, 'key ' + colours[index], index, delays[index] + 0.2);
         const y = cy - (good.length - 1) * 34 + place * 68;
         chartAdd(key, 'rect', { class: 'swatch', x: 960, y: y - 13, width: 26, height: 26, rx: 6 });
         chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 1004, y: y + 10 }, row.label);
       });
+      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, formatChartNumber(value)); });   // (the ring numbers last, on top of the shapes, between the first two axes)
     },
   }, chartMotion));
 
@@ -119,7 +138,7 @@
       const left = 440, right = 840, top = 84, base = CHART3_HEIGHT - 28, span = high > low ? high - low : 1;
       const at = value => base - (value - low) / span * (base - top);
       const spreadLeft = chartSpread(good.map(row => at(row.values[0])), 32, top - 8, base + 8), spreadRight = chartSpread(good.map(row => at(row.values[1])), 32, top - 8, base + 8);
-      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-slope-plot');
+      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-slope-plot', ui('chart.captionSlope', { from: el.getAttribute('data-from') || '', to: el.getAttribute('data-to') || '', items: good.map(row => row.label).join(', ') }));
       [[left, el.getAttribute('data-from')], [right, el.getAttribute('data-to')]].forEach(([x, text]) => {
         chartAdd(svg, 'line', { class: 'axis', x1: x, y1: top - 30, x2: x, y2: base + 14 });
         if (text) chartAdd(svg, 'text', { class: 'head', x, y: 36, 'text-anchor': 'middle' }, text);
@@ -155,15 +174,10 @@
       if (!good.length) return;
       good.sort((a, b) => (b.values[0] - b.values[1]) - (a.values[0] - a.values[1]));
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
-      const step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1;
-      if (Math.min(...all) > 0) {   // (all above zero: the axis starts below the smallest value, on a round mark, so the dots use the room)
-        ticks.low = Math.max(0, Math.floor((Math.min(...all) - (Math.max(...all) - Math.min(...all)) * 0.5) / step) * step);
-        ticks.list = ticks.list.filter(value => value >= ticks.low);
-        if (ticks.list[0] !== ticks.low) ticks.list.unshift(ticks.low);
-      }
+      chartLiftAxis(ticks, all);
       const x0 = 330, x1 = 1130, rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
       const at = value => x0 + (value - ticks.low) / (ticks.high - ticks.low) * (x1 - x0);
-      const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot');
+      const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', ui('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
       const units = chartUnits(good[0].tokens[0]);
       const names = [el.getAttribute('data-a'), el.getAttribute('data-b')];
       names.forEach((name, k) => {
@@ -194,10 +208,10 @@
     },
   }, chartMotion));
 
-  /* ---- fx-bubble: x, y and size per item; axes with round marks; the bubbles pop in one after another; an optional quadrant line ---- */
+  /* ---- fx-bubble-chart: x, y and size per item; axes with round marks; the bubbles pop in one after another; an optional quadrant line ---- */
   effects.push(Object.assign({
     name: 'bubble',
-    selector: '.fx-bubble',
+    selector: '.fx-bubble-chart',
     canvasDrawing: true,
     canvasFlags: ['fx-drawn'],
     /** Draws the axes, the quadrant lines (data-quadrant="x, y") and a bubble with its name beside it for every item. */
@@ -206,10 +220,10 @@
       const rows = chartRows(el, 3), good = rows.filter(row => row.ok);
       if (!good.length) return;
       const xs = good.map(row => row.values[0]), ys = good.map(row => row.values[1]), sizes = good.map(row => Math.max(0, row.values[2]));
-      const xt = chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), yt = chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), biggest = Math.max(...sizes, 1e-9);
+      const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
       const left = 110, right = 1240, top = 20, base = 392;
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
-      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot');
+      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', ui('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
       yt.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === 0 ? 'axis' : 'grid', x1: left, y1: py(value).toFixed(1), x2: right, y2: py(value).toFixed(1) });
         chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, formatChartNumber(value));
@@ -225,15 +239,21 @@
         chartAdd(svg, 'line', { class: 'quad', x1: px(quadrant[0]).toFixed(1), y1: top, x2: px(quadrant[0]).toFixed(1), y2: base });
         chartAdd(svg, 'line', { class: 'quad', x1: left, y1: py(quadrant[1]).toFixed(1), x2: right, y2: py(quadrant[1]).toFixed(1) });
       }
-      const delays = chartDelays(rows, good.map(row => rows.indexOf(row)));
+      const biggestFirst = good.map((row, place) => ({ row, place, index: rows.indexOf(row) })).sort((a, b) => b.row.values[2] - a.row.values[2]);
+      const delays = chartDelays(rows, biggestFirst.map(item => item.index));
+      const discs = biggestFirst.map(({ row, place }) => { const r = Math.max(8, 50 * Math.sqrt(sizes[place] / biggest)); return { x: px(row.values[0]), y: py(row.values[1]), r }; });
+      const taken = discs.map(({ x, y, r }) => ({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }));   // (the bubbles first: a name never sits on one)
       let others = 0;
       const labels = [];
-      good.map((row, place) => ({ row, place })).sort((a, b) => b.row.values[2] - a.row.values[2]).forEach(({ row, place }) => {
-        const index = rows.indexOf(row), r = 10 + 40 * Math.sqrt(sizes[place] / biggest), x = px(row.values[0]), y = py(row.values[1]);
+      biggestFirst.forEach(({ row, index }, k) => {
+        const { x, y, r } = discs[k], w = chartTextWidth(row.label, 24, el) + 8, h = 30;
         const group = chartGroup(svg, 'bub ' + chartColour(row, row.highlight ? 0 : others++), index, delays[index], '--ox:' + x.toFixed(1) + 'px; --oy:' + y.toFixed(1) + 'px');
         chartAdd(group, 'circle', { class: 'disc', cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1) });
-        const flip = x + r + 12 + row.label.length * 12 > right + 30;
-        labels.push(() => chartAdd(chartGroup(svg, 'bublab', index, delays[index]), 'text', { class: 'lab halo' + (row.highlight ? ' is-hi' : ''), x: (x + (flip ? -r - 12 : r + 12)).toFixed(1), y: (y + 8).toFixed(1), 'text-anchor': flip ? 'end' : 'start' }, row.label));
+        const place = chartLeastOverlap([   // (right, left, above, below: the first spot that is free)
+          { x: x + r + 8, y: y - h / 2, w, h, at: 'start', tx: x + r + 12, ty: y + 8 }, { x: x - r - 8 - w, y: y - h / 2, w, h, at: 'end', tx: x - r - 12, ty: y + 8 },
+          { x: x - w / 2, y: y - r - 6 - h, w, h, at: 'middle', tx: x, ty: y - r - 14 }, { x: x - w / 2, y: y + r + 6, w, h, at: 'middle', tx: x, ty: y + r + 30 }], taken);
+        taken.push(place);
+        labels.push(() => chartAdd(chartGroup(svg, 'bublab', index, delays[index]), 'text', { class: 'lab halo' + (row.highlight ? ' is-hi' : ''), x: place.tx.toFixed(1), y: place.ty.toFixed(1), 'text-anchor': place.at }, row.label));
       });
       labels.forEach(draw => draw());   // (the names last, so no bubble covers one)
     },

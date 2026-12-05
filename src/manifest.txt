@@ -105,6 +105,7 @@ js/17-editor-panel-2.js
 js/17-editor-layouts.js
 js/17-editor-outline-pictures.js
 js/17-editor-export.js
+js/17-editor-export-2.js
 js/17-editor-captions.js
 js/17-editor-languages.js
 js/17-editor-languages-2.js

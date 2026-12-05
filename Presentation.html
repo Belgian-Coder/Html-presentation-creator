@@ -574,6 +574,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes chart-fade { from { opacity: 0; } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
+/* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
+.scene > * { --chart-1: var(--color-teal); --chart-2: var(--color-violet); --chart-3: var(--color-rose); --chart-4: var(--color-accent); --chart-5: color-mix(in srgb, var(--color-teal) 55%, var(--color-text)); --chart-6: color-mix(in srgb, var(--color-violet) 55%, var(--color-text)); --chart-7: color-mix(in srgb, var(--color-rose) 55%, var(--color-text)); --chart-8: var(--color-text-muted); --chart-hi: var(--color-accent); }
 /* several series (round 150): each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
 .chart-series .chart-bar, .chart-series .chart-hbar, .chart-series .chart-dot { fill: var(--sc); }
 .chart-series .chart-line { stroke: var(--sc); }
@@ -597,10 +599,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* one series per click: the series waits, hidden and with its animation held; a still copy shows it unless it is not there yet (is-previewing) */
 .chart-series[data-series-step] { transition: opacity var(--duration-medium) var(--ease-out); }
 .chart-series[data-series-step]:not(.is-revealed) { opacity: 0; }
-.chart-series[data-series-step]:not(.is-revealed) * { animation-play-state: paused; }
+.scene.is-visible .chart-series[data-series-step]:not(.is-revealed) * { animation-play-state: paused; }   /* (as specific as the rules that start the animations above, so it wins) */
 .scene.is-visible .chart-series[data-series-step] :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: var(--t, 0s); }
 .still-slide .chart-series[data-series-step]:not(.is-previewing) { opacity: 1 !important; }
-.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .chart-series * { animation-play-state: paused; }
+.scene.is-visible [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .chart-series * { animation-play-state: paused; }
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
 .agenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 40px 32px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
@@ -814,6 +816,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); --slide-ink: var(--ink-on-accent, var(--color-background)); --slide-paper: var(--paper-on-accent, var(--color-text)); } .scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); --slide-ink: var(--ink-on-teal, var(--color-background)); --slide-paper: var(--paper-on-teal, var(--color-text)); } .scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); --slide-ink: var(--ink-on-violet, var(--color-background)); --slide-paper: var(--paper-on-violet, var(--color-text)); } .scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); --slide-ink: var(--ink-on-rose, var(--color-background)); --slide-paper: var(--paper-on-rose, var(--color-text)); }   /* (the slide's own colour: what its parts' fills and words stand on) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--slide-ink); --color-text-muted: var(--slide-ink); }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--slide-paper) 4%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --chart-hi: var(--slide-ink); --chart-1: var(--slide-ink); --chart-2: color-mix(in srgb, var(--slide-ink) 70%, var(--slide-colour)); --chart-3: color-mix(in srgb, var(--slide-ink) 45%, var(--slide-colour)); --chart-4: color-mix(in srgb, var(--slide-ink) 25%, var(--slide-colour)); --chart-5: color-mix(in srgb, var(--slide-ink) 85%, var(--slide-colour)); --chart-6: color-mix(in srgb, var(--slide-ink) 58%, var(--slide-colour)); --chart-7: color-mix(in srgb, var(--slide-ink) 35%, var(--slide-colour)); --chart-8: color-mix(in srgb, var(--slide-ink) 20%, var(--slide-colour)); }   /* (charts: the ink at 100, 70, 45 and 25 percent over the slide's colour, so the series stay apart and readable) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-avatar, .fx-notifications .fx-icon, .gate-badge) { background: var(--color-text); color: var(--slide-colour); }   /* (small badges: the slide's ink as their fill) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-bubble, .fx-chat .me .fx-bubble, .fx-notifications .fx-note) { background: color-mix(in srgb, var(--slide-paper) 4%, transparent); }   /* (bubbles and notifications: the paper colour under the ink, as the cards) */
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
@@ -2516,10 +2519,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- radar, slope, dumbbell, bubble: one look. The written list stays for screen readers (hidden from the eye while the drawing is there);
    a part with .is-on stands, the others wait under .fx-live; Back and less motion put .is-instant on, so nothing travels ---- */
-.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble { position: relative; width: 1280px; }
-.fx-radar svg, .fx-slope svg, .fx-dumbbell svg, .fx-bubble svg { display: block; overflow: visible; }
-:is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble).fx-drawn > :is(ul, ol) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fx-c3-plot .c0 { --c: var(--color-accent); } .fx-c3-plot .c1 { --c: var(--color-teal); } .fx-c3-plot .c2 { --c: var(--color-violet); } .fx-c3-plot .c3 { --c: var(--color-rose); }
+.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart { position: relative; width: 1280px; }
+.fx-radar svg, .fx-slope svg, .fx-dumbbell svg, .fx-bubble-chart svg { display: block; overflow: visible; }
+:is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart).fx-drawn > :is(ul, ol, .fx-c3-caption) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components.css: on a colour slide the slide's ink at four strengths) */
 .fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: 24px; font-weight: 600; }
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
@@ -2529,18 +2532,20 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-c3-plot .axis { stroke: var(--color-line); stroke-width: 2; }
 .fx-c3-plot .is-hi { fill: var(--color-accent); font-weight: 800; }
 .fx-radar.fx-live .fx-c3-plot :is(.shape, .key), .fx-slope.fx-live .fx-c3-plot .row :is(.dot, .lab), .fx-dumbbell.fx-live .fx-c3-plot .row :is(.lab, .num, .gap, .dot.a),
-.fx-bubble.fx-live .fx-c3-plot .bub { transition: opacity .5s var(--ease-out) var(--d, 0s), transform .9s var(--ease-out) var(--d, 0s); }
-:is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble).is-instant .fx-c3-plot * { transition: none !important; }
+.fx-bubble-chart.fx-live .fx-c3-plot .bub { transition: opacity .5s var(--ease-out) var(--d, 0s), transform .9s var(--ease-out) var(--d, 0s); }
+:is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart).is-instant .fx-c3-plot * { transition: none !important; }
 
 /* radar */
 .fx-radar .ring { fill: none; stroke: var(--color-line); stroke-width: 1.5; }
 .fx-radar .axis { stroke-width: 1.5; }
 .fx-radar .lab { font-size: 24px; }
 .fx-radar .shape { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
-.fx-radar .shape .area { fill: color-mix(in srgb, var(--c) 24%, transparent); stroke: var(--c); stroke-width: 4; stroke-linejoin: round; }
-.fx-radar .shape.c0 .area { fill: color-mix(in srgb, var(--c) 34%, transparent); stroke-width: 6; }
+.fx-radar .shape.fills .area { fill: color-mix(in srgb, var(--c) 26%, transparent); stroke: none; }   /* (the fills are drawn first, the outlines and dots after them: the highlighted fill is the lightest, so the others keep their colour) */
+.fx-radar .shape.fills.c0 .area { fill: color-mix(in srgb, var(--c) 16%, transparent); }
+.fx-radar .shape.lines .area { fill: none; stroke: var(--c); stroke-width: 4; stroke-linejoin: round; }
+.fx-radar .shape.lines.c0 .area { stroke-width: 6; }
 .fx-radar .shape .dot { fill: var(--color-background); stroke: var(--c); stroke-width: 4; }
-.fx-radar .shape.c0 .dot { fill: var(--c); }
+.fx-radar .shape.lines.c0 .dot { fill: var(--c); }
 .fx-radar .swatch { fill: var(--c); }
 .fx-radar .key .name { font-size: 28px; }
 .fx-radar.fx-live .shape:not(.is-on) { transform: scale(0); opacity: 0; }
@@ -2548,7 +2553,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* slope */
 .fx-slope .row { --c: var(--color-text-muted); }
-.fx-slope .row.up { --c: var(--color-teal); } .fx-slope .row.down { --c: var(--color-rose); } .fx-slope .row.hi { --c: var(--color-accent); }
+.fx-slope .row.up { --c: var(--chart-1); } .fx-slope .row.down { --c: var(--chart-3); } .fx-slope .row.hi { --c: var(--chart-hi); }
 .fx-slope .line { fill: none; stroke: var(--c); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 1.02; stroke-dashoffset: 0; }
 .fx-slope .row.hi .line { stroke-width: 9; }
 .fx-slope .dot { fill: var(--c); stroke: var(--color-background); stroke-width: 3; }
@@ -2563,11 +2568,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* dumbbell */
 .fx-dumbbell .row { --c: var(--color-text-muted); }
-.fx-dumbbell .row.up { --c: var(--color-teal); } .fx-dumbbell .row.down { --c: var(--color-rose); } .fx-dumbbell .row.hi { --c: var(--color-accent); }
+.fx-dumbbell .row.up { --c: var(--chart-1); } .fx-dumbbell .row.down { --c: var(--chart-3); } .fx-dumbbell .row.hi { --c: var(--chart-hi); }
 .fx-dumbbell .bar { fill: color-mix(in srgb, var(--c) 78%, transparent); transform-box: fill-box; transform-origin: var(--from, 0%) 50%; }
-.fx-dumbbell .dot.a { fill: var(--color-accent); stroke: var(--color-background); stroke-width: 3; }
+.fx-dumbbell .dot.a { fill: var(--chart-hi); stroke: var(--color-background); stroke-width: 3; }
 .fx-dumbbell .dot.b { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 5; }
-.fx-dumbbell .row.hi .dot.b { stroke: var(--color-accent); }
+.fx-dumbbell .row.hi .dot.b { stroke: var(--chart-hi); }
 .fx-dumbbell .row.hi .lab { fill: var(--color-accent); font-weight: 800; }
 .fx-dumbbell .num { font-size: 22px; fill: var(--color-text-muted); }
 .fx-dumbbell .gap { font-size: 28px; fill: color-mix(in srgb, var(--c) 72%, var(--color-text)); }
@@ -2580,17 +2585,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-dumbbell.fx-live .row :is(.num, .gap) { transition-delay: calc(var(--d, 0s) + .7s); }
 
 /* bubble */
-.fx-bubble .quad { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 10 8; opacity: .7; }
-.fx-bubble .bub { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
-.fx-bubble .disc { fill: color-mix(in srgb, var(--c) 52%, transparent); stroke: var(--c); stroke-width: 3; }
-.fx-bubble .bub.c0 .disc { fill: color-mix(in srgb, var(--c) 78%, transparent); stroke-width: 4; }
-.fx-bubble .lab { font-size: 24px; }
-.fx-bubble.fx-live .bub:not(.is-on) { transform: scale(.2); opacity: 0; }
-.fx-bubble.fx-live .bublab:not(.is-on) { opacity: 0; }
-.fx-bubble.fx-live .bublab { transition: opacity .5s var(--ease-out) calc(var(--d, 0s) + .35s); }
+.fx-bubble-chart .quad { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 10 8; opacity: .7; }
+.fx-bubble-chart .bub { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
+.fx-bubble-chart .disc { fill: color-mix(in srgb, var(--c) 52%, transparent); stroke: var(--c); stroke-width: 3; }
+.fx-bubble-chart .bub.c0 .disc { fill: color-mix(in srgb, var(--c) 78%, transparent); stroke-width: 4; }
+.fx-bubble-chart .lab { font-size: 24px; }
+.fx-bubble-chart.fx-live .bub:not(.is-on) { transform: scale(.2); opacity: 0; }
+.fx-bubble-chart.fx-live .bublab:not(.is-on) { opacity: 0; }
+.fx-bubble-chart.fx-live .bublab { transition: opacity .5s var(--ease-out) calc(var(--d, 0s) + .35s); }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) :is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble) .fx-c3-plot * { transition: none !important; }
+  html:not(.force-motion) :is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart) .fx-c3-plot * { transition: none !important; }
 }
 /* ---- fx-zoom-detail: a CSS-drawn dashboard with numbered spots; each click zooms into one (data-zoom-in) ---- */
 .fx-zoom-detail { display: flex; flex-direction: column; gap: 36px; }
@@ -8917,7 +8922,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Markets</div>
         <h2 class="reveal" style="--order:1">Spend, retention and <span class="highlight">size</span></h2>
-        <div class="fx-bubble reveal" style="--order:2" data-x="Spend per customer (€)" data-y="Retention (%)" data-quadrant="90, 70">
+        <div class="fx-bubble-chart reveal" style="--order:2" data-x="Spend per customer (€)" data-y="Retention (%)" data-quadrant="90, 70">
           <ul>
             <li><b>Nordics</b><span>140, 91, 18</span></li>
             <li><b>Benelux</b><span>95, 84, 24</span></li>
@@ -13694,6 +13699,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "reading.highlighted": "highlighted",
   "reading.colItem": "Item",
   "reading.colValue": "Value",
+  "reading.colFrom": "From",
+  "reading.colTo": "To",
+  "reading.colGap": "Gap",
+  "reading.colSize": "Size",
+  "reading.colFirst": "First",
+  "reading.colSecond": "Second",
+  "reading.colX": "X",
+  "reading.colY": "Y",
+  "reading.quadrant": "Quadrant lines at x = {x} and y = {y}.",
+  "reading.chartTarget": "Target: {value}.",
+  "reading.chartCompare": "{name} compared with {other}: {changes}.",
   "reading.colShare": "Share",
   "reading.colNote": "Note",
   "reading.colStage": "Stage",
@@ -13938,6 +13954,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "chart.kindArea": "Area",
   "chart.seriesName": "Series {n}",
   "chart.vs": "vs {name}",
+  "chart.points": "{n} pts",
+  "chart.captionRadar": "Radar chart of {items} on {count} qualities.",
+  "chart.captionSlope": "Slope chart of {items}, from {from} to {to}.",
+  "chart.captionDumbbell": "Dumbbell chart of {items}, {a} against {b}.",
+  "chart.captionBubble": "Bubble chart of {items}, {y} against {x}.",
   "editor.chartSeries": "Series (columns of numbers)",
   "editor.chartSeriesNote": "With 2 or more series the first line names them: | Ours | *Rival A (a * makes a series stand out). Then one line per row: label | 12 | 9.",
   "editor.chartLabels": "Value labels",
@@ -13951,6 +13972,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.chartCompare": "Show the difference to",
   "editor.chartNoSeries": "None",
   "editor.chartRevealSeries": "Each click adds a series",
+  "editor.chartBetter": "Better when the number is",
+  "editor.chartBetterHigher": "Higher",
+  "editor.chartBetterLower": "Lower (a drop is good news)",
+  "editor.chartCrowded": "This chart is crowded: value labels that would be under 14 px are left out and the legend wraps. Use fewer rows or series, or a wider kind of chart.",
   "editor.freeLeavesLayout": "Placed freely: it stays where it was, but no longer takes room in the layout, so the blocks around it close up. Drag it where you want it (Ctrl+Z undoes).",
   "editor.freeCoversText": "It lies over the slide's text: drag it to a free place, or Arrange › To the back.",
   "editor.coversTextForm": "It lies over the slide's text. Switch to the slide view to move it or send it to the back.",
@@ -16860,16 +16885,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      is-highlight is the series that stands out (accent colour, the others muted). Kinds (data-chart): bar = grouped bars, stacked = stacked
      bars with totals, hbar = grouped horizontal bars (one row per test, a bar per product), line (one line per series, named at its end
      when the names fit, else a legend), area = filled lines. Options on the figure: data-labels="all|last|none", data-target="80" with
-     data-target-label, data-compare="Rival A" (the highlighted series' difference to it), data-reveal-series (each click adds a series).
+     data-target-label, data-compare="Rival A" (the highlighted series' difference to it, in points for percents; data-better="lower" makes a drop the good news), data-reveal-series (each click adds a series).
      Each series is one <g class="chart-series" style="--sc: colour; --o: its start delay"> so a click can show it (data-series-step, set by
-     applyCueState through chartSeriesStep); a mark's own delay inside it is --t. */
-  /** The fill of each series: the highlighted one in the accent colour and the rest muted, or one colour each from the theme. */
+     applyCueState through chartSeriesStep); a mark's own delay inside it is --t. The bars, lines and dots of a series are one group and its numbers
+     and names a second group after the target line (so the line never cuts a number); both carry the same click. A series' delays are capped so a chart is drawn in about 3 s. */
+  const chartCrowded = new WeakSet();   // (the charts whose value labels did not fit and were left out, or whose legend wraps: the editor says so)
+  /** The unit around a written number ("72%" gives { pre: '', post: '%' }, "€1.2k" gives { pre: '€', post: 'k' }). */
+  function chartUnits(token) {
+    const text = String(token || '').trim();
+    return { pre: (/^[^\d\-+\u2212.]*/.exec(text) || [''])[0], post: (/[^\d.,]*$/.exec(text) || [''])[0] };
+  }
+  /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands. */
+  function chartAmount(value, token, unit, options = {}) {
+    const units = chartUnits(token), size = Math.abs(value), scaled = /^(k|K|M|bn)$/.test(units.post);
+    const post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
+    return (value < 0 ? '\u2212' : '') + units.pre + (scaled || options.compact ? chartCompact(size) : formatChartNumber(size)) + post;
+  }
+  /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
+  function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
+  /** The fill of each series (the tokens --chart-1 to --chart-8 and --chart-hi of the slide): the highlighted one stands out and the rest are muted, or one colour each. */
   function chartSeriesColours(series) {
-    const bold = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-accent)', 'color-mix(in srgb, var(--color-teal) 55%, var(--color-text))', 'color-mix(in srgb, var(--color-violet) 55%, var(--color-text))', 'var(--color-text-muted)'];
-    const muted = ['color-mix(in srgb, var(--color-text-muted) 75%, var(--color-background))', 'color-mix(in srgb, var(--color-teal) 55%, var(--color-background))', 'color-mix(in srgb, var(--color-violet) 60%, var(--color-background))', 'color-mix(in srgb, var(--color-rose) 55%, var(--color-background))'];
+    const bold = Array.from({ length: 8 }, (x, k) => 'var(--chart-' + (k + 1) + ')');
+    const muted = ['color-mix(in srgb, var(--color-text-muted) 75%, var(--color-background))'].concat(Array.from({ length: 6 }, (x, k) => 'color-mix(in srgb, var(--chart-' + (k + 1) + ') 58%, var(--color-background))'));
     const lead = series.some(item => item.highlight);
     let quiet = 0;
-    return series.map((item, s) => (lead ? (item.highlight ? 'var(--color-accent)' : muted[quiet++ % muted.length]) : bold[s % bold.length]));
+    return series.map((item, s) => (lead ? (item.highlight ? 'var(--chart-hi)' : muted[quiet++ % muted.length]) : bold[s % bold.length]));
   }
   /** Label heights `ys` (in order of position) moved apart by at least `gap` and kept between `min` and `max`: one new y for each. */
   function chartSpread(ys, gap, min, max) {
@@ -16878,11 +16918,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     for (let k = order.length - 1; k >= 0; k--) out[order[k]] = Math.min(out[order[k]], k < order.length - 1 ? out[order[k + 1]] - gap : max);
     return out;
   }
-  /** The difference of `value` to `base` in whole percent as text ("+12%", "−5%"), and whether it is not below. */
-  function chartDeltaOf(value, base) {
-    if (!base) return null;
-    const percent = Math.round((value - base) / Math.abs(base) * 100);
-    return { text: (percent > 0 ? '+' : percent < 0 ? '−' : '') + Math.abs(percent) + '%', up: percent >= 0 };
+  /** The difference of `value` to `base` as text and whether it is good news: percents in points ("+10 pts"), a base above 0 in whole percent ("+12%", "−5%"),
+      else the plain difference in the unit of `token`; `better` "lower" makes a drop the good news. */
+  function chartDeltaOf(value, base, token, unit, better) {
+    const diff = value - base, sign = diff > 0 ? '+' : diff < 0 ? '\u2212' : '', percent = Math.round(diff / Math.abs(base || 1) * 100);
+    const good = (better === 'lower' ? -1 : 1) * (base > 0 && chartUnits(token).post !== '%' && unit !== '%' ? percent : diff) >= 0;
+    if (chartUnits(token).post === '%' || unit === '%') return { text: sign + ui('chart.points', { n: formatChartNumber(Math.abs(diff)) }), up: good };
+    if (base > 0) return { text: (percent > 0 ? '+' : percent < 0 ? '\u2212' : '') + Math.abs(percent) + '%', up: good };
+    return { text: sign + chartAmount(Math.abs(diff), token, unit), up: good };
   }
   /** Shows the series of `root` that belong to click `at` (the others wait, and are hidden or, in a still copy, marked as not yet there). */
   function chartSeriesStep(root, at, previewing) {
@@ -16896,40 +16939,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function chartMultiSetup(figure, rows, series, unit, kind) {
     const attr = name => (figure.getAttribute(name) || '').trim();
     const target = parseFloat(attr('data-target')), compare = series.findIndex(item => item.name.toLowerCase() === attr('data-compare').toLowerCase());
-    const found = series.findIndex(item => item.highlight);
+    const found = series.findIndex(item => item.highlight), lead = Math.max(0, found);
     const targetLabel = attr('data-target-label');
     return {
-      rows, series, unit, kind, compare: attr('data-compare') ? compare : -1, lead: Math.max(0, found), colours: chartSeriesColours(series),
+      rows, series, unit, kind, compare: attr('data-compare') ? compare : -1, lead, colours: chartSeriesColours(series),
       labels: ['all', 'last', 'none'].includes(attr('data-labels')) ? attr('data-labels') : '',
       target: Number.isFinite(target) ? target : null,
       targetText: (targetLabel ? targetLabel + ' ' : '') + chartShown({ valueText: formatChartNumber(target) }, unit),
       reveal: figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1,   // (the click of the first series; each next one adds a click)
       value: (i, s) => rows[i].values[s].value,
       text: (i, s) => chartShown(rows[i].values[s], unit),
+      token: (i, s) => rows[i].values[s].valueText,
       tip: (i, s) => ' data-tip="' + escapeHtml(series[s].name + ' · ' + rows[i].label + ': ' + chartShown(rows[i].values[s], unit)) + '"',
-      delta: i => (compare >= 0 && compare !== Math.max(0, found) ? chartDeltaOf(rows[i].values[Math.max(0, found)].value, rows[i].values[compare].value) : null),
+      delta: i => (compare >= 0 && compare !== lead ? chartDeltaOf(rows[i].values[lead].value, rows[i].values[compare].value, rows[i].values[lead].valueText, unit, attr('data-better')) : null),
     };
   }
-  /** The start of a series' group; `offset` seconds is when it starts after the slide comes (--o). */
+  /** The start of a series' group; `offset` seconds is when it starts after the slide comes (--o), the series together within 1 s. */
   function chartSeriesOpen(setup, s, offset) {
     const step = setup.reveal >= 0 && s > 0 ? ' data-series-step="' + (setup.reveal + s) + '"' : '';
-    return '<g class="chart-series' + (setup.series[s].highlight ? ' is-highlight' : '') + '" style="--sc:' + setup.colours[s] + '; --o:' + (offset * s).toFixed(2) + 's"' + step + '>';
+    return '<g class="chart-series' + (setup.series[s].highlight ? ' is-highlight' : '') + '" style="--sc:' + setup.colours[s] + '; --o:' + (chartStagger(setup.series.length, offset, 1) * s).toFixed(2) + 's"' + step + '>';
   }
   /** The series that carries the delta labels: the later of the two it compares, so they show when both are there. */
   function chartDeltaSeries(setup) { return Math.max(setup.lead, setup.compare); }
-  /** The keys of the series in one row at the top (name and colour of each). */
+  /** The keys of the series (name and colour of each) in rows at the top, a new row when the next one would run past the chart: { svg, height }. */
   function chartLegendSvg(setup, figure) {
-    let x = 0, svg = '';
+    let x = 0, row = 0, svg = '';
     setup.series.forEach((item, s) => {
-      svg += '<g class="chart-legend-item"><rect class="chart-key" style="fill:' + setup.colours[s] + '" x="' + x + '" y="12" width="24" height="24" rx="6"/><text class="chart-label chart-legend" x="' + (x + 34) + '" y="32">' + escapeHtml(item.name) + '</text></g>';
-      x += 34 + chartTextWidth(item.name, CHART_LABEL.size, figure) + 36;
+      const width = 34 + chartTextWidth(item.name, CHART_LABEL.size, figure);
+      if (x > 0 && x + width > CHART_SIZE.width) { x = 0; row++; }
+      svg += '<g class="chart-legend-item"><rect class="chart-key" style="fill:' + setup.colours[s] + '" x="' + x + '" y="' + (12 + row * 34) + '" width="24" height="24" rx="6"/><text class="chart-label chart-legend" x="' + (x + 34) + '" y="' + (32 + row * 34) + '">' + escapeHtml(item.name) + '</text></g>';
+      x += width + 36;
     });
-    return svg;
+    return { svg, height: 50 + row * 34, rows: row + 1 };
   }
   /** The target line's label (halo behind it, so it reads over bars). */
   function chartTargetSvg(setup, line, labelAt) {
     return '<g class="chart-target-group"><line class="chart-target" ' + line + '/><text class="chart-target-label" ' + labelAt + '>' + escapeHtml(setup.targetText) + '</text></g>';
   }
+  /** Draws the marks of every series, then the target line, then the numbers of every series (`marks[s]`, `texts[s]`: their svg), so the line never cuts a number. */
+  function chartSeriesLayers(setup, marks, texts, offset, target) {
+    const layer = parts => parts.map((part, s) => chartSeriesOpen(setup, s, offset) + part + '</g>').join('');
+    return layer(marks) + target + layer(texts);
+  }
+  /** The height of a bar in the horizontal chart: rows of `count` bars fit in about 360 px, never above 34. */
+  function chartHBarSize(n, count) { return clamp(Math.floor((360 / n - (n > 6 ? 8 : 14) - (count - 1) * 4) / count), 6, 34); }
 
   /** Several series drawn as columns (grouped or stacked bars) or as lines. */
   function drawMultiColumns(figure, setup) {
@@ -16946,7 +16999,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
     const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
     const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
-    const plotRight = width - endRoom, columnWidth = plotRight / n, legendHeight = direct ? 0 : 50;
+    const plotRight = width - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
     const height = legendHeight + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(0);
@@ -16957,58 +17010,64 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const barX = (i, s) => columnWidth * (i + .5) - cluster / 2 + (stacked ? 0 : s * (barWidth + 6));
     const texts = rows.flatMap((row, i) => series.map((x, s) => setup.text(i, s)));
     const fit = Math.floor(24 * (barWidth + 6) / Math.max(1, ...texts.map(text => chartTextWidth(text, 24, figure))));
-    const valueSize = clamp(fit, 13, 24);
-    const showValues = setup.labels === 'all' || (setup.labels === '' && !isLine && !stacked && fit >= 15);
-    const tickTexts = list.map(value => chartCompact(value) + (setup.unit.length <= 2 ? setup.unit : ''));
+    const valueSize = clamp(fit, 14, 24);
+    const wanted = setup.labels === 'all' || (setup.labels === '' && !isLine && !stacked);
+    const showValues = wanted && fit >= (setup.labels === 'all' ? 14 : 15);   // (a number under 14 px is left out, not squeezed)
+    chartCrowded[wanted && !showValues || (!direct && legend.rows > 1) ? 'add' : 'delete'](figure);
+    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 }));
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= columnWidth / 2 - (isLine ? 16 : cluster / 2) - 8;
     const endY = direct ? chartSpread(series.map((x, s) => yOf(setup.value(n - 1, s))), 30, legendHeight + 24, legendHeight + baseHeight - labelSpace) : [];
+    const stagger = chartStagger(n, .14, .7);
+    const nearTarget = value => setup.target !== null && Math.abs(yOf(value) - yOf(setup.target)) < 30;
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg({ list }, value => 'x1="0" x2="' + plotRight + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
-    if (showTicks) svg += list.map((value, i) => '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
-    const lines = [];
+    if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
+    const lines = [], marks = [], words = [];
     series.forEach((item, s) => {
-      svg += chartSeriesOpen(setup, s, isLine ? .9 : stacked ? .35 : .06);
+      let mark = '', word = '';
       rows.forEach((row, i) => {
         const value = setup.value(i, s), x = columnWidth * (i + .5), y = yOf(value), along = (i / Math.max(1, n - 1) * 1.2).toFixed(2) + 's';
         const label = (text, at, tail) => '<text class="chart-value' + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + tail + '; font-size:' + valueSize + 'px" x="' + at[0] + '" y="' + at[1] + '">' + escapeHtml(text) + '</text>';
         if (isLine) {
           if (i === 0) lines.push([]);
           lines[lines.length - 1].push(x.toFixed(1) + ',' + y.toFixed(1));
-          svg += '<circle class="chart-dot" style="--t:' + along + '"' + setup.tip(i, s) + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="8"/>';
-          if (setup.labels === 'all' || (!direct && setup.labels !== 'none' && i === n - 1)) svg += label(setup.text(i, s), [x.toFixed(1), (y - 16).toFixed(1)], (+along.slice(0, -1) + .25).toFixed(2) + 's');
+          mark += '<circle class="chart-dot" style="--t:' + along + '"' + setup.tip(i, s) + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="8"/>';
+          if (setup.labels === 'all' || (!direct && setup.labels !== 'none' && i === n - 1)) word += label(setup.text(i, s), [x.toFixed(1), (y - 16).toFixed(1)], (+along.slice(0, -1) + .25).toFixed(2) + 's');
           return;
         }
-        const t = (i * .14).toFixed(2) + 's';
+        const t = (i * stagger).toFixed(2) + 's';
         if (stacked) {
           const before = series.slice(0, s).reduce((sum, x2, k) => sum + (value < 0 ? Math.min(0, setup.value(i, k)) : Math.max(0, setup.value(i, k))), 0);
           const top = yOf(before + value), bottom = yOf(before);
-          svg += '<rect class="chart-bar is-segment" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(top, bottom).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(bottom - top).toFixed(1) + '" rx="4"/>';
-          if (setup.labels !== 'none' && setup.labels !== 'last' && Math.abs(bottom - top) >= 28 && chartTextWidth(setup.text(i, s), 20, figure) <= barWidth - 10) svg += '<text class="chart-seg-label" style="--t:' + t + '" x="' + (x).toFixed(1) + '" y="' + ((top + bottom) / 2 + 7).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
-          if (s === count - 1 && setup.labels !== 'none') svg += '<text class="chart-value chart-total" style="--t:' + t + '" x="' + x.toFixed(1) + '" y="' + (yOf(stacks[i].pos) - 12).toFixed(1) + '">' + escapeHtml(formatChartNumber(stacks[i].pos + stacks[i].neg) + (/[%$€£¥]/.test(rows[i].values[0].valueText) ? '' : setup.unit)) + '</text>';
+          mark += '<rect class="chart-bar is-segment" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(top, bottom).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(bottom - top).toFixed(1) + '" rx="4"/>';
+          if (setup.labels !== 'none' && setup.labels !== 'last' && Math.abs(bottom - top) >= 28 && chartTextWidth(setup.text(i, s), 20, figure) <= barWidth - 10) word += '<text class="chart-seg-label" style="--t:' + t + '" x="' + (x).toFixed(1) + '" y="' + ((top + bottom) / 2 + 7).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
+          if (s === count - 1 && setup.labels !== 'none') word += '<text class="chart-value chart-total" style="--t:' + t + '" x="' + x.toFixed(1) + '" y="' + (yOf(stacks[i].pos) - 12).toFixed(1) + '">' + escapeHtml(chartAmount(stacks[i].pos + stacks[i].neg, setup.token(i, 0), setup.unit)) + '</text>';
           return;
         }
-        svg += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
-        if (showValues || (setup.labels === 'last' && i === n - 1)) svg += label(setup.text(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * .14 + .4).toFixed(2) + 's');
+        mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
+        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(setup.text(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .4).toFixed(2) + 's');
         const delta = s === chartDeltaSeries(setup) && setup.delta(i);
-        if (delta) svg += '<text class="chart-delta ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * .14 + .7).toFixed(2) + 's" x="' + (barX(i, setup.lead) + barWidth / 2).toFixed(1) + '" y="' + (yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)).toFixed(1) + '">' + delta.text + '</text>';
+        if (delta) word += '<text class="chart-delta ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * stagger + .7).toFixed(2) + 's" x="' + (barX(i, setup.lead) + barWidth / 2).toFixed(1) + '" y="' + (yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)).toFixed(1) + '">' + delta.text + '</text>';
       });
       if (isLine) {
         const points = lines[s].join(' '), first = lines[s][0].split(',')[0], last = lines[s][n - 1].split(',')[0];
-        if (kind === 'area') svg += '<path class="chart-area" d="M ' + first + ',' + zeroY.toFixed(1) + ' L ' + lines[s].join(' L ') + ' L ' + last + ',' + zeroY.toFixed(1) + ' Z"/>';
-        svg += '<polyline class="chart-line is-multi" pathLength="1" points="' + points + '"/>';
+        if (kind === 'area') mark += '<path class="chart-area" d="M ' + first + ',' + zeroY.toFixed(1) + ' L ' + lines[s].join(' L ') + ' L ' + last + ',' + zeroY.toFixed(1) + ' Z"/>';
+        mark += '<polyline class="chart-line is-multi" pathLength="1" points="' + points + '"/>';
         const delta = s === chartDeltaSeries(setup) && setup.delta(n - 1);
-        if (delta) svg += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + (yOf(setup.value(n - 1, setup.lead)) - 44).toFixed(1) + '">' + delta.text + ' ' + escapeHtml(ui('chart.vs', { name: series[setup.compare].name })) + '</text>';
-        if (direct) svg += '<text class="chart-end" style="--t:1.3s" x="' + (+last + 24).toFixed(1) + '" y="' + (endY[s] + 7).toFixed(1) + '"><tspan class="chart-end-key" style="fill:var(--sc)">●</tspan> ' + escapeHtml(endTexts[s]) + '</text>';
+        if (delta) word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + (yOf(setup.value(n - 1, setup.lead)) - 44).toFixed(1) + '">' + delta.text + ' ' + escapeHtml(ui('chart.vs', { name: series[setup.compare].name })) + '</text>';
+        if (direct) word += '<text class="chart-end" style="--t:1.3s" x="' + (+last + 24).toFixed(1) + '" y="' + (endY[s] + 7).toFixed(1) + '"><tspan class="chart-end-key" style="fill:var(--sc)">●</tspan> ' + escapeHtml(endTexts[s]) + '</text>';
       }
-      svg += '</g>';
+      marks.push(mark);
+      words.push(word);
     });
-    if (setup.target !== null) svg += chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + yOf(setup.target).toFixed(1) + '" y2="' + yOf(setup.target).toFixed(1) + '"', 'x="' + (plotRight - 4) + '" y="' + (yOf(setup.target) - 12).toFixed(1) + '"');
+    const target = setup.target === null ? '' : chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + yOf(setup.target).toFixed(1) + '" y2="' + yOf(setup.target).toFixed(1) + '"', 'x="6" y="' + (yOf(setup.target) - 12).toFixed(1) + '" style="text-anchor:start"');
+    svg += chartSeriesLayers(setup, marks, words, isLine ? .9 : stacked ? .35 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
-    if (!direct) svg += chartLegendSvg(setup, figure);
+    if (!direct) svg += legend.svg;
     chartShow(figure, svg + '</svg>');
   }
 
-  /** Several series as horizontal bars: one row per label, a bar per series (the benchmark layout); values at the bar ends, the delta after the highlighted one. */
+  /** Several series as horizontal bars: one row per label, a bar per series (the benchmark layout); values at the bar ends, the delta after the highlighted series' value. */
   function drawMultiHBars(figure, setup) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = setup.target === null ? [] : [setup.target];
@@ -17020,34 +17079,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const labelColumn = Math.round(Math.min(width * .34, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, n > 8 ? 1 : CHART_LABEL.lines);
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom, scale = (right - left) / (high - low), zero = left - low * scale;
-    const barHeight = clamp(Math.floor((320 / n - 14 - (count - 1) * 4) / count), 12, 34), rowHeight = count * barHeight + (count - 1) * 4 + 14;
-    const top = 56, bottom = top + n * rowHeight, height = bottom + (setup.target === null ? 8 : 44);
-    const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight), valueSize = Math.min(22, barHeight + 2);
+    const barHeight = chartHBarSize(n, count), rowHeight = count * barHeight + (count - 1) * 4 + (n > 6 ? 8 : 14), legend = chartLegendSvg(setup, figure);
+    const top = legend.height + 6, bottom = top + n * rowHeight, height = bottom + (setup.target === null ? 8 : 44);
+    const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight), valueSize = Math.min(22, barHeight + 2), showValues = valueSize >= 14 && setup.labels !== 'none';
+    chartCrowded[(valueSize < 14 && setup.labels !== 'none') || legend.rows > 1 ? 'add' : 'delete'](figure);
+    const stagger = chartStagger(n, .14, .7), rowOf = (i, s) => top + i * rowHeight + (rowHeight - count * barHeight - (count - 1) * 4) / 2 + s * (barHeight + 4);
+    const endOf = (i, s) => { const value = setup.value(i, s), bar = Math.abs(value) * scale; return value < 0 ? zero - bar - 10 : zero + bar + 10; };
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + (top - 6) + '" y2="' + bottom + '"'; });
     rows.forEach((row, i) => {
       const lines = labels.lines[i], middle = top + rowHeight * (i + .5);
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
     });
+    const marks = [], words = [];
     series.forEach((item, s) => {
-      svg += chartSeriesOpen(setup, s, .06);
+      let mark = '', word = '';
       rows.forEach((row, i) => {
         const value = setup.value(i, s), negative = value < 0, barWidth = Math.abs(value) * scale, x = negative ? zero - barWidth : zero;
-        const y = top + i * rowHeight + 7 + s * (barHeight + 4), t = (i * .14).toFixed(2) + 's', end = negative ? x - 10 : x + barWidth + 10;
-        svg += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
-        if (setup.labels !== 'none' && (setup.labels !== 'last' || i === n - 1)) svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + (i * .14 + .4).toFixed(2) + 's; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
-        if (s === chartDeltaSeries(setup) && deltaTexts[i]) {
-          const delta = setup.delta(i), at = setup.labels === 'none' ? end : end + widthOf(setup.text(i, setup.lead), valueSize) + 16;
-          svg += '<text class="chart-delta is-start ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * .14 + .7).toFixed(2) + 's" x="' + at.toFixed(1) + '" y="' + (y + barHeight / 2 + 7).toFixed(1) + '">' + escapeHtml(deltaTexts[i]) + '</text>';
+        const y = rowOf(i, s), t = (i * stagger).toFixed(2) + 's', end = endOf(i, s);
+        mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
+        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + (i * stagger + .4).toFixed(2) + 's; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
+        if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
+          const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);
+          word += '<text class="chart-delta ' + (lead ? 'is-end ' : 'is-start ') + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * stagger + .7).toFixed(2) + 's" x="' + (endOf(i, setup.lead) + room).toFixed(1) + '" y="' + (rowOf(i, setup.lead) + barHeight / 2 + 7).toFixed(1) + '">' + escapeHtml(deltaTexts[i]) + '</text>';
         }
       });
-      svg += '</g>';
+      marks.push(mark);
+      words.push(word);
     });
+    let target = '';
     if (setup.target !== null) {
       const x = zero + setup.target * scale;
-      svg += chartTargetSvg(setup, 'x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (top - 6) + '" y2="' + bottom + '"', 'x="' + Math.min(x, width - 120).toFixed(1) + '" y="' + (bottom + 32) + '" style="text-anchor:' + (x > width - 120 ? 'end' : 'middle') + '"');
+      target = chartTargetSvg(setup, 'x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (top - 6) + '" y2="' + bottom + '"', 'x="' + Math.min(x, width - 120).toFixed(1) + '" y="' + (bottom + 32) + '" style="text-anchor:' + (x > width - 120 ? 'end' : 'middle') + '"');
     }
-    chartShow(figure, svg + chartLegendSvg(setup, figure) + '</svg>');
+    svg += chartSeriesLayers(setup, marks, words, .06, target);
+    chartShow(figure, svg + legend.svg + '</svg>');
   }
 
   /** A chart with several series: draws it, then shows the series that belong to the slide's click now. */
@@ -22511,20 +22577,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ok: values.length >= count && values.slice(0, count).every(Number.isFinite) };
     });
   }
-  /** The unit around a written number ("72%" gives { pre: '', post: '%' }, "€1.2k" gives { pre: '€', post: 'k' }). */
-  function chartUnits(token) {
-    const text = String(token || '').trim();
-    return { pre: (/^[^\d\-+\u2212.]*/.exec(text) || [''])[0], post: (/[^\d.,]*$/.exec(text) || [''])[0] };
-  }
-  /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other. */
+  /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other, all of them within about 1.6 s. */
   function chartDelays(rows, order) {
-    const seen = {}, delays = [];
-    order.forEach(index => { const step = rows[index].step; delays[index] = (seen[step] = (seen[step] || 0) + 1) * 0.26 - 0.26; });
+    const seen = {}, delays = [], groups = {};
+    order.forEach(index => { groups[rows[index].step] = (groups[rows[index].step] || 0) + 1; });
+    const gap = chartStagger(Math.max(1, ...Object.values(groups)), 0.26, 1.6);
+    order.forEach(index => { const step = rows[index].step; delays[index] = (seen[step] = (seen[step] || 0) + 1) * gap - gap; });
     return delays;
   }
-  /** Starts a drawing: the old one is gone, a new SVG `class` of this size is the last child of `el` and the written list is hidden from the eye. */
-  function chartPlot(el, width, height, className) {
+  /** Lifts the start of an axis whose values are all above 0 to a round mark below the smallest value, so the marks use the room. */
+  function chartLiftAxis(ticks, values) {
+    const low = Math.min(...values), span = Math.max(...values) - low, step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1;
+    if (low <= 0) return ticks;
+    ticks.low = Math.max(0, Math.floor((low - span * 0.5) / step) * step);
+    ticks.list = ticks.list.filter(value => value >= ticks.low);
+    if (ticks.list[0] !== ticks.low) ticks.list.unshift(ticks.low);
+    return ticks;
+  }
+  /** The first of the `options` (rectangles { x, y, w, h }, best first) that overlaps the `taken` rectangles least (nothing: at once). */
+  function chartLeastOverlap(options, taken) {
+    const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const cost = option => taken.reduce((sum, rect) => sum + area(option, rect), 0) + (option.x < 0 || option.x + option.w > 1280 || option.y < 0 ? 1e6 : 0);
+    return options.reduce((best, option) => (cost(option) < cost(best) ? option : best), options[0]);
+  }
+  /** Starts a drawing: the old one is gone, a new SVG `class` of this size is the last child of `el` and the written list is hidden from the eye; `caption` is the words a screen reader hears first. */
+  function chartPlot(el, width, height, className, caption) {
     el.classList.remove('fx-drawn');
+    const words = el.appendChild(document.createElement('p'));   // (a caption for screen readers: the drawing is hidden from them, the written list is not)
+    words.className = 'fx-c3-caption';
+    words.setAttribute('data-fx-runtime', '');
+    words.textContent = caption || '';
     const svg = chartSvg('svg', { viewBox: '0 0 ' + width + ' ' + height, width, height, class: 'fx-c3-plot ' + className });
     svg.setAttribute('data-fx-runtime', '');
     svg.setAttribute('aria-hidden', 'true');
@@ -22551,6 +22633,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const chartMotion = {
     enter(el, scene, info) { chartInstant(el, info); },
     step(el, step, scene, info) { chartInstant(el, info); chartStepper(el, step); },
+    first(el) { el.classList.add('is-instant'); chartStepper(el, 0); },   // (a still copy at the start: the rows of no click are there, the rest wait)
     leave(el) { el.classList.remove('is-instant'); el.querySelectorAll('.is-on').forEach(part => part.classList.remove('is-on')); },
   };
   /** The colour class of the n-th row that is not the highlighted one (c1 teal, c2 violet, c3 rose). */
@@ -22571,7 +22654,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!good.some(row => row.highlight)) good[0].highlight = true;
       const top = parseFloat(el.getAttribute('data-max')) || Math.max(...good.map(row => Math.max(...row.values.slice(0, count))));
       const ticks = chartTicks(0, top), high = ticks.high, cx = 470, cy = 266, radius = 200;
-      const svg = chartPlot(el, 1280, 540, 'fx-radar-plot');
+      const svg = chartPlot(el, 1280, 540, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
       const at = (index, size) => { const angle = -Math.PI / 2 + index * 2 * Math.PI / count; return [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]; };
       const ring = size => Array.from({ length: count }, (value, index) => at(index, size).map(number => number.toFixed(1)).join(',')).join(' ');
       ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'polygon', { class: 'ring', points: ring(value / high * radius) }));
@@ -22580,22 +22663,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartAdd(svg, 'line', { class: 'axis', x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1) });
         chartAdd(svg, 'text', { class: 'lab', x: lx.toFixed(1), y: (ly + 8).toFixed(1), 'text-anchor': side > 0.3 ? 'start' : side < -0.3 ? 'end' : 'middle' }, name);
       });
-      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, formatChartNumber(value)); });   // (between the first two axes, clear of their names)
       const delays = chartDelays(rows, rows.map((row, index) => index));
       let others = 0;
       const colours = rows.map(row => row.ok ? chartColour(row, row.highlight ? 0 : others++) : '');
-      rows.map((row, index) => index).filter(index => rows[index].ok).sort((a, b) => rows[a].highlight - rows[b].highlight).forEach(index => {
-        const row = rows[index], group = chartGroup(svg, 'shape ' + colours[index], index, delays[index], '--ox:' + cx + 'px; --oy:' + cy + 'px');
-        const points = row.values.slice(0, count).map((value, k) => at(k, Math.max(0, value) / high * radius));
+      const order = rows.map((row, index) => index).filter(index => rows[index].ok).sort((a, b) => rows[a].highlight - rows[b].highlight);   // (the highlighted one last, on top)
+      const outline = index => rows[index].values.slice(0, count).map((value, k) => at(k, Math.max(0, value) / high * radius));
+      ['fills', 'lines'].forEach(layer => order.forEach(index => {   // (all fills first, then the outlines and dots, so no fill covers a line)
+        const row = rows[index], group = chartGroup(svg, 'shape ' + layer + ' ' + colours[index], index, delays[index], '--ox:' + cx + 'px; --oy:' + cy + 'px');
+        const points = outline(index);
         chartAdd(group, 'polygon', { class: 'area', points: points.map(point => point.map(number => number.toFixed(1)).join(',')).join(' ') });
-        points.forEach(point => chartAdd(group, 'circle', { class: 'dot', cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: row.highlight ? 8 : 6 }));
-      });
+        if (layer === 'lines') points.forEach(point => chartAdd(group, 'circle', { class: 'dot', cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: row.highlight ? 8 : 6 }));
+      }));
       good.forEach((row, place) => {
         const index = rows.indexOf(row), key = chartGroup(svg, 'key ' + colours[index], index, delays[index] + 0.2);
         const y = cy - (good.length - 1) * 34 + place * 68;
         chartAdd(key, 'rect', { class: 'swatch', x: 960, y: y - 13, width: 26, height: 26, rx: 6 });
         chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 1004, y: y + 10 }, row.label);
       });
+      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, formatChartNumber(value)); });   // (the ring numbers last, on top of the shapes, between the first two axes)
     },
   }, chartMotion));
 
@@ -22614,7 +22699,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const left = 440, right = 840, top = 84, base = CHART3_HEIGHT - 28, span = high > low ? high - low : 1;
       const at = value => base - (value - low) / span * (base - top);
       const spreadLeft = chartSpread(good.map(row => at(row.values[0])), 32, top - 8, base + 8), spreadRight = chartSpread(good.map(row => at(row.values[1])), 32, top - 8, base + 8);
-      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-slope-plot');
+      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-slope-plot', ui('chart.captionSlope', { from: el.getAttribute('data-from') || '', to: el.getAttribute('data-to') || '', items: good.map(row => row.label).join(', ') }));
       [[left, el.getAttribute('data-from')], [right, el.getAttribute('data-to')]].forEach(([x, text]) => {
         chartAdd(svg, 'line', { class: 'axis', x1: x, y1: top - 30, x2: x, y2: base + 14 });
         if (text) chartAdd(svg, 'text', { class: 'head', x, y: 36, 'text-anchor': 'middle' }, text);
@@ -22650,15 +22735,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!good.length) return;
       good.sort((a, b) => (b.values[0] - b.values[1]) - (a.values[0] - a.values[1]));
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
-      const step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1;
-      if (Math.min(...all) > 0) {   // (all above zero: the axis starts below the smallest value, on a round mark, so the dots use the room)
-        ticks.low = Math.max(0, Math.floor((Math.min(...all) - (Math.max(...all) - Math.min(...all)) * 0.5) / step) * step);
-        ticks.list = ticks.list.filter(value => value >= ticks.low);
-        if (ticks.list[0] !== ticks.low) ticks.list.unshift(ticks.low);
-      }
+      chartLiftAxis(ticks, all);
       const x0 = 330, x1 = 1130, rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
       const at = value => x0 + (value - ticks.low) / (ticks.high - ticks.low) * (x1 - x0);
-      const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot');
+      const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', ui('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
       const units = chartUnits(good[0].tokens[0]);
       const names = [el.getAttribute('data-a'), el.getAttribute('data-b')];
       names.forEach((name, k) => {
@@ -22689,10 +22769,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   }, chartMotion));
 
-  /* ---- fx-bubble: x, y and size per item; axes with round marks; the bubbles pop in one after another; an optional quadrant line ---- */
+  /* ---- fx-bubble-chart: x, y and size per item; axes with round marks; the bubbles pop in one after another; an optional quadrant line ---- */
   effects.push(Object.assign({
     name: 'bubble',
-    selector: '.fx-bubble',
+    selector: '.fx-bubble-chart',
     canvasDrawing: true,
     canvasFlags: ['fx-drawn'],
     /** Draws the axes, the quadrant lines (data-quadrant="x, y") and a bubble with its name beside it for every item. */
@@ -22701,10 +22781,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = chartRows(el, 3), good = rows.filter(row => row.ok);
       if (!good.length) return;
       const xs = good.map(row => row.values[0]), ys = good.map(row => row.values[1]), sizes = good.map(row => Math.max(0, row.values[2]));
-      const xt = chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), yt = chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), biggest = Math.max(...sizes, 1e-9);
+      const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
       const left = 110, right = 1240, top = 20, base = 392;
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
-      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot');
+      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', ui('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
       yt.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === 0 ? 'axis' : 'grid', x1: left, y1: py(value).toFixed(1), x2: right, y2: py(value).toFixed(1) });
         chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, formatChartNumber(value));
@@ -22720,15 +22800,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartAdd(svg, 'line', { class: 'quad', x1: px(quadrant[0]).toFixed(1), y1: top, x2: px(quadrant[0]).toFixed(1), y2: base });
         chartAdd(svg, 'line', { class: 'quad', x1: left, y1: py(quadrant[1]).toFixed(1), x2: right, y2: py(quadrant[1]).toFixed(1) });
       }
-      const delays = chartDelays(rows, good.map(row => rows.indexOf(row)));
+      const biggestFirst = good.map((row, place) => ({ row, place, index: rows.indexOf(row) })).sort((a, b) => b.row.values[2] - a.row.values[2]);
+      const delays = chartDelays(rows, biggestFirst.map(item => item.index));
+      const discs = biggestFirst.map(({ row, place }) => { const r = Math.max(8, 50 * Math.sqrt(sizes[place] / biggest)); return { x: px(row.values[0]), y: py(row.values[1]), r }; });
+      const taken = discs.map(({ x, y, r }) => ({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }));   // (the bubbles first: a name never sits on one)
       let others = 0;
       const labels = [];
-      good.map((row, place) => ({ row, place })).sort((a, b) => b.row.values[2] - a.row.values[2]).forEach(({ row, place }) => {
-        const index = rows.indexOf(row), r = 10 + 40 * Math.sqrt(sizes[place] / biggest), x = px(row.values[0]), y = py(row.values[1]);
+      biggestFirst.forEach(({ row, index }, k) => {
+        const { x, y, r } = discs[k], w = chartTextWidth(row.label, 24, el) + 8, h = 30;
         const group = chartGroup(svg, 'bub ' + chartColour(row, row.highlight ? 0 : others++), index, delays[index], '--ox:' + x.toFixed(1) + 'px; --oy:' + y.toFixed(1) + 'px');
         chartAdd(group, 'circle', { class: 'disc', cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1) });
-        const flip = x + r + 12 + row.label.length * 12 > right + 30;
-        labels.push(() => chartAdd(chartGroup(svg, 'bublab', index, delays[index]), 'text', { class: 'lab halo' + (row.highlight ? ' is-hi' : ''), x: (x + (flip ? -r - 12 : r + 12)).toFixed(1), y: (y + 8).toFixed(1), 'text-anchor': flip ? 'end' : 'start' }, row.label));
+        const place = chartLeastOverlap([   // (right, left, above, below: the first spot that is free)
+          { x: x + r + 8, y: y - h / 2, w, h, at: 'start', tx: x + r + 12, ty: y + 8 }, { x: x - r - 8 - w, y: y - h / 2, w, h, at: 'end', tx: x - r - 12, ty: y + 8 },
+          { x: x - w / 2, y: y - r - 6 - h, w, h, at: 'middle', tx: x, ty: y - r - 14 }, { x: x - w / 2, y: y + r + 6, w, h, at: 'middle', tx: x, ty: y + r + 30 }], taken);
+        taken.push(place);
+        labels.push(() => chartAdd(chartGroup(svg, 'bublab', index, delays[index]), 'text', { class: 'lab halo' + (row.highlight ? ' is-hi' : ''), x: place.tx.toFixed(1), y: place.ty.toFixed(1), 'text-anchor': place.at }, row.label));
       });
       labels.forEach(draw => draw());   // (the names last, so no bubble covers one)
     },
@@ -34793,8 +34879,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
       const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []);
+      const setup = many ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words)
+      if (many && setup.target !== null) notes.push(ui('reading.chartTarget', { value: setup.targetText }));
+      if (many && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => value.valueText) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : [])));
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => chartShown(value, unit)) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []))) +
+        notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
@@ -40861,6 +40951,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- The comparison charts as tables: every item with its numbers as written, plus the change or gap where there is one ---- */
+  Object.assign(readingVersion.EFFECT_READERS, {
+    radar(element, name) {   // (an item per row, a column per quality)
+      const qualities = Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item));
+      const rows = chartRows(element, qualities.length).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(qualities.map((quality, at) => row.tokens[at] || '')));
+      return this.dataTableHtml(name, [ui('reading.colItem')].concat(qualities), rows);
+    },
+    slope(element, name) {   // (from, to and the change)
+      const rows = chartRows(element, 2).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.tokens[0], row.tokens[1], chartChange(row)]);
+      return this.dataTableHtml(name, [ui('reading.colItem'), element.getAttribute('data-from') || ui('reading.colFrom'), element.getAttribute('data-to') || ui('reading.colTo'), ui('reading.colChange')], rows);
+    },
+    dumbbell(element, name) {   // (the two dots of each row and the gap between them)
+      const rows = chartRows(element, 2).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.tokens[0], row.tokens[1], chartChange(row, true)]);
+      return this.dataTableHtml(name, [ui('reading.colItem'), element.getAttribute('data-a') || ui('reading.colFirst'), element.getAttribute('data-b') || ui('reading.colSecond'), ui('reading.colGap')], rows);
+    },
+    bubble(element, name) {   // (x, y and size of each bubble; the quadrant lines in words)
+      const rows = chartRows(element, 3).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(row.tokens.slice(0, 3)));
+      const quadrant = (element.getAttribute('data-quadrant') || '').split(/[,;]\s*/);
+      return this.dataTableHtml(name, [ui('reading.colItem'), element.getAttribute('data-x') || ui('reading.colX'), element.getAttribute('data-y') || ui('reading.colY'), ui('reading.colSize')], rows) +
+        (quadrant.length === 2 ? '<p>' + escapeHtml(ui('reading.quadrant', { x: quadrant[0], y: quadrant[1] })) + '</p>\n' : '');
+    },
+  });
+  /** The change from the first to the second number of a row as text ("+12", "−3%"): signed, in the unit it was written in; `gap` writes the first minus the second. */
+  function chartChange(row, gap) {
+    const diff = gap ? row.values[0] - row.values[1] : row.values[1] - row.values[0];
+    return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + chartAmount(Math.abs(diff), row.tokens[0], '');
+  }
   /* ---- Captions… (Element tab of a video or sound; round 19A) ----
      A .vtt or .srt file chosen here is read by mediaCaptions.parse (tags stripped) and kept as a clean WebVTT file in the
      ASSETS block (img/<slide>-<file>.vtt), named by a <track kind="captions" data-asset="…"> inside the video or sound.
@@ -45072,13 +45189,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         html += '<h4 data-ui="editor.sectionChart"></h4>' +
           field('editor.chartType', '<select data-element-field="chartType">' + [['bar', 'chart.kindBar'], ['stacked', 'chart.kindStacked'], ['hbar', 'chart.kindBarsH'], ['line', 'chart.kindLine'], ['area', 'chart.kindArea'], ['pie', 'chart.kindPie']].map(([value, label]) => option(value, ui(label), type)).join('') + '</select>') +
           field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
-          (type === 'pie' ? '' : field('editor.chartSeries', '<input type="number" min="1" max="7" data-element-field="chartSeries" value="' + series.length + '">')) +
+          (type === 'pie' ? '' : field('editor.chartSeries', '<input type="number" min="1" max="8" data-element-field="chartSeries" value="' + series.length + '">')) +
           field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(chartRowsText(element)) + '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(element)), ui(many ? 'editor.chartSeriesNote' : 'editor.chartRowsNote')) +
           (many ? field('editor.chartLabels', '<select data-element-field="chartLabels">' + [['', 'editor.chartLabelsAuto'], ['all', 'editor.chartLabelsAll'], ['last', 'editor.chartLabelsLast'], ['none', 'editor.chartLabelsNone']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-labels') || '')).join('') + '</select>') +
             '<div class="editor-row">' + field('editor.chartTarget', '<input type="number" step="any" data-element-field="chartTarget" value="' + escapeHtml(element.getAttribute('data-target') || '') + '">') + field('editor.chartTargetLabel', '<input data-element-field="chartTargetLabel" value="' + escapeHtml(element.getAttribute('data-target-label') || '') + '">') + '</div>' +
             field('editor.chartLead', '<select data-element-field="chartLead">' + names.map(([value, label]) => option(value, label, (series.find(item => item.highlight) || { name: '' }).name)).join('') + '</select>') +
             field('editor.chartCompare', '<select data-element-field="chartCompare">' + names.map(([value, label]) => option(value, label, element.getAttribute('data-compare') || '')).join('') + '</select>') +
+            field('editor.chartBetter', '<select data-element-field="chartBetter">' + [['', 'editor.chartBetterHigher'], ['lower', 'editor.chartBetterLower']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-better') || '')).join('') + '</select>') +
             '<label class="editor-check"><input type="checkbox" data-element-field="chartRevealSeries"' + (element.hasAttribute('data-reveal-series') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartRevealSeries')) + '</span></label>' : '') +
+          (many && chartCrowded.has(element) ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartCrowded')) + '</p>' : '') +
           (!many && /^(bar|line)?$/.test(type) && chartColumnLabels(element, rows).tight ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartLabelsTight')) + '</p>' : '');   // (the labels had to shrink or be cut)
       } else if (kind === 'qr') {
         html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');
@@ -45332,11 +45451,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
         countSeparator: () => { if ([',', ' ', '.'].includes(value)) numberElement.setAttribute('data-separator', value); else numberElement.removeAttribute('data-separator'); numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
         chartType: () => element.setAttribute('data-chart', ['bar', 'stacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : 'bar'),
-        chartSeries: () => this.setChartSeries(element, clamp(parseInt(value, 10) || 1, 1, 7)),
+        chartSeries: () => this.setChartSeries(element, clamp(parseInt(value, 10) || 1, 1, 8)),
         chartLabels: () => this.setOrRemove(element, 'data-labels', value),
         chartTarget: () => this.setOrRemove(element, 'data-target', Number.isFinite(parseFloat(value)) ? String(parseFloat(value)) : ''),
         chartTargetLabel: () => this.setOrRemove(element, 'data-target-label', value.trim()),
         chartCompare: () => this.setOrRemove(element, 'data-compare', value),
+        chartBetter: () => this.setOrRemove(element, 'data-better', value),
         chartLead: () => Array.from(element.querySelectorAll('table tr')).filter(chartHeaderRow).forEach(row => Array.from(row.querySelectorAll('th')).slice(1).forEach(cell => cell.classList.toggle('is-highlight', value !== '' && cell.textContent.trim() === value))),
         chartRevealSeries: () => element.toggleAttribute('data-reveal-series', !!value),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
@@ -45432,7 +45552,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         };
       }
       if (changes[field] && ['--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { set(); editorTools.refit(element); }; }   // Keep fitting: the text fills its new size
-      if (changes[field]) this.change(changes[field], { keepClicks: field === 'step', rerender: ['chartRows', 'chartType', 'chartUnit', 'qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
+      if (changes[field]) this.change(changes[field], { keepClicks: field === 'step', rerender: field.startsWith('chart') || ['qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
       if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
     },
     setAppear(element, mode) {
