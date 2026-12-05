@@ -26,7 +26,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 ## The parts
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
-- css/base.css, 143 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
+- css/base.css, 144 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 159 lines: Section 4: slide transitions
 - css/components.css, 331 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
 - css/components-2.css, 246 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
@@ -50,7 +50,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings.css, 162 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 137 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-theme-editor.css, 59 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
-- css/print.css, 76 lines: Sections 11-12: reduced motion, accessibility baseline, print
+- css/print.css, 78 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 277 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
 - css/editor-core-2.css [editor], 212 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
 - css/editor-dialogs.css [editor], 291 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
@@ -73,17 +73,17 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/starters.html [editor], 1101 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
-- markup/settings.html [mixed], 228 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
+- markup/settings.html [mixed], 232 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4577 lines, 272 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 2200 lines, 134 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 4581 lines, 272 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 2282 lines, 141 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
 - data/fonts.html, 2.4 MB, 58 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 16 KB, 15 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
-- js/01-config.js, 184 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
+- js/01-config.js, 185 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/02-state.js, 86 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 338 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 132 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
@@ -127,7 +127,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-timer-rehearsal-audio.js, 452 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-talk-routes.js, 225 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 161 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
-- js/10-stills-print.js, 139 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
+- js/10-stills-print.js, 145 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 51 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 456 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-view-2.js [presenter], 346 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
@@ -140,10 +140,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-confidence-prompter.js [presenter], 387 lines: Section 12c: confidence monitor and teleprompter windows
 - js/12c-operator-desk.js [presenter], 328 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
 - js/12c-broadcast-overlay.js [presenter], 228 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
-- js/13-themes.js, 304 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, isDarkColor
+- js/13-themes.js, 351 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 200 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 197 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
-- js/13-settings-panel.js, 462 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
+- js/13-settings-panel.js, 464 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
 - js/13-projector-check.js, 200 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 67 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field and the theme's own colours)
 - js/14-texts.js, 502 lines: Section 14: the Texts drawer, change wording without touching the HTML

@@ -1,5 +1,5 @@
 //@ Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel).
-//@ uses: byId, CONFIG, storage, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
+//@ uses: printOnWhite, byId, CONFIG, storage, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- The settings panel ---- */
   /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
@@ -179,6 +179,7 @@
       // presentation file
       const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
       onClick('btnPrintSlides', () => printFrom(false));
+      ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
       if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
       if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
@@ -430,6 +431,7 @@
       this.renderSpotlight();
       this.renderBoothAndCaptions();
       clicker.render();
+      ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.checked = printOnWhite.isOn(kind.toLowerCase()); });
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
     },

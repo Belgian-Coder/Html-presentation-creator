@@ -188,7 +188,7 @@
     /** The notes as Markdown: the title, then each slide with its link and note. */
     markdown(list) {
       const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
-      const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: DEFAULT_TITLE })), '', this.mdText(ui('notebook.docMade', { date, count: list.length })), ''];
+      const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: shownTitle() })), '', this.mdText(ui('notebook.docMade', { date, count: list.length })), ''];
       list.forEach(item => {
         lines.push('## ' + (item.marked ? '★ ' : '') + this.mdText(this.label(item).replace(/\s+/g, ' ')), '', '[' + this.mdText(ui('notebook.docLink')) + '](' + this.link(item).replace(/[()]/g, bracket => bracket === '(' ? '%28' : '%29') + ')', '');
         if (item.note.trim()) lines.push(...item.note.trim().split(/\r?\n/).map(line => '> ' + this.mdText(line)), '');
@@ -198,7 +198,7 @@
     /** The notes as a small web page. */
     html(list) {
       const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
-      const title = ui('notebook.docTitle', { title: DEFAULT_TITLE });
+      const title = ui('notebook.docTitle', { title: shownTitle() });
       const body = list.map(item => '<section>\n<h2>' + (item.marked ? '<span aria-label="' + escapeHtml(ui('notebook.docBookmark')) + '">★</span> ' : '') + escapeHtml(this.label(item)) + '</h2>\n<p><a href="' + escapeHtml(this.link(item)) + '">' + escapeHtml(ui('notebook.docLink')) + '</a></p>\n' +
         (item.note.trim() ? '<blockquote>' + item.note.trim().split(/\r?\n/).map(line => escapeHtml(line)).join('<br>\n') + '</blockquote>\n' : '') + '</section>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +

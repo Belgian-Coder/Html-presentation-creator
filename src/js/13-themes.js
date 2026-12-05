@@ -1,4 +1,4 @@
-//@ Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, isDarkColor.
+//@ Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor.
 //@ uses: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS, byId, root, stage, runSafely, clamp, storage, hasOwn, escapeHtml, galleryTileHtml, showToast, ui, sync, fitHeroTitles, ink, saves, editor (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 09-controls-bar, 17-editor-save-transaction, 17-editor-core)
 //@ where: shared
   /* ===========================================================================
@@ -244,14 +244,7 @@
       });
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
       root.dataset.theme = this.activeThemeName() || '';   // (the theme's name on <html>: CSS fine-tunes one theme, e.g. Swiss has flat cards)
-      // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour; when neither reaches 4.5:1, black or white
-      ['accent', 'teal', 'violet', 'rose'].forEach(name => {
-        const fill = colors['--color-' + name], text = colors['--color-text'], paper = colors['--color-background'];
-        let ink = hexContrast(text, fill) > hexContrast(paper, fill) ? text : paper;
-        if (hexContrast(ink, fill) < 4.5) ink = hexContrast('#000000', fill) >= hexContrast('#ffffff', fill) ? '#000000' : '#ffffff';
-        root.style.setProperty('--ink-on-' + name, ink);
-        root.style.setProperty('--paper-on-' + name, ink === '#000000' ? '#ffffff' : ink === '#ffffff' ? '#000000' : ink === text ? paper : text);
-      });
+      Object.entries(inkOnFills(colors)).forEach(([token, value]) => root.style.setProperty(token, value));
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // the editor's neutral chrome keeps the theme's accent where it reads on it (3:1; small text 4.5:1), else a neutral blue
@@ -296,6 +289,60 @@
   };
 
   /** true for a dark #rrggbb colour (relative brightness below one half). */
+  /** A slide on a colour background: its words in whichever of the text and background colours reads better on that colour; when neither
+      reaches 4.5:1, black or white. Returns { '--ink-on-accent': ..., '--paper-on-accent': ..., ... } for the four fills. */
+  function inkOnFills(colors) {
+    const tokens = {};
+    ['accent', 'teal', 'violet', 'rose'].forEach(name => {
+      const fill = colors['--color-' + name], text = colors['--color-text'], paper = colors['--color-background'];
+      let ink = hexContrast(text, fill) > hexContrast(paper, fill) ? text : paper;
+      if (hexContrast(ink, fill) < 4.5) ink = hexContrast('#000000', fill) >= hexContrast('#ffffff', fill) ? '#000000' : '#ffffff';
+      tokens['--ink-on-' + name] = ink;
+      tokens['--paper-on-' + name] = ink === '#000000' ? '#ffffff' : ink === '#ffffff' ? '#000000' : ink === text ? paper : text;
+    });
+    return tokens;
+  }
+
+  /* ---- Print on white (Settings): a dark theme prints nearly all ink, so the printed pages can take light colours ----
+     Kept in this browser per kind: slides (default off) and handout (default on). The colours come from the active theme's light
+     variant (a theme named "<name> light"), else the Light theme, else a plain light set; the page itself is white. */
+  const PLAIN_LIGHT = { '--color-background': '#ffffff', '--color-surface': '#ffffff', '--color-line': '#c9d6d8', '--color-text': '#0f2a31', '--color-text-muted': '#4f6b70',
+    '--color-accent': '#c27400', '--color-accent-text': '#925b05', '--color-teal': '#0f736b', '--color-rose': '#ae4239', '--color-violet': '#5b4cc4', '--color-presenter-background': '#e3eaea' };
+  const printOnWhite = {
+    DEFAULTS: { slides: false, handout: true },
+    /** Whether `kind` ('slides' or 'handout') prints on white in this browser. */
+    isOn(kind) {
+      const saved = storage.read(CONFIG.storageKeys.printWhite);
+      return saved && typeof saved[kind] === 'boolean' ? saved[kind] : this.DEFAULTS[kind] === true;
+    },
+    /** Keeps the choice for `kind`. */
+    set(kind, on) {
+      const saved = Object.assign({}, storage.read(CONFIG.storageKeys.printWhite) || {});
+      saved[kind] = !!on;
+      storage.write(CONFIG.storageKeys.printWhite, saved);
+    },
+    /** The light theme to print with: the active theme's light variant, else Light, else PLAIN_LIGHT. */
+    lightColors() {
+      const active = (colorSettings.activeThemeName() || '').toLowerCase(), names = Object.keys(themeLibrary.all());
+      const light = name => { const colors = themeLibrary.colorsOf(name); return colors && isHexColor(colors['--color-background']) && !isDarkColor(colors['--color-background']) ? colors : null; };
+      const pick = [active + ' light', active + ' (light)', 'light'].map(wanted => names.find(name => name.toLowerCase() === wanted)).find(name => name && light(name));
+      return pick ? light(pick) : PLAIN_LIGHT;
+    },
+    /** The custom properties that put the printed pages on white ({ token: value }), or null when the slides are light already. */
+    tokens() {
+      const now = colorSettings.current();
+      if (!isDarkColor(now['--color-background'])) return null;
+      const theme = this.lightColors(), colors = {};
+      COLOR_SETTINGS.forEach(({ token }) => { colors[token] = isHexColor(theme[token]) ? theme[token].toLowerCase() : PLAIN_LIGHT[token]; });
+      colors['--color-background'] = '#ffffff';
+      const tokens = Object.assign({}, colors, inkOnFills(colors));
+      tokens['--color-accent-text'] = isHexColor(theme['--color-accent-text']) ? theme['--color-accent-text'] : readableOn(['#ffffff', colors['--color-surface']], 4.5, ...hexToHsv(colors['--color-accent']));
+      tokens['--color-on-rose'] = '#ffffff';
+      tokens['--color-diagram-line'] = 'color-mix(in srgb, ' + colors['--color-text'] + ' 62%, #ffffff)';
+      return tokens;
+    },
+  };
+
   function isDarkColor(hex) {
     const value = parseInt(String(hex).replace('#', ''), 16);
     const brightness = (0.299 * ((value >> 16) & 255) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255)) / 255;

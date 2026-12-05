@@ -70,7 +70,7 @@
         if (last && last.title === title && last.backup === backup) last.slides.push([scene, index]);
         else chapters.push({ title, backup, slides: [[scene, index]] });
       });
-      const deckTitle = (model.title || '').trim() || currentFileName().replace(/\.html?$/i, '');
+      const ownTitle = (model.title || '').trim(), deckTitle = ownTitle === 'Presentation' ? ui('deck.untitled') : ownTitle || currentFileName().replace(/\.html?$/i, '');   // (the untouched default title: in the language of the texts)
       const lang = editorLanguages.code() || model.documentElement.getAttribute('lang') || document.documentElement.getAttribute('lang') || 'en';
       const contents = chapters.map((chapter, number) => '<li><a href="#chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</a>' +
         (chapter.slides.length > 1 ? ' <span class="count">(' + escapeHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');

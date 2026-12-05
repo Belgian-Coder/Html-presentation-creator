@@ -358,7 +358,7 @@
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout)
       editorCanvas.finishTyping();
-      const opened = this.openPreviewTab(handout ? '#print-handout' : '#print-pdf');
+      const opened = this.openPreviewTab((handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },
