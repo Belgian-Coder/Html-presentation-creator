@@ -7,6 +7,8 @@
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
 /* the slam plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-slam 460ms cubic-bezier(.2, .9, .25, 1) var(--fx-at) both; }
+/* (round 156: from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
+.fx-kinetic.fx-kinetic-playing .split-part { will-change: transform, opacity; }
 /* the key word also jolts (translate and rotate add to the slam's transform) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .key .split-part {
   animation-name: fx-kinetic-slam, fx-kinetic-jolt;
@@ -16,7 +18,7 @@
   animation-fill-mode: both, none;
 }
 @keyframes fx-kinetic-slam {
-  0% { opacity: 0; transform: scale(3.6); filter: blur(24px); }
+  0% { opacity: 0; transform: scale(1.8); filter: blur(5px); }
   55% { opacity: 1; transform: scale(.9); filter: none; }
   78% { transform: scale(1.05); }
   100% { opacity: 1; transform: none; filter: none; }
@@ -101,8 +103,6 @@
 .still-slide .fx-swap .fx-swap-old[data-reveal-step]:not(.is-previewing) { opacity: 0 !important; }
 
 /* ---- fx-fill-text: one giant word filled with a slowly moving gradient and a shine sweep on enter ---- */
-@property --fx-fill-flow { syntax: '<number>'; inherits: false; initial-value: 0; }
-@property --fx-fill-shine { syntax: '<number>'; inherits: false; initial-value: 0; }
 .fx-fill-text { display: grid; gap: 24px; justify-items: start; }
 .fx-fill-text .fx-fill-word {
   margin: 0; padding: .05em .04em .14em; font-family: var(--font-display); font-size: calc(14rem * var(--title-scale, 1)); font-weight: 900; line-height: .95; letter-spacing: var(--title-tracking);
@@ -117,16 +117,23 @@
       linear-gradient(90deg, var(--color-accent) 0%, var(--color-rose) 16.67%, var(--color-violet) 33.33%, var(--color-accent) 50%, var(--color-rose) 66.67%, var(--color-violet) 83.33%, var(--color-accent) 100%);
     background-size: 300% 100%, 200% 100%;
     background-repeat: no-repeat, repeat-x;
-    background-position: calc(var(--fx-fill-shine) * 1%) 0, calc(var(--fx-fill-flow) * 1%) 0;
+    background-position: 0% 0, 0% 0;
   }
 }
 .scene.is-visible .fx-fill-text .fx-fill-word {
   --fx-at: calc(var(--order, 2) * var(--reveal-stagger) + var(--scene-enter-delay));
-  animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-shine 1800ms var(--ease-in-out) calc(var(--fx-at) + 800ms) both, fx-fill-flow 10s linear .3 forwards;   /* (round 26B: the colours flow for about 3 s, then rest) */
+  animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-move 2600ms linear var(--fx-at) both;
 }
 @keyframes fx-fill-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-@keyframes fx-fill-shine { from { --fx-fill-shine: 100; } to { --fx-fill-shine: 0; } }
-@keyframes fx-fill-flow { from { --fx-fill-flow: 0; } to { --fx-fill-flow: 100; } }
+/* one animation of background-position moves both layers (round 156: custom properties in the gradients repainted slowly): the colours
+   flow for 2.6 s and rest (round 26B), the shine sweeps across in the last 1.8 s */
+@keyframes fx-fill-move {
+  0% { background-position: 100% 0, 0% 0; }
+  31% { background-position: 100% 0, 9% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+  100% { background-position: 0% 0, 30% 0; }
+}
+/* calm motion: the shine only, the colours stay */
+@keyframes fx-fill-shine { 0%, 31% { background-position: 100% 0, 0% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); } 100% { background-position: 0% 0, 0% 0; } }
 
 /* ---- fx-word-cloud: words of different sizes; they fly in, settle, and float ---- */
 .fx-word-cloud { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }

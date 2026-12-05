@@ -79,6 +79,7 @@
     presenterTimer.onSlideChange(index);
     logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)
     clearSlideTimeouts();
+    slideWarmUp.stop(scenes[index]);   // (a slide being warmed is put back first)
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
@@ -131,6 +132,7 @@
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
     screenReader.slide(scene, index);   // (title and place, said once)
+    slideWarmUp.after(index);   // the next slide is drawn ahead, unseen (below)
   }
 
   /** What each hidden slide paused when it was reset (see quietHiddenSlide). */
@@ -166,6 +168,37 @@
     pausedInHiddenSlides.delete(scene);
     paused.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
   }
+
+  /** The next slide is drawn once, unseen, while the current one rests (round 156): its pictures decoded, its text and
+      click items painted under the live slide at 1% for two frames (css/04 .is-warming), so its first entrance and first
+      click do not freeze on work the browser can do ahead. Once per slide; never in the editor or a hidden window. */
+  const slideWarmUp = {
+    timer: 0, warmed: new WeakSet(), scene: null,
+    /** After slide `index` has come on: the slide Next goes to is warmed once the page is idle. */
+    after(index) {
+      clearTimeout(this.timer);
+      const next = nextSlideIndex(index);
+      if (next < 0 || this.warmed.has(scenes[next])) return;
+      this.timer = setTimeout(() => whenIdle(() => this.warm(scenes[next]), 2000), CONFIG.warmUpAfterMs);
+    },
+    /** Decodes the slide's pictures and paints it once, unseen. */
+    warm(scene) {
+      if (!scene || this.scene || this.warmed.has(scene) || scene.matches('.is-active, .is-leaving') || deck.classList.contains('is-editing') || document.hidden || !stage.getClientRects().length) return;
+      this.warmed.add(scene);
+      scene.querySelectorAll('img[src]').forEach(picture => { if (picture.decode) picture.decode().catch(() => {}); });
+      this.scene = scene;
+      scene.classList.add('is-warming', 'is-warm-show');
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => this.stop(scene), 50)));
+    },
+    /** Puts a warmed slide back as it was: its click items hide without a transition (css/04), then it waits unseen again. */
+    stop(scene) {
+      if (!scene || this.scene !== scene) return;
+      this.scene = null;
+      scene.classList.remove('is-warm-show');
+      forceReflow(scene);
+      scene.classList.remove('is-warming');
+    },
+  };
 
   /** Puts every finite CSS animation and transition of a slide at its end at once: a quiet arrival (a snapshot, Back to where I was). */
   function finishQuietly(scene) {

@@ -15,6 +15,11 @@
 }
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
+/* the next slide drawn ahead (js 8 slideWarmUp): for two frames it is painted under the live slide at 1%, its click items shown, so its
+   pictures, text and click items are ready before it comes on; nothing moves (no transitions) and nothing can be pressed */
+.scene.is-warming:not(.is-active):not(.is-leaving) { content-visibility: visible; visibility: visible; opacity: .01; z-index: -1; pointer-events: none; }
+.scene.is-warming [data-reveal-step] { transition: none !important; }
+.scene.is-warm-show [data-reveal-step] { opacity: 1 !important; }
 .stage[data-direction="forward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(48px); }
 .stage[data-direction="backward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(-48px); }
 .stage[data-direction="forward"] .scene.is-leaving { transform: translateX(-48px); }
@@ -45,9 +50,11 @@
 /* rise: in from below, out upwards · blur: in and out of focus · flip: a slight turn, like a page (editor, Slide tab) */
 .stage[data-transition="rise"] .scene:not(.is-active):not(.is-leaving) { transform: translateY(60px); }
 .stage[data-transition="rise"] .scene.is-leaving { transform: translateY(-40px); }
-.stage[data-transition="blur"] .scene:not(.is-active):not(.is-leaving), .stage[data-transition="blur"] .scene.is-leaving { transform: none; filter: blur(18px); }
+/* (blur: only the old slide is blurred, lightly; a blur of the whole stage on the way in froze frames. The new one fades in from a hair larger) */
+.stage[data-transition="blur"] .scene:not(.is-active):not(.is-leaving) { transform: scale(1.03); }
+.stage[data-transition="blur"] .scene.is-leaving { transform: none; filter: blur(8px); }
 .stage[data-transition="blur"] .scene.is-leaving { transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), filter var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast)); }
-.stage[data-transition="blur"] .scene.is-active { transition: opacity var(--scene-in-fade, .4s) var(--ease-out) .2s, filter var(--scene-in-move, .5s) var(--ease-out) .2s, scale .35s var(--ease-out), transform-origin .12s linear; }
+.stage[data-transition="blur"] .scene.is-active { transition: opacity var(--scene-in-fade, .4s) var(--ease-out) .2s, transform var(--scene-in-move, .5s) var(--ease-out) .2s, scale .35s var(--ease-out), transform-origin .12s linear; }
 .stage[data-transition="flip"] .scene:not(.is-active):not(.is-leaving) { transform: perspective(1800px) rotateY(-16deg) scale(.95); }
 .stage[data-transition="flip"] .scene.is-leaving { transform: perspective(1800px) rotateY(16deg) scale(.95); }
 /* push: the new slide comes in from the side and pushes the old one out (both whole, no fade; Back: the other way) */

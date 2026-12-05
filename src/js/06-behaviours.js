@@ -186,7 +186,8 @@
     if (!focused.length) {
       if (!scene.classList.contains('has-focus')) return;
       scene.classList.remove('has-focus');
-      scene.focusTimer = setTimeout(() => clearFocus(scene), CONFIG.focusFadeMs);   // brightens first (CSS), then the marks go
+      if (motion.reduced) clearFocus(scene);   // (no brightening to wait for: the marks go with the click, as they come with it)
+      else scene.focusTimer = setTimeout(() => clearFocus(scene), CONFIG.focusFadeMs);   // brightens first (CSS), then the marks go
       return;
     }
     const keep = new Set();

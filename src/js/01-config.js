@@ -11,6 +11,7 @@
     stepZoomLevel: 1.6, stepZoomMs: 900,             // (how long the glide takes: as in css/04)                               // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,
+    warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
     slowTransitionFactor: 2,
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700 },   // (withSlideMs: after it starts to rise in with the slide)   // (settleMs: after its click effect, then it bursts)       // 🎉 Confetti on its click (data-confetti, section 6)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds

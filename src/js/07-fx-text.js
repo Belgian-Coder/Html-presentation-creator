@@ -9,6 +9,7 @@
     el._fx.timers = [];
     el._fx.anims.forEach(animation => animation.cancel());
     el._fx.anims = [];
+    el.classList.remove('fx-kinetic-playing');
   }
   /** One camera shake and a light flash of the line; `strength` is 1 for a word and 2 for the key word. */
   function kineticHit(el, strength) {
@@ -48,6 +49,8 @@
       hits.forEach((isKey, number) => {
         state.timers.push(setTimeout(() => kineticHit(el, isKey ? 2 : 1), base + number * stagger + 250));
       });
+      el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they slam; css)
+      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + Math.max(0, ...hits.keys()) * stagger + 800));
     },
     /** The slide goes: stop everything and go back to the start state. */
     leave(el) {
