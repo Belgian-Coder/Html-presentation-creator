@@ -16366,10 +16366,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     element.classList.add('is-leaving');
     setTimeout(() => element.remove(), CONFIG.leaveMs);
   }
-  /** Plays a CSS animation again from its start (the class goes off, the page lays out once, the class goes on). */
+  /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on). */
   function playAgain(element, className) {
     element.classList.remove(className);
-    void element.offsetWidth;
+    void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles, round 156)
     element.classList.add(className);
   }
 
@@ -39906,11 +39906,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** After a move the lines glide from their old places to the new ones (the lines are drawn in the new order at once). */
     glideSlideList(tops) {
       if (motion.reduced) return;
-      const scenes = this.modelScenes();
-      Array.from(this.element.querySelector('.editor-slide-list').children).forEach(item => {
-        const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), shift = from === undefined ? 0 : from - item.getBoundingClientRect().top;
-        if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' });
-      });
+      const scenes = this.modelScenes(), list = this.element.querySelector('.editor-slide-list'), view = list.getBoundingClientRect();
+      // every place is read first, then the glides start (a read after an animate() would lay the page out again: once a line); a line
+      // that is out of view before and after the move does not glide (nobody sees it, round 156)
+      const seen = top => top + 200 > view.top && top < view.bottom;
+      Array.from(list.children).map(item => {
+        const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), to = from === undefined ? 0 : item.getBoundingClientRect().top;
+        return [item, from === undefined || (!seen(from) && !seen(to)) ? 0 : from - to];
+      }).forEach(([item, shift]) => { if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' }); });
     },
     moveSelectedBy(steps) {
       const list = this.modelScenes();
@@ -40313,7 +40316,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The open slide's line glides into view and keeps the keyboard (Find or the form view went to another slide). */
     showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
-      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
+      cancelAnimationFrame(this.openLineFrame || 0);
+      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll, round 156)
+        this.openLineFrame = 0;
+        if (!selectedItem.isConnected) return;
+        const box = selectedItem.getBoundingClientRect(), view = list.getBoundingClientRect();
+        if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
+      });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
     },
@@ -40620,7 +40629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (typeof IntersectionObserver !== 'function') { buttons.forEach(mount); return; }
       const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near: round 30A)
       firstTiles.forEach(button => mount(button, true));
-      if (firstTiles.length) scaleThumbnailsNow(firstTiles);
+      if (firstTiles.length) scaleThumbnailsSoon(grid);   // (with the grid, before the first paint)
       const watch = grid.pictureWatch = new IntersectionObserver(entries => {
         const built = [];
         entries.forEach(entry => {
@@ -40629,7 +40638,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           watch.unobserve(entry.target);
           if (button && pictures.has(button)) { mount(button, true); built.push(button); }
         });
-        if (built.length) scaleThumbnailsNow(built);
+        if (built.length) requestAnimationFrame(() => scaleThumbnailsNow(built.filter(button => button.isConnected)));   // (before they are painted, with the frame's layout: round 156)
       }, { root: grid, rootMargin: '300px 0px' });
       buttons.filter(button => pictures.has(button)).forEach(button => watch.observe(tileOf(button)));
     },
@@ -40676,15 +40685,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)
         layoutFinder.arrange(grid, buttons);   // (in the order shown: Tab and the arrows agree) and one Tab stop
         tabs.drawPick();
-        grid.scrollTop = 0;   // (a tab starts at its top)
-        scaleThumbnails(grid);
+        if (shownBefore) grid.scrollTop = 0;   // (a tab starts at its top; the window just opened is there already: openDialog)
+        shownBefore = true;
+        scaleThumbnailsSoon(grid);
       };
+      let shownBefore = false;
       grid.prepend(tabs);
       tabs.after(pick);
       tabs.pick = pick;
       tabs.showTab = show;   // (layoutFinder shows a tab again after a search or a star)
       show(this.templateCategory || 'all');
-      editorTouch.updateCues(tabs);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
+      requestAnimationFrame(() => editorTouch.updateCues(tabs));   // (a row that scrolls sideways on a phone: a fade where more is hidden; measured with the frame, round 156)
     },
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
@@ -40895,10 +40906,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The slide's own picture goes into the layout tile (after the panel is drawn). */
     mountLookPicture(body) {
-      const tile = body.querySelector('[data-look="layout"]');
-      if (!tile || !this.selected) return;
-      tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(this.selected, this.modelAssets()));
-      scaleThumbnailsNow(tile);
+      const tile = body.querySelector('[data-look="layout"]'), scene = this.selected;
+      if (!tile || !scene) return;
+      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture, round 156)
+        if (!tile.isConnected || this.selected !== scene) return;   // (the panel was drawn again, or another slide opened)
+        tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
+        scaleThumbnailsNow(tile);
+      };
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(mount, { timeout: 250 }); else setTimeout(mount, 0);
     },
     slidePanelHtml() {
       const scene = this.selected;
@@ -41307,8 +41322,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const boxes = [];
     (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass, round 30A)
       const stage = box.querySelector(':scope > .editor-thumb-stage');
-      if (stage) boxes.push([stage, box.clientWidth]);   // (every width first, then the writes: the page is laid out once, not once a picture)
+      if (stage) boxes.push([stage, box]);
     }));
+    const layoutWidths = new Map();   // (+ Slide: its layout tiles share one column width, so one shown tile per grid is measured, round 156)
+    boxes.forEach(item => {
+      const box = item[1], layout = box.closest('button[data-action="add-template"]'), grid = layout && layout.closest('.editor-template-grid');
+      if (!grid) { item[1] = box.clientWidth; return; }   // (every width first, then the writes: the page is laid out once, not once a picture)
+      if (layout.closest('[hidden]')) { item[1] = 0; return; }   // (a hidden tile is 0 wide: scaled once it shows)
+      if (!layoutWidths.get(grid)) layoutWidths.set(grid, box.clientWidth);
+      item[1] = layoutWidths.get(grid);
+    });
     boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
     boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
   }
@@ -41316,6 +41339,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!container) return;
     scaleThumbnailsNow(container);
     if (thumbnailResize && !watchedThumbnailLists.has(container)) { watchedThumbnailLists.add(container); thumbnailResize.observe(container); }
+  }
+  /** scaleThumbnails in the next frame, before it is painted: a window just built is laid out once, not once more for its pictures (round 156). */
+  function scaleThumbnailsSoon(container) {
+    if (!container || container.scaleFrame) return;
+    container.scaleFrame = requestAnimationFrame(() => { container.scaleFrame = 0; scaleThumbnails(container); });
   }
 
   /* ---- The pictures of the slide list (round 30A) ----
@@ -41371,9 +41399,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
   /** The sliding mark of a segmented row (css .editor-segments::before) goes to its chosen button; a row that changes size puts it right again. */
-  function placeSegmentMark(row) {
+  function placeSegmentMark(row, laidOut) {
+    if (!row.markWatch && typeof ResizeObserver === 'function') { row.markWatch = new ResizeObserver(() => placeSegmentMark(row, true)); row.markWatch.observe(row); }
+    if (!laidOut) {   // (measured in the next frame, when the page is laid out anyway: a dialog just built is not laid out twice, round 156)
+      if (!row.markFrame) row.markFrame = requestAnimationFrame(() => { row.markFrame = 0; placeSegmentMark(row, true); });
+      return;
+    }
     const chosen = row.querySelector('[aria-selected="true"]');
-    if (!row.markWatch && typeof ResizeObserver === 'function') { row.markWatch = new ResizeObserver(() => placeSegmentMark(row)); row.markWatch.observe(row); }
     if (!chosen || !chosen.offsetWidth) return;   // (not on screen now: the observer comes back when it is)
     Object.entries({ x: chosen.offsetLeft, y: chosen.offsetTop, w: chosen.offsetWidth, h: chosen.offsetHeight }).forEach(([name, value]) => row.style.setProperty('--seg-' + name, value + 'px'));
     row.classList.add('has-line');
@@ -56645,7 +56677,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showPick(select) {
       const button = select.nextElementSibling, option = select.selectedOptions[0];
       button.textContent = option ? option.text : '';
-      button.style.fontFamily = PICKS[button.dataset.pick].font ? fontStack(select, select.value) : '';
+      const font = PICKS[button.dataset.pick].font;
+      cancelAnimationFrame(button.fontFrame || 0);
+      if (font && !select.value && !select.dataset.deckField && editorCanvas.selected) {   // (the element's own font is read in the next frame, when the panel's styles are worked out anyway: not once more per selection, round 156)
+        button.fontFrame = requestAnimationFrame(() => { if (button.isConnected && !select.value) button.style.fontFamily = fontStack(select, ''); });
+      } else button.style.fontFamily = font ? fontStack(select, select.value) : '';
       button.setAttribute('aria-label', select.parentElement.firstElementChild.textContent + ': ' + button.textContent);
     },
     /** The pane of one field: a tile for every choice of its select, in groups when the field has them. */
@@ -59917,7 +59953,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
       if (!element) return;
-      if (!typing) runSafely('overflow', () => this.checkOverflow());
+      if (!typing && !this.overflowFrame) this.overflowFrame = requestAnimationFrame(() => { this.overflowFrame = 0; runSafely('overflow', () => this.checkOverflow()); });   // (looked at in the next frame, when the page is laid out anyway: a selection lays it out once less, round 156)
       const scenes = editor.modelScenes();
       const index = scenes.indexOf(editor.selected);
       const slide = element.querySelector('.status-slide');
@@ -62891,11 +62927,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
       const sheetOpen = (this.sheet && open('right')) || !!insertMenu;
-      const properties = editorCommands.dockOf('right'), normal = Math.round(clamp(element.clientHeight * 0.55, 240, 640));
+      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured, round 156)
       if (!open('right')) properties.classList.remove('is-tall');
-      const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
-      element.style.setProperty('--sheet-height', height + 'px');
-      element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach)
+      if (this.compact) {
+        const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
+        element.style.setProperty('--sheet-height', height + 'px');
+      }
+      if (this.compact || this.on) element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach; the touch zoom chip sits under it)
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();

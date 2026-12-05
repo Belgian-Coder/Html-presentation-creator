@@ -538,7 +538,7 @@
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
       if (!element) return;
-      if (!typing) runSafely('overflow', () => this.checkOverflow());
+      if (!typing && !this.overflowFrame) this.overflowFrame = requestAnimationFrame(() => { this.overflowFrame = 0; runSafely('overflow', () => this.checkOverflow()); });   // (looked at in the next frame, when the page is laid out anyway: a selection lays it out once less, round 156)
       const scenes = editor.modelScenes();
       const index = scenes.indexOf(editor.selected);
       const slide = element.querySelector('.status-slide');

@@ -79,7 +79,11 @@
     showPick(select) {
       const button = select.nextElementSibling, option = select.selectedOptions[0];
       button.textContent = option ? option.text : '';
-      button.style.fontFamily = PICKS[button.dataset.pick].font ? fontStack(select, select.value) : '';
+      const font = PICKS[button.dataset.pick].font;
+      cancelAnimationFrame(button.fontFrame || 0);
+      if (font && !select.value && !select.dataset.deckField && editorCanvas.selected) {   // (the element's own font is read in the next frame, when the panel's styles are worked out anyway: not once more per selection, round 156)
+        button.fontFrame = requestAnimationFrame(() => { if (button.isConnected && !select.value) button.style.fontFamily = fontStack(select, ''); });
+      } else button.style.fontFamily = font ? fontStack(select, select.value) : '';
       button.setAttribute('aria-label', select.parentElement.firstElementChild.textContent + ': ' + button.textContent);
     },
     /** The pane of one field: a tile for every choice of its select, in groups when the field has them. */

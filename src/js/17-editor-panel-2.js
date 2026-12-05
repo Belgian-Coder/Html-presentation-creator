@@ -61,10 +61,14 @@
     },
     /** The slide's own picture goes into the layout tile (after the panel is drawn). */
     mountLookPicture(body) {
-      const tile = body.querySelector('[data-look="layout"]');
-      if (!tile || !this.selected) return;
-      tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(this.selected, this.modelAssets()));
-      scaleThumbnailsNow(tile);
+      const tile = body.querySelector('[data-look="layout"]'), scene = this.selected;
+      if (!tile || !scene) return;
+      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture, round 156)
+        if (!tile.isConnected || this.selected !== scene) return;   // (the panel was drawn again, or another slide opened)
+        tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
+        scaleThumbnailsNow(tile);
+      };
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(mount, { timeout: 250 }); else setTimeout(mount, 0);
     },
     slidePanelHtml() {
       const scene = this.selected;

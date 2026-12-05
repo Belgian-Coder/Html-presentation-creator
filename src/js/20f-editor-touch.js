@@ -282,11 +282,13 @@
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
       const sheetOpen = (this.sheet && open('right')) || !!insertMenu;
-      const properties = editorCommands.dockOf('right'), normal = Math.round(clamp(element.clientHeight * 0.55, 240, 640));
+      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured, round 156)
       if (!open('right')) properties.classList.remove('is-tall');
-      const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
-      element.style.setProperty('--sheet-height', height + 'px');
-      element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach)
+      if (this.compact) {
+        const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
+        element.style.setProperty('--sheet-height', height + 'px');
+      }
+      if (this.compact || this.on) element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach; the touch zoom chip sits under it)
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();

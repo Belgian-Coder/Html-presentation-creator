@@ -230,7 +230,13 @@
     /** The open slide's line glides into view and keeps the keyboard (Find or the form view went to another slide). */
     showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
-      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
+      cancelAnimationFrame(this.openLineFrame || 0);
+      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll, round 156)
+        this.openLineFrame = 0;
+        if (!selectedItem.isConnected) return;
+        const box = selectedItem.getBoundingClientRect(), view = list.getBoundingClientRect();
+        if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
+      });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
     },

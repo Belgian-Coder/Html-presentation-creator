@@ -17,8 +17,16 @@
     const boxes = [];
     (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass, round 30A)
       const stage = box.querySelector(':scope > .editor-thumb-stage');
-      if (stage) boxes.push([stage, box.clientWidth]);   // (every width first, then the writes: the page is laid out once, not once a picture)
+      if (stage) boxes.push([stage, box]);
     }));
+    const layoutWidths = new Map();   // (+ Slide: its layout tiles share one column width, so one shown tile per grid is measured, round 156)
+    boxes.forEach(item => {
+      const box = item[1], layout = box.closest('button[data-action="add-template"]'), grid = layout && layout.closest('.editor-template-grid');
+      if (!grid) { item[1] = box.clientWidth; return; }   // (every width first, then the writes: the page is laid out once, not once a picture)
+      if (layout.closest('[hidden]')) { item[1] = 0; return; }   // (a hidden tile is 0 wide: scaled once it shows)
+      if (!layoutWidths.get(grid)) layoutWidths.set(grid, box.clientWidth);
+      item[1] = layoutWidths.get(grid);
+    });
     boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
     boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
   }
@@ -26,6 +34,11 @@
     if (!container) return;
     scaleThumbnailsNow(container);
     if (thumbnailResize && !watchedThumbnailLists.has(container)) { watchedThumbnailLists.add(container); thumbnailResize.observe(container); }
+  }
+  /** scaleThumbnails in the next frame, before it is painted: a window just built is laid out once, not once more for its pictures (round 156). */
+  function scaleThumbnailsSoon(container) {
+    if (!container || container.scaleFrame) return;
+    container.scaleFrame = requestAnimationFrame(() => { container.scaleFrame = 0; scaleThumbnails(container); });
   }
 
   /* ---- The pictures of the slide list (round 30A) ----
@@ -81,9 +94,13 @@
     });
   }
   /** The sliding mark of a segmented row (css .editor-segments::before) goes to its chosen button; a row that changes size puts it right again. */
-  function placeSegmentMark(row) {
+  function placeSegmentMark(row, laidOut) {
+    if (!row.markWatch && typeof ResizeObserver === 'function') { row.markWatch = new ResizeObserver(() => placeSegmentMark(row, true)); row.markWatch.observe(row); }
+    if (!laidOut) {   // (measured in the next frame, when the page is laid out anyway: a dialog just built is not laid out twice, round 156)
+      if (!row.markFrame) row.markFrame = requestAnimationFrame(() => { row.markFrame = 0; placeSegmentMark(row, true); });
+      return;
+    }
     const chosen = row.querySelector('[aria-selected="true"]');
-    if (!row.markWatch && typeof ResizeObserver === 'function') { row.markWatch = new ResizeObserver(() => placeSegmentMark(row)); row.markWatch.observe(row); }
     if (!chosen || !chosen.offsetWidth) return;   // (not on screen now: the observer comes back when it is)
     Object.entries({ x: chosen.offsetLeft, y: chosen.offsetTop, w: chosen.offsetWidth, h: chosen.offsetHeight }).forEach(([name, value]) => row.style.setProperty('--seg-' + name, value + 'px'));
     row.classList.add('has-line');

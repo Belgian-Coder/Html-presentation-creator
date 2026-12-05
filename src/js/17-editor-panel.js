@@ -216,7 +216,7 @@
       if (typeof IntersectionObserver !== 'function') { buttons.forEach(mount); return; }
       const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near: round 30A)
       firstTiles.forEach(button => mount(button, true));
-      if (firstTiles.length) scaleThumbnailsNow(firstTiles);
+      if (firstTiles.length) scaleThumbnailsSoon(grid);   // (with the grid, before the first paint)
       const watch = grid.pictureWatch = new IntersectionObserver(entries => {
         const built = [];
         entries.forEach(entry => {
@@ -225,7 +225,7 @@
           watch.unobserve(entry.target);
           if (button && pictures.has(button)) { mount(button, true); built.push(button); }
         });
-        if (built.length) scaleThumbnailsNow(built);
+        if (built.length) requestAnimationFrame(() => scaleThumbnailsNow(built.filter(button => button.isConnected)));   // (before they are painted, with the frame's layout: round 156)
       }, { root: grid, rootMargin: '300px 0px' });
       buttons.filter(button => pictures.has(button)).forEach(button => watch.observe(tileOf(button)));
     },
@@ -272,15 +272,17 @@
         buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)
         layoutFinder.arrange(grid, buttons);   // (in the order shown: Tab and the arrows agree) and one Tab stop
         tabs.drawPick();
-        grid.scrollTop = 0;   // (a tab starts at its top)
-        scaleThumbnails(grid);
+        if (shownBefore) grid.scrollTop = 0;   // (a tab starts at its top; the window just opened is there already: openDialog)
+        shownBefore = true;
+        scaleThumbnailsSoon(grid);
       };
+      let shownBefore = false;
       grid.prepend(tabs);
       tabs.after(pick);
       tabs.pick = pick;
       tabs.showTab = show;   // (layoutFinder shows a tab again after a search or a star)
       show(this.templateCategory || 'all');
-      editorTouch.updateCues(tabs);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
+      requestAnimationFrame(() => editorTouch.updateCues(tabs));   // (a row that scrolls sideways on a phone: a fade where more is hidden; measured with the frame, round 156)
     },
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
