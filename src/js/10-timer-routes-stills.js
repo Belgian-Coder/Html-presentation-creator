@@ -434,7 +434,7 @@
       }
       return {
         steps: stepsOf(scene), focus: scene.classList.contains('has-focus'), text: words.join(' ').replace(/\s+/g, ' ').trim(),
-        items: Array.from(scene.querySelectorAll('[data-reveal-step]')).map(element => [element.tagName.toLowerCase(), element.getAttribute('data-reveal-step'), mark(element, 'is-revealed'), mark(element, 'is-dimmed'), shown(element) ? 'shown' : 'hidden'].join(' ')).concat(Array.from(scene.querySelectorAll('.chart-series[data-series-step]')).map(element => ['series', element.getAttribute('data-series-step'), mark(element, 'is-revealed'), shown(element) ? 'shown' : 'hidden'].join(' '))),   // (and the series of a chart that shows one per click)
+        items: Array.from(scene.querySelectorAll('[data-reveal-step]')).map(element => [element.tagName.toLowerCase(), element.getAttribute('data-reveal-step'), mark(element, 'is-revealed'), mark(element, 'is-dimmed'), shown(element) ? 'shown' : 'hidden'].join(' ')).concat(Array.from(scene.querySelectorAll('.chart-drawing [data-series-step]')).map(element => ['series', element.getAttribute('data-series-step'), mark(element, 'is-revealed'), mark(element, 'is-here'), shown(element) ? 'shown' : 'hidden'].join(' ')).concat(Array.from(scene.querySelectorAll('.chart[data-story]')).map(element => 'story ' + element.getAttribute('data-story-at')))),   // (and the series of a chart that shows one per click)
         fx: effectsIn(scene).map(([effect, element]) => effect.name + ' ' + classesOf(element)),   // (the click items an effect makes are in `items`)
       };
     },

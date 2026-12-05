@@ -261,6 +261,25 @@
       </div>
     </section>
 
+    <!-- TEMPLATE · race over the years: data-story shows one column (year) per click; the bars change length and places (data-sort), the numbers count; a cell's data-note is a callout that comes with its click. -->
+    <section class="scene" data-name="template-race-years" data-category="numbers" data-keywords="story steps over time ranking change race years growth overtake leaderboard animated" data-title="Template: race over the years" data-estimate="60">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Over the years</div>
+        <h2 class="reveal" style="--order:1">Who <span class="highlight">overtook</span> whom</h2>
+        <figure class="chart reveal" style="--order:2" data-chart="hbar" data-unit="k" data-story data-sort="value">
+          <figcaption>Active users by product, in thousands. Each click moves to the next year.</figcaption>
+          <table>
+            <thead><tr><th></th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>
+            <tr><th>Atlas</th><td>120</td><td>150</td><td>170</td><td>175</td><td>180</td></tr>
+            <tr class="is-highlight"><th>Beacon</th><td>90</td><td>130</td><td data-note="v2 launch" data-note-step="2">190</td><td>260</td><td>340</td></tr>
+            <tr><th>Compass</th><td>200</td><td>210</td><td>215</td><td>220</td><td>225</td></tr>
+            <tr><th>Drift</th><td>60</td><td>80</td><td>120</td><td>210</td><td data-note="Went viral" data-note-step="4">310</td></tr>
+            <tr><th>Ember</th><td>150</td><td>140</td><td>130</td><td>120</td><td>110</td></tr>
+          </table>
+        </figure>
+      </div>
+    </section>
+
     <!-- TEMPLATE · stacked: stacked bars with the total on top; one column of numbers per part (header row). -->
     <section class="scene" data-name="template-stacked" data-category="numbers" data-keywords="stacked bars parts total quarters revenue breakdown split" data-title="Template: stacked" data-estimate="40">
       <div class="content">

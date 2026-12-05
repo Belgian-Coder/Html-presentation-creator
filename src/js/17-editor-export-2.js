@@ -1,5 +1,5 @@
 //@ Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables).
-//@ uses: readingVersion, chartRows, chartAmount, formatChartNumber, escapeHtml, ui (from 17-editor-export, 07-fx-charts-3, 07-components-charts-2, 03-helpers)
+//@ uses: readingVersion, chartRows, chartAmount, chartUnits, chartPointsText, formatChartNumber, escapeHtml, ui (from 17-editor-export, 07-fx-charts-3, 07-components-charts-2, 03-helpers)
 //@ where: editor-only
   /* ---- The comparison charts as tables: every item with its numbers as written, plus the change or gap where there is one ---- */
   Object.assign(readingVersion.EFFECT_READERS, {
@@ -26,5 +26,5 @@
   /** The change from the first to the second number of a row as text ("+12", "−3%"): signed, in the unit it was written in; `gap` writes the first minus the second. */
   function chartChange(row, gap) {
     const diff = gap ? row.values[0] - row.values[1] : row.values[1] - row.values[0];
-    return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + chartAmount(Math.abs(diff), row.tokens[0], '');
+    return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(diff) : chartAmount(Math.abs(diff), row.tokens[0], ''));
   }

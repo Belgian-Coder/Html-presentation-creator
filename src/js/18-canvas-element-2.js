@@ -136,7 +136,9 @@
         chartCompare: () => this.setOrRemove(element, 'data-compare', value),
         chartBetter: () => this.setOrRemove(element, 'data-better', value),
         chartLead: () => Array.from(element.querySelectorAll('table tr')).filter(chartHeaderRow).forEach(row => Array.from(row.querySelectorAll('th')).slice(1).forEach(cell => cell.classList.toggle('is-highlight', value !== '' && cell.textContent.trim() === value))),
-        chartRevealSeries: () => element.toggleAttribute('data-reveal-series', !!value),
+        chartRevealSeries: () => { element.toggleAttribute('data-reveal-series', !!value); if (value) element.removeAttribute('data-story'); },   // (a story chart already shows one column per click)
+        chartStory: () => { element.toggleAttribute('data-story', !!value); if (value) element.removeAttribute('data-reveal-series'); },
+        chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
         chartRows: () => this.writeChartRows(element, value),
         animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
@@ -258,13 +260,19 @@
       table.innerHTML = '';
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       const cell = (tag, value, highlight) => { const node = document.createElement(tag); node.textContent = value; if (highlight) node.className = 'is-highlight'; return node; };
+      const valueCell = text => {   // (a number, with its callout in brackets: "34 [v2 launch @2]")
+        const part = chartNoteSplit(text), node = cell('td', part.value || '0');
+        if (part.note) node.setAttribute('data-note', part.note);
+        if (part.note && part.step) node.setAttribute('data-note-step', String(part.step));
+        return node;
+      };
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
         head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
         table.appendChild(document.createElement('thead')).appendChild(head);
         lines.slice(1).forEach(line => {
           const parts = line.split('|').map(part => part.trim()), row = document.createElement('tr');
-          row.append(cell('th', parts[0]), ...heads.slice(1).map((x, s) => cell('td', parts[s + 1] || '0')));
+          row.append(cell('th', parts[0]), ...heads.slice(1).map((x, s) => valueCell(parts[s + 1] || '0')));
           table.appendChild(row);
         });
         return;
@@ -276,7 +284,7 @@
         const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?\s*[$€£¥]?)$/) || [null, plain]).slice(1);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
-        row.append(cell('th', label.trim()), cell('td', rest.join(':').trim() || '0'));
+        row.append(cell('th', label.trim()), valueCell(rest.join(':').trim() || '0'));
         table.appendChild(row);
       });
     },
@@ -284,12 +292,12 @@
     setChartSeries(figure, count) {
       const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
       if (count === series.length) return;
-      if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n')); return; }
+      if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n')); return; }
       const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
       const names = series.map(item => (item.highlight ? '*' : '') + item.name).slice(0, count);
       while (names.length < count) names.push(ui('chart.seriesName', { n: names.length + 1 }));
       const lines = rows.map(row => {
-        const cells = row.values.map(value => value.valueText).slice(0, count);
+        const cells = row.values.map(chartCellText).slice(0, count);
         while (cells.length < count) cells.push(String(Math.round(row.values[row.values.length - 1].value * .8)));
         return [row.label].concat(cells).join(' | ');
       });

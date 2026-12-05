@@ -36,7 +36,8 @@
         if (at > from && at <= to && !cueAccess.hidden(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
       });
       const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');   // (no ".." after a full stop)
-      announce(words || ui('sr.step', { step: to, total }));
+      const charts = chartStepWords(scene, from, to);   // (a story chart's new state, a callout that came)
+      announce((words + ' ' + charts).trim() || ui('sr.step', { step: to, total }));
     },
     /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
     textOf(element) {

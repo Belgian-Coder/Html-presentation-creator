@@ -108,20 +108,23 @@
     },
     /** The shape of a chart's Rows field: label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
     chartSpec(figure) {
-      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, heads: ['grid.label'] } : { mode: 'pair', flag: '*', min: 1, max: 12 };
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, notes: true, heads: ['grid.label'] } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true };
     },
     /** One line of the field as { flag, cells }. */
     split(line, spec) {
       const flag = !!spec.flag && line.startsWith(spec.flag), text = flag ? line.slice(spec.flag.length).trim() : line.trim();
-      if (spec.mode === 'pipes') return { flag, cells: fxParts(text) };
-      const parts = fxParts(text), [label, value] = fxPair(parts[0]);
-      return { flag, cells: spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value] };
+      let cells;
+      if (spec.mode === 'pipes') cells = fxParts(text);
+      else { const parts = fxParts(text), [label, value] = fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
+      if (!spec.notes) return { flag, cells };
+      const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")
+      return { flag, cells: split.map(part => part.value), notes: split.map(part => (part.note ? { text: part.note, step: part.step } : null)) };
     },
     /** How many cells a row of this shape has (`lengths`: the cells of each line of the field). */
     columnsOf(spec, lengths) { return spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
     /** The cells of one row as a line of the field. */
     join(row, spec) {
-      const cells = row.cells.map(cell => cell.trim());
+      const cells = row.cells.map((cell, c) => (spec.notes ? chartCellText({ valueText: cell.trim(), note: ((row.notes || [])[c] || {}).text || '', noteStep: ((row.notes || [])[c] || {}).step || 0 }) : cell.trim()));
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
       let line = spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
       if (row.flag && spec.flag) line = spec.flag + line;
@@ -142,6 +145,7 @@
       const state = { spec, rows, columns, field, box, before, heads: Array.from({ length: columns }, (x, at) => spec.heads && spec.heads[at] ? ui(spec.heads[at]) : (spec.mode === 'pipes' ? String.fromCharCode(65 + at) : ui(['grid.label', 'grid.value', 'grid.note'][at]))) };
       box.addEventListener('input', event => { const input = event.target; if (input.matches('[data-c]')) state.rows[input.dataset.r].cells[input.dataset.c] = input.value; });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) state.rows[event.target.dataset.flag].flag = event.target.checked; });
+      if (spec.notes) this.noteEvents(state);
       box.addEventListener('keydown', event => {
         if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) { event.stopPropagation(); return; }   // (Ctrl+Z here is the cell's own typing; the slide's undo waits until the window closes)
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); editor.closeDialog(); return; }
@@ -186,7 +190,7 @@
     /** Draws the grid and the buttons; `at`: the cell to put the typing in. */
     render(state, at) {
       const { spec, rows } = state, columns = state.columns, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
-      const cell = (row, column) => '<td><input size="1" data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
+      const cell = (row, column) => '<td' + (((rows[row].notes || [])[column]) ? ' class="has-note"' : '') + '><input size="1" data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p><div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
         state.heads.map(head => '<th>' + escapeHtml(head) + '</th>').join('') + (spec.flag ? '<th class="data-flag">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
         rows.map((row, r) => '<tr><th class="data-rownum"><button type="button" data-grid-act="delete" data-r="' + r + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row.cells[0] || r + 1)) + '">×</button></th>' +
@@ -195,8 +199,50 @@
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
         '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button>' +
           (spec.series ? '<button type="button" data-grid-act="add-series"' + (columns >= 8 ? ' disabled' : '') + '>' + escapeHtml(ui('grid.addSeries')) + '</button><button type="button" data-grid-act="remove-series"' + (columns <= 3 ? ' disabled' : '') + '>' + escapeHtml(ui('grid.removeSeries')) + '</button>' : '') + '</div>';
+      if (spec.notes) this.noteFormHtml(state);
       const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) this.goTo(target);
+    },
+    /* ---- Callouts (a chart's cell may carry a note and the click it comes with: data-note, data-note-step) ---- */
+    /** True when the cell at `at` ({ r, c }) is a value cell (not a label, not a series name in the header line). */
+    noteCell(state, at) { return !!at && at.c >= 1 && !(state.spec.series && at.r === 0); },
+    /** The form under the grid: the note of the cell the typing is in (right-click a cell, or just type in the form). */
+    noteFormHtml(state) {
+      const form = document.createElement('div');
+      form.className = 'grid-note';
+      form.innerHTML = '<span class="grid-note-name"></span><input data-note-text maxlength="80" aria-label="' + escapeHtml(ui('grid.noteText')) + '" placeholder="' + escapeHtml(ui('grid.noteText')) + '">' +
+        '<label>' + escapeHtml(ui('grid.noteClick')) + ' <input type="number" min="0" max="30" data-note-step aria-label="' + escapeHtml(ui('grid.noteClick')) + '" placeholder="' + escapeHtml(ui('grid.noteAuto')) + '"></label>' +
+        '<button type="button" data-note-clear>' + escapeHtml(ui('grid.noteRemove')) + '</button>';
+      state.box.appendChild(form);
+      state.form = form;
+      this.noteShow(state);
+    },
+    /** Fills the form from the note of the selected cell (it waits, switched off, while the typing is in a label). */
+    noteShow(state) {
+      const at = state.at, ok = this.noteCell(state, at) && state.rows[at.r], note = ok && (state.rows[at.r].notes || [])[at.c], form = state.form;
+      form.querySelectorAll('input, button').forEach(item => { item.disabled = !ok; });
+      form.querySelector('.grid-note-name').textContent = ok ? ui('grid.noteFor', { cell: state.rows[at.r].cells[0] + ' · ' + state.heads[at.c] }) : ui('grid.noteChoose');
+      form.querySelector('[data-note-text]').value = note ? note.text : '';
+      form.querySelector('[data-note-step]').value = note && note.step ? String(note.step) : '';
+    },
+    /** What the form says is written into the note of the selected cell (no text: no note); the grid cell shows a mark. */
+    noteEvents(state) {
+      const { box } = state;
+      box.addEventListener('focusin', event => { const input = event.target.closest('[data-r][data-c]'); if (input) { state.at = { r: Number(input.dataset.r), c: Number(input.dataset.c) }; this.noteShow(state); } });
+      box.addEventListener('contextmenu', event => { const input = event.target.closest('[data-r][data-c]'); if (!input) return; event.preventDefault(); input.focus(); state.form.querySelector('[data-note-text]').focus(); });
+      box.addEventListener('input', event => {
+        if (!event.target.closest('.grid-note') || !this.noteCell(state, state.at)) return;
+        const row = state.rows[state.at.r], text = state.form.querySelector('[data-note-text]').value.replace(/[[\]|]/g, ' ').trim(), step = clamp(parseInt(state.form.querySelector('[data-note-step]').value, 10) || 0, 0, 30);
+        row.notes = row.notes || [];
+        row.notes[state.at.c] = text ? { text, step } : null;
+        box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.toggle('has-note', !!text);
+      });
+      box.addEventListener('click', event => {
+        if (!event.target.closest('[data-note-clear]') || !this.noteCell(state, state.at)) return;
+        (state.rows[state.at.r].notes || [])[state.at.c] = null;
+        box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.remove('has-note');
+        this.noteShow(state);
+      });
     },
     /** The window closed: writes the rows back as the lines of the field and lets the field's own change take it (one undo step); nothing when nothing changed or too few rows are left. */
     apply(state) {

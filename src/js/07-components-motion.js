@@ -1,5 +1,5 @@
 //@ Section 7: custom keyframe animations, text split, footer, shape draw, progress line, the effects registry (`effects`), still effects, adjustable values.
-//@ uses: runSafely, deck, hasOwn, scenes, clamp, byId, stage, revealStepOf (from 03-helpers, 02-state, 05-sync, 12c-extra-windows, 23-startup, 10-timer-routes-stills)
+//@ uses: runSafely, deck, hasOwn, scenes, clamp, byId, stage, revealStepOf, chartStories (from 03-helpers, 02-state, 05-sync, 12c-extra-windows, 23-startup, 10-timer-routes-stills, 07-components-charts-3)
 //@ where: shared
   /* ---- Custom animations with keyframes (made in the editor, or by hand) ----
      The ANIMATIONS block (<script type="application/json" id="deckAnimations">) holds named animations:
@@ -510,7 +510,7 @@
     // scrolls slowly, is the slide as people see it: not counted)
     const moving = document.getAnimations().some(animation => animation.playState === 'running' && animation.effect && animation.effect.target &&
       scene.contains(animation.effect.target) && Number.isFinite(animation.effect.getComputedTiming().endTime) && animation.effect.getComputedTiming().endTime <= SLOW_DRIFT_MS);
-    if (moving) return false;
+    if (moving || Array.from(scene.querySelectorAll('.chart[data-story]')).some(figure => (chartStories.get(figure) || {}).moving)) return false;   // (a story chart's morph is a script, not an animation)
     const counting = Array.from(scene.querySelectorAll('.count-up:not([data-count-style="roll"])')).some(number => {
       if (!number.getClientRects().length || cueAccess.hidden(number)) return false;   // (out of sight, or waiting for its click)
       const target = parseFloat(number.dataset.to);
