@@ -177,7 +177,7 @@
       url.searchParams.set('lang', mine);
       if (WINDOW_KINDS[view].code) url.searchParams.set(WINDOW_KINDS[view].code, code);   // (the second window's language, the side-by-side window's pair)
       const single = WINDOW_KINDS[view].single;
-      const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), 'popup,width=1280,height=720');
+      const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), single ? screenPlacement.features(view) : 'popup,width=1280,height=720');   // (on the screen chosen for it before, section 12c screenPlacement)
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
       this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (single ? '' : code)));   // (the same name, or the same window, is one entry)
       const item = { win, view, code: single ? '' : code, layout: view, openedAt: performance.now(), answeredAt: 0, out: 0 };

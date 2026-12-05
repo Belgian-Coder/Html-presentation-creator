@@ -1,5 +1,5 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf (from 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry)
+//@ uses: printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf (from 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
@@ -77,8 +77,9 @@
     return notes ? notes.innerHTML.trim() : '';
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
-     The browser's print window can also save as PDF ("Save as PDF" as the printer). */
-  function printSlides(withNotes) {
+     The browser's print window can also save as PDF ("Save as PDF" as the printer). onWhite: light colours on a white page
+     (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides). */
+  function printSlides(withNotes, onWhite) {
     if (window.top !== window) {   // inside a web page (e.g. the published artifact) printing is usually blocked
       showToast(ui('toast.printNeedsFile'));
       return;
@@ -89,6 +90,11 @@
     const pages = document.createElement('div');
     pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
     pages.style.setProperty('--print-width', widthMm + 'mm');
+    const paper = (typeof onWhite === 'boolean' ? onWhite : printOnWhite.isOn(withNotes ? 'handout' : 'slides')) ? printOnWhite.tokens() : null;
+    if (paper) {   // (a dark theme on white: the light colours on the pages, so every slide, chart and colour fill inherits them)
+      pages.classList.add('is-on-white');
+      Object.entries(paper).forEach(([token, value]) => pages.style.setProperty(token, value));
+    }
     pages.style.setProperty('--print-scale', (widthMm * pixelsPerMm + (withNotes ? 0 : 1)) / CONFIG.stage.width);   // (a slide page: 1 px wider, so rounding never leaves a strip of page at the right; the slide clips it)
     const logo = stage.querySelector('.logo');
     talkRoutes.printOrder().forEach(index => {   // (a route: its slides in its order, then the backup slides)

@@ -48,7 +48,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* a quote: its opening mark hangs in the margin, so the words themselves line up with the title grid; an empty picture's hint reads from a distance */
 .quote { position: relative; }
 .quote::before { position: absolute; right: 100%; }   /* (the mark ends where the words start, whatever its width in the font: the first line lines up with the second) */
-.image-placeholder { font-size: 1.6rem; }
 /* the thank-you slide: the two words stay on one line where the column is wide enough (else they wrap evenly), and the line under them has air */
 .thanks-contact > div:first-child { container-type: inline-size; }   /* (the column the title fits: 6 em of the widest theme's "Thank you" is 5.5 em) */
 .thanks-contact h1 { font-size: min(calc(10rem * var(--title-scale, 1)), calc(100cqw / 6)); text-wrap: balance; }

@@ -68,10 +68,41 @@
 
   /** Transitions that open the new slide with a clip (css/04): its clip is laid out first, so it opens gliding. */
   const CLIP_TRANSITIONS = ['uncover', 'wipe', 'circle', 'split'];
+  /** Pairs the parts of two slides for a morph (pure). Items: { name, asset, text, role, within } (within: indexes of the items of the
+      same slide that hold it). First the same data-morph name, then the same picture, the same text, the same heading level or role;
+      each item once, never one inside (or around) an item already paired. Returns [[from, to, rule], ...]. */
+  function pairMorphItems(from, to) {
+    const pairs = [], usedFrom = new Set(), usedTo = new Set();
+    const free = (items, used, index) => !used.has(index) && !items[index].within.some(other => used.has(other)) && !Array.from(used).some(other => items[other].within.includes(index));
+    ['name', 'asset', 'text', 'role'].forEach(rule => {
+      from.forEach((item, i) => {
+        if (!item[rule] || !free(from, usedFrom, i)) return;
+        const j = to.findIndex((other, k) => other[rule] === item[rule] && free(to, usedTo, k));
+        if (j < 0) return;
+        usedFrom.add(i);
+        usedTo.add(j);
+        pairs.push([i, j, rule]);
+      });
+    });
+    return pairs;
+  }
+  /** The transition a slide without its own gets when the deck picks them (pure): morph when the two slides share a part (a name,
+      a picture or a text; a heading level alone is not enough), a push into a chapter of several slides (`nextTitle`: the title of the
+      slide after the entering one, so a deck of one-slide chapters does not push on every slide), else the usual one (''). */
+  function smartTransitionOf(pairs, fromTitle, toTitle, nextTitle) {
+    if (pairs.some(pair => pair[2] !== 'role')) return 'morph';
+    return toTitle && fromTitle !== toTitle && nextTitle === toTitle ? 'push' : '';
+  }
+  /** True when the deck picks the transition of slide `index` (data-smart-transitions on #deck, the slide has none of its own). */
+  function picksTransition(index) { return deck.hasAttribute('data-smart-transitions') && !scenes[index].dataset.transition; }
+
   /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
-      or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap). */
-  function pickTransition(index) {
+      or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap).
+      morphPlan (slideMorph.plan): the parts the two slides share, for a smart default. */
+  function pickTransition(index, morphPlan) {
     let transition = scenes[index].dataset.transition || '';
+    if (picksTransition(index) && state.currentIndex >= 0) transition = smartTransitionOf(morphPlan ? morphPlan.pairs : [], currentScene().dataset.title || '', scenes[index].dataset.title || '', (scenes[index + 1] && scenes[index + 1].dataset.title) || '');
+    if (transition === 'morph' && motion.reduced) transition = 'fade';   // (reduced motion: a plain fade)
     const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
     if (interrupted) {
       stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
@@ -104,8 +135,11 @@
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
-    const morphPlaces = runSafely('morph', () => slideMorph.capture(state.currentIndex >= 0 ? currentScene() : null), new Map());   // data-morph elements glide (section 7)
-    const transition = pickTransition(index);
+    cinematicOpening.finish();   // (a title opening still running ends at its end state)
+    const leaving = state.currentIndex >= 0 ? currentScene() : null;
+    const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index)), null);
+    const transition = pickTransition(index, morphPlan);
+    const morphPlaces = runSafely('morph', () => slideMorph.capture(morphPlan, transition === 'morph'), null);   // parts that glide (section 7): measured once
     stage.dataset.transition = transition;
     if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
     stage.dataset.transitionSpeed = scenes[index].dataset.transitionSpeed || '';   // and its speed (fast, slow)
@@ -233,6 +267,7 @@
     revealStepsBehaviour.showingEnd = !!showEndState;   // (its click items' numbers show their end too, section 6)
     revealStepsBehaviour.restoring = !!restoring;
     if (showEndState && scene.hasAttribute('data-end-state')) scene.classList.add('is-finished', 'is-returning');
+    if (!seenBefore) cinematicOpening.start(scene);   // data-opening="cinematic": the title opening (below)
     showRevealSteps(scene, state.step);   // step 0, or the last step after Back
     revealStepsBehaviour.showingEnd = false;
     revealStepsBehaviour.restoring = false;
@@ -240,6 +275,81 @@
     customCode.enter(scene, undefined, !!restoring);   // your own scripts (section 16b; they catch their own errors; `restored` tells them it is a quiet return)
     if (state.step > 0 && currentScene() === scene) customCode.step(scene, state.step, !!restoring);   // reached with Back: at its last click
   }
+
+  /* ---- Cinematic title opening (data-opening="cinematic" on a slide): a dark hold, the title's letters rise from a mask, a light
+     sweeps across and the background settles in, 2.4 s in all (css/04). Only when the slide comes on forward: Back, a return to a cue,
+     reduced motion, the editor and still copies show the end state. The letters and the veil are made at run time (data-fx-runtime)
+     and taken away at the end, or at once when the slide changes. ---- */
+  const cinematicOpening = {
+    durationMs: 2400, scene: null, title: null, timer: 0,
+    /** Starts the opening on a slide that asks for it. */
+    start(scene) {
+      if (scene.getAttribute('data-opening') !== 'cinematic' || motion.reduced || editorIsOpen()) return;
+      this.finish();
+      const title = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, [data-fx-runtime], [data-reveal-step]')) || null;
+      const veil = document.createElement('div');
+      veil.className = 'scene-opening';
+      veil.setAttribute('data-fx-runtime', '');
+      veil.setAttribute('aria-hidden', 'true');
+      veil.innerHTML = '<i class="opening-push"></i><i class="opening-dark"></i><i class="opening-sweep"></i>';
+      scene.appendChild(veil);
+      const backdrop = [scene, stage, deck].map(element => getComputedStyle(element)).find(look => look.backgroundImage !== 'none' || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(look.backgroundColor));
+      if (backdrop) ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat'].forEach(name => { veil.firstChild.style[name] = backdrop[name]; });   // (the background that settles in)
+      scene.querySelectorAll('.opening-title').forEach(element => element.classList.remove('opening-title'));   // (from an earlier visit)
+      if (title) {
+        title.classList.add('opening-title');
+        if (!title.querySelector('.split-part, .count-up') && !/--text-gradient/.test(title.getAttribute('style') || '')) runSafely('opening letters', () => this.splitLetters(title));
+      }
+      scene.classList.add('is-opening');
+      this.scene = scene;
+      this.title = title;
+      this.timer = setTimeout(() => this.finish(), this.durationMs);
+    },
+    /** Each letter of the title in a span of its own (--i), each word one unbreakable piece that masks its letters. */
+    splitLetters(title) {
+      const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
+      const letters = typeof Intl !== 'undefined' && Intl.Segmenter ? (word => Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(word), piece => piece.segment)) : (word => Array.from(word));
+      const count = nodes.reduce((sum, node) => sum + node.nodeValue.replace(/\s+/g, '').length, 0);
+      title.style.setProperty('--opening-stagger', Math.round(Math.min(45, 900 / Math.max(count, 1))) + 'ms');
+      if (!title.hasAttribute('aria-label')) { title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim()); title.openingLabel = true; }
+      let index = 0;
+      title.openingParts = [];   // per text node: the node itself (put back at the end) and its pieces
+      nodes.forEach(node => {
+        const parts = node.nodeValue.split(/(\s+)/).filter(Boolean).map(piece => {
+          if (/^\s+$/.test(piece)) return document.createTextNode(piece);
+          const word = document.createElement('span');
+          word.className = 'opening-word';
+          word.setAttribute('aria-hidden', 'true');
+          letters(piece).forEach(letter => {
+            const span = document.createElement('span');
+            span.className = 'opening-letter';
+            span.textContent = letter;
+            span.style.setProperty('--i', index++);
+            word.appendChild(span);
+          });
+          return word;
+        });
+        node.replaceWith(...parts);
+        title.openingParts.push({ node, parts });
+      });
+    },
+    /** Ends the opening at its end state: the title's own text again, the veil gone. */
+    finish() {
+      clearTimeout(this.timer);
+      const { scene, title } = this;
+      this.scene = this.title = null;
+      if (!scene) return;
+      scene.classList.remove('is-opening');
+      scene.querySelectorAll(':scope > .scene-opening').forEach(veil => veil.remove());
+      if (!title) return;
+      (title.openingParts || []).forEach(({ node, parts }) => { if (parts[0] && parts[0].parentNode) { parts[0].before(node); parts.forEach(piece => piece.remove()); } });
+      title.openingParts = null;
+      title.style.removeProperty('--opening-stagger');
+      if (!title.getAttribute('style')) title.removeAttribute('style');
+      if (title.openingLabel) { title.removeAttribute('aria-label'); title.openingLabel = false; }   // (opening-title stays until the next visit: its own entrance must not play again now)
+    },
+  };
 
   /** Shows step `step` of a slide: its data-reveal-step elements, and the components that follow steps (videos). */
   function showRevealSteps(scene, step) {

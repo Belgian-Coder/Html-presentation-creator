@@ -148,7 +148,7 @@
       rows.forEach(row => { if (row.speaker) perSpeaker.set(row.speaker, (perSpeaker.get(row.speaker) || 0) + row.seconds); });
       if (withSpeakers) summary.push(ui('cuesheet.speakers', { list: Array.from(perSpeaker, ([name, seconds]) => name + ' ' + formatMinutesSeconds(seconds)).join(', ') }));
       sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header>' + cueTableHtml(rows, thumbs);
-      sheet.querySelector('h1').textContent = DEFAULT_TITLE;
+      sheet.querySelector('h1').textContent = shownTitle();
       sheet.querySelector('.cue-head p').textContent = summary.join(' · ');
       if (thumbs) sheet.querySelectorAll('tbody .cue-thumb-cell').forEach((cell, at) => cell.appendChild(this.thumbnail(scenes.indexOf(rows[at].scene))));
       return sheet;
@@ -431,8 +431,10 @@
       sendSnapshot();                  // already open: bring it forward and resync (this window's slide goes on)
     } else {
       sync.helloReceived = false;
-      sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', 'popup,width=1280,height=720');
+      screenPlacement.shareOnHello = false;
+      sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', screenPlacement.features(''));   // (on the projector when the screens can be read, section 12c)
       audienceConnection.onOpened();
+      if (sync.audienceWindow) screenPlacement.afterOpen();
       if (!sync.audienceWindow) {   // blocked (no click of the person, e.g. P in the preview tab): the presenter view opens anyway, a button opens the window with a real click
         showToast(ui('toast.popupBlocked'), null, { label: ui('presenter.openAudienceButton'), run: () => showPresenterView(true) });
       } else {

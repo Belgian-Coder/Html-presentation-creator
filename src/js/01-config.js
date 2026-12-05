@@ -101,6 +101,9 @@
       hideAfterMs: 4000,                              // the bar hides after this much silence
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
+      retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this
+      translateInterimMs: 700,                        // the words still being spoken are translated at most this often
+      maxTargets: 2,                                  // translated caption lines under the original
     },
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
@@ -112,9 +115,11 @@
     lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
     speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
     recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
+    phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // (round 39) Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
-    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
+    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, shareSettleMs: 400, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
+    screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 } },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
       spotlightSizePercent: 20,                       // start radius of the circle, % of the slide height (Settings can change it)
       minSpotlightSizePercent: 8, maxSpotlightSizePercent: 50,   // also the limits for the mouse wheel and + / −
@@ -155,6 +160,9 @@
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
+      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (round 63; default slides false, handout true)
+      screens: 'screens',                             // the screen chosen for each kind of window, by screen name: { audience: 'DELL U2720Q', confidence: ... }
+      shareWindow: 'shareWindow',                     // the window for screen sharing: { preset: quarter | left | full | custom, left, top, width }
     },
     exportFilePrefix: 'presentation',                 // exported files are named presentation-time-plan-<date>.json etc.
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"

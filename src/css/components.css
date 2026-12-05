@@ -110,7 +110,22 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .count-roll-space { visibility: hidden; }
 .count-roll-strip { position: absolute; inset: 0 auto auto 0; width: 100%; display: flex; flex-direction: column; }
 .count-roll-strip > span { display: block; text-align: center; }
-.image-placeholder { aspect-ratio: 16 / 10; display: grid; place-items: center; padding: 24px; text-align: center; border: 2px dashed var(--card-edge, var(--color-line)); border-radius: calc(18px * var(--radius-scale)); color: var(--color-text-muted); font-family: var(--font-mono); font-size: 1.4rem; background: linear-gradient(160deg, color-mix(in srgb, var(--color-surface) 70%, transparent), transparent); }
+/* a place for a picture: an abstract scene in the theme's colours (a sun, two hills, a soft glow) with a small hint; a click in the editor chooses the picture */
+.image-placeholder { --ph-a: var(--color-accent); --ph-b: var(--color-teal); --ph-c: var(--color-violet); position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 10; display: grid; place-items: start; padding: 20px 24px; text-align: left; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); border-radius: calc(18px * var(--radius-scale)); color: color-mix(in srgb, var(--color-text) 80%, var(--color-surface)); font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .04em; background: linear-gradient(165deg, color-mix(in srgb, var(--color-surface) 88%, var(--color-text)), var(--color-surface)); }
+.image-placeholder::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 62% 40% at 22% 106%, color-mix(in srgb, var(--ph-b) 34%, var(--color-surface)) 97%, transparent 100%),
+    radial-gradient(ellipse 72% 50% at 84% 112%, color-mix(in srgb, var(--ph-c) 24%, var(--color-surface)) 97%, transparent 100%),
+    radial-gradient(ellipse 8.1% 13% at 70% 38%, color-mix(in srgb, var(--ph-a) 62%, var(--color-surface)) 90%, transparent 100%),
+    radial-gradient(ellipse 42% 58% at 70% 36%, color-mix(in srgb, var(--ph-a) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 70% at 8% 0%, color-mix(in srgb, var(--ph-c) 18%, transparent), transparent 70%); }
+/* a person's picture (a team card): an abstract portrait in a disc, one theme colour per card, the hint in the corner */
+.card > .image-placeholder { --ph-tone: var(--color-accent); place-items: end; padding: 10px 14px; font-size: 1.1rem; }
+.card > .image-placeholder::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse 55% 75% at 50% 48%, color-mix(in srgb, var(--ph-tone) 22%, transparent), transparent 72%); }
+.card > .image-placeholder::before { inset: 11% auto auto 50%; height: 78%; aspect-ratio: 1; transform: translateX(-50%); background: linear-gradient(150deg, color-mix(in srgb, var(--ph-tone) 88%, #fff), color-mix(in srgb, var(--ph-tone) 60%, var(--color-violet))); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+.card:nth-child(4n+2) > .image-placeholder { --ph-tone: var(--color-teal); }
+.card:nth-child(4n+3) > .image-placeholder { --ph-tone: var(--color-violet); }
+.card:nth-child(4n+4) > .image-placeholder { --ph-tone: var(--color-rose); }
 .quote { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: calc(5.2rem * var(--title-scale, 1)); line-height: 1.16; text-wrap: balance; }
 .quote::before { content: "\201C"; color: var(--color-accent); }
 .quote::after { content: "\201D"; color: var(--color-accent); }

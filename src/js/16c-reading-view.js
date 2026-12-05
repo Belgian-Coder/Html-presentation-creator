@@ -1,5 +1,5 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook)
+//@ uses: CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions)
 //@ where: shared
   /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
   const readingView = {
@@ -15,6 +15,8 @@
     pageHtml: '',          // what the page shows now (the same words: the nodes stay)
     drawTimer: 0,
     captionTimer: 0,
+    captionOnly: '',       // the language of the live captions this viewer reads ('' = all lines)
+    captionLangs: [],      // the languages seen in the captions
     hadPeer: false,
     statusText: '',
     popup: null,           // a viewer's copy without the presenter view: the window it opened
@@ -69,6 +71,7 @@
             '<button type="button" class="rv-next" data-ui="readview.next" hidden></button>' +
             '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
             '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
+            '<label class="rv-field rv-caplang-field" hidden><span data-ui="readview.captionLanguage"></span> <select class="rv-caplang"></select></label>' +
             '<button type="button" class="rv-mark" aria-pressed="false"></button>' +
             '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
           '</div>' +
@@ -85,6 +88,9 @@
       this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
       select.value = this.theme;
       select.addEventListener('change', () => { this.theme = select.value; this.apply(); this.save(); });
+      this.captionOnly = typeof prefs.captionOnly === 'string' ? prefs.captionOnly : '';
+      const captionSelect = box.querySelector('.rv-caplang');
+      captionSelect.addEventListener('change', () => { this.captionOnly = captionSelect.value; this.save(); this.paintCaption(); });
       box.querySelector('.rv-pause').addEventListener('click', () => this.pause());
       box.querySelector('.rv-live').addEventListener('click', () => this.backToLive());
       box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
@@ -108,7 +114,7 @@
       this.box.querySelector('.rv-smaller').disabled = this.scaleAt === 0;
       this.box.querySelector('.rv-bigger').disabled = this.scaleAt === this.SCALES.length - 1;
     },
-    save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme }); },
+    save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme, captionOnly: this.captionOnly }); },
     resize(direction) { this.scaleAt = clamp(this.scaleAt + direction, 0, this.SCALES.length - 1); this.apply(); this.save(); },
     cycleTheme() {
       this.theme = this.THEMES[(this.THEMES.indexOf(this.theme) + 1) % this.THEMES.length];
@@ -236,13 +242,31 @@
       if (lang.textContent !== label) lang.textContent = label;
     },
     /** Live captions (the presenter's microphone, or a narration): in big type at the foot of the window. */
-    caption(text, hold) {
+    caption(text, hold, lines, lang) {
       if (!this.box) return;
+      this.lastCaption = { text, lines, lang };
+      this.noteCaptionLanguages(lang, lines);
+      this.paintCaption();
       const bar = this.box.querySelector('.rv-captions');
-      bar.textContent = String(text || '');
       bar.classList.toggle('is-shown', !!text);
       clearTimeout(this.captionTimer);
       if (text && !hold) this.captionTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);
+    },
+    /** The last caption again, in the language this viewer chose. */
+    paintCaption() {
+      const last = this.lastCaption || {};
+      paintCaption(this.box.querySelector('.rv-captions'), last.text, last.lang, last.lines, this.captionOnly);
+    },
+    /** Translated captions arrived: the viewer may pick one language (the choice shows once there is more than one). */
+    noteCaptionLanguages(lang, lines) {
+      const codes = [lang].concat((lines || []).map(line => line.lang)).filter(Boolean);
+      const fresh = codes.filter(code => !this.captionLangs.includes(code));
+      if (!fresh.length && this.captionLangs.length) return;
+      this.captionLangs = this.captionLangs.concat(fresh);
+      const select = this.box.querySelector('.rv-caplang');
+      select.replaceChildren(new Option(ui('readview.captionAll'), ''), ...this.captionLangs.map(code => new Option(LANGUAGE_NAMES[code] || code.toUpperCase(), code)));
+      select.value = this.captionLangs.includes(this.captionOnly) ? this.captionOnly : '';
+      this.box.querySelector('.rv-caplang-field').hidden = this.captionLangs.length < 2;
     },
     /** The window's own keys: P pause or back to live, ← → (paused) one slide, + − text size, T colours, N notes, R bookmark. True when the key was used. */
     onKey(event) {

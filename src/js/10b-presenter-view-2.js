@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
-//@ uses: deck, presenter, DEFAULT_TITLE, ui, narratedPlay, prompter, stage, editor, soloScreen, qaPreview (from 02-state, 10-timer, 04-texts, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview)
+//@ uses: deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
@@ -67,6 +67,7 @@
             (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
             '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
+            '<button class="presenter-phone-remote" data-ui="remote.button" data-ui-title="remote.tooltip"></button>' +   // Phone as remote (round 39, js 12d)
             '<button class="presenter-open-audience" data-ui="presenter.openAudienceButton" data-ui-title="presenter.openAudienceTooltip"></button>' +   // opens the audience window even where the view is solo
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
             '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
@@ -75,7 +76,8 @@
             '<button class="presenter-reading" data-ui="readview.button" data-ui-title="readview.tooltip"></button>' +   // the reading view: the slide as large text (round 34A)
             '<button class="presenter-operator" data-ui="operator.button" data-ui-title="operator.tooltip"></button>' +   // the operator window for the production cues (round 34B)
             '<button class="presenter-overlay" data-ui="overlay.button" data-ui-title="overlay.tooltip"></button>' +   // the broadcast overlay (round 34B)
-            (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
+            '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' +   // the Screens dialog (section 12c)
+            '<button class="presenter-share" data-ui="share.button" data-ui-title="share.tooltip"></button>' +   // the window for screen sharing (Teams, Zoom)
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
             '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
           '</div>' +
@@ -90,6 +92,8 @@
           '<select class="presenter-overlay-auto" data-ui-aria-label="overlay.autoLabel"><option value="chapter" data-ui="overlay.autoChapter"></option><option value="slide" data-ui="overlay.autoSlide"></option><option value="off" data-ui="overlay.autoOff"></option></select>' +
           '<select class="presenter-overlay-seconds" data-ui-aria-label="overlay.secondsLabel"><option value="0" data-ui="overlay.secondsStay"></option>' + [4, 6, 8, 12, 20].map(seconds => '<option value="' + seconds + '">' + ui('overlay.seconds', { n: seconds }) + '</option>').join('') + '</select>' +
           '<label class="presenter-overlay-captions-label"><input class="presenter-overlay-captions" type="checkbox"> <span data-ui="overlay.captions"></span></label><button class="presenter-overlay-close" data-ui="overlay.close"></button></div>' +
+        '<div class="presenter-stage-row presenter-captions-row" hidden><span class="presenter-prompter-label" data-ui="captions.rowLabel"></span><span class="presenter-captions-state" role="status"></span>' +
+          '<button class="presenter-captions-download" hidden></button><button class="presenter-captions-stop" data-ui="captions.stop"></button></div>' +   // the live captions' state (round 39: on this computer or through the internet, translations)
         '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>' +   // the production cue that needs attention (round 34B, operatorDesk)
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
@@ -203,6 +207,7 @@
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
+    onToolClick('.presenter-phone-remote', () => phoneRemoteHost.open());   // Phone as remote (round 39)
     onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
@@ -214,6 +219,7 @@
     onToolClick('.presenter-prompter', () => extraWindows.openSingle('prompter'));   // the teleprompter (round 32B)
     onToolClick('.presenter-reading', () => extraWindows.openSingle('reading'));   // the reading view (round 34A)
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
+    captionControls.setUpPanel(panel);   // the live captions' row (round 39)
     onToolClick('.presenter-operator', () => extraWindows.openSingle('operator'));   // the operator window (round 34B)
     onToolClick('.presenter-overlay', () => broadcastOverlay.open());   // the broadcast overlay (round 34B)
     presenterLog.setUp(panel);
@@ -233,7 +239,8 @@
       if (close) close.closest('.presenter-drawer').classList.remove('is-open');
     });
     presenterMore.setUp(panel);
-    if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
+    onToolClick('.presenter-move', () => screenPlacement.openDialog(false));
+    onToolClick('.presenter-share', () => screenPlacement.openDialog(true));
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
   }
 
@@ -324,17 +331,6 @@
     clearPace();
     document.title = DEFAULT_TITLE;
     fitStageToWindow();
-  }
-
-  /** Asks the audience window to move itself to the other screen (Chrome/Edge window management). */
-  function moveAudienceToProjector() {
-    window.getScreenDetails().then(details => {
-      const otherScreen = details.screens.filter(screen => screen !== details.currentScreen)[0];
-      if (!otherScreen) { showToast(ui('toast.oneScreenOnly')); return; }
-      if (!peerWindow()) { showToast(ui('toast.audienceNotOpen')); return; }
-      sendToPeer('move', { left: otherScreen.availLeft, top: otherScreen.availTop, width: otherScreen.availWidth, height: otherScreen.availHeight });
-      showToast(ui('toast.sentToProjector'));
-    }).catch(() => showToast(ui('toast.moveNotAllowed')));
   }
 
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */

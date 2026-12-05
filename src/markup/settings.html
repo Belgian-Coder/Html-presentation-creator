@@ -117,6 +117,11 @@
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
+      <section data-group="present">
+        <h3 data-ui="remote.heading"></h3>
+        <p class="settings-note" data-ui="remote.settingsNote"></p>
+        <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
+      </section>
       <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
@@ -126,6 +131,10 @@
           <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
           <!-- PRESENTER-ONLY-END -->
         </div>
+        <label class="check-field"><input type="checkbox" id="printWhiteSlides"><span><b data-ui="settings.printWhiteSlides"></b><small data-ui="settings.printWhiteHint"></small></span></label>
+        <!-- PRESENTER-ONLY-START -->
+        <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b></span></label>
+        <!-- PRESENTER-ONLY-END -->
         <!-- PRESENTER-ONLY-START -->
         <div class="settings-actions cue-settings">
           <button id="btnPrintCues" data-ui="settings.printCues"></button>
@@ -193,6 +202,13 @@
           <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
+        <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <div class="captions-translate" id="captionsTranslate" hidden>
+          <h4 data-ui="settings.captionsTranslate"></h4>
+          <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
+          <div class="captions-targets" id="captionsTargets"></div>
+        </div>
+        <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
       </section>
       <section data-group="checks">
@@ -204,7 +220,7 @@
       <section data-group="checks">
         <h3 data-ui="tech.heading"></h3>
         <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
         </div>

@@ -85,7 +85,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 Press **P**. Use it with a projector: set Windows to **Extend** these displays (Windows key + P) first.
 
 1. A second window opens. This is what the audience sees. If the browser blocks it, the presenter view opens anyway: press **Open audience window** in the message.
-2. Drag it to the projector, or click **Move to projector** (*More* list). Click in it and press **F**.
+2. In Chrome or Edge it opens on the projector by itself once you allowed it (see **Two screens**). Elsewhere, drag it to the projector, click in it and press **F**.
 3. Present from the first window. The audience window follows every click.
 
 ![Presenter view](presenter-view.png)
@@ -110,7 +110,8 @@ What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom** 
 | Reset, Rehearse, Voice | Reset the timer. Record a run. Record your voice in the run |
 | Log | The event log of the talk |
 | Tech check | A pass or fail test before the talk |
-| Open audience window, Projector | Open the audience window. Move it to the projector |
+| Open audience window, Screens… | Open the audience window. Choose the screen of each window |
+| Window for screen sharing… | A window with only the slide, for Teams or Zoom |
 | Chapters | The chapter list |
 | Second audience window… | Another language for a second screen |
 | Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay… | The extra windows below |
@@ -152,9 +153,31 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 **Event log.** *More › Log* lists what happened: each slide you reached, the hold, the black screen, timer pauses and captions on or off, with clock time and time elapsed. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
-**Tech check.** *More › Tech check…* (or in Settings) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
+**Tech check.** *More › Tech check…* (or in Settings) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet, with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
 
 **Time recovery.** When the talk runs late and chapters ahead are marked *can be left out*, a box under the next cue says how far behind you are and which chapters would win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
+
+### Two screens
+
+In Chrome or Edge on a computer, the presenter view puts the slides on the projector for you.
+
+1. Set Windows to **Extend** (Windows key + P) and press **P**.
+2. The first time, a message offers **Show slides there**. The browser then asks once to manage windows on your screens. Allow it.
+3. The audience window opens on the projector. Press **Full screen** in the message: your click makes it full screen there.
+
+The choice is kept per screen name, so the same projector next time gets the slides at once. *More › Screens…* (also in the Tech check and *Settings › Screens and screen sharing…*) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows; they open there next time too.
+
+**Unplugged during the talk.** A calm note says the projector is gone; the slides window stays open. Plug it back in and the slides go back there. Press **Full screen** in the note.
+
+**Limits.** Only Chrome and Edge on a computer (not Firefox, Safari or phones). The browser asks once; if you said no, allow *Window management* in the site settings (the icon left of the address). Full screen always needs one click. It works from a file on your disk too: the browser treats a local file as a safe page and asks the same question. Without it, the presenter view works as before: drag the slides window to the projector and press **F11** there.
+
+**Share in Teams or Zoom.** *More › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px). The inside of the window is exactly 16:9, so the slide fills it with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*. Your choice is kept.
+
+1. Open the window, then keep the presenter view (and the meeting) beside it.
+2. In Teams or Zoom choose **Share › Window** and pick *Slides – share this window*. Share the window, not the whole screen: people then never see your notes.
+3. Teams in Edge can also share a browser tab instead; then use the slides tab itself.
+
+Limits: a browser popup keeps a thin address bar at the top; it is not part of the slide, but some meeting apps show it. Moving or resizing the window by hand undoes the exact 16:9. Open the dialog again to put it right.
 
 ### Extra windows
 
@@ -185,6 +208,23 @@ Every extra window follows the presenter, answers it every second and keeps its 
 ![The broadcast overlay](broadcast-overlay.png)
 
 **Speaker handoffs.** The Slide tab's **Speaker of this chapter** gives a chapter (slides in a row with the same chapter title) to a speaker. A chapter without a name stays with the speaker before it. The presenter view shows who speaks and, from three slides before a handoff, who is next, how long their turn is planned and their opening line (the first line of their notes). The cue sheet and rehearsal report list the speakers too.
+
+### Phone as remote
+
+Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
+
+**Pair.** On the laptop: *Settings › Phone as remote › Pair a phone…* or *More › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+
+1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. The laptop's *The code as text* can also be sent to the phone.
+2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
+
+The laptop says *The phone is connected*. A lost connection (a reload, a locked phone, the Wi-Fi) needs a new pairing: **New code** on the laptop.
+
+**Limits.**
+- **Same Wi-Fi.** Both devices must reach each other directly. Guest and company networks often block traffic between devices: share the phone's hotspot with the laptop instead. The laptop explains when the devices cannot reach each other.
+- **Both devices need the file.** The phone runs its own copy; nothing is sent to the internet.
+- **Browsers.** Chrome and Edge on the laptop, Chrome on Android, Safari on iPhone. Reading QR codes with a camera inside the page works in Chrome on Android, macOS and ChromeOS, not in Chrome or Edge on Windows and not on iPhone: there you type or paste the code.
+- **VPN.** Many network adapters (VPN, virtual machines) make the code longer; turn them off if the laptop says the code is too large.
 
 ## 4. Edit slides
 
@@ -238,6 +278,8 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 **Slide tab.** Each group is a card that folds; the tip at the top shows while **Tips** are on (an **About this** button opens it otherwise), times have **−** and **+** buttons, and the switches turn a setting on or off. It has three groups: *Layout* (**Change layout…**, footer and logo), *Timing and transition* (planned time, move on by itself, transition) and *In the talk* (hide, backup, talk versions, speaker, cues, notes, background). **Choose transition…** opens a gallery of small moving pictures; point at one to see it on the slide, click it to choose it (**▶ Preview** plays the chosen one). The same kind of gallery opens from **Choose style…** (text styles), **Choose theme…** (All slides tab: point at a theme to see the whole deck in it) and **Choose background…** (gradients). **Apply to all slides** copies this slide's transition or timing to every other slide (or those you pick), as one undo step.
 
+**Morph, smart transitions and the cinematic opening.** *Morph (auto)* makes the parts two slides share glide to their new place (0.7 s) while the rest fades (0.3 s). It pairs a *Glide name* first, then the same picture, then the same text, then the same heading level. It works forward and with Back; with reduced motion it is a plain fade. **Smart transitions** (a switch under the transition) gives a slide without its own transition one by itself: Morph when it shares a part with the slide before, a push into a new chapter, else the usual one. New decks have it on; older decks keep their transitions until you switch it on (`data-smart-transitions` on `#deck`). **Cinematic opening** (`data-opening="cinematic"`) opens a slide with a dark hold, title letters rising from a mask, a light sweep and a slow push-in of the background (2.4 s). The first slide of a new deck has it; Back, still copies and reduced motion show the end state.
+
 ![Slide tab](editor-slide.png)
 
 **Themes.** In **All slides**, *Theme* shows every theme as a small slide. A click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch. The example logo (*Your logo*) shows only in the editor. While presenting, the corner stays empty until you set your own.
@@ -286,7 +328,9 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 **Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser. On a narrow screen a **Show** list replaces the row of tabs.
 
-**Slides from an outline.** *Slide › Slides from an outline…* (or **Ctrl+K**, *outline*) takes an outline you paste: `# ` a chapter, `## ` a slide title, `- ` points, `> ` a quote, a line like *42% fewer errors* a big number, `notes:` speaker notes. Other lines become points. The window lists the slides it will make and their layouts. **Insert** adds them after the selected slide as one step (Ctrl+Z takes them all out). At most 60 slides at once. It types like an outliner: **Tab** and **Shift+Tab** change a line's level (chapter, slide, point), **Alt+Up** and **Alt+Down** move the slide under the caret, and the slides in the list can be dragged by their grip into a new order.
+**Slides from an outline.** *Slide › Slides from an outline…* (or **Ctrl+K**, *outline*) takes an outline you paste: `# ` a chapter, `## ` a slide title, `- ` points, `> ` a quote, a line like *42% fewer errors* a big number, `notes:` speaker notes. Other lines become points. The window lists the slides it will make and their layouts. **Insert** adds them after the selected slide as one step (Ctrl+Z takes them all out). At most 60 slides at once. It types like an outliner: **Tab** and **Shift+Tab** change a line's level (chapter, slide, point), **Alt+Up** and **Alt+Down** move the slide under the caret, and the slides in the list can be dragged by their grip into a new order. A line `layout: timeline` under a slide's title asks for a layout: `statement`, `points`, `cards`, `numbers`, `bignumber`, `quote`, `steps`, `timeline`, `agenda`, `compare` or `chart`. Points written `Label: text` give a step its name, a milestone its time, a comparison its column and a chart its row (`2025: 51`). A layout that does not fit what the slide holds falls back to the automatic choice. Agenda lines link to the slides with the same title.
+
+**Slides from my notes (built-in AI).** *Slide › More ways to add › Slides from my notes…* (or **Ctrl+K**, *notes*) turns notes or a text you paste (English, Dutch or French) into an outline with a layout per slide. The browser's own AI writes it on this computer; nothing is sent anywhere. Progress shows the slides so far; **Stop** ends it and changes nothing. The result opens in *Slides from an outline* for you to check and change, and **Insert** adds it as one undo step. Limits: the small model makes mistakes, so read every slide; long notes are read in parts of about 3,500 letters; at most 60 slides. Dutch is not on Chrome's list of languages for this model, so a Dutch text is asked for in English and may come out less well. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
 
 **Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Reset the layout* puts moved parts back in place.
 
@@ -494,6 +538,8 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Save one language.** *File › Save one language (a copy with only that language)…* writes a copy with just that language. Text without a translation is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
 
+**Translate the whole deck (built-in AI).** *Slide › Languages and data › Translate the whole deck…* (or **Ctrl+K**, *translate*) translates every text, slide title, speaker note and picture description into Dutch, French or English with the browser's own translator, on this computer. It works slide by slide with a progress bar; **Stop** changes nothing. The result is stored as a language of the deck, like a translation you type: check it in *Translations…*, and **Ctrl+Z** takes it all back in one step. **Show** switches the canvas to the new language. *Keep translations that are already there* leaves your own work alone. Left out: numbers that count up, code, drawings, chart rows, and texts without words. A text with bold or links keeps its formatting only when the translator keeps every tag; otherwise it gets the words alone (*Translations…* marks it *Formatting lost*). Both windows check the language: when the pasted text or the slides look like another language than the one set, they say so and offer **Language of the slides…**; the translation then starts from the language found. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
+
 **Check.** *Check my slides* lists missing translations in a quiet row.
 
 ## 11. Review and collaboration
@@ -506,7 +552,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 ## 12. Share, export and show pack
 
-**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). Tip: the Light theme saves ink.
+**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). *Print on white* (in the same place) prints a dark theme in light colours on white paper and saves ink: on by default for the handout, off for slides.
 
 | Button | Result |
 |---|---|
@@ -536,6 +582,30 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 **Reading version.** *File › Save a reading version…* makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description and the numbers of each chart as a table. Tick *Include the speaker notes* to add them. Choose first which slides go in. Each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture not in the file).
 
 **Slides as pictures.** *File › Save slides as pictures (PNG)…* saves PNG pictures of the selected slide, the whole talk or one version, without controls, at 1920 × 1080 or 3840 × 2160 (4K). Choose the finished state (after the last click) or the start (before the first click), and one zip or separate files. Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
+
+### Export as a video
+
+*File › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.
+
+1. Choose the size (1080p or 720p), the file type and the time per slide. The window shows how long the video will be and about how big.
+2. Press *Open the recording tab*. A new tab opens with your slides as they are now (also unsaved changes).
+3. Press *Start recording* there, then choose *This tab* in the browser's share window. Keep *Share tab audio* on for narration and video sound.
+4. The talk plays by itself. Each slide shows its clicks spread over its planned time, or a fixed time per slide. A narrated presentation follows its narration, with the voice in the video.
+5. At the end the file downloads. *Save a copy as…* puts it somewhere else.
+
+The tab's title shows the progress and the time left. Esc cancels; nothing is saved then.
+
+Limits:
+
+- **Chrome or Edge on a computer.** Safari, Firefox and phones cannot record their own tab: the command says so.
+- **A share prompt.** The browser asks every time. Only *This tab* works; a window or screen is refused.
+- **Real time.** The video takes as long as the talk: a 10-minute talk records for 10 minutes.
+- **Keep the window visible** and in front until the end. A hidden tab can stutter.
+- **Sharpness follows the window.** The video cuts out the slide (Region Capture); a slide shown smaller than the video size is scaled up. Full screen (F11) on a 1080p screen gives a sharp 1080p video. A browser that cannot cut out the slide records the whole tab.
+- **File size.** At most about 61 MB a minute at 1080p and 38 MB at 720p; calm slides need less.
+- **File type.** MP4 (H.264 and AAC) plays almost everywhere; WebM (VP9 and Opus) is smaller. When the browser cannot write the type you chose, it uses the other and says so.
+
+A later option: drawing the frames with WebCodecs, faster than real time. It is not built yet.
 
 **Show pack.** *File › Save a show pack…* writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`: the audience copy, a print copy (open it and choose *Save as PDF*; it needs the audience copy next to it), the cue sheet, a media checklist (every picture, video and sound with size and slide) and `README.txt` (the files, when the deck was last saved, how to run it). Choose the whole talk or one version, and one zip or separate downloads.
 
@@ -674,6 +744,7 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 | Texts | **Export texts**, **Undo all text changes** |
 | Spotlight | Circle size and darkness, and the self-showing spotlight |
 | Booth mode | Seconds per slide, **Start booth mode** |
+| Phone as remote | **Pair a phone…**, **Use this device as the remote** |
 | Narrated presenting | **Play narrated** |
 | Reading view and notes | **Open the reading view**, **My notes…** |
 | Language of the slides | The language shown to everyone |
@@ -685,7 +756,23 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 | Print, handout and PDF | Slides, handout with notes, cue sheet |
 | Presentation file | **Save a copy with these settings**, **Show slide templates** |
 
-**Live captions** send your microphone sound to Google or Microsoft. Do not use them for confidential talks.
+**Live captions** run on your computer when the browser can (see below). Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
+
+### Live captions offline and translated
+
+**Offline captions.** In Chrome or Edge 139 or later, the browser can recognise speech on your computer. Then nothing leaves the computer and captions keep working without internet. *Settings › Live captions* shows the state for the language you speak:
+
+| State | Meaning |
+|---|---|
+| Works offline (already downloaded) | The language is on this computer; it is reused by every presentation |
+| Download … for offline use | Press the button once, while you have internet |
+| Needs internet | This browser cannot do this language on your computer (in tests, Chrome had French and English but not Dutch); the captions use the browser's speech service |
+
+While you present, the presenter view shows a **Live captions** row: *Works offline – on this computer*, *Offline – on this computer*, *Through the internet* or *Paused*. Captions use your computer first. If they run through the internet and the connection drops (or the speech service fails), they switch to your computer at once and keep the line on screen. When the connection comes back they stay on your computer. A language that is not downloaded pauses until the connection is back; you get one message with a download button.
+
+**Translated captions.** In Chrome 144 or later or Edge 148 or later on a computer, tick up to two languages under **Translated captions** (Dutch, French, English and the presentation's own languages). The browser translates on your computer. Each line appears under your words with a small language tag, in the audience window, the reading view and the broadcast overlay. In the reading view, a viewer picks **Captions: All languages** or one language. Each state is shown: *already downloaded*, *downloads once when you tick it*, or the download progress. Languages the browser cannot translate are hidden, with a note. Offline, languages not downloaded yet are hidden too.
+
+**Before the talk.** Open the presentation on the presenting laptop while it has internet. Run the **Tech check** (its **Captions offline** step offers **Download now**), or press the download buttons in Settings. Downloads are kept per browser profile, so do it in the browser you present with. It also works from the local Presentation.html file. Other browsers (Firefox, Safari) keep the captions as before, or show none.
 
 ![Export and import](settings-export.png)
 

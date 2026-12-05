@@ -259,8 +259,8 @@
       const seconds = cut.reduce((sum, chapter) => sum + chapter.seconds, 0);
       return { late, chapters: cut, seconds, enough: seconds >= need };
     },
-    /** '"Deep dive" (3:00), "History" (2:00)' */
-    describe(chapters) { return chapters.map(chapter => '“' + chapter.title + '” (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },
+    /** '"Deep dive" (3:00), "History" (2:00)', with the quote marks of the interface language (ui.quote: French « »). */
+    describe(chapters) { return chapters.map(chapter => ui('ui.quote', { text: chapter.title }) + ' (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },
     /** Leaves the suggested chapters out for this run, then shows the next cue first. */
     apply(suggestion) {
       if (!suggestion) return;
@@ -347,6 +347,7 @@
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
     openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
+    openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
     techCheckIsOpen: () => techCheck.isOpen(),
     techCheckKey: event => techCheck.onKey(event),
     techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue

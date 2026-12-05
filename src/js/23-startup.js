@@ -62,6 +62,7 @@
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
+    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
     reopenEditorAfterSave();
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
     performance.mark('deck-ready');
@@ -72,7 +73,7 @@
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
-    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address === '#print-handout')), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet, round 17B)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
     }
