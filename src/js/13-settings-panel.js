@@ -533,7 +533,7 @@
       const found = [];
       const range = document.createRange();
       copy.querySelectorAll('*').forEach(element => {
-        const left = element.closest('.speaker-notes, script, style, template, [aria-hidden="true"]');
+        const left = element.closest('.speaker-notes, script, style, template, [aria-hidden="true"], .sr-only, .fx-bar-race > table');
         if ((left && left !== copy && copy.contains(left)) || found.some(outer => outer.contains(element))) return;   // (the copy itself is aria-hidden)
         const words = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
         if (!words.length) return;

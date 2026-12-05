@@ -121,6 +121,7 @@
     contrastProblems(scene, overImagery) {
       const found = new Map(), pictures = this.picturesOf(scene);
       scene.querySelectorAll('*').forEach(element => {
+        if (element.closest('.sr-only, .fx-bar-race > table')) return;   // (words for screen readers only: not on the screen)
         // (data-check-quiet: a part of a mock screen that is faded on purpose, as an app name or a time; its contrast is left alone)
         if (element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"], [data-check-quiet]')) return;
         if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length) return;
@@ -141,6 +142,7 @@
     readingOf(scene, adjust) {
       const pictures = this.picturesOf(scene), texts = [];
       scene.querySelectorAll('*').forEach(element => {
+        if (element.closest('.sr-only, .fx-bar-race > table')) return;   // (words for screen readers only: not on the screen)
         const left = element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"], [data-check-quiet]');
         if (left && left !== scene && scene.contains(left)) return;   // (a still copy is aria-hidden itself: only its parts count)
         if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length || !this.textShows(element)) return;

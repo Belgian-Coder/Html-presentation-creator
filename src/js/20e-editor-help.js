@@ -73,7 +73,7 @@
       card.querySelector('.help-new-ok').addEventListener('click', () => this.closeNew());
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
       card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
-      editor.element.querySelector('.editor-canvas').appendChild(card);   // (over the slide area, so the panel stays in view)
+      editor.element.appendChild(card);   // (placed over the slide area by its grid cell, css: the panel stays in view, and the slide's keys stay the slide's)
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
       try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }
     },

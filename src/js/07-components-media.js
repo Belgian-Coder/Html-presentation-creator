@@ -142,7 +142,7 @@
   /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
   const mediaKey = {
     videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
-    available() { return this.videos().length > 0; },
+    available() { return this.videos().some(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
     /** One playing video pauses; else the first one plays (from its start when it has ended). */
     toggle() {
       const videos = this.videos(), playing = videos.filter(video => !video.paused);

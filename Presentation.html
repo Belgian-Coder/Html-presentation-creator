@@ -2175,9 +2175,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* live: before its click a hunk shows the old code; the click folds the red lines away and slides the green ones in */
 .fx-code-diff.fx-live .fx-hunk[data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-code-diff.fx-live .fx-hunk .del { transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-out), background-color .3s; }
-.fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in); }
-.fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s; }
-.fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; transform: none; transition: height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
+.fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; visibility: hidden; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in), visibility 0s .4s; }
+.fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); visibility: hidden; transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s, visibility 0s 1s; }
+.fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; visibility: visible; transform: none; transition: visibility 0s .75s, height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
 
 /* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */
 .fx-photo-pile { position: relative; box-sizing: border-box; height: 470px; overflow: hidden; border-radius: calc(22px * var(--radius-scale));
@@ -4905,7 +4905,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-panel-body .editor-section-head[data-folded]::before { rotate: -45deg; }
 .editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; cursor: pointer; border-radius: 6px; }   /* (the heading's button: looks like the heading) */
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
-.editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
+.editor-panel-body .editor-section-toggle:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
 .editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* the one focus ring of the editor */
 .editor .editor-canvas:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -3px; }
@@ -5058,7 +5058,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor.show-tips :is(.help-dot, .help-about) { display: none; }
 .editor.is-touch .help-dot { width: 28px; height: 28px; font-size: .9rem; }
 .editor.is-touch .help-about { min-height: 44px; }
-.help-new { position: absolute; right: 18px; bottom: 44px; z-index: 6; width: min(360px, calc(100% - 36px)); box-sizing: border-box; padding: 18px 18px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: 14px; animation: ui-in var(--motion-slow) var(--ease-out); }
+.help-new { grid-row: 2; grid-column: 2; position: absolute; right: 18px; bottom: 44px; z-index: 6; width: min(360px, calc(100% - 36px)); box-sizing: border-box; padding: 18px 18px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: 14px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .help-new::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--color-accent), var(--color-teal), var(--color-violet)); }
 .help-new h3 { margin: 0 0 2px; font-size: 1.1rem; color: var(--color-accent-text, var(--color-accent)); }
 .help-new p { margin: 0 0 12px; color: var(--color-text-muted); font-size: .85rem; }
@@ -6080,7 +6080,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-panel-body.is-cards { gap: 12px; }
 .editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
 .editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
-.editor-panel-body.is-cards .editor-card button:where(:not(.is-primary, [aria-pressed="true"], .is-current, .ctl-swatch, .ctl-custom)) { background: var(--color-background); border-color: var(--color-line); }   /* (a button on a card: the page colour, so it shows on the card tint in the light editor too) */
+.editor-panel-body.is-cards .editor-card button:where(:not(.is-primary, [aria-pressed="true"], .is-current, .ctl-swatch, .ctl-custom, .editor-section-toggle)) { background: var(--color-background); border-color: var(--color-line); }   /* (a button on a card: the page colour, so it shows on the card tint in the light editor too) */
 .editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
 .editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }
@@ -6620,7 +6620,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .gallery-group > .gallery-tile { display: grid; justify-content: stretch; }   /* (a tile is a picture over its name, not a row) */
 .editor.is-touch .editor-slide-actions .editor-icon-strip > button { min-width: 0; }   /* (seven icons share the list's width) */
 /* the one size rule: every control, however it was made, is 44 px or more (the handles on the slide are the only exception) */
-.editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+.editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *, .editor-section-toggle)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button { position: relative; width: 32px; height: 32px; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button::after { content: ""; position: absolute; inset: -6px; }
@@ -9743,7 +9743,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "chapters.planned": "Planned {time}",
   "chapters.took": "took {time}",
   "keys.title": "Keys",
-  "keys.hint": "hover here, or K to keep open",
+  "keys.hint": "hover here, or ? to keep open",
   "keys.lastKey": "Last key:",
   "keys.next": "Next (also a clicker's Next button)",
   "keys.back": "Back (also a clicker's Back button)",
@@ -14860,7 +14860,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Tabs: ← → Home End go along the tabs of every role="tablist" and open the tab they reach (one handler for all) ---- */
   document.addEventListener('keydown', event => {
     const tab = event.target.closest && event.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
-    if (!list || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!list || list.id === 'chapterBar' || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
     const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length);
     const at = tabs.indexOf(tab);
     if (at < 0) return;
@@ -16626,7 +16626,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
   const mediaKey = {
     videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
-    available() { return this.videos().length > 0; },
+    available() { return this.videos().some(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
     /** One playing video pauses; else the first one plays (from its start when it has ended). */
     toggle() {
       const videos = this.videos(), playing = videos.filter(video => !video.paused);
@@ -27009,7 +27009,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     updateChapterListTitles();
     chapterList.addEventListener('keydown', event => {   // ↑ ↓ Home End go along the chapters (the slide keys do not also fire)
       if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) || !event.target.closest('button')) return;
-      const rows = chapterListButtons().filter(row => row.getClientRects().length), at = rows.indexOf(event.target.closest('button'));
+      const rows = chapterListButtons().filter(row => row.getClientRects().length).sort((a, b) => (parseFloat(a.style.order) || 0) - (parseFloat(b.style.order) || 0)), at = rows.indexOf(event.target.closest('button'));
       event.preventDefault();
       event.stopPropagation();
       if (at >= 0) rows[event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
@@ -31311,7 +31311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const found = [];
       const range = document.createRange();
       copy.querySelectorAll('*').forEach(element => {
-        const left = element.closest('.speaker-notes, script, style, template, [aria-hidden="true"]');
+        const left = element.closest('.speaker-notes, script, style, template, [aria-hidden="true"], .sr-only, .fx-bar-race > table');
         if ((left && left !== copy && copy.contains(left)) || found.some(outer => outer.contains(element))) return;   // (the copy itself is aria-hidden)
         const words = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
         if (!words.length) return;
@@ -38146,7 +38146,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
         if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
         if (editorLayers.closeHistory()) return;   // the History list
-        if (editorHelp.closeNew()) return;   // the What's new card
         if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
         if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
         else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
@@ -38158,6 +38157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
         else if (editorCanvas.selected) editorCanvas.selectElement(null);
         else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
+        else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
         else if (escapeArmed) this.close();
         else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
         return;
@@ -48782,6 +48782,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     contrastProblems(scene, overImagery) {
       const found = new Map(), pictures = this.picturesOf(scene);
       scene.querySelectorAll('*').forEach(element => {
+        if (element.closest('.sr-only, .fx-bar-race > table')) return;   // (words for screen readers only: not on the screen)
         // (data-check-quiet: a part of a mock screen that is faded on purpose, as an app name or a time; its contrast is left alone)
         if (element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"], [data-check-quiet]')) return;
         if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length) return;
@@ -48802,6 +48803,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     readingOf(scene, adjust) {
       const pictures = this.picturesOf(scene), texts = [];
       scene.querySelectorAll('*').forEach(element => {
+        if (element.closest('.sr-only, .fx-bar-race > table')) return;   // (words for screen readers only: not on the screen)
         const left = element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"], [data-check-quiet]');
         if (left && left !== scene && scene.contains(left)) return;   // (a still copy is aria-hidden itself: only its parts count)
         if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length || !this.textShows(element)) return;
@@ -58241,7 +58243,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       card.querySelector('.help-new-ok').addEventListener('click', () => this.closeNew());
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
       card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
-      editor.element.querySelector('.editor-canvas').appendChild(card);   // (over the slide area, so the panel stays in view)
+      editor.element.appendChild(card);   // (placed over the slide area by its grid cell, css: the panel stays in view, and the slide's keys stay the slide's)
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
       try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }
     },

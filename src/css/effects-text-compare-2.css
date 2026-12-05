@@ -235,9 +235,9 @@
 /* live: before its click a hunk shows the old code; the click folds the red lines away and slides the green ones in */
 .fx-code-diff.fx-live .fx-hunk[data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-code-diff.fx-live .fx-hunk .del { transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-out), background-color .3s; }
-.fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in); }
-.fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s; }
-.fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; transform: none; transition: height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
+.fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; visibility: hidden; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in), visibility 0s .4s; }
+.fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); visibility: hidden; transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s, visibility 0s 1s; }
+.fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; visibility: visible; transform: none; transition: visibility 0s .75s, height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
 
 /* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */
 .fx-photo-pile { position: relative; box-sizing: border-box; height: 470px; overflow: hidden; border-radius: calc(22px * var(--radius-scale));

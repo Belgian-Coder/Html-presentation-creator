@@ -362,7 +362,6 @@
         if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
         if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
         if (editorLayers.closeHistory()) return;   // the History list
-        if (editorHelp.closeNew()) return;   // the What's new card
         if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
         if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
         else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
@@ -374,6 +373,7 @@
         else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
         else if (editorCanvas.selected) editorCanvas.selectElement(null);
         else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
+        else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
         else if (escapeArmed) this.close();
         else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
         return;

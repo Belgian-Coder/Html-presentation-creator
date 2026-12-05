@@ -27,7 +27,7 @@
 .editor.is-touch .gallery-group > .gallery-tile { display: grid; justify-content: stretch; }   /* (a tile is a picture over its name, not a row) */
 .editor.is-touch .editor-slide-actions .editor-icon-strip > button { min-width: 0; }   /* (seven icons share the list's width) */
 /* the one size rule: every control, however it was made, is 44 px or more (the handles on the slide are the only exception) */
-.editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+.editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *, .editor-section-toggle)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button { position: relative; width: 32px; height: 32px; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button::after { content: ""; position: absolute; inset: -6px; }
