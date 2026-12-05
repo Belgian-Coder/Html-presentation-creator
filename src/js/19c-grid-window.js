@@ -73,6 +73,7 @@
         state.rows[input.dataset.r].cells[input.dataset.c] = input.value;
         this.mark(state, input);
         if (input.dataset.c === '0' || input.dataset.r === '0') this.names(state);
+        this.refreshTools(state, Number(input.dataset.r));
         this.later(state);
       });
       box.addEventListener('input', event => { if (event.target.matches('[data-grid-unit]')) { state.unit = event.target.value; state.dirtyUnit = true; this.later(state); } });
@@ -113,6 +114,7 @@
         if (input && (Number(input.dataset.r) !== state.anchor.r || Number(input.dataset.c) !== state.anchor.c)) this.extend(state, input);
       });
       box.addEventListener('keydown', event => this.onWindowKey(state, event));
+      box.addEventListener('pointerdown', event => { if (event.target.closest('.grid-fill')) this.dragFill(state, event); });
       box.addEventListener('copy', event => {
         if (!state.sel) return;
         const rows = this.range(state).map(row => row.map(cell => cell.text));
@@ -154,6 +156,8 @@
         else if (what === 'copy-all') this.copyAll(state);
         else if (what === 'clear') this.clear(state);
         else if (what === 'paste') this.pasteButton(state);
+        else if (what === 'sort') this.sortMenu(state, column, act);
+        else if (what === 'total') this.switchTotal(state);
       });
     },
     /** Keys of the window: Ctrl+Z stays in the cell, Ctrl+Enter closes, Esc first takes back the typing in a cell, Alt+arrows move a row or series, Shift+arrows pick a range,
@@ -172,6 +176,8 @@
       if (key === 'Escape' && plain && !event.shiftKey && this.undoTyping(state, input)) { event.preventDefault(); event.stopPropagation(); return; }
       if (ctrl && !event.altKey && (key === '-' || event.code === 'Minus' || event.code === 'NumpadSubtract')) { event.preventDefault(); this.deleteKey(state, row, column); return; }
       if (ctrl && !event.altKey && (key === '+' || event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey))) { event.preventDefault(); this.insertKey(state, row, column); return; }
+      if (ctrl && !event.altKey && !event.shiftKey && key.toLowerCase() === 'd') { event.preventDefault(); this.fillDownKey(state, row, column); return; }
+      if (event.altKey && event.shiftKey && !ctrl && (key === 'ArrowUp' || key === 'ArrowDown')) { event.preventDefault(); this.sortKey(state, column, key === 'ArrowUp'); return; }
       if (key === ' ' && !event.altKey && (event.shiftKey !== ctrl)) { event.preventDefault(); this.pickWhole(state, ctrl ? 'column' : 'row', row, column); return; }
       if (key === ' ' && plain && !event.shiftKey && state.spec.flag && state.sel && state.sel.whole === 'row' && state.sel.r0 === state.sel.r1) { event.preventDefault(); this.switchFlag(state, state.sel.r0); return; }
       if (plain && !event.shiftKey && column === state.columns - 1 && input.value.trim() && state.typedFrom && state.typedFrom.input === input && !(state.spec.series && !row) && this.canAddSeries(state) && (key === 'Tab' || (key === 'ArrowRight' && input.selectionStart === input.value.length))) {
@@ -192,7 +198,16 @@
           return;
         }
       }
-      if ((key === 'Delete' || key === 'Backspace') && state.sel) { event.preventDefault(); this.snap(state); this.range(state).flat().forEach(cell => { state.rows[cell.r].cells[cell.c] = ''; }); this.render(state, { row, column }); this.later(state); return; }
+      if ((key === 'Delete' || key === 'Backspace') && state.sel) {
+        event.preventDefault();
+        this.snap(state);
+        const cells = this.range(state).flat();
+        cells.forEach(cell => { state.rows[cell.r].cells[cell.c] = ''; });
+        this.render(state, { row, column });
+        this.say(state, ui(cells.length === 1 ? 'grid.clearedOne' : 'grid.clearedCells', { count: cells.length }));
+        this.later(state);
+        return;
+      }
       if (key === 'F2') { event.preventDefault(); if (input.selectionStart === 0 && input.selectionEnd === input.value.length) input.setSelectionRange(input.value.length, input.value.length); else input.select(); return; }
       this.onKey(event, (x, at) => { this.addRow(state, true, at); });
     },
@@ -273,11 +288,12 @@
       state.sel = sel;
       state.box.querySelectorAll('td.is-picked').forEach(cell => cell.classList.remove('is-picked'));
       state.box.querySelectorAll('td[aria-selected="true"]').forEach(cell => cell.setAttribute('aria-selected', 'false'));
-      if (!sel) return;
+      if (!sel) { this.placeHandle(state); return; }
       state.box.querySelectorAll('input[data-r][data-c]').forEach(input => {
         const r = Number(input.dataset.r), c = Number(input.dataset.c);
         if (r >= sel.r0 && r <= sel.r1 && c >= sel.c0 && c <= sel.c1) { input.closest('td').classList.add('is-picked'); input.closest('td').setAttribute('aria-selected', 'true'); }
       });
+      this.placeHandle(state);
     },
     /** The picked cells as rows of { r, c, text }. */
     range(state) {
@@ -720,16 +736,17 @@
       const { spec, rows, columns } = state, series = !!spec.series, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
       const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' tabindex="-1" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');   // (the tools in a header are no Tab stops: Tab goes from cell to cell; Ctrl+− and Ctrl+Shift+= do their work)
       const cell = (r, c) => '<td aria-selected="false"' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(this.show(state, r, c)) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
+      const sort = c => (rows.length - (series ? 1 : 0) > 1 ? this.sortButtonHtml(state, c) : '');
       const head = (name, c) => '<th scope="col"' + (series && c > 0 ? ' data-col-name="' + c + '" aria-label="' + escapeHtml(this.columnName(state, c)) + '"' : '') + '>' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') +
-        (series && c > 0 ? escapeHtml(name) + '<span class="data-col-tools" aria-hidden="true">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : escapeHtml(name)) + '</th>';   // (a series column is named by its series for a screen reader, not by its letter; a row by its label, not its tools)
+        (series && c > 0 ? escapeHtml(name) + sort(c) + '<span class="data-col-tools" aria-hidden="true">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : escapeHtml(name) + sort(c)) + '</th>';   // (a series column is named by its series for a screen reader, not by its letter; a row by its label, not its tools)
       state.top.innerHTML = '<p class="editor-note">' + escapeHtml(ui(editorTouch.on ? 'grid.hintTouch' : 'grid.hint')) + '</p>' +
-        '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + '</div></div>' +
+        '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + this.totalButtonHtml(state) + '</div></div>' +
         '<div class="data-grid-wrap"><table class="data-grid" role="grid" aria-multiselectable="true" aria-label="' + escapeHtml(state.name) + '"><thead><tr><th class="data-corner" tabindex="0" title="' + escapeHtml(ui('grid.cornerTip')) + '" aria-label="' + escapeHtml(ui('grid.cornerTip')) + '"></th>' +
         state.heads.map(head).join('') + (spec.flag ? '<th class="data-flag" scope="col">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
         rows.map((row, r) => '<tr><th class="data-rownum" scope="row" data-row-name="' + r + '" aria-label="' + escapeHtml(this.rowName(state, r)) + '"><span class="data-row-tools" aria-hidden="true">' + (series && !r ? '' : button('up', ui('grid.rowUp'), ' data-r="' + r + '"' + (r <= (series ? 1 : 0) ? ' disabled' : ''), 'arrowUp') + button('down', ui('grid.rowDown'), ' data-r="' + r + '"' + (r >= rows.length - 1 ? ' disabled' : ''), 'arrowDown')) +
-          (series && !r ? '' : button('delete', ui('data.deleteRow') + ': ' + (this.bare(row.cells[0]) || r + 1), ' data-r="' + r + '"', 'close')) + '</span></th>' +
+          (series && !r ? '' : button('delete', ui('data.deleteRow') + ': ' + (this.bare(row.cells[0]) || r + 1), ' data-r="' + r + '"', 'close')) + '</span>' + this.sparkHtml(state, r) + '</th>' +
           state.heads.map((x, c) => cell(r, c)).join('') +
-          (spec.flag ? '<td class="data-flag"><input type="checkbox" tabindex="-1" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + this.rowName(state, r)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
+          (spec.flag ? '<td class="data-flag"><input type="checkbox" tabindex="-1" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + this.rowName(state, r)) + '"></td>' : '') + '</tr>').join('') + '</tbody>' + this.totalHtml(state) + '</table></div>' +
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
         '<p class="editor-note is-warning grid-bad" id="grid-bad-note" hidden></p>';
       state.status.textContent = '';   // (what a step says comes after it is drawn)
@@ -742,6 +759,8 @@
       this.showNote(state);
       state.box.querySelectorAll('input[data-r][data-c]').forEach(input => { if (this.problem(state, Number(input.dataset.r), Number(input.dataset.c))) this.mark(state, input); });
       state.sel = null;
+      this.closeSortMenu(state);
+      this.refreshTools(state);
       if (spec.notes) this.noteFormHtml(state);
       state.quiet = false;
       const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');

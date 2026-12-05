@@ -123,3 +123,83 @@
     const slug = words.filter(Boolean).join('-').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     return (slug || 'data') + '.' + extension;
   }
+
+  /* ---- Fill a series, sort, sparkline, total (the grid's spreadsheet tools) ---- */
+  /** Names that run in a cycle, for a filled series: quarters, then months and days (long and short) in English and in `lang` (the browser's own names). */
+  function dataNameLists(lang) {
+    const lists = [['Q1', 'Q2', 'Q3', 'Q4'],
+      'January February March April May June July August September October November December'.split(' '), 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),
+      'Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split(' '), 'Mon Tue Wed Thu Fri Sat Sun'.split(' ')];
+    if (!lang || /^en\b/i.test(lang) || typeof Intl === 'undefined') return lists;
+    try {
+      const names = (options, count, day) => Array.from({ length: count }, (x, at) => new Intl.DateTimeFormat(lang, Object.assign({ timeZone: 'UTC' }, options)).format(new Date(Date.UTC(2021, day ? 0 : at, day ? 4 + at : 1))));   // (4 January 2021 was a Monday)
+      [names({ month: 'long' }, 12), names({ month: 'short' }, 12), names({ weekday: 'long' }, 7, true), names({ weekday: 'short' }, 7, true)].forEach(list => { if (new Set(list).size === list.length) lists.push(list); });
+    } catch (e) { /* (an unknown language: English only) */ }
+    return lists;
+  }
+  /** The next `count` cells after `seeds` (the cells at the top of a column): two or more seeds in a pattern go on (Q1, Q2 · 2023, 2024 · Jan, Feb · 10, 20 · Week 1, Week 2); else the seeds repeat (one seed is copied). */
+  function dataSeries(seeds, count, lists) {
+    const cells = seeds.map(cell => String(cell).trim()), out = [];
+    if (!cells.length || count <= 0) return out;
+    if (cells.length > 1) {
+      for (const list of lists || dataNameLists()) {
+        const places = cells.map(cell => list.findIndex(name => name.toLowerCase() === cell.toLowerCase())), size = list.length;
+        if (places.some(place => place < 0)) continue;
+        const step = (places[1] - places[0] + size) % size;
+        if (!step || places.some((place, at) => at && (place - places[at - 1] + size) % size !== step)) continue;
+        const last = cells[cells.length - 1], upper = last === last.toUpperCase() && last !== last.toLowerCase(), lower = last === last.toLowerCase() && last !== last.toUpperCase();
+        for (let k = 1; k <= count; k++) { const name = list[(places[places.length - 1] + step * k) % size]; out.push(upper ? name.toUpperCase() : lower ? name.toLowerCase() : name); }
+        return out;
+      }
+      const parts = cells.map(cell => /^(.*?)(-?\d+(?:\.\d+)?)(\D*)$/.exec(cell));
+      if (parts.every(part => part && part[1] === parts[0][1] && part[3] === parts[0][3])) {
+        const values = parts.map(part => Number(part[2])), step = values[1] - values[0];
+        const decimals = Math.max(...parts.map(part => (part[2].split('.')[1] || '').length)), pad = /^-?0\d/.test(parts[0][2]) ? parts[0][2].replace('-', '').split('.')[0].length : 0;
+        if (step && values.every((value, at) => !at || Math.abs(value - values[at - 1] - step) < 1e-9)) {
+          for (let k = 1; k <= count; k++) {
+            const value = values[values.length - 1] + step * k, text = Math.abs(value).toFixed(decimals);
+            out.push(parts[0][1] + (value < 0 ? '-' : '') + text.padStart(pad + (decimals ? decimals + 1 : 0), '0') + parts[0][3]);
+          }
+          return out;
+        }
+      }
+    }
+    for (let k = 0; k < count; k++) out.push(cells[k % cells.length]);
+    return out;
+  }
+  /** The number a cell holds as written in the grid ("12.5%", "€1,200", "−3", "Q4" is 4), or NaN. */
+  function dataPlainNumber(cell) {
+    const match = /[-−]?\d+(?:\.\d+)?/.exec(String(cell || '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'));
+    return match ? Number(match[0].replace('−', '-')) : NaN;
+  }
+  /** The order of `values` (their places) sorted `how`: 'az', 'za' (words, numbers in them in number order) or 'asc', 'desc' (numbers); empty cells (and cells without a number for 'asc' and 'desc') go last, ties keep their order. */
+  function dataSortOrder(values, how) {
+    const numeric = how === 'asc' || how === 'desc', sign = how === 'za' || how === 'desc' ? -1 : 1;
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    return values.map((value, at) => ({ at, text: String(value || '').trim(), number: dataPlainNumber(value) }))
+      .sort((a, b) => {
+        const emptyA = numeric ? Number.isNaN(a.number) : !a.text, emptyB = numeric ? Number.isNaN(b.number) : !b.text;
+        if (emptyA !== emptyB) return emptyA ? 1 : -1;
+        if (emptyA) return a.at - b.at;
+        return (numeric ? a.number - b.number : collator.compare(a.text, b.text)) * sign || a.at - b.at;
+      }).map(item => item.at);
+  }
+  /** The points of a sparkline `width` by `height` for `values` (NaN is a gap): '' when fewer than two are numbers. */
+  function dataSparkPoints(values, width, height) {
+    const found = values.map((value, at) => ({ value, at })).filter(point => Number.isFinite(point.value));
+    if (found.length < 2) return '';
+    const low = Math.min(...found.map(point => point.value)), high = Math.max(...found.map(point => point.value)), span = high - low, last = values.length - 1 || 1;
+    const round = number => Math.round(number * 10) / 10;
+    return found.map(point => round(point.at / last * width) + ',' + round(span ? height - (point.value - low) / span * height : height / 2)).join(' ');
+  }
+  /** The sum of the cells that hold a number, written with as many decimals as the most precise one; '' when none does. */
+  function dataTotal(cells) {
+    let sum = 0, decimals = 0, found = 0;
+    cells.forEach(cell => {
+      const value = dataPlainNumber(cell);
+      if (Number.isNaN(value)) return;
+      found++; sum += value;
+      decimals = Math.max(decimals, ((/\d\.(\d+)/.exec(String(cell)) || ['', ''])[1]).length);
+    });
+    return found ? sum.toFixed(Math.min(decimals, 6)) : '';
+  }

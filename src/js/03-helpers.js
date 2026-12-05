@@ -384,6 +384,7 @@
     edgeBottom: '<rect width="6" height="16" x="4" y="2" rx="2"/><rect width="6" height="9" x="14" y="9" rx="2"/><path d="M22 22H2"/>',
     arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    sort: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
     parent: '<path d="M20 20h-7a4 4 0 0 1-4-4V4"/><path d="m4 9 5-5 5 5"/>',
     forward: '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
     backward: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
