@@ -15,7 +15,7 @@
     const seconds = Math.abs(ms) / 1000;
     if (seconds < 60) return ui('duration.aboutSeconds', { seconds: Math.max(10, Math.round(seconds / 10) * 10) });
     const halfMinutes = Math.round(seconds / 30) / 2;
-    return ui('duration.aboutMinutes', { minutes: halfMinutes });
+    return ui('duration.aboutMinutes', { minutes: halfMinutes.toLocaleString(String(ui('ui.language') || 'en')) });   // (3,5 in Dutch and French)
   }
 
   /** The pace line (ahead/behind), the chapter times and the coloured chapter bar. */

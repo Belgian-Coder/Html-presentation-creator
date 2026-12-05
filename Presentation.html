@@ -10616,6 +10616,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     "Time and what we do": ["Horaire et activité", "Tijd en wat we doen"],
     "Exercise one": ["Exercice un", "Oefening een"],
     "Break": ["Pause", "Pauze"],
+    "Quote": ["Citation", "Citaat"],
     "Exercise two": ["Exercice deux", "Oefening twee"],
     "Show where the break is: people relax once they know when it comes.": ["Montrez où se trouve la pause : les gens se détendent quand ils savent quand elle arrive.", "Toon waar de pauze valt: mensen ontspannen als ze weten wanneer die komt."],
     "A question everyone can answer in one sentence": ["Une question à laquelle chacun peut répondre en une phrase", "Een vraag die iedereen in één zin kan beantwoorden"],
@@ -16301,6 +16302,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "conf.tooltip": "Open een scherm voor het podium: de titel, de volgende dia, de tijd en je bericht aan de spreker.",
 "confirm.resetTimer": "De timer op nul zetten? De echte dia-tijden van deze run worden gewist (exporteer ze eerst via Instellingen).",
 "cue.circles": "omcirkelt {what}",
+"cue.fx.decision": "opent de gekozen tak",
+"cue.fx.emojiRain": "laat emoji regenen",
+"cue.fx.fireworks": "stuurt meer vuurwerk",
+"cue.fx.interval": "toont de volgende groep",
+"cue.fx.odometer": "rolt het getal naar {target}",
+"cue.fx.sankey": "volgt de volgende bron door de stroom",
+"cue.fx.scratch": "krast de folie weg",
+"cue.fx.timer": "start de klok",
+"cue.fx.whatif": "zet de volgende voorinstelling",
+"cue.fx.wheel": "draait aan het rad",
 "cue.fxStarts": "speelt de {name}",
 "cue.fxStartsTarget": "speelt de {name}: {target}",
 "cue.fxWaits": "wacht op je klik",
@@ -17335,6 +17346,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "conf.tooltip": "Ouvrez un écran pour la scène : le titre, la diapositive suivante, l’heure et votre message à l’orateur.",
 "confirm.resetTimer": "Remettre le minuteur à zéro ? Les temps réels des diapositives de ce passage seront effacés (exportez-les d’abord dans Réglages).",
 "cue.circles": "entoure {what}",
+"cue.fx.decision": "ouvre la branche choisie",
+"cue.fx.emojiRain": "fait pleuvoir des emoji",
+"cue.fx.fireworks": "lance d’autres feux d’artifice",
+"cue.fx.interval": "affiche le groupe suivant",
+"cue.fx.odometer": "fait défiler le nombre jusqu’à {target}",
+"cue.fx.sankey": "suit la source suivante dans le flux",
+"cue.fx.scratch": "gratte la pellicule",
+"cue.fx.timer": "lance le chrono",
+"cue.fx.whatif": "applique le préréglage suivant",
+"cue.fx.wheel": "fait tourner la roue",
 "cue.fxStarts": "lance {name}",
 "cue.fxStartsTarget": "lance {name} : {target}",
 "cue.fxWaits": "attend votre clic",
@@ -32142,7 +32163,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const seconds = Math.abs(ms) / 1000;
     if (seconds < 60) return ui('duration.aboutSeconds', { seconds: Math.max(10, Math.round(seconds / 10) * 10) });
     const halfMinutes = Math.round(seconds / 30) / 2;
-    return ui('duration.aboutMinutes', { minutes: halfMinutes });
+    return ui('duration.aboutMinutes', { minutes: halfMinutes.toLocaleString(String(ui('ui.language') || 'en')) });   // (3,5 in Dutch and French)
   }
 
   /** The pace line (ahead/behind), the chapter times and the coloured chapter bar. */
@@ -42854,7 +42875,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
       const headingText = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';   // (a slide with a heading is named after it, as followHeading does when you retype it)
       const fromLayout = /^template-/.test(source.getAttribute('data-name') || '');   // (a copy, an import or a split keeps its own title)
-      scene.setAttribute('data-title', (fromLayout && headingText) || title.charAt(0).toUpperCase() + title.slice(1));
+      const plainTitle = title.charAt(0).toUpperCase() + title.slice(1);
+      scene.setAttribute('data-title', (fromLayout && headingText) || (fromLayout && this.sampleWord(plainTitle, editorLanguages.originalCode())) || plainTitle);   // (a layout without a heading: its title in the deck language)
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
