@@ -1,5 +1,5 @@
 //@ Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction).
-//@ uses: stage, effects, state, clamp, ink, seededRandom, effectSend, runSeed (from 02-state, 07-components-motion, 03-helpers, 09-controls-input, 07-components-charts)
+//@ uses: effects, clamp, ui, runSeed, seededRandom, effectSend, pollVotes, pollFigures (from 07-effects-registry, 03-helpers, 04-texts, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-timer: exercise countdown ring; real time from timestamps, rose in the last 10 s, pulse and burst at zero ---- */
   effects.push({

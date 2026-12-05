@@ -1,5 +1,5 @@
 //@ Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn).
-//@ uses: effectSettings, fxText, fxSetText, fxWriteItems, fxNumberSteps, fxListSetting, fxAttributeSetting, chartRows, chartText, effects (from 07-effect-settings, 07-fx-charts-3)
+//@ uses: fxNumberSteps, chartRows, editorGrid, ui, fxText, fxWriteItems, fxSetText, fxListSetting, effectSettings, chartText, fxAttributeSetting (from 07-effect-settings, 07-fx-charts-3, 19c-grid, 04-texts, 07-chart-helpers)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ---- Settings of the four comparison charts: rows are lines "* Name: 9, 8, 7" (the * marks the highlighted one) ---- */

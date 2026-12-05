@@ -89,24 +89,24 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-components-charts-2.js, 333 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
 - js/07-components-charts-3.js, 265 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 177 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
-- js/07-components-media.js, 560 lines: Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides
+- js/07-components-media.js, 565 lines: Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides
 - js/07-components-motion.js, 338 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
 - js/07-effects-registry.js, 266 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 651 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
 - js/07-fx-charts-2.js, 246 lines: Effects: gauge and line draw (number and chart effects)
-- js/07-fx-diagrams.js, 572 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
+- js/07-fx-diagrams.js, 568 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js, 554 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
 - js/07-fx-compare-media.js, 379 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - js/07-fx-audience.js, 677 lines: Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction)
-- js/07-fx-special.js, 562 lines: Effects: particles, parallax, cube, zoom detail, fireworks
+- js/07-fx-special.js, 575 lines: Effects: particles, parallax, cube, zoom detail, fireworks
 - js/07-fx-analysis.js, 261 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 414 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 270 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
-- js/07-fx-what-if.js, 580 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
+- js/07-fx-what-if.js, 591 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 375 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 377 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
-- js/07-cover-title.js, 128 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
+- js/07-cover-title.js, 130 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
 - js/08-navigation.js, 398 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/09-controls-bar.js, 467 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 184 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list

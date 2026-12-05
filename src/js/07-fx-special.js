@@ -1,5 +1,5 @@
 //@ Effects: particles, parallax, cube, zoom detail, fireworks.
-//@ uses: effects, clamp (from 07-components-motion, 03-helpers)
+//@ uses: glide, effects, clamp (from 03-helpers, 07-effects-registry)
 //@ where: shared
   /* ---- fx-particles: a headline of about 2000 particles that fly in, burst apart on a click and re-form as a second line ---- */
   const PARTICLE_COUNT = 2200;
@@ -403,23 +403,8 @@
     }
   }
 
-  /** One frame: launch the rockets that are due, fade the old trails, move and draw rockets and sparks. */
-  function fireworksFrame(el, now) {
-    const fx = el._fx;
-    if (!fx || !fx.running) return;
-    fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
-    const speed = Math.min(2.5, (now - fx.last) / 16.67 || 1);
-    fx.last = now;
-    while (fx.queue.length && fx.queue[0] <= now) {
-      fx.queue.shift();
-      fireworksLaunch(fx);
-    }
-    const context = fx.context;
-    context.globalCompositeOperation = 'destination-out';   // fade what is there, so the paths leave trails
-    context.fillStyle = 'rgba(0, 0, 0, 0.16)';
-    context.fillRect(0, 0, fx.cssWidth, fx.cssHeight);
-    context.globalCompositeOperation = 'lighter';   // overlapping light adds up, so bursts glow
-    context.lineCap = 'round';
+  /** Draws the flashes of the bursts (a radial gradient fading in 150 ms) and drops the ones that are over. */
+  function fireworksFlashes(fx, context, now) {
     for (let index = fx.flashes.length - 1; index >= 0; index--) {   // flashes: a radial gradient fading in 150 ms
       const flash = fx.flashes[index];
       const age = (now - flash.born) / 150;
@@ -437,6 +422,9 @@
       context.fillRect(flash.x - radius, flash.y - radius, radius * 2, radius * 2);
     }
     context.globalAlpha = 1;
+  }
+  /** Moves and draws the rockets; a rocket that reaches its height (or slows down) bursts. */
+  function fireworksRockets(el, fx, context, speed) {
     for (let index = fx.rockets.length - 1; index >= 0; index--) {
       const rocket = fx.rockets[index];
       rocket.px = rocket.x;
@@ -456,6 +444,9 @@
         fx.rockets.splice(index, 1);
       }
     }
+  }
+  /** Moves, fades and draws the sparks (a faint wide glow and a thin bright core); a spark at the end of its life goes. */
+  function fireworksSparks(fx, context, speed) {
     const drag = Math.pow(0.985, speed);
     for (let index = fx.sparks.length - 1; index >= 0; index--) {
       const spark = fx.sparks[index];
@@ -483,6 +474,28 @@
       context.lineWidth = thick;
       context.stroke();
     }
+  }
+
+  /** One frame: launch the rockets that are due, fade the old trails, move and draw rockets and sparks. */
+  function fireworksFrame(el, now) {
+    const fx = el._fx;
+    if (!fx || !fx.running) return;
+    fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
+    const speed = Math.min(2.5, (now - fx.last) / 16.67 || 1);
+    fx.last = now;
+    while (fx.queue.length && fx.queue[0] <= now) {
+      fx.queue.shift();
+      fireworksLaunch(fx);
+    }
+    const context = fx.context;
+    context.globalCompositeOperation = 'destination-out';   // fade what is there, so the paths leave trails
+    context.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    context.fillRect(0, 0, fx.cssWidth, fx.cssHeight);
+    context.globalCompositeOperation = 'lighter';   // overlapping light adds up, so bursts glow
+    context.lineCap = 'round';
+    fireworksFlashes(fx, context, now);
+    fireworksRockets(el, fx, context, speed);
+    fireworksSparks(fx, context, speed);
     context.globalAlpha = 1;
     context.globalCompositeOperation = 'source-over';
     if (!fx.rockets.length && !fx.sparks.length && !fx.queue.length && !fx.flashes.length) {   // all done: clear the last faint trails and rest

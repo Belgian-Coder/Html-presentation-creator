@@ -1,5 +1,5 @@
 //@ Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides.
-//@ uses: stage, state, talkPosition, sync, scenes, goToSlide, sendToPeer, showToast (from 02-state, 10-timer-routes-stills, 05-sync, 08-navigation, 03-helpers, 10-timer-rehearsal-audio)
+//@ uses: sync, sendToPeer, formatClockTime, formatDuration, slideTimeout, scenes, ui, presenter, peerWindow, showToast, runSafely, currentScene, storage, CONFIG, assetUrl, logPresenterEvent, byId, cueAccess, goToSlide, talkPosition, nextSlideIndex, animateCountUps (from 05-sync, 10-timer-rehearsal-audio, 03-helpers, 02-state, 04-texts, 10-timer-rehearsals, 01-config, 10-timer-routes-stills, 06-behaviours, 08-navigation)
 //@ where: shared
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
@@ -10,6 +10,7 @@
     return { time, countdown: timer.querySelector('.break-countdown'), minutes: Math.max(0, parseFloat(time && time.getAttribute('data-minutes')) || 0) };
   }
 
+  /** Starts (or goes on with) a break timer: keeps its end time, tells the audience window, writes "Back at" and counts down each second. */
   function startBreakTimer(timer, scene) {
     const { time, countdown, minutes } = breakTimerParts(timer);
     if (!time || !countdown) return;
@@ -66,6 +67,7 @@
   const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio';
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
+  /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
   function updateVideos(scene, step) {
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
@@ -98,6 +100,7 @@
     runSafely('captions', () => mediaCaptions.refresh(scene, step));   // (the CC button and the caption box follow the slide on screen, section 7)
   }
 
+  /** Stops a video or sound and puts it back at its start. */
   function resetVideo(video) {
     video.pause();
     video.playRequested = false;
@@ -156,6 +159,7 @@
   /* ---- The voice of Play narrated and the clips of the audience window (round 31B) ----
      The presenter window plays the voice, the audience window (when open) plays the sound of the slide's own videos and sounds. So the
      "goes quiet while the voice speaks" policy is applied there too: the presenter says "narrationmix" with a volume (or none: back to normal). */
+  const DUCK_HOLD_MS = 3000;   // a quieter clip goes back to its own volume when no new narration level came for this long
   const narrationMix = {
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
@@ -168,7 +172,7 @@
           if (!this.ducked.has(media)) this.ducked.set(media, media.volume);
           media.volume = Math.min(this.ducked.get(media), Math.max(0, Math.min(1, payload.level)));
         });
-        this.timer = setTimeout(() => this.release(), 3000);
+        this.timer = setTimeout(() => this.release(), DUCK_HOLD_MS);
       } else this.release();
     },
     /** The clips get their own volume back. */
@@ -186,6 +190,7 @@
      browser's own caption display, so a sound has them too. Both windows show them, each following its own copy of the
      video (the presenter's keeps the audience's in step, mediaSync). C, or the CC button of the controls bar, shows and
      hides them on a slide that has captions; the choice is kept in this browser (and follows the other window). */
+  const CAPTION_TICK_MS = 120;   // how often the caption box looks at the time of the playing clips
   const mediaCaptions = {
     MAX_CUES: 20000,          // more cues than this in one file are left out
     MAX_CHARS: 600,           // the longest text of one cue
@@ -323,7 +328,7 @@
       const available = this.available(), button = byId('btnCaptions');
       if (button) { button.hidden = !available; button.setAttribute('aria-pressed', String(this.on)); }
       const run = this.on && available;
-      if (run && !this.timer) this.timer = setInterval(() => this.tick(), 120);
+      if (run && !this.timer) this.timer = setInterval(() => this.tick(), CAPTION_TICK_MS);
       if (!run && this.timer) { clearInterval(this.timer); this.timer = 0; }
       if (run) this.tick(); else this.display('');
     },

@@ -1,5 +1,5 @@
 //@ Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block.
-//@ uses: chartText, chartSvg, chartPart, clamp, parseWrittenNumber, chartInstant, documentDecimalMark, effects, percentText (from 07-fx-analysis, 03-helpers, 05-sync, 07-components-motion, 07-components-charts)
+//@ uses: clamp, parseWrittenNumber, documentDecimalMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, formatChartNumber, chartPart (from 03-helpers, 05-sync, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry)
 //@ where: shared
   /* ---- Layouts what-if and uncertainty chart (round 33A): a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
@@ -318,6 +318,56 @@
     if (wi.chart && wi.chartEntry) wi.chart.move(at, wi.chartEntry.look.format(wi.chartEntry.values[at], wi.chartEntry.decimals));
     el.classList.toggle('is-base', at === base);
   }
+  const WHAT_IF_SEND_MS = 50;   // the least time between two messages to the other window while the slider is dragged
+  /** Adds the what-if controls: the slider with −, + and Reset after the input row, and one chip per preset; gives { controls, less, more, reset, range, chips, chipBox }. */
+  function whatIfControls(el, parts) {
+    const slider = parts.model.slider;
+    // the slider (an input of its own: the arrow keys, Home and End work there, the clicker's other keys still go to the slides), − and +, Reset
+    const controls = whatIfPart('div', 'wi-controls');
+    const makeButton = (className, words, name) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.textContent = words;
+      if (name) button.setAttribute('aria-label', name);
+      return button;
+    };
+    const less = makeButton('wi-step', '−', ui('fx.whatif.less')), more = makeButton('wi-step', '+', ui('fx.whatif.more')), reset = makeButton('wi-reset', ui('fx.whatif.reset'), '');
+    reset.title = ui('fx.whatif.resetTip');
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = '0'; range.max = String(slider.count); range.step = '1'; range.value = String(slider.baseIndex);
+    range.setAttribute('aria-label', parts.rowLabel || slider.name);
+    controls.append(less, range, more, reset);
+    parts.row.after(controls);
+    const chips = [];
+    const chipBox = parts.presets.length ? whatIfPart('div', 'wi-chips') : null;
+    parts.presets.forEach(preset => {
+      const button = document.createElement('button'), name = document.createElement('b'), value = document.createElement('span');
+      button.type = 'button';
+      name.textContent = preset.label;
+      value.textContent = preset.text;
+      button.append(name, value);
+      const parsed = parseWrittenNumber(preset.text);
+      if (!parsed.ok) { chips.push({ button: null, index: -1 }); return; }   // (a preset that is not a number, "n/a", gets no button: it would mean 0; the Element tab says so)
+      chipBox.appendChild(button);
+      chips.push({ button, index: slider.indexOf(parsed.value) });
+    });
+    if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
+    return { controls, less, more, reset, range, chips, chipBox };
+  }
+  /** Keeps the clicks and the keys of the slider and the buttons in `boxes` from moving the slides (PageDown, PageUp and the others still go to the slides). */
+  function whatIfKeys(boxes, range) {
+    boxes.forEach(box => {
+      ['pointerdown', 'mousedown', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no click of the slide)
+      box.addEventListener('keydown', event => {
+        const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
+        const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
+        if (onSlider || onButton) event.stopPropagation();   // (these keys are the control's; PageDown, PageUp and the others still go to the slides)
+        else if (event.key === 'Escape') event.target.blur();
+      });
+    });
+  }
   effects.push({
     name: 'what-if',
     selector: '.fx-what-if',
@@ -341,38 +391,7 @@
         measure.entry.item.appendChild(delta);
         return Object.assign({ live, delta }, measure);
       });
-      // the slider (an input of its own: the arrow keys, Home and End work there, the clicker's other keys still go to the slides), − and +, Reset
-      const controls = whatIfPart('div', 'wi-controls');
-      const makeButton = (className, words, name) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = className;
-        button.textContent = words;
-        if (name) button.setAttribute('aria-label', name);
-        return button;
-      };
-      const less = makeButton('wi-step', '−', ui('fx.whatif.less')), more = makeButton('wi-step', '+', ui('fx.whatif.more')), reset = makeButton('wi-reset', ui('fx.whatif.reset'), '');
-      reset.title = ui('fx.whatif.resetTip');
-      const range = document.createElement('input');
-      range.type = 'range';
-      range.min = '0'; range.max = String(slider.count); range.step = '1'; range.value = String(slider.baseIndex);
-      range.setAttribute('aria-label', parts.rowLabel || slider.name);
-      controls.append(less, range, more, reset);
-      parts.row.after(controls);
-      const chips = [];
-      const chipBox = parts.presets.length ? whatIfPart('div', 'wi-chips') : null;
-      parts.presets.forEach(preset => {
-        const button = document.createElement('button'), name = document.createElement('b'), value = document.createElement('span');
-        button.type = 'button';
-        name.textContent = preset.label;
-        value.textContent = preset.text;
-        button.append(name, value);
-        const parsed = parseWrittenNumber(preset.text);
-        if (!parsed.ok) { chips.push({ button: null, index: -1 }); return; }   // (a preset that is not a number, "n/a", gets no button: it would mean 0; the Element tab says so)
-        chipBox.appendChild(button);
-        chips.push({ button, index: slider.indexOf(parsed.value) });
-      });
-      if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
+      const { controls, less, more, reset, range, chips, chipBox } = whatIfControls(el, parts);
       const chartEntry = shown.find(entry => entry.name === String(el.getAttribute('data-chart') || '').toLowerCase()) || shown[0] || null;
       let chart = null;
       if (chartEntry) {
@@ -380,10 +399,10 @@
         (el.querySelector(':scope > ul') || parts.row).after(chart.figure);
       }
       const wi = el._wi = { slider, shown, inputLook, inputDecimals, liveInput, range, reset, chips, chart, chartEntry, index: slider.baseIndex, sentAt: 0 };
-      // every change tells the other window (at most every 50 ms while dragging, and always at the end)
+      // every change tells the other window (at most every WHAT_IF_SEND_MS while dragging, and always at the end)
       const tell = force => {
         const now = performance.now();
-        if (force || now - wi.sentAt >= 50) { wi.sentAt = now; effectSend(el, { i: wi.index }); }
+        if (force || now - wi.sentAt >= WHAT_IF_SEND_MS) { wi.sentAt = now; effectSend(el, { i: wi.index }); }
       };
       const go = (index, force) => { whatIfShow(el, index); tell(force); };
       range.addEventListener('input', () => go(Number(range.value), false));
@@ -394,15 +413,7 @@
       press(reset, () => go(slider.baseIndex, true));
       chips.forEach(chip => { if (chip.button) press(chip.button, () => go(chip.index, true)); });
       range.addEventListener('pointerup', () => range.blur());
-      [controls, chipBox].filter(Boolean).forEach(box => {
-        ['pointerdown', 'mousedown', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no click of the slide)
-        box.addEventListener('keydown', event => {
-          const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
-          const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
-          if (onSlider || onButton) event.stopPropagation();   // (these keys are the control's; PageDown, PageUp and the others still go to the slides)
-          else if (event.key === 'Escape') event.target.blur();
-        });
-      });
+      whatIfKeys([controls, chipBox].filter(Boolean), range);
       whatIfShow(el, slider.baseIndex);
     },
     /** The slide comes on screen: back at the baseline (with Back or less motion nothing travels). */

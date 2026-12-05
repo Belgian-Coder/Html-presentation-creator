@@ -1,5 +1,5 @@
 //@ Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click.
-//@ uses: chartTicks, chartGridSvg, chartShow, chartTextWidth, chartLabelLayout, chartLabelSvg, chartRowLabels, chartLabelBox, chartNotesDraw, chartAmount, chartSpread, chartLegendSvg, chartSeriesLayers, chartTargetSvg, chartCrowded, escapeHtml, clamp, CHART_SIZE, CHART_LABEL, chartGroupAdd, chartGroupFrom, percentText, chartZeroTicks (from 07-components-charts, 07-components-charts-2, 07-components-charts-3, 03-helpers)
+//@ uses: chartSeriesColours, chartSeriesOf, chartRowsOf, chartGroupAdd, chartAmount, chartGroupFrom, CHART_SIZE, chartTicks, chartZeroTicks, percentText, chartLegendSvg, chartTextWidth, chartRowLabels, clamp, chartLabelLayout, CHART_LABEL, chartStagger, chartGridSvg, escapeHtml, chartLabelBox, chartSpread, chartTargetSvg, chartSeriesLayers, chartLabelSvg, ui, chartCrowded, chartShow, chartNotesDraw (from 07-components-charts-2, 07-components-charts, 07-chart-helpers, 05-sync, 03-helpers, 07-components-charts-3, 04-texts)
 //@ where: shared
   /* ---- Stacked bars (round 152) ----
      data-chart="stacked" (upright), "hstacked" or "hbar" with data-stack (in rows, a benchmark): one bar per row, one section per value column. A section's colour is on

@@ -19448,6 +19448,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { time, countdown: timer.querySelector('.break-countdown'), minutes: Math.max(0, parseFloat(time && time.getAttribute('data-minutes')) || 0) };
   }
 
+  /** Starts (or goes on with) a break timer: keeps its end time, tells the audience window, writes "Back at" and counts down each second. */
   function startBreakTimer(timer, scene) {
     const { time, countdown, minutes } = breakTimerParts(timer);
     if (!time || !countdown) return;
@@ -19504,6 +19505,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio';
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
+  /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
   function updateVideos(scene, step) {
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
@@ -19536,6 +19538,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runSafely('captions', () => mediaCaptions.refresh(scene, step));   // (the CC button and the caption box follow the slide on screen, section 7)
   }
 
+  /** Stops a video or sound and puts it back at its start. */
   function resetVideo(video) {
     video.pause();
     video.playRequested = false;
@@ -19594,6 +19597,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- The voice of Play narrated and the clips of the audience window (round 31B) ----
      The presenter window plays the voice, the audience window (when open) plays the sound of the slide's own videos and sounds. So the
      "goes quiet while the voice speaks" policy is applied there too: the presenter says "narrationmix" with a volume (or none: back to normal). */
+  const DUCK_HOLD_MS = 3000;   // a quieter clip goes back to its own volume when no new narration level came for this long
   const narrationMix = {
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
@@ -19606,7 +19610,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (!this.ducked.has(media)) this.ducked.set(media, media.volume);
           media.volume = Math.min(this.ducked.get(media), Math.max(0, Math.min(1, payload.level)));
         });
-        this.timer = setTimeout(() => this.release(), 3000);
+        this.timer = setTimeout(() => this.release(), DUCK_HOLD_MS);
       } else this.release();
     },
     /** The clips get their own volume back. */
@@ -19624,6 +19628,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      browser's own caption display, so a sound has them too. Both windows show them, each following its own copy of the
      video (the presenter's keeps the audience's in step, mediaSync). C, or the CC button of the controls bar, shows and
      hides them on a slide that has captions; the choice is kept in this browser (and follows the other window). */
+  const CAPTION_TICK_MS = 120;   // how often the caption box looks at the time of the playing clips
   const mediaCaptions = {
     MAX_CUES: 20000,          // more cues than this in one file are left out
     MAX_CHARS: 600,           // the longest text of one cue
@@ -19761,7 +19766,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const available = this.available(), button = byId('btnCaptions');
       if (button) { button.hidden = !available; button.setAttribute('aria-pressed', String(this.on)); }
       const run = this.on && available;
-      if (run && !this.timer) this.timer = setInterval(() => this.tick(), 120);
+      if (run && !this.timer) this.timer = setInterval(() => this.tick(), CAPTION_TICK_MS);
       if (!run && this.timer) { clearInterval(this.timer); this.timer = 0; }
       if (run) this.tick(); else this.display('');
     },
@@ -21711,6 +21716,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   });
 
   /* ---- fx-cycle: steps on a ring; a comet travels round, one step per click, then keeps circling slowly ---- */
+  const COMET_STEP_MS = 900;   // the comet's flight to the next step
+  const COMET_LOOP_MS = 9000;   // one slow round of the comet after the last step
   effects.push({
     name: 'cycle',
     selector: '.fx-cycle',
@@ -21794,8 +21801,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       // the first click starts one gap behind the first step; Back winds back at most one gap
       const start = step === 1 ? target - gap : (from > target ? Math.min(from, target + gap) : Math.max(from, target - 360));
-      state.anim = comet.animate([{ transform: 'rotate(' + start + 'deg)' }, { transform: 'rotate(' + target + 'deg)' }], { duration: 900, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' });
-      if (last) state.timers.push(setTimeout(() => this.startLoop(el, target), 900));
+      state.anim = comet.animate([{ transform: 'rotate(' + start + 'deg)' }, { transform: 'rotate(' + target + 'deg)' }], { duration: COMET_STEP_MS, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' });
+      if (last) state.timers.push(setTimeout(() => this.startLoop(el, target), COMET_STEP_MS));
     },
     /** The comet circles slowly and endlessly, from this angle. */
     startLoop(el, angle) {
@@ -21803,12 +21810,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!comet || !el._fx || isCalmMotion()) return;   // (Settings › Calm motion: the comet stays where it is, round 26B)
       if (el._fx.anim) el._fx.anim.cancel();
       el._fx.loopStart = angle;
-      el._fx.anim = comet.animate([{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + (angle + 360) + 'deg)' }], { duration: 9000, iterations: Infinity, easing: 'linear' });
+      el._fx.anim = comet.animate([{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + (angle + 360) + 'deg)' }], { duration: COMET_LOOP_MS, iterations: Infinity, easing: 'linear' });
     },
     /** Where the comet is now, in degrees (a running loop is read from its time). */
     currentAngle(state) {
       if (state.anim && state.loopStart !== undefined && state.anim.effect && state.anim.effect.getTiming().iterations === Infinity) {
-        return state.loopStart + 360 * ((Number(state.anim.currentTime) % 9000) / 9000);
+        return state.loopStart + 360 * ((Number(state.anim.currentTime) % COMET_LOOP_MS) / COMET_LOOP_MS);
       }
       return state.angle;
     },
@@ -22000,21 +22007,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return numbers.length === 2 && numbers.every(Number.isFinite) ? [clamp(numbers[0], 0, 100), clamp(numbers[1], 0, 100)] : null;
       }).filter(Boolean)).filter(line => line.length > 0);
     },
-    /** One SVG element with the given attributes. */
-    make(tag, attributes) {
-      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-      Object.keys(attributes).forEach(name => node.setAttribute(name, attributes[name]));
-      return node;
-    },
     /** Builds the run-time sky: background stars, the lines of the shape and the stars on its corners. */
     build(element) {
       const lines = this.readPoints(element.getAttribute('data-points'));
       const place = point => [Math.round((560 + point[0] * 4.8) * 10) / 10, Math.round((10 + point[1] * 4.8) * 10) / 10];   // a square of 480 on the right of the 1280 x 500 sky
-      const sky = this.make('svg', { class: 'fx-sky', viewBox: '0 0 1280 500', 'data-fx-runtime': '', 'aria-hidden': 'true' });
-      const stars = this.make('g', {}), strokes = this.make('g', { class: 'fx-lines' }), nodes = this.make('g', {});
+      const sky = chartSvg('svg', { class: 'fx-sky', viewBox: '0 0 1280 500', 'data-fx-runtime': '', 'aria-hidden': 'true' });
+      const stars = chartSvg('g', {}), strokes = chartSvg('g', { class: 'fx-lines' }), nodes = chartSvg('g', {});
       for (let index = 0; index < 90; index++) {
         const random = name => seededRandom('constellation ' + name + index);
-        stars.appendChild(this.make('circle', {
+        stars.appendChild(chartSvg('circle', {
           class: 'fx-star', cx: Math.round(random('x') * 1280), cy: Math.round(random('y') * 500), r: (0.8 + random('r') * 1.5).toFixed(1),
           style: '--tw:' + (2.5 + random('t') * 3.5).toFixed(1) + 's;--td:-' + (random('d') * 5).toFixed(1) + 's',
         }));
@@ -22030,12 +22031,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const delay = ((index === 0 ? drawn : drawn + index - 1) * gap).toFixed(2) + 's';   // a star lights when its line starts
           if (index > 0) {
             const [fromX, fromY] = place(line[index - 1]);
-            strokes.appendChild(this.make('line', { class: 'fx-line', x1: fromX, y1: fromY, x2: x, y2: y, pathLength: 1, style: '--dl:' + ((drawn + index - 1) * gap).toFixed(2) + 's' }));
+            strokes.appendChild(chartSvg('line', { class: 'fx-line', x1: fromX, y1: fromY, x2: x, y2: y, pathLength: 1, style: '--dl:' + ((drawn + index - 1) * gap).toFixed(2) + 's' }));
           }
           if (seen.has(x + ',' + y)) return;
           seen.add(x + ',' + y);
-          nodes.appendChild(this.make('circle', { class: 'fx-halo', cx: x, cy: y, r: 14, style: '--dl:' + delay }));
-          nodes.appendChild(this.make('circle', { class: 'fx-node', cx: x, cy: y, r: 4, style: '--dl:' + delay }));
+          nodes.appendChild(chartSvg('circle', { class: 'fx-halo', cx: x, cy: y, r: 14, style: '--dl:' + delay }));
+          nodes.appendChild(chartSvg('circle', { class: 'fx-node', cx: x, cy: y, r: 4, style: '--dl:' + delay }));
         });
         drawn += Math.max(0, line.length - 1);
       });
@@ -24057,23 +24058,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
   }
 
-  /** One frame: launch the rockets that are due, fade the old trails, move and draw rockets and sparks. */
-  function fireworksFrame(el, now) {
-    const fx = el._fx;
-    if (!fx || !fx.running) return;
-    fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
-    const speed = Math.min(2.5, (now - fx.last) / 16.67 || 1);
-    fx.last = now;
-    while (fx.queue.length && fx.queue[0] <= now) {
-      fx.queue.shift();
-      fireworksLaunch(fx);
-    }
-    const context = fx.context;
-    context.globalCompositeOperation = 'destination-out';   // fade what is there, so the paths leave trails
-    context.fillStyle = 'rgba(0, 0, 0, 0.16)';
-    context.fillRect(0, 0, fx.cssWidth, fx.cssHeight);
-    context.globalCompositeOperation = 'lighter';   // overlapping light adds up, so bursts glow
-    context.lineCap = 'round';
+  /** Draws the flashes of the bursts (a radial gradient fading in 150 ms) and drops the ones that are over. */
+  function fireworksFlashes(fx, context, now) {
     for (let index = fx.flashes.length - 1; index >= 0; index--) {   // flashes: a radial gradient fading in 150 ms
       const flash = fx.flashes[index];
       const age = (now - flash.born) / 150;
@@ -24091,6 +24077,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       context.fillRect(flash.x - radius, flash.y - radius, radius * 2, radius * 2);
     }
     context.globalAlpha = 1;
+  }
+  /** Moves and draws the rockets; a rocket that reaches its height (or slows down) bursts. */
+  function fireworksRockets(el, fx, context, speed) {
     for (let index = fx.rockets.length - 1; index >= 0; index--) {
       const rocket = fx.rockets[index];
       rocket.px = rocket.x;
@@ -24110,6 +24099,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         fx.rockets.splice(index, 1);
       }
     }
+  }
+  /** Moves, fades and draws the sparks (a faint wide glow and a thin bright core); a spark at the end of its life goes. */
+  function fireworksSparks(fx, context, speed) {
     const drag = Math.pow(0.985, speed);
     for (let index = fx.sparks.length - 1; index >= 0; index--) {
       const spark = fx.sparks[index];
@@ -24137,6 +24129,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       context.lineWidth = thick;
       context.stroke();
     }
+  }
+
+  /** One frame: launch the rockets that are due, fade the old trails, move and draw rockets and sparks. */
+  function fireworksFrame(el, now) {
+    const fx = el._fx;
+    if (!fx || !fx.running) return;
+    fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
+    const speed = Math.min(2.5, (now - fx.last) / 16.67 || 1);
+    fx.last = now;
+    while (fx.queue.length && fx.queue[0] <= now) {
+      fx.queue.shift();
+      fireworksLaunch(fx);
+    }
+    const context = fx.context;
+    context.globalCompositeOperation = 'destination-out';   // fade what is there, so the paths leave trails
+    context.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    context.fillRect(0, 0, fx.cssWidth, fx.cssHeight);
+    context.globalCompositeOperation = 'lighter';   // overlapping light adds up, so bursts glow
+    context.lineCap = 'round';
+    fireworksFlashes(fx, context, now);
+    fireworksRockets(el, fx, context, speed);
+    fireworksSparks(fx, context, speed);
     context.globalAlpha = 1;
     context.globalCompositeOperation = 'source-over';
     if (!fx.rockets.length && !fx.sparks.length && !fx.queue.length && !fx.flashes.length) {   // all done: clear the last faint trails and rest
@@ -25467,6 +25481,56 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (wi.chart && wi.chartEntry) wi.chart.move(at, wi.chartEntry.look.format(wi.chartEntry.values[at], wi.chartEntry.decimals));
     el.classList.toggle('is-base', at === base);
   }
+  const WHAT_IF_SEND_MS = 50;   // the least time between two messages to the other window while the slider is dragged
+  /** Adds the what-if controls: the slider with −, + and Reset after the input row, and one chip per preset; gives { controls, less, more, reset, range, chips, chipBox }. */
+  function whatIfControls(el, parts) {
+    const slider = parts.model.slider;
+    // the slider (an input of its own: the arrow keys, Home and End work there, the clicker's other keys still go to the slides), − and +, Reset
+    const controls = whatIfPart('div', 'wi-controls');
+    const makeButton = (className, words, name) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.textContent = words;
+      if (name) button.setAttribute('aria-label', name);
+      return button;
+    };
+    const less = makeButton('wi-step', '−', ui('fx.whatif.less')), more = makeButton('wi-step', '+', ui('fx.whatif.more')), reset = makeButton('wi-reset', ui('fx.whatif.reset'), '');
+    reset.title = ui('fx.whatif.resetTip');
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = '0'; range.max = String(slider.count); range.step = '1'; range.value = String(slider.baseIndex);
+    range.setAttribute('aria-label', parts.rowLabel || slider.name);
+    controls.append(less, range, more, reset);
+    parts.row.after(controls);
+    const chips = [];
+    const chipBox = parts.presets.length ? whatIfPart('div', 'wi-chips') : null;
+    parts.presets.forEach(preset => {
+      const button = document.createElement('button'), name = document.createElement('b'), value = document.createElement('span');
+      button.type = 'button';
+      name.textContent = preset.label;
+      value.textContent = preset.text;
+      button.append(name, value);
+      const parsed = parseWrittenNumber(preset.text);
+      if (!parsed.ok) { chips.push({ button: null, index: -1 }); return; }   // (a preset that is not a number, "n/a", gets no button: it would mean 0; the Element tab says so)
+      chipBox.appendChild(button);
+      chips.push({ button, index: slider.indexOf(parsed.value) });
+    });
+    if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
+    return { controls, less, more, reset, range, chips, chipBox };
+  }
+  /** Keeps the clicks and the keys of the slider and the buttons in `boxes` from moving the slides (PageDown, PageUp and the others still go to the slides). */
+  function whatIfKeys(boxes, range) {
+    boxes.forEach(box => {
+      ['pointerdown', 'mousedown', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no click of the slide)
+      box.addEventListener('keydown', event => {
+        const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
+        const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
+        if (onSlider || onButton) event.stopPropagation();   // (these keys are the control's; PageDown, PageUp and the others still go to the slides)
+        else if (event.key === 'Escape') event.target.blur();
+      });
+    });
+  }
   effects.push({
     name: 'what-if',
     selector: '.fx-what-if',
@@ -25490,38 +25554,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         measure.entry.item.appendChild(delta);
         return Object.assign({ live, delta }, measure);
       });
-      // the slider (an input of its own: the arrow keys, Home and End work there, the clicker's other keys still go to the slides), − and +, Reset
-      const controls = whatIfPart('div', 'wi-controls');
-      const makeButton = (className, words, name) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = className;
-        button.textContent = words;
-        if (name) button.setAttribute('aria-label', name);
-        return button;
-      };
-      const less = makeButton('wi-step', '−', ui('fx.whatif.less')), more = makeButton('wi-step', '+', ui('fx.whatif.more')), reset = makeButton('wi-reset', ui('fx.whatif.reset'), '');
-      reset.title = ui('fx.whatif.resetTip');
-      const range = document.createElement('input');
-      range.type = 'range';
-      range.min = '0'; range.max = String(slider.count); range.step = '1'; range.value = String(slider.baseIndex);
-      range.setAttribute('aria-label', parts.rowLabel || slider.name);
-      controls.append(less, range, more, reset);
-      parts.row.after(controls);
-      const chips = [];
-      const chipBox = parts.presets.length ? whatIfPart('div', 'wi-chips') : null;
-      parts.presets.forEach(preset => {
-        const button = document.createElement('button'), name = document.createElement('b'), value = document.createElement('span');
-        button.type = 'button';
-        name.textContent = preset.label;
-        value.textContent = preset.text;
-        button.append(name, value);
-        const parsed = parseWrittenNumber(preset.text);
-        if (!parsed.ok) { chips.push({ button: null, index: -1 }); return; }   // (a preset that is not a number, "n/a", gets no button: it would mean 0; the Element tab says so)
-        chipBox.appendChild(button);
-        chips.push({ button, index: slider.indexOf(parsed.value) });
-      });
-      if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
+      const { controls, less, more, reset, range, chips, chipBox } = whatIfControls(el, parts);
       const chartEntry = shown.find(entry => entry.name === String(el.getAttribute('data-chart') || '').toLowerCase()) || shown[0] || null;
       let chart = null;
       if (chartEntry) {
@@ -25529,10 +25562,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (el.querySelector(':scope > ul') || parts.row).after(chart.figure);
       }
       const wi = el._wi = { slider, shown, inputLook, inputDecimals, liveInput, range, reset, chips, chart, chartEntry, index: slider.baseIndex, sentAt: 0 };
-      // every change tells the other window (at most every 50 ms while dragging, and always at the end)
+      // every change tells the other window (at most every WHAT_IF_SEND_MS while dragging, and always at the end)
       const tell = force => {
         const now = performance.now();
-        if (force || now - wi.sentAt >= 50) { wi.sentAt = now; effectSend(el, { i: wi.index }); }
+        if (force || now - wi.sentAt >= WHAT_IF_SEND_MS) { wi.sentAt = now; effectSend(el, { i: wi.index }); }
       };
       const go = (index, force) => { whatIfShow(el, index); tell(force); };
       range.addEventListener('input', () => go(Number(range.value), false));
@@ -25543,15 +25576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       press(reset, () => go(slider.baseIndex, true));
       chips.forEach(chip => { if (chip.button) press(chip.button, () => go(chip.index, true)); });
       range.addEventListener('pointerup', () => range.blur());
-      [controls, chipBox].filter(Boolean).forEach(box => {
-        ['pointerdown', 'mousedown', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no click of the slide)
-        box.addEventListener('keydown', event => {
-          const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
-          const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
-          if (onSlider || onButton) event.stopPropagation();   // (these keys are the control's; PageDown, PageUp and the others still go to the slides)
-          else if (event.key === 'Escape') event.target.blur();
-        });
-      });
+      whatIfKeys([controls, chipBox].filter(Boolean), range);
       whatIfShow(el, slider.baseIndex);
     },
     /** The slide comes on screen: back at the baseline (with Back or less motion nothing travels). */
@@ -26588,6 +26613,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function heroTitleFits(title, room = heroTitleRoom(title)) {
     return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
   }
+  /** Fits a cover title to its room; a slide that waits off screen is laid out just for the measuring. */
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
     const waiting = title.closest('.scene:not(.is-active):not(.is-leaving)');   // (a waiting slide is not laid out: it is shown while the title is measured)
@@ -26595,6 +26621,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     waiting.style.contentVisibility = 'visible';
     try { fitHeroTitleNow(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
   }
+  /** Fits a cover title now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
   function fitHeroTitleNow(title) {
     title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');

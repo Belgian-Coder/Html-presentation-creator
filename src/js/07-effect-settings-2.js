@@ -1,5 +1,5 @@
 //@ Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty.
-//@ uses: chartText, root, formatChartNumber, whatIfParts, effects, clamp, parseWrittenNumber, whatIfDecimals, effectSettings, fxText (from 07-fx-analysis, 02-state, 07-components-charts, 07-fx-what-if, 07-components-motion, 03-helpers, 07-effect-settings)
+//@ uses: effectSettings, fxText, fxFirstStep, fxWriteItems, fxSetText, fxParts, clamp, fxListSetting, fxTextSetting, fxNumberSteps, fxAdjustSetting, fxClicksSetting, fxPair, parseWrittenNumber, waterfallTotal, ui, formatChartNumber, waterfallRows, chartText, fxOptionalText, editorGrid, multiplesLabels, multiplesPanels, multiplesPair, sankeyLines, sankeyLineText, sankeySkippedNote, sankeyEstimateNote, sankeyFlows, sankeySources, whatIfChecks, whatIfLook, whatIfDecimals, whatIfParts, whatIfModel, intervalRows, intervalProblems, fxAttributeSetting (from 07-effect-settings, 03-helpers, 05-sync, 07-fx-analysis, 04-texts, 07-chart-helpers, 19c-grid, 07-fx-sankey-decision, 07-fx-what-if)
 //@ where: editor-only
   /** The balance's items in click order. */
   const balanceItems = el => Array.from(el.querySelectorAll('.bal-item')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));

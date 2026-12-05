@@ -1,5 +1,5 @@
 //@ Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile.
-//@ uses: state, effects, seededRandom, clamp, motion (from 02-state, 07-components-motion, 03-helpers, 05-sync)
+//@ uses: effects, clamp, glide, CONFIG, seededRandom (from 07-effects-registry, 03-helpers, 01-config)
 //@ where: shared
   /* ---- fx-balance: the beam tips with the weight (data-weight) of the items dropped on each pan ---- */
   effects.push({
