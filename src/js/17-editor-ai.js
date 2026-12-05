@@ -141,6 +141,25 @@
       if (then && this.checking) this.checking.then(() => runSafely('ai refresh', then));
       return this.checking || Promise.resolve();
     },
+    /** For a caller that builds the API's own options (17-editor-ai-deck): its state, 'unavailable' also when the browser has no such API. */
+    async available(api, options = {}) {
+      const global = this.globalOf(api);
+      if (!global) return 'unavailable';
+      const { onProgress, signal, monitor, ...asked } = options;
+      try { return aiAvailabilityState(typeof global.availability === 'function' ? await global.availability(asked) : 'available'); } catch (error) { return 'unavailable'; }
+    },
+    /** For a caller that builds the API's own options: a session, translator or detector, with `options.onProgress(share)` following a download (it needs the click that started it). */
+    async create(api, options = {}) {
+      const global = this.globalOf(api);
+      if (!global) throw new Error(ui('ai.missing'));
+      const { onProgress, ...asked } = options;
+      asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
+        const share = event.total > 1 ? event.loaded / event.total : event.loaded;
+        this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
+        if (onProgress) runSafely('ai progress', () => onProgress(this.downloads[api]));
+      });
+      try { return await global.create(asked); } finally { delete this.downloads[api]; }
+    },
     /** A session of the API (made once, kept for later; the Prompt API makes a fresh one each time). A download needs a click: call it from one.
         `onProgress(share)` follows a download (0 to 1). Throws when the API is missing or unavailable. */
     async session(api, language = this.language(), want = {}, hooks = {}) {
@@ -150,21 +169,13 @@
       if (api !== 'prompt' && this.sessions[key]) return this.sessions[key];
       const state = await this.check(api, language, want);
       if (state === 'unavailable') throw new Error(ui('ai.notForLanguage', { language: LANGUAGE_NAMES[aiBaseLanguage(language)] || language }));
-      const options = Object.assign(aiOptionsFor(api, language, want), {
-        monitor: monitor => monitor.addEventListener('downloadprogress', event => {
-          const share = event.total ? event.loaded / event.total : event.loaded;
-          this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
-          if (hooks.onProgress) runSafely('ai progress', () => hooks.onProgress(this.downloads[api]));
-        }),
-      });
+      const options = Object.assign(aiOptionsFor(api, language, want), { onProgress: hooks.onProgress });
       if (api === 'prompt' && want.system) options.initialPrompts = [{ role: 'system', content: want.system }];
       if (hooks.signal) options.signal = hooks.signal;
-      try {
-        const session = await global.create(options);
-        if (api !== 'prompt') this.sessions[key] = session;
-        this.states[key] = 'available';
-        return session;
-      } finally { delete this.downloads[api]; }
+      const session = await this.create(api, options);
+      if (api !== 'prompt') this.sessions[key] = session;
+      this.states[key] = 'available';
+      return session;
     },
     /** Runs one task: `method` ('prompt', 'summarize', 'write', 'rewrite', 'proofread', 'translate', 'detect') of a session of `api` on `input`.
         With `onText(textSoFar)` and a streaming method, the text arrives as it is made. Stops on `signal`. Gives the result (text, or the API's object). */

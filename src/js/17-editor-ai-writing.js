@@ -131,10 +131,12 @@
       'ai-alt': { label: 'ai.toolAlt', apis: ['prompt'], needs: 'image', image: true },
       'ai-title': { label: 'ai.toolTitle', apis: ['summarizer', 'prompt'], needs: 'slide' },
       'ai-takeaway': { label: 'ai.toolTakeaway', apis: ['summarizer', 'prompt'], needs: 'slide' },
-      'ai-notes': { label: 'ai.toolNotes', apis: ['prompt', 'writer'], needs: 'slide' },
+      'ai-speaker-notes': { label: 'ai.toolNotes', apis: ['prompt', 'writer'], needs: 'slide' },
       'ai-summary-slide': { label: 'ai.toolSummarySlide', apis: ['summarizer', 'prompt'], needs: 'deck' },
       'ai-handout': { label: 'ai.toolHandout', apis: ['summarizer', 'prompt'], needs: 'deck' },
     },
+    /** The commands of aiDeck (17-editor-ai-deck) and the API each needs: hidden in a browser without it. */
+    DECK_TOOLS: { 'ai-notes': 'prompt', 'ai-translate': 'translator' },
     /** The ways a Rewrite is asked of the Rewriter: its tone and length, and a word of context. */
     REWRITES: {
       shorter: { tone: 'as-is', length: 'shorter', context: 'Text on a presentation slide. Make it shorter.' },
@@ -152,6 +154,7 @@
     },
     /** True for a tool that cannot work in this browser (its command and buttons hide). Asks the browser once in a while. */
     leftOut(id) {
+      if (this.DECK_TOOLS[id]) return !onDeviceAI.has(this.DECK_TOOLS[id]);   // (Slides from my notes, Translate the whole deck: 17-editor-ai-deck)
       if (!this.TOOLS[id]) return false;
       if (!this.waiting && onDeviceAI.any()) {
         const first = !onDeviceAI.checkedAt;
@@ -332,16 +335,16 @@
     openSlide(id, api, scene) {
       const language = this.languageName(), slide = this.slideText(scene), name = ui(this.TOOLS[id].label).replace(/…$/, '');
       if (!slide.trim()) { showToast(ui('ai.slideEmpty')); return; }
-      const kind = id === 'ai-notes' ? 'notes' : id === 'ai-title' ? 'line' : 'text';
-      const task = { title: name, original: slide, multiLine: id === 'ai-notes' };
+      const kind = id === 'ai-speaker-notes' ? 'notes' : id === 'ai-title' ? 'line' : 'text';
+      const task = { title: name, original: slide, multiLine: id === 'ai-speaker-notes' };
       task.make = hooks => {
         if (api === 'summarizer') return onDeviceAI.run({ api, method: 'summarize', input: slide, want: { type: id === 'ai-title' ? 'headline' : 'tldr', length: 'short', context: 'A slide of a presentation.' }, onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal }).then(text => aiCleanResult(text, kind));
         if (api === 'writer') return onDeviceAI.run({ api, method: 'write', input: 'Speaker notes for this slide: what to say, 3 to 6 sentences.', want: { tone: 'casual', length: 'medium' }, callOptions: { context: slide }, onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal }).then(text => aiCleanResult(text, kind));
-        const prompt = aiPromptFor({ 'ai-title': 'title', 'ai-takeaway': 'takeaway', 'ai-notes': 'notes' }[id], { language, slide, title: scene.getAttribute('data-title') || '' });
+        const prompt = aiPromptFor({ 'ai-title': 'title', 'ai-takeaway': 'takeaway', 'ai-speaker-notes': 'notes' }[id], { language, slide, title: scene.getAttribute('data-title') || '' });
         return onDeviceAI.prompt(prompt.system, prompt.user, hooks).then(text => aiCleanResult(text, kind));
       };
       if (id === 'ai-title') task.accept = text => this.setTitle(scene, text, name);
-      else if (id === 'ai-notes') { task.accept = text => this.addNotes(scene, text, name); task.acceptLabel = ui('ai.acceptNotes'); }
+      else if (id === 'ai-speaker-notes') { task.accept = text => this.addNotes(scene, text, name); task.acceptLabel = ui('ai.acceptNotes'); }
       else { task.accept = text => this.insertText(text, name); task.acceptLabel = ui('ai.acceptTextbox'); }
       aiPreview.open(task);
     },
@@ -415,14 +418,14 @@
     sectionHtml(element) {
       const isText = element.isContentEditable || element.querySelectorAll('[contenteditable="true"]').length === 1;
       const isImage = !!(element.matches('img') || element.querySelector(':scope > img, :scope > .image-frame > img'));
-      const ids = (isText ? ['ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread', 'ai-write'] : []).concat(isImage ? ['ai-alt'] : []).concat(['ai-title', 'ai-notes']).filter(id => !this.leftOut(id));
+      const ids = (isText ? ['ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread', 'ai-write'] : []).concat(isImage ? ['ai-alt'] : []).concat(['ai-title', 'ai-speaker-notes']).filter(id => !this.leftOut(id));
       if (!ids.length || !(isText || isImage)) return '';
       return '<h4 data-ui="ai.section"></h4><div class="editor-buttons ai-tools">' + ids.map(id => '<button data-action="ai-run" data-tool="' + id + '">' + escapeHtml(ui(this.TOOLS[id].label)) + '</button>').join('') + '</div>' +
         '<p class="editor-note is-tip">' + escapeHtml(ui('ai.sectionNote')) + '</p>';
     },
     /** The right-click menu's On-device AI submenu ('' when no tool works here). */
     contextRowsHtml() {
-      const rows = editorCommands.menuRowHtml(['menu.subAI', ['ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread', 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-notes']]);
+      const rows = editorCommands.menuRowHtml(['menu.subAI', ['ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread', 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes']]);
       return rows ? '<hr>' + rows : '';
     },
     /** The buttons of the tools (Element tab) and of the proofreading in Check my slides. True when handled. */

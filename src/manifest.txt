@@ -159,12 +159,12 @@ js/17-editor-reading-version-2.js
 js/17-editor-captions.js
 js/17-editor-languages.js
 js/17-editor-languages-2.js
-js/17-editor-ai-deck.js
 js/17-editor-links-media.js
 js/17-editor-narration.js
 js/17-editor-shrink.js
 js/17-editor-ai.js
 js/17-editor-ai-writing.js
+js/17-editor-ai-deck.js
 js/18-editor-canvas.js
 js/18-editor-canvas-2.js
 js/18-canvas-select.js
