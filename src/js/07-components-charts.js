@@ -356,6 +356,36 @@
     while (cut.length > 1 && chartTextWidth(cut + '…', size, figure) > room) cut = cut.slice(0, -1);
     return cut.trim() + '…';
   }
+  /** A label on at most `most` lines of `room`: broken between words, a word too wide for a line hyphenated (the part that fits, before a consonant that starts a syllable),
+      and only what is still left after the last line cut with an ellipsis. */
+  function chartWrapLabel(figure, text, size, room, most) {
+    const fits = words => chartTextWidth(words, size, figure) <= room;
+    const pieces = [];
+    text.split(/\s+/).filter(Boolean).forEach(word => {
+      while (!fits(word) && word.length > 5) {
+        let cut = word.length - 3;
+        while (cut > 3 && !fits(word.slice(0, cut) + '-')) cut--;
+        if (cut <= 3) break;
+        const vowel = char => /[aeiouyàâäéèêëîïôöùûüœæ]/i.test(char || '');
+        for (let back = cut; back > Math.max(3, cut - 6); back--) {
+          if (!vowel(word[back]) && vowel(word[back + 1]) && word.length - back >= 3) { cut = back; break; }   // (before a consonant and its vowel: "dévelop-pement", "Investisse-ments")
+        }
+        pieces.push(word.slice(0, cut) + '-');
+        word = word.slice(cut);
+      }
+      pieces.push(word);
+    });
+    const lines = [];
+    let line = '';
+    pieces.forEach(piece => {
+      const glue = line && !line.endsWith('-') ? ' ' : '';
+      if (line && !fits(line + glue + piece)) { lines.push(line); line = piece; } else line = line + glue + piece;
+    });
+    if (line) lines.push(line);
+    if (lines.length <= most) return lines;
+    const kept = lines.slice(0, most - 1), rest = lines.slice(most - 1).join(' ').replace(/- /g, '');
+    return kept.concat([chartEllipsis(rest.replace(/-$/, ''), size, room, figure)]);
+  }
   /** Labels that fit on one line broken like the wrapped ones when any label wraps (one wraps: all of two or more words wrap at the same word), else unchanged. */
   function chartWrapEqually(sets, labels) {
     const wrapped = sets.findIndex(set => set.length === 2);
@@ -384,15 +414,9 @@
       const sets = lineSets(size);
       if (sets.every(Boolean)) return { size, lines: chartWrapEqually(sets, labels), maxLines: Math.max(1, ...chartWrapEqually(sets, labels).map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
     }
-    const size = CHART_LABEL.floor;   // not even there: each label as far as it goes, then …
-    const lines = lineSets(size).map((set, index) => {
-      if (set) return set;
-      const words = labels[index].split(/\s+/).filter(Boolean);
-      let first = '';
-      while (words.length && chartTextWidth(first ? first + ' ' + words[0] : words[0], size, figure) <= room) first = first ? first + ' ' + words.shift() : words.shift();
-      if (maxLines < 2 || !first && !words.length) return [chartEllipsis(first ? first + ' ' + words.join(' ') : words.join(' '), size, room, figure)];
-      return first ? [first, chartEllipsis(words.join(' '), size, room, figure)] : [chartEllipsis(words.join(' '), size, room, figure)];
-    });
+    const size = CHART_LABEL.floor;   // not even there: each label wrapped between words (one line more), a long word hyphenated, and only then …
+    const most = maxLines < 2 ? 1 : maxLines + 1;
+    const lines = lineSets(size).map((set, index) => set || (most < 2 ? [chartEllipsis(labels[index], size, room, figure)] : chartWrapLabel(figure, labels[index], size, room, most)));
     return { size, lines, maxLines: Math.max(1, ...lines.map(set => set.length)), tight: true };
   }
   /** The labels of a column chart, laid out for its width (the editor asks whether they are tight). */
