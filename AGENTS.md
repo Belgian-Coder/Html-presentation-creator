@@ -99,7 +99,7 @@ celebration ask it; a part held back until its click (`CUE_HELD_BACK`) is listed
 overlay): audience output (goes on hold), follows only, single instance, title, keys, the messages it receives and replies with. Section 12c adds the parts only the presenter view has. The role in the address,
 the hold screen, key and swipe gating, the forwarding rules, titles, and greeting, state and replies in `extraWindows` all read it; a new kind is one row. Test: `tests/window-kinds.test.mjs`.
 
-**One copy policy (round 37A):** what stays private is ONE table, `COPY_POLICY` (`src/js/13-settings.js`): private attributes, data blocks, notes, layouts and
+**One copy policy (round 37A):** what stays private is ONE table, `COPY_POLICY` (`src/js/13-copy-policy.js`): private attributes, data blocks, notes, layouts and
 editor texts by named destination (view, share, noPresenter, slidesOnly, preview, new). `serialize` and New presentation run `applyCopyPolicy` before
 unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk over file references. A new private thing is one row, never a new `if` in
 `serialize`; run `node --test "tests/*.test.mjs"`.

@@ -33610,7 +33610,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
      Saved in this browser (localStorage). A change in one window reaches the
      other window through the browser's "storage" event. Export and import use
-     JSON files with a "type" field; the realized times also export as CSV.
+     JSON files with a "type" field; the realized times also export as a
+     spreadsheet file (.csv, tab-separated UTF-16, which Excel opens directly).
      =========================================================================== */
 
   /* ---- Themes: named sets of the ten colour tokens ----
@@ -33927,6 +33928,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return CONFIG.exportFilePrefix + '-' + kind + '-' + stamp + '.' + extension;
   }
 
+  /** Lets the browser download `data` as a formatted JSON file named after `kind`. */
+  function downloadJson(kind, data) {
+    downloadFile(exportFileName(kind, 'json'), JSON.stringify(data, null, 2), 'application/json');
+  }
+
   /** "1 min 06 s": readable, and Excel keeps it as text (it would read "1:06" as 1 hour 6 minutes). */
   function formatForSpreadsheet(seconds) {
     const sign = seconds < 0 ? '-' : '';
@@ -34056,6 +34062,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return ui('import.runReport', { count: applyPlanSeconds(realizedSecondsByName(report)) });
   }
 
+  /** Saves the theme of an imported file in this browser and uses it; returns what the toast says. */
   function importTheme(data) {
     if (!data.colors || typeof data.colors !== 'object') throw new Error('the file has no colours');
     if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.importThemeLosesColours'))) return ui('import.cancelled');
@@ -34078,6 +34085,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const IMPORTERS = { 'presentation-time-plan': importTimePlan, 'presentation-run-report': importRunReport, 'presentation-theme': importTheme, 'presentation-texts': importTexts };
 
+  /** Reads a picked JSON file, hands it to the importer of its "type" and says what happened. */
   async function importFile(file) {
     try {
       const data = JSON.parse(await file.text());
@@ -34204,6 +34212,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
 
+  /** Gives the copy its own deck id (the original id plus "-copy-" and a time stamp), so its settings stay apart. */
   function giveNewDeckId(copy) {
     const baseId = DECK_ID.replace(/-copy-[a-z0-9]+$/, '');
     copy.getElementById('deck').setAttribute('data-deck-id', baseId + '-copy-' + Date.now().toString(36));
@@ -34339,8 +34348,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       colorPicker.build();
       this.buildEstimateFields();
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
-      const onClick = (id, action) => byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
+      this.wirePresenting();
+      this.wireTheme();
+      this.wireTimePlan();
+      this.wireFiles();
+      clicker.setUp();   // Set up a clicker (round 17B)
+      byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
+      byId('btnCloseSettings').addEventListener('click', () => this.close());
+      // a click outside the card closes the panel (only when the press also started outside it,
+      // so selecting text in a field and releasing outside does not close it)
+      let pressStartedOutside = false;
+      this.element.addEventListener('pointerdown', event => { pressStartedOutside = event.target === this.element; });
+      this.element.addEventListener('click', event => {
+        if (pressStartedOutside && event.target === this.element) this.close();
+      });
+    },
 
+    /** Runs `action` when the button `id` is pressed, then draws the panel and the presenter view again. */
+    onClick(id, action) {
+      byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
+    },
+
+    /** Wires the presenting cards: spotlight, booth mode, narrated play, slide language, live captions and calm motion. */
+    wirePresenting() {
+      const onClick = (id, action) => this.onClick(id, action);
       // spotlight: size (% of the slide height), darkness (%) and "show while the mouse moves"
       const onSpotlightChange = (id, eventName, read) => byId(id).addEventListener(eventName, event => {
         spotlightSettings.save(read(event.target));
@@ -34366,8 +34398,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
+    },
 
-      // theme and colours (the tiles: buildThemePane)
+    /** Wires the theme buttons: delete, save under a name, reset the colours (the tiles: buildThemePane). */
+    wireTheme() {
+      const onClick = (id, action) => this.onClick(id, action);
       onClick('btnDeleteTheme', () => {
         const name = colorSettings.activeThemeName();
         if (!themeLibrary.isInBrowser(name)) return;
@@ -34391,8 +34426,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         showToast(ui(replaced ? 'toast.themeUpdated' : 'toast.themeSaved', { name }));
       });
       onClick('btnResetColors', () => colorSettings.reset());
+    },
 
-      // time plan
+    /** Wires the time plan buttons: reset the plan, or use the realized times as the plan. */
+    wireTimePlan() {
+      const onClick = (id, action) => this.onClick(id, action);
       onClick('btnResetEstimates', () => timePlan.reset());
       onClick('btnUseRealizedTimes', () => {
         const secondsByName = realizedSecondsByName(buildRunReport());
@@ -34402,12 +34440,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!askToConfirm(ui('confirm.useRealizedTimes', { count, seconds: minimum }))) return;
         showToast(ui('import.runReport', { count: applyPlanSeconds(secondsByName) }) + '.');
       });
+    },
 
+    /** Wires the file cards: export and import, print, the cue sheet, Save a copy and the layouts button. */
+    wireFiles() {
+      const onClick = (id, action) => this.onClick(id, action);
       // export and import
-      onClick('btnExportPlan', () => downloadFile(exportFileName('time-plan', 'json'), JSON.stringify(buildTimePlanExport(), null, 2), 'application/json'));
+      onClick('btnExportPlan', () => downloadJson('time-plan', buildTimePlanExport()));
       onClick('btnExportReportCsv', () => downloadFile(exportFileName('realized-times', 'csv'), runReportToSpreadsheet(buildRunReport()), 'text/csv'));
-      onClick('btnExportReportJson', () => downloadFile(exportFileName('realized-times', 'json'), JSON.stringify(buildRunReport(), null, 2), 'application/json'));
-      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json'));
+      onClick('btnExportReportJson', () => downloadJson('realized-times', buildRunReport()));
+      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadJson('texts', slideTexts.buildExport()));
       if (byId('btnResetTexts')) onClick('btnResetTexts', () => {
         if (!slideTexts.hasChanges() && !Object.keys(interfaceTexts.overrides()).length) return;
         if (!askToConfirm(ui('confirm.resetTexts'))) return;
@@ -34416,7 +34458,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onClick('btnExportTheme', () => {
         const theme = buildThemeExport();
         const slug = theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'theme';
-        downloadFile(exportFileName('theme-' + slug, 'json'), JSON.stringify(theme, null, 2), 'application/json');
+        downloadJson('theme-' + slug, theme);
       });
       const fileInput = byId('importFile');
       byId('btnImport').addEventListener('click', () => fileInput.click());
@@ -34454,18 +34496,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (SHOW_TEMPLATES) url.searchParams.delete('templates');
         else { url.searchParams.set('templates', '1'); url.hash = 'template-title'; }
         location.href = url.href;
-      });
-
-      clicker.setUp();   // Set up a clicker (round 17B)
-      byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
-      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
-      byId('btnCloseSettings').addEventListener('click', () => this.close());
-      // a click outside the card closes the panel (only when the press also started outside it,
-      // so selecting text in a field and releasing outside does not close it)
-      let pressStartedOutside = false;
-      this.element.addEventListener('pointerdown', event => { pressStartedOutside = event.target === this.element; });
-      this.element.addEventListener('click', event => {
-        if (pressStartedOutside && event.target === this.element) this.close();
       });
     },
 

@@ -1,0 +1,199 @@
+//@ Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers.
+//@ uses: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS, scenes, mainSlideCount, DEFAULT_TITLE, titleOf, hasOwn, askToConfirm, showToast, ui, presenterTimer, timePlan, paceTracker, updatePresenterView, isHexColor, isStyleValue, cleanThemeName, themeLibrary, colorSettings, settingsPanel, importTexts (from 01-config, 02-state, 03-helpers, 04-texts, 10-timer-rehearsals, 10-timer-routes-stills, 13-themes, 13-settings-panel, 14-texts)
+//@ where: shared
+  /* ---- Files: download and pick ---- */
+
+  /** Lets the browser download `content` (text or bytes) as a file. */
+  function downloadFile(fileName, content, mimeType) {
+    const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  /** "presentation-time-plan-2026-11-19-1432.json" */
+  function exportFileName(kind, extension) {
+    const now = new Date();
+    const pad = number => String(number).padStart(2, '0');
+    const stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes());
+    return CONFIG.exportFilePrefix + '-' + kind + '-' + stamp + '.' + extension;
+  }
+
+  /** Lets the browser download `data` as a formatted JSON file named after `kind`. */
+  function downloadJson(kind, data) {
+    downloadFile(exportFileName(kind, 'json'), JSON.stringify(data, null, 2), 'application/json');
+  }
+
+  /** "1 min 06 s": readable, and Excel keeps it as text (it would read "1:06" as 1 hour 6 minutes). */
+  function formatForSpreadsheet(seconds) {
+    const sign = seconds < 0 ? '-' : '';
+    const rounded = Math.abs(Math.round(seconds));
+    return sign + Math.floor(rounded / 60) + ' min ' + String(rounded % 60).padStart(2, '0') + ' s';
+  }
+
+  /* ---- Export formats ----
+     Every exported JSON file has a "type", so Import knows what it is. */
+
+  /** { type: 'presentation-time-plan', slides: [{ name, title, seconds }] } */
+  function buildTimePlanExport() {
+    return {
+      type: 'presentation-time-plan',
+      version: 1,
+      presentation: DEFAULT_TITLE,
+      exportedAt: new Date().toISOString(),
+      totalSeconds: timePlan.totalMs() / 1000,
+      slides: scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), seconds: timePlan.seconds[index] })),   // backup slides are not in the plan
+    };
+  }
+
+  /** Planned against realized time per slide, from the presenter view timer.
+      The slide on screen is still running, so it is marked "in progress". */
+  function buildRunReport() {
+    const marginSeconds = CONFIG.pace.slideMarginMs / 1000;
+    const slides = scenes.slice(0, mainSlideCount).map((scene, index) => {   // backup slides are not in the report
+      const plannedSeconds = timePlan.seconds[index];
+      const actualSeconds = presenterTimer.initialized ? Math.round(paceTracker.spentOn(index) / 1000) : 0;
+      let status = 'on time';
+      if (actualSeconds === 0) status = 'not timed';
+      else if (index === state.currentIndex) status = 'in progress';
+      else if (actualSeconds > plannedSeconds + marginSeconds) status = 'longer';
+      else if (actualSeconds < plannedSeconds - marginSeconds) status = 'shorter';
+      return {
+        number: index + 1, name: scene.dataset.name, title: titleOf(scene),
+        plannedSeconds, actualSeconds, differenceSeconds: actualSeconds - plannedSeconds, status,
+      };
+    });
+    const timed = slides.filter(slide => slide.actualSeconds > 0);
+    const sum = (list, field) => list.reduce((total, slide) => total + slide[field], 0);
+    return {
+      type: 'presentation-run-report',
+      version: 1,
+      presentation: DEFAULT_TITLE,
+      exportedAt: new Date().toISOString(),
+      totals: {
+        plannedSeconds: sum(slides, 'plannedSeconds'),
+        actualSeconds: sum(slides, 'actualSeconds'),
+        plannedSecondsOfTimedSlides: sum(timed, 'plannedSeconds'),   // compare like with like
+        timedSlides: timed.length,
+      },
+      slides,
+    };
+  }
+
+  /** The run report as a table for Excel: tab-separated UTF-16 with a byte-order mark, which every
+      Excel language opens correctly (accents included). The (s) columns are numbers you can sum. */
+  function runReportToSpreadsheet(report) {
+    const cell = text => String(text).replace(/[\t\r\n]+/g, ' ');
+    const rows = [['Slide', 'Title', 'Planned (s)', 'Actual (s)', 'Difference (s)', 'Planned', 'Actual', 'Difference', 'Status']];
+    report.slides.forEach(slide => {
+      const timed = slide.actualSeconds > 0;
+      rows.push([slide.number, slide.title, slide.plannedSeconds, slide.actualSeconds, timed ? slide.differenceSeconds : '',
+        formatForSpreadsheet(slide.plannedSeconds), formatForSpreadsheet(slide.actualSeconds), timed ? formatForSpreadsheet(slide.differenceSeconds) : '', slide.status]);
+    });
+    const totals = report.totals;
+    const difference = totals.actualSeconds - totals.plannedSecondsOfTimedSlides;
+    rows.push(['', 'Total (timed slides)', totals.plannedSecondsOfTimedSlides, totals.actualSeconds, difference,
+      formatForSpreadsheet(totals.plannedSecondsOfTimedSlides), formatForSpreadsheet(totals.actualSeconds), formatForSpreadsheet(difference), totals.timedSlides + ' slides']);
+    const text = rows.map(row => row.map(cell).join('\t')).join('\r\n') + '\r\n';
+    const bytes = new Uint16Array(text.length + 1);   // UTF-16 little-endian, starting with the byte-order mark
+    bytes[0] = 0xFEFF;
+    for (let i = 0; i < text.length; i++) bytes[i + 1] = text.charCodeAt(i);
+    return bytes;
+  }
+
+  /** { type: 'presentation-theme', name, colors } with the colours on screen now. */
+  function buildThemeExport() {
+    const name = colorSettings.hasOverrides() || !colorSettings.activeThemeName() ? 'Custom' : colorSettings.activeThemeName();
+    return { type: 'presentation-theme', version: 1, name, colors: colorSettings.currentWithLook() };
+  }
+
+  /* ---- Using realized times as the plan ---- */
+
+  /** Realized seconds per slide name that are worth keeping: finished slides of at least
+      CONFIG.pace.minimumRealizedSeconds (the slide on screen is still running, so it is skipped). */
+  function realizedSecondsByName(report) {
+    const secondsByName = {};
+    report.slides.forEach(slide => {
+      if (slide.status === 'in progress' || slide.status === 'not timed') return;
+      if (slide.actualSeconds >= CONFIG.pace.minimumRealizedSeconds) secondsByName[slide.name] = slide.actualSeconds;
+    });
+    return secondsByName;
+  }
+
+  /** Sets the plan from { slide name -> seconds }; returns how many slides matched. */
+  function applyPlanSeconds(secondsByName) {
+    let matched = 0;
+    scenes.forEach((scene, index) => {
+      if (!hasOwn(secondsByName, scene.dataset.name)) return;
+      const seconds = Number(secondsByName[scene.dataset.name]);
+      if (Number.isFinite(seconds) && seconds >= 0 && seconds < 36000) {
+        timePlan.set(index, Math.round(seconds));
+        matched++;
+      }
+    });
+    return matched;
+  }
+
+  /* ---- Import: one button, the file's "type" decides what happens ---- */
+
+  function slidesOf(data) {
+    if (!Array.isArray(data.slides)) throw new Error('the file has no list of slides');
+    return data.slides.filter(slide => slide && typeof slide === 'object' && typeof slide.name === 'string');
+  }
+
+  function importTimePlan(data) {
+    const secondsByName = {};
+    slidesOf(data).forEach(slide => { secondsByName[slide.name] = slide.seconds; });
+    return ui('import.timePlan', { count: applyPlanSeconds(secondsByName) });
+  }
+
+  /** A realized-times file: its real times become the plan (short or untimed slides keep their time). */
+  function importRunReport(data) {
+    const report = { slides: slidesOf(data).map(slide => Object.assign({}, slide, { actualSeconds: Number(slide.actualSeconds) || 0 })) };
+    return ui('import.runReport', { count: applyPlanSeconds(realizedSecondsByName(report)) });
+  }
+
+  /** Saves the theme of an imported file in this browser and uses it; returns what the toast says. */
+  function importTheme(data) {
+    if (!data.colors || typeof data.colors !== 'object') throw new Error('the file has no colours');
+    if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.importThemeLosesColours'))) return ui('import.cancelled');
+    const colors = {};
+    let missing = 0;
+    COLOR_SETTINGS.forEach(({ token }) => {
+      const value = data.colors[token];
+      if (isHexColor(value)) colors[token] = value.toLowerCase();
+      else { colors[token] = colorSettings.cssDefaults[token]; missing++; }
+    });
+    THEME_STYLE_TOKENS.forEach(token => { if (isStyleValue(token, data.colors[token])) colors[token] = data.colors[token]; });   // (its fonts and shapes)
+    let name = cleanThemeName(data.name, ui('theme.importedName'));
+    if (themeLibrary.isBuiltIn(name)) name += ' ' + ui('theme.importedSuffix');
+    const replaced = themeLibrary.isInBrowser(name);
+    themeLibrary.save(name, colors);
+    colorSettings.useTheme(name);
+    return ui('import.theme', { name }) + (replaced ? ' ' + ui('import.themeReplaced') : '') +
+      (missing ? ', ' + ui('import.themeMissingColours', { count: missing }) : '');
+  }
+
+  const IMPORTERS = { 'presentation-time-plan': importTimePlan, 'presentation-run-report': importRunReport, 'presentation-theme': importTheme, 'presentation-texts': importTexts };
+
+  /** Reads a picked JSON file, hands it to the importer of its "type" and says what happened. */
+  async function importFile(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      const type = data && typeof data === 'object' ? data.type : null;
+      if (!hasOwn(IMPORTERS, type)) {
+        showToast(ui('toast.importNotRecognized', { file: file.name }));
+        return;
+      }
+      showToast(ui('toast.imported', { what: IMPORTERS[type](data) }));
+    } catch (error) {
+      showToast(ui('toast.importFailed', { file: file.name, error: error.message }));
+    }
+    settingsPanel.render();
+    updatePresenterView();
+  }
+

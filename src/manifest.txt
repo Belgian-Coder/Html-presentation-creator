@@ -92,8 +92,11 @@ js/12b-hold-log.js
 js/12c-extra-windows.js
 js/12c-confidence-prompter.js
 js/12c-operator-overlay.js
-js/13-settings.js
+js/13-themes.js
+js/13-files-import.js
+js/13-copy-policy.js
 js/13-settings-panel.js
+js/13-projector-check.js
 js/13-colour-picker.js
 js/14-texts.js
 js/15-images.js

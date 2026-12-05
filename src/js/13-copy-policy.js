@@ -1,0 +1,197 @@
+//@ Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument.
+//@ uses: CONFIG, root, deck, stage, DECK_ID, storage, hasOwn, parseJsonOr, slideRefs, remapSlideRefs, interfaceTexts, ui, spotlightSettings, speakers, isHexColor, themeLibrary, colorSettings, slideTexts, imageSwaps, editor, renumberSlideBanners (from 01-config, 02-state, 03-helpers, 04-texts, 09-controls-bar, 10-timer-routes-stills, 13-themes, 14-texts, 15-images, 17-editor-core, 17-editor-layouts)
+//@ where: shared
+  /* ---- Save a copy of the whole presentation with the settings written into it ----
+     The page keeps the HTML as it was loaded (originalHtml()). The copy gets the current time plan
+     as data-estimate values, all themes in the THEMES block, the spotlight settings as data-spotlight
+     on the deck, the changed slide texts in the slides themselves, the interface texts in their
+     block, and a new deck id, so the browser starts the copy with exactly these values instead of
+     settings saved for the original. */
+  function buildPresentationCopy() {
+    const copy = new DOMParser().parseFromString(originalHtml(), 'text/html');
+    applySlideSettingsTo(copy);
+    applyGlobalSettingsTo(copy);
+    giveNewDeckId(copy);
+    return serializeDocument(copy);
+  }
+
+  /** The settings of single slides, kept in this browser, written into `copy`: time plan (only the times
+      this browser changed), changed texts, swapped images. Running it twice changes nothing more. */
+  function applySlideSettingsTo(copy) {
+    const savedTimes = storage.read(CONFIG.storageKeys.estimates) || {};
+    copy.querySelectorAll('section.scene[data-name]').forEach(section => {
+      const seconds = savedTimes[section.getAttribute('data-name')];
+      if (Number.isFinite(seconds)) section.setAttribute('data-estimate', seconds);
+    });
+    slideTexts.writeInto(copy);
+    imageSwaps.writeInto(copy);
+  }
+
+  /** The settings of the whole presentation written into `copy`: all themes (the one on screen as "active"),
+      the spotlight settings and the interface texts. */
+  function applyGlobalSettingsTo(copy, themeName) {
+    const themesBlock = copy.getElementById('deckThemes');
+    const interfaceTextsBlock = copy.getElementById('deckUiTexts');
+    const copyDeck = copy.getElementById('deck');
+    if (!themesBlock || !copyDeck || !interfaceTextsBlock) throw new Error(ui('error.copyBlocksMissing'));
+    const themes = themeLibrary.all();
+    let active = colorSettings.activeThemeName();
+    if (themeName && hasOwn(themes, themeName)) {   // New presentation: the theme chosen in the window starts the deck
+      active = themeName;
+    } else if (colorSettings.hasOverrides() || !active) {
+      active = 'Custom';
+      for (let n = 2; hasOwn(themes, active); n++) active = 'Custom ' + n;   // never replace an existing theme
+      themes[active] = colorSettings.currentWithLook();
+    }
+    const json = JSON.stringify({ active, themes }, null, 2).replace(/</g, '\\u003c');   // never closes the <script> by accident
+    themesBlock.textContent = '\n' + json + '\n';
+    copyDeck.setAttribute('data-spotlight', JSON.stringify(spotlightSettings.current()));
+    const startColors = themeName && hasOwn(themes, themeName) && isHexColor((themes[themeName] || {})['--color-background']) ? themes[themeName] : colorSettings.current();
+    copyDeck.setAttribute('data-backdrop', startColors['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
+    interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
+  }
+
+  /* ---- What stays private (round 37A): ONE table of the private things and the copies they must not reach ----
+     A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
+     files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
+       view (no editor: also review and narrated copies), share (view without review: no review ids), noPresenter, slidesOnly (no speaker
+       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
+     A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
+     block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
+  const COPY_POLICY = [
+    ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
+    ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
+    ['new', 'attr', 'data-routes data-talk-minutes data-optional-chapters'],   // (the talk versions and length belong to the old slides)
+    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
+    ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
+    ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
+    ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
+    ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
+    ['view new', 'json', 'deckTables deckBlocks'],
+    ['new', 'json', 'deckAnimations'],
+    ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
+    ['view', 'remove', 'template#slideTemplates'],
+    ['slidesOnly', 'remove', '.speaker-notes'],
+    ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
+  ];
+
+  /** The fonts block of a copy to share (no editor) with only the fonts it uses: the theme's (as shown now) and any
+      font named in its slides or text styles. The full file keeps them all, so opening it brings every font back. */
+  function usedFontFaces(cssText, copy) {
+    const theme = getComputedStyle(root), block = id => (copy.getElementById(id) || {}).outerHTML || '';
+    const named = ['--font-display', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(' ') + block('deck') + block('deckTextStyles');
+    return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.includes(family) ? rule : ''; });
+  }
+
+  /** The destinations of a copy (the names COPY_POLICY uses) from serialize's options. */
+  function copyDestinations(options) {
+    const o = options || {}, names = [];
+    if (o.previewCopy) names.push('preview');
+    if (o.newDeck) names.push('new');
+    if (o.withoutEditor || o.review || o.narrated) names.push('view');
+    if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
+    if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
+    if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');
+    return new Set(names);
+  }
+
+  /** Takes everything COPY_POLICY lists for these destinations out of `copy`. */
+  function applyCopyPolicy(copy, destinations) {
+    const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)];
+    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what]) => {
+      const list = what.split(' ');
+      const inAll = selector => scopes().flatMap(scope => Array.from(scope.querySelectorAll(selector)));   // (the layouts a copy keeps are part of it: the policy reaches into them too)
+      if (kind === 'attr') inAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
+      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
+      else if (kind === 'remove') inAll(what).forEach(element => element.remove());
+      else {
+        const block = copy.getElementById('deckUiTexts'), table = block && parseJsonOr(block.textContent, null);
+        if (table) block.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !list.some(prefix => key.startsWith(prefix)))), null, 2) + '\n';
+      }
+    });
+  }
+
+  /** Gives the copy its own deck id (the original id plus "-copy-" and a time stamp), so its settings stay apart. */
+  function giveNewDeckId(copy) {
+    const baseId = DECK_ID.replace(/-copy-[a-z0-9]+$/, '');
+    copy.getElementById('deck').setAttribute('data-deck-id', baseId + '-copy-' + Date.now().toString(36));
+  }
+
+  /** Writes the speaker of each slide of a narrowed copy (`kept`, in the copy's order) where the name first speaks there, so a version
+      that starts after the name was given keeps it. `speakerOf`: slide -> speaker in the whole talk. */
+  function keepSpeakers(kept, speakerOf) {
+    let heard = '';
+    kept.forEach(scene => {
+      const who = scene.hasAttribute('data-backup') ? '' : speakerOf.get(scene);
+      if (who && who !== heard) scene.setAttribute('data-speaker', heard = who);
+    });
+  }
+
+  /** The SLIDE banner comment right before a slide (blank space between them skipped), or null. */
+  function slideBannerOf(scene) {
+    let node = scene.previousSibling;
+    while (node && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) node = node.previousSibling;
+    return node && node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data) && !/END OF THE SLIDES/.test(node.data) ? node : null;
+  }
+  /** Puts a slide into the stage before `anchor` (null: at the end), on lines of its own with its banner comment: the one given (a moved slide's own;
+      null: none), else a new one. Insert, move, bring back, New and a copy of some slides all go through here; the numbers in the banners are written when the file is saved (renumberSlideBanners). */
+  function placeSlide(parent, scene, anchor, banner) {
+    const owner = parent.ownerDocument;
+    if (banner === undefined) banner = owner.createComment(' ==================== SLIDE ' + scene.getAttribute('data-name') + ' ==================== ');
+    parent.insertBefore(owner.createTextNode('\n\n  '), anchor);
+    if (banner) {
+      parent.insertBefore(banner, anchor);
+      parent.insertBefore(owner.createTextNode('\n  '), anchor);
+    }
+    parent.insertBefore(scene, anchor);
+  }
+
+  /** Narrows a copy of the file to the slides named in `names`, in that order (version: the file then presents one talk
+      version, so its list of versions goes). The other slides leave with their banner comments, links to them (slideRefs)
+      are cut, and the versions list loses their names. Returns how many links were cut. */
+  function narrowToSlides(copy, names, version) {
+    const stageElement = copy.getElementById('stage');
+    if (!stageElement) return 0;
+    const keep = new Set(names);
+    const all = Array.from(stageElement.querySelectorAll(':scope > section.scene'));
+    const end = Array.from(stageElement.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
+    const byName = new Map(all.map(scene => [scene.getAttribute('data-name'), scene]));
+    const speakerOf = new Map(speakers.namesOf(all).map((who, at) => [all[at], who]));   // (who speaks each slide in the whole talk, before slides leave)
+    // the line breaks between the slides go too: the kept ones come back each on its own lines, the end marker on its own line
+    const nodes = Array.from(stageElement.childNodes), firstAt = all.length ? nodes.indexOf(slideBannerOf(all[0]) || all[0]) : -1;
+    const spaces = firstAt < 0 ? [] : nodes.slice(firstAt, end ? nodes.indexOf(end) : undefined).filter(node => node.nodeType === Node.TEXT_NODE && !node.textContent.trim());
+    spaces.forEach(node => node.remove());
+    all.forEach(scene => {
+      if (keep.has(scene.getAttribute('data-name'))) return;
+      const banner = slideBannerOf(scene);
+      if (banner) banner.remove();
+      scene.remove();
+    });
+    names.forEach(name => {   // the kept slides in the asked order, each with its banner, before the end marker
+      const scene = byName.get(name);
+      if (!scene) return;
+      placeSlide(stageElement, scene, end, slideBannerOf(scene));
+    });
+    if (end) stageElement.insertBefore(copy.createTextNode('\n  '), end);
+    keepSpeakers(names.map(name => byName.get(name)).filter(Boolean), speakerOf);
+    const cut = remapSlideRefs([stageElement], target => keep.has(target) ? target : '').length;
+    const deckElement = copy.getElementById('deck');
+    const routes = parseJsonOr(deckElement.getAttribute('data-routes'), []);
+    if (version || !Array.isArray(routes)) deckElement.removeAttribute('data-routes');
+    else {
+      const left = routes.map(route => Object.assign({}, route, { slides: (route.slides || []).filter(name => keep.has(name)) })).filter(route => route.slides.length);
+      if (left.length) deckElement.setAttribute('data-routes', JSON.stringify(left)); else deckElement.removeAttribute('data-routes');
+    }
+    return cut;
+  }
+
+  /** The document as the text of an HTML file. */
+  function serializeDocument(copy) {
+    if (!copy.querySelector('meta[charset]')) {   // make sure "·", "≈" and accents survive
+      const meta = copy.createElement('meta');
+      meta.setAttribute('charset', 'utf-8');
+      copy.head.prepend(meta);
+    }
+    return '<!doctype html>\n' + copy.documentElement.outerHTML;
+  }
+

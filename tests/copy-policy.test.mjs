@@ -1,4 +1,4 @@
-// The copy policy (COPY_POLICY, src/js/13-settings.js) and the asset walk (assetRefsOf, src/js/15-images.js) on a small document:
+// The copy policy (COPY_POLICY, src/js/13-copy-policy.js) and the asset walk (assetRefsOf, src/js/15-images.js) on a small document:
 // for every destination, no private sentinel survives where it must not, the author's own save keeps everything, and the files
 // that only a removed thing used leave with it.
 import test from 'node:test';
