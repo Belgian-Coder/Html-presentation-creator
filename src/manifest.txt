@@ -9,12 +9,14 @@ css/effects-audience-analysis.css
 css/slides.css
 css/controls.css
 css/presenter.css
+css/presenter-2.css
 css/reading.css
 css/settings.css
 css/print.css
 css/editor-core.css
 css/editor-dialogs.css
 css/editor-panels.css
+css/editor-panels-2.css
 css/editor-element.css
 css/editor-touch.css
 data/custom.html
@@ -98,8 +100,11 @@ js/17-editor-narration.js
 js/17-editor-shrink.js
 js/18-editor-canvas.js
 js/18-canvas-select.js
+js/18-canvas-select-2.js
 js/18-canvas-element.js
+js/18-canvas-element-2.js
 js/18-canvas-buttons.js
+js/18-canvas-buttons-2.js
 js/18-canvas-controls.js
 js/19c-tables-blocks.js
 js/19c-grid.js
@@ -130,6 +135,7 @@ js/20e-editor-help.js
 js/20e-editor-welcome.js
 js/20e-editor-share.js
 js/20f-editor-touch.js
+js/20f-editor-touch-2.js
 js/20g-editor-form.js
 js/21-audience-window.js
 js/21b-viewer-keys.js
