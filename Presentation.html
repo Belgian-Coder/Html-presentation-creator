@@ -16297,6 +16297,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return Math.floor(rounded / 60) + ':' + String(rounded % 60).padStart(2, '0');
   }
 
+  /** "07:42" */
+  function formatDuration(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
+  }
+
+  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
+  function formatClockTime(date, withSeconds) {
+    const two = number => String(number).padStart(2, '0');
+    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
+  }
+
+  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
+  function formatDay(date) {
+    const two = number => String(number).padStart(2, '0');
+    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
+  }
+
+  /** A new element in `parent`, with a class and a text. */
+  function addNode(parent, tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
   /** "1:30" or "90" -> 90 seconds; anything else -> null. */
   function parseMinutesSeconds(text) {
     const match = String(text).trim().match(/^(?:(\d+):)?(\d+)$/);
@@ -28590,14 +28617,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** A new element in `parent`, with a class and a text. */
-  function addNode(parent, tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    parent.appendChild(node);
-    return node;
-  }
   /** Next clicks left before the next slide. */
   function clicksLeft() {
     return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
@@ -29530,24 +29549,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   window.addEventListener('pagehide', () => { rehearsalAudio.leaving = true; try { rehearsals.onPresenterClose(); } finally { rehearsalAudio.leaving = false; } });   // (a run being recorded is kept when the page is left; its voice is what was stored so far, marked partial)
-
-  /** "07:42" */
-  function formatDuration(ms) {
-    const totalSeconds = Math.floor(ms / 1000);
-    return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
-  }
-
-  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
-  function formatClockTime(date, withSeconds) {
-    const two = number => String(number).padStart(2, '0');
-    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
-  }
-
-  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
-  function formatDay(date) {
-    const two = number => String(number).padStart(2, '0');
-    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
-  }
 
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
@@ -31078,6 +31079,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** The smallest set of `candidates` ({seconds}) that wins back `needSeconds` (the later chapters first when it is level), in candidate order; all of them when even that is not enough. */
+  function chaptersToCut(candidates, needSeconds) {
+    const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it
+    candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
+    const enough = Array.from(best.keys()).filter(sum => sum >= needSeconds).sort((a, b) => a - b)[0];
+    return (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
+  }
+
   /* ---- Live time recovery (round 27B) ----
      While presenting with a time plan, when the talk runs late the presenter view suggests (privately: the audience sees nothing)
      which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
@@ -31151,11 +31160,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const candidates = this.ahead().filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
       if (!candidates.length) return null;
       const need = Math.ceil(late / 1000);
-      const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it (the later chapters come first when it is level)
-      candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
-      const enough = Array.from(best.keys()).filter(sum => sum >= need).sort((a, b) => a - b)[0];
-      const cut = (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
-      return { late, chapters: cut, seconds: cut.reduce((sum, chapter) => sum + chapter.seconds, 0), enough: enough !== undefined };
+      const cut = chaptersToCut(candidates, need);
+      const seconds = cut.reduce((sum, chapter) => sum + chapter.seconds, 0);
+      return { late, chapters: cut, seconds, enough: seconds >= need };
     },
     /** '"Deep dive" (3:00), "History" (2:00)' */
     describe(chapters) { return chapters.map(chapter => '“' + chapter.title + '” (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },
@@ -38597,15 +38604,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const date = new Date(at), today = new Date();
       const day = value => value.getFullYear() * 10000 + value.getMonth() * 100 + value.getDate();
       const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-      const pad = number => String(number).padStart(2, '0');
-      const dateText = date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
-      const dayText = day(date) === day(today) ? ui('editor.versionsToday') : day(date) === day(yesterday) ? ui('editor.versionsYesterday') : dateText;
+      const dayText = day(date) === day(today) ? ui('editor.versionsToday') : day(date) === day(yesterday) ? ui('editor.versionsYesterday') : formatDay(date);
       return dayText + ' ' + formatClockTime(date);
     },
     /** The file name of a downloaded version: "Presentation-2026-11-27-1432.html". */
     downloadName(at) {
       const date = new Date(at), pad = number => String(number).padStart(2, '0');
-      return currentFileName().replace(/\.html?$/i, '') + '-' + date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
+      return currentFileName().replace(/\.html?$/i, '') + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
     },
     /** The text of one kept version, or null. */
     async load(meta) {
@@ -43653,13 +43658,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.save(picked, how.value);
       });
     },
-    /** "2026-12-01" of now. */
-    dateText(now) { const pad = number => String(number).padStart(2, '0'); return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()); },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
       const deckName = currentFileName().replace(/\.html?$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'presentation';
       const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
-      return deckName + (version ? '-' + version : '') + '-' + this.dateText(now);
+      return deckName + (version ? '-' + version : '') + '-' + formatDay(now);
     },
 
     /** Makes the files and saves them. */
@@ -43732,7 +43735,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }).join(''),
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
-      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + formatClockTime(now)];
+      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), formatDay(now) + ' ' + formatClockTime(now)];
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
@@ -43772,7 +43775,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mediaChecklist(picked, now) {
       const list = this.mediaOf(picked);
       const groups = [['video', 'editor.pack.mediaVideos'], ['audio', 'editor.pack.mediaSounds'], ['image', 'editor.pack.mediaPictures'], ['captions', 'editor.pack.mediaCaptions'], ['other', 'editor.pack.mediaOthers']];
-      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
+      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
       if (!list.length) lines.push(ui('editor.pack.mediaNone'));
       groups.forEach(([kind, key]) => {
         const some = list.filter(item => item.kind === kind);
@@ -43793,8 +43796,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
         ui('editor.pack.readmeTitle', { title: DEFAULT_TITLE }), '',
-        ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }),
-        saved ? ui('editor.pack.readmeSaved', { stamp: this.dateText(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
+        ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }),
+        saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
         ui('editor.pack.readmeTalk', { version: this.versionName(picked), count: talk, backups: backups ? ui('editor.pack.readmeBackups', { count: backups }) : '' }), '',
         ui('editor.pack.readmeFiles'), ...words.map((key, at) => files[at].name + '\r\n    ' + ui(key)), '',

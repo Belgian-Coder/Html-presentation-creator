@@ -110,6 +110,33 @@
     return Math.floor(rounded / 60) + ':' + String(rounded % 60).padStart(2, '0');
   }
 
+  /** "07:42" */
+  function formatDuration(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
+  }
+
+  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
+  function formatClockTime(date, withSeconds) {
+    const two = number => String(number).padStart(2, '0');
+    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
+  }
+
+  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
+  function formatDay(date) {
+    const two = number => String(number).padStart(2, '0');
+    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
+  }
+
+  /** A new element in `parent`, with a class and a text. */
+  function addNode(parent, tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
   /** "1:30" or "90" -> 90 seconds; anything else -> null. */
   function parseMinutesSeconds(text) {
     const match = String(text).trim().match(/^(?:(\d+):)?(\d+)$/);

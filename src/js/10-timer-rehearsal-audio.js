@@ -450,21 +450,3 @@
   };
   window.addEventListener('pagehide', () => { rehearsalAudio.leaving = true; try { rehearsals.onPresenterClose(); } finally { rehearsalAudio.leaving = false; } });   // (a run being recorded is kept when the page is left; its voice is what was stored so far, marked partial)
 
-  /** "07:42" */
-  function formatDuration(ms) {
-    const totalSeconds = Math.floor(ms / 1000);
-    return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
-  }
-
-  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
-  function formatClockTime(date, withSeconds) {
-    const two = number => String(number).padStart(2, '0');
-    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
-  }
-
-  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
-  function formatDay(date) {
-    const two = number => String(number).padStart(2, '0');
-    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
-  }
-

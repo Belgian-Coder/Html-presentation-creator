@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, DEFAULT_TITLE, mediaInventory, currentFileName, formatClockTime (from 17-editor-core, 03-helpers, 02-state, 17-editor-routes, 17-editor-links-media, 17-editor-languages, 10-timer-rehearsal-audio)
+//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, DEFAULT_TITLE, mediaInventory, currentFileName, formatClockTime, formatDay (from 17-editor-core, 03-helpers, 02-state, 17-editor-routes, 17-editor-links-media, 17-editor-languages, 10-timer-rehearsal-audio)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…; round 16B) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -134,13 +134,11 @@
         this.save(picked, how.value);
       });
     },
-    /** "2026-12-01" of now. */
-    dateText(now) { const pad = number => String(number).padStart(2, '0'); return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()); },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
       const deckName = currentFileName().replace(/\.html?$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'presentation';
       const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
-      return deckName + (version ? '-' + version : '') + '-' + this.dateText(now);
+      return deckName + (version ? '-' + version : '') + '-' + formatDay(now);
     },
 
     /** Makes the files and saves them. */
@@ -213,7 +211,7 @@
         }).join(''),
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
-      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + formatClockTime(now)];
+      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), formatDay(now) + ' ' + formatClockTime(now)];
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
@@ -253,7 +251,7 @@
     mediaChecklist(picked, now) {
       const list = this.mediaOf(picked);
       const groups = [['video', 'editor.pack.mediaVideos'], ['audio', 'editor.pack.mediaSounds'], ['image', 'editor.pack.mediaPictures'], ['captions', 'editor.pack.mediaCaptions'], ['other', 'editor.pack.mediaOthers']];
-      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
+      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
       if (!list.length) lines.push(ui('editor.pack.mediaNone'));
       groups.forEach(([kind, key]) => {
         const some = list.filter(item => item.kind === kind);
@@ -274,8 +272,8 @@
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
         ui('editor.pack.readmeTitle', { title: DEFAULT_TITLE }), '',
-        ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }),
-        saved ? ui('editor.pack.readmeSaved', { stamp: this.dateText(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
+        ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }),
+        saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
         ui('editor.pack.readmeTalk', { version: this.versionName(picked), count: talk, backups: backups ? ui('editor.pack.readmeBackups', { count: backups }) : '' }), '',
         ui('editor.pack.readmeFiles'), ...words.map((key, at) => files[at].name + '\r\n    ' + ui(key)), '',
