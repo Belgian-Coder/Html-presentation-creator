@@ -10,6 +10,7 @@
   /* ---- Elements with data-reveal-step="1", "2", ... appear one per Next click ---- */
   const revealStepsBehaviour = {
     lastStep: new WeakMap(),   // per slide: the step shown last (confetti, below)
+    /** Shows click `step` of a live slide: the cue state, then its count-ups, confetti and zoom. */
     showStep(scene, step) {
       // confetti only for one click forward (not for a jump: Resync, a step message that skips several, Back)
       const oneForward = step === (this.lastStep.get(scene) ?? 0) + 1 && !this.quiet && !this.restoring;
@@ -18,13 +19,12 @@
       const { changed, newlyShown } = applyCueState(scene, step, { live: true, end: this.showingEnd, enter: true });
       // its count-ups: count on the click, back to their start on Back (section 5)
       // (coming back to the slide: its end, not a count)
-      changed.forEach(element => {
-        if (!element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => (newlyShown.has(element) ? animateCountUps(element, !!(this.showingEnd || this.restoring), true) : animateCountUps(element, false)));
-      });
+      changed.forEach(element => countOnClick(element, newlyShown.has(element), !!(this.showingEnd || this.restoring)));
       // 🎉 on its click (not when it is reached with Back, a Resync or a jump)
       if (oneForward && !this.showingEnd) runSafely('confetti', () => celebrateOnStep(scene, newlyShown));
       zoomOnStep(scene, step);
     },
+    /** The words a screen reader says for click `step`: the click item's text, cut at 40 characters. */
     stepLabel(step, scene) {
       const element = scene.querySelector('[data-reveal-step="' + step + '"]');
       // the text pieces with a space between them ("Step one What happens here", not "Step oneWhat ...")
@@ -99,13 +99,16 @@
     },
   };
 
-  /** Dim the rest on this click (data-focus on a click item): while its click is the newest one, everything else on the
-      slide dims (.is-dimmed on the other branches from the item up to the slide; the CSS dims them only while the slide
-      has .has-focus, so they brighten again smoothly on the next click; the marks go once that is done). Click items not
-      shown yet are never marked: their own click effect (a blur, a rise) stays as it is. */
-  /** 🎉 Confetti (data-confetti on a click item): a burst of little pieces in the theme's colours from its middle, falling
-      and fading in about 1.6 s. They live in a layer on the stage beside the slide (never in the slide itself, so the editor
-      never saves them); none with reduced motion. */
+  /** Counts the numbers of a click item on its click (shownNow; straight to their end with atEnd) or puts them back at their start (Back); an item on screen before its click is left alone. */
+  function countOnClick(element, shownNow, atEnd) {
+    if (element.matches(SHOWN_BEFORE_CLICK) || !(element.matches('.count-up') || element.querySelector('.count-up'))) return;
+    runSafely('count-up', () => (shownNow ? animateCountUps(element, atEnd, true) : animateCountUps(element, false)));
+  }
+
+  /* ---- 🎉 Confetti ----
+     data-confetti on a click item: a burst of little pieces in the theme's colours from its middle, falling and fading in
+     about 1.6 s. They live in a layer on the stage beside the slide (never in the slide itself, so the editor never saves
+     them); none with reduced motion. */
   /** What flies (data-confetti="stars" | "hearts" | "emoji"; empty: paper confetti in the theme's colours). */
   const CONFETTI_GLYPHS = { stars: ['★', '✦', '✧', '★'], hearts: ['❤', '♥', '❤'], emoji: ['🎉', '🎈', '✨', '🥳', '⭐', '🎊'] };
   /** 🎉 on a click (presenting, and ▶ Play in the editor): every celebrating element this click brings on screen: a click
@@ -123,11 +126,12 @@
     for (let item = element.closest('[data-reveal-step]'); item; item = item.parentElement && item.parentElement.closest('[data-reveal-step]')) items.push(item);
     return items;
   }
+  /** 🎉 for an element on its click, once it has settled in its place. */
   function burstConfetti(element, opener = element) {
     // measured once it is in its place: after its click effect has moved it in, or after Zoom in on this click has glided there
     // (opener: the click item that brings it on, itself or one it sits in)
     const wait = opener.hasAttribute('data-zoom-in') ? CONFIG.stepZoomMs : CONFIG.confetti.settleMs;
-    const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * 1.3);   // (a check waits for the burst and its fall)
+    const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * CONFIG.confetti.lingerFactor);   // (a check waits for the burst and its fall)
     setTimeout(() => { slideDecoration.release(planned); runSafely('confetti', () => { if (!cueAccess.hidden(element)) burstConfettiNow(element); }); }, wait);
   }
   /** 🎉 for elements that come in with the slide (data-confetti, no click of their own): once each has risen in, at the
@@ -138,11 +142,12 @@
     scene.querySelectorAll('.reveal[data-confetti]:not([data-reveal-step]):not([data-reveal-step] *)').forEach(element => {   // (only what rises in)
       const cssMs = name => { const value = getComputedStyle(element).getPropertyValue(name).trim(); return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
       const stagger = cssMs('--reveal-stagger'), enter = cssMs('--scene-enter-delay');
-      const wait = revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : 130) + (Number.isFinite(enter) ? enter : 300) + CONFIG.confetti.withSlideMs;
-      const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * 1.3);
+      const wait = revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter : CONFIG.countUp.enterDelayMs) + CONFIG.confetti.withSlideMs;
+      const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * CONFIG.confetti.lingerFactor);
       slideTimeout(() => { slideDecoration.release(planned); if (scene.classList.contains('is-active') && scene.classList.contains('is-visible') && narratedLesson.allowsCelebration(element)) burstConfettiNow(element); }, wait);   // (cleared when the slide changes: no burst from an earlier visit)
     });
   }
+  /** The burst itself: a layer of pieces flying out from the element's middle (none once the slide has gone). */
   function burstConfettiNow(element) {
     const scene = element.closest('.scene'), stageBox = scene && scene.parentElement;
     if (motion.reduced || !stageBox || !stageBox.offsetWidth || scene.classList.contains('is-leaving') || (scene.parentElement === stage && !scene.classList.contains('is-active'))) return;   // (not once the slide has gone)
@@ -154,7 +159,7 @@
     layer.className = 'confetti-layer' + (glyphs ? ' is-glyphs' : '');
     layer.setAttribute('aria-hidden', 'true');
     stageBox.appendChild(layer);
-    slideDecoration.track(CONFIG.confetti.durationMs * 1.3, layer);   // (until the layer is gone)
+    slideDecoration.track(CONFIG.confetti.durationMs * CONFIG.confetti.lingerFactor, layer);   // (until the layer is gone)
     const colours = ['--color-accent', '--color-teal', '--color-rose', '--color-violet', '--color-text'];
     for (let index = 0; index < CONFIG.confetti.pieces; index++) {
       const piece = document.createElement('span');
@@ -170,13 +175,17 @@
         { transform: 'translate(calc(-50% + ' + dx * 1.2 + 'px), calc(-50% + ' + (dy + 260) + 'px)) rotate(' + turn + 'deg)', opacity: 0 },
       ], { duration: CONFIG.confetti.durationMs * (.75 + Math.random() * .5), easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
     }
-    setTimeout(() => layer.remove(), CONFIG.confetti.durationMs * 1.3);
+    setTimeout(() => layer.remove(), CONFIG.confetti.durationMs * CONFIG.confetti.lingerFactor);
   }
 
   /** What Dim the rest never dims: the slide's heading and eyebrow (the question stays readable; only the options fade). */
   const FOCUS_KEEPS = 'h1, h2, h3, .eyebrow';
   /** ...and, when it is not beside the focused item but around it, a picture (an image, a placeholder, a video). */
   const FOCUS_KEEPS_AROUND = 'img, video, .image-frame, .image-placeholder, .video-frame';
+  /** Dim the rest on this click (data-focus on a click item): while its click is the newest one, everything else on the
+      slide dims (.is-dimmed on the other branches from the item up to the slide; the CSS dims them only while the slide
+      has .has-focus, so they brighten again smoothly on the next click; the marks go once that is done). Click items not
+      shown yet are never marked: their own click effect (a blur, a rise) stays as it is. */
   function focusOnStep(scene, step, changed = new Set()) {
     clearTimeout(scene.focusTimer);
     // not dimmed: click items not shown yet, and those that change now (`changed`: shown or hidden by this step): their own transition plays
@@ -217,7 +226,7 @@
       }
       return;
     }
-    const level = clamp(parseFloat(item.getAttribute('data-zoom-in')) || CONFIG.stepZoomLevel, 1.1, 4);
+    const level = clamp(parseFloat(item.getAttribute('data-zoom-in')) || CONFIG.stepZoomLevel, CONFIG.stepZoomMin, CONFIG.stepZoomMax);
     // its middle on the slide as laid out (not as a transform shows it now)
     let x = 0, y = 0, node = item;
     while (node && node !== scene) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }

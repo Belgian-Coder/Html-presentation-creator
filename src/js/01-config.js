@@ -8,15 +8,16 @@
      =========================================================================== */
   const CONFIG = {
     stage: { width: 1600, height: 900 },              // design size of a slide, in px
-    stepZoomLevel: 1.6, stepZoomMs: 900,             // (how long the glide takes: as in css/04)                               // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise)
+    stepZoomLevel: 1.6, stepZoomMs: 900,             // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise); stepZoomMs: how long the glide takes (as in css/04)
+    stepZoomMin: 1.1, stepZoomMax: 4,                // the least and most a data-zoom-in can magnify
     stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
-    sceneResetAfterLeaveMs: 600,
+    sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
     warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
-    slowTransitionFactor: 2,
-    confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700 },   // (withSlideMs: after it starts to rise in with the slide)   // (settleMs: after its click effect, then it bursts)       // 🎉 Confetti on its click (data-confetti, section 6)
+    slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
+    confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
-    pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)                      // a slide that left is reset once its fade-out is done
+    pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)
     controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
@@ -24,6 +25,7 @@
       durationMs: 1400,
       staggerMs: 130,                                 // when the CSS gives no --reveal-stagger (it normally does: a slide's own pace too)
       startDelayMs: 650,                              // when the CSS gives no --scene-enter-delay: (300) + riseMs
+      enterDelayMs: 300,                              // 🎉 with the slide: the wait before the first item when the CSS gives no --scene-enter-delay
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
     presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); qaMaxResults: matches the private search (Ctrl+F) lists
@@ -64,8 +66,8 @@
       keyRunMs: 1200,                                 // arrow presses this close together are one undo step
       previewLoopRestMs: 600,                         // the pointer over a quick animation: it repeats, resting this long at its end each time
       previewMaxMs: 4000,                             // a preview (▶ Preview, the pointer over a quick animation) plays at most this long
-      timelineLabelPx: 200,
-      timelineGraphPx: 64,                            // the timeline's graph: height of a property line                           // the timeline panel: width of the names column
+      timelineLabelPx: 200,                           // the timeline panel: width of the names column
+      timelineGraphPx: 64,                            // the timeline's graph: height of a property line
       barPullPx: 6, barPullMs: 120, rowSettleMs: 160,                   // a timeline bar's start pulls to another bar's start or end this close (px on the track, at most ms); a row dragged by its grip settles in this many ms
       staggerMs: 120,                                 // the stagger tool: the time between the elements (ms), until you set another
       guideBlocks: 80,                                // guides from at most this many of the slide's own blocks while dragging
