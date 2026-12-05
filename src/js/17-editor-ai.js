@@ -1,0 +1,348 @@
+//@ Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel).
+//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages)
+//@ where: editor-only
+  /* ---- On-device AI (Chrome and Edge built-in AI, round 60A) ----
+     The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,
+     Proofreader, Translator and LanguageDetector. The same global names in Chrome (Gemini Nano) and Edge (its own small
+     model). Nothing is sent anywhere: the browser downloads the model once (shared by every site), then it works offline.
+     onDeviceAI is the one way in for every tool (writing tools: 17-editor-ai-writing; slides from notes, translate the
+     deck: 17-editor-ai-deck): `check` asks availability() (no download, no click needed), `session` creates one (a download
+     needs a click: call it from one) with download progress, `run` streams a result and stops on an AbortSignal.
+     A tool hides when its API is missing or unavailable for the language (`usable`). */
+  const AI_APIS = [
+    { id: 'prompt', global: 'LanguageModel', name: 'ai.apiPrompt', use: 'ai.usePrompt' },
+    { id: 'summarizer', global: 'Summarizer', name: 'ai.apiSummarizer', use: 'ai.useSummarizer' },
+    { id: 'writer', global: 'Writer', name: 'ai.apiWriter', use: 'ai.useWriter' },
+    { id: 'rewriter', global: 'Rewriter', name: 'ai.apiRewriter', use: 'ai.useRewriter' },
+    { id: 'proofreader', global: 'Proofreader', name: 'ai.apiProofreader', use: 'ai.useProofreader' },
+    { id: 'translator', global: 'Translator', name: 'ai.apiTranslator', use: 'ai.useTranslator' },
+    { id: 'detector', global: 'LanguageDetector', name: 'ai.apiDetector', use: 'ai.useDetector' },
+  ];
+  /** The languages offered for the AI tools (the deck's own come first in the window). */
+  const AI_LANGUAGES = ['en', 'nl', 'fr'];
+
+  /** A browser's answer to availability() as one of 'available', 'downloadable', 'downloading', 'unavailable' (older names too: readily, after-download, no). */
+  function aiAvailabilityState(value) {
+    const known = { available: 'available', readily: 'available', downloadable: 'downloadable', 'after-download': 'downloadable', downloading: 'downloading' };
+    return known[String(value || '').trim().toLowerCase()] || 'unavailable';
+  }
+  /** True for a state a tool can work with (now, or after a download). */
+  function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading'; }
+  /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
+  function aiBrowserOf(userAgent) {
+    const text = String(userAgent || '');
+    const mobile = /Mobi|Android|iPhone|iPad/i.test(text);
+    const rules = [['Edge', /Edg(?:e|A|iOS)?\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+)[^ ]* (?:Mobile\/\S+ )?Safari/]];
+    for (const [name, pattern] of rules) {
+      const found = pattern.exec(text);
+      if (found) return { name, version: found[1], mobile };
+    }
+    return { name: '', version: '', mobile };
+  }
+  /** 'nl-BE' gives 'nl', '' gives 'en' (the APIs take a base language code). */
+  function aiBaseLanguage(code) { return String(code || '').toLowerCase().split(/[-_]/)[0].replace(/[^a-z]/g, '') || 'en'; }
+  /** The options of create() and availability() of one API (`api`: an id of AI_APIS) for text in `language`. `want`: { type, tone, length, format, context,
+      image (the Prompt API also takes a picture), source and target (Translator), languages (LanguageDetector) }. The instructions are English, so 'en' is an expected context language too. */
+  function aiOptionsFor(api, language, want = {}) {
+    const lang = aiBaseLanguage(language), withEnglish = lang === 'en' ? ['en'] : [lang, 'en'];
+    if (api === 'prompt') {
+      const inputs = [{ type: 'text', languages: withEnglish }];
+      if (want.image) inputs.push({ type: 'image' });
+      return { expectedInputs: inputs, expectedOutputs: [{ type: 'text', languages: [lang] }] };
+    }
+    if (api === 'translator') return { sourceLanguage: aiBaseLanguage(want.source || language), targetLanguage: aiBaseLanguage(want.target || 'en') };
+    if (api === 'detector') return want.languages ? { expectedInputLanguages: want.languages.map(aiBaseLanguage) } : {};
+    if (api === 'proofreader') return { expectedInputLanguages: [lang], includeCorrectionTypes: true, includeCorrectionExplanations: true, correctionExplanationLanguage: lang };
+    const options = { expectedInputLanguages: [lang], expectedContextLanguages: withEnglish, outputLanguage: lang };
+    if (api === 'summarizer') Object.assign(options, { type: want.type || 'key-points', length: want.length || 'medium', format: want.format || 'plain-text' });
+    if (api === 'writer') Object.assign(options, { tone: want.tone || 'neutral', length: want.length || 'short', format: want.format || 'plain-text' });
+    if (api === 'rewriter') Object.assign(options, { tone: want.tone || 'as-is', length: want.length || 'as-is', format: want.format || 'plain-text' });
+    if (want.context) options.sharedContext = want.context;
+    return options;
+  }
+  /** The text so far after one more streamed chunk: browsers sent the whole text so far at first, later only the new part; both work. */
+  function aiJoinChunk(sofar, chunk) {
+    const piece = String(chunk == null ? '' : chunk);
+    return sofar && piece.length >= sofar.length && piece.startsWith(sofar) ? piece : sofar + piece;
+  }
+  /** Long text in pieces of at most `max` characters, cut between paragraphs (or lines, or words) so a summary can be made piece by piece. */
+  function aiChunks(text, max) {
+    const pieces = [];
+    let current = '';
+    String(text || '').split(/\n{2,}|\n/).forEach(part => {
+      let rest = part.trim();
+      while (rest.length > max) {   // (one paragraph longer than a piece: cut at the last space)
+        const cut = rest.lastIndexOf(' ', max) > max / 2 ? rest.lastIndexOf(' ', max) : max;
+        if (current) { pieces.push(current); current = ''; }
+        pieces.push(rest.slice(0, cut).trim());
+        rest = rest.slice(cut).trim();
+      }
+      if (!rest) return;
+      if (current && current.length + 1 + rest.length > max) { pieces.push(current); current = ''; }
+      current = current ? current + '\n' + rest : rest;
+    });
+    if (current) pieces.push(current);
+    return pieces;
+  }
+
+  const onDeviceAI = {
+    states: {},        // api + ' ' + options as JSON -> its state ('missing' when the browser has no such API)
+    sessions: {},      // the same key -> a created session (kept: Summarizer, Writer, Rewriter, Proofreader, Translator and LanguageDetector carry no history)
+    checking: null,    // the running refresh (a promise)
+    checkedAt: 0,
+    chosenLanguage: '',   // a language picked in the window ('' : the language the canvas shows)
+    downloads: {},     // api -> the share downloaded (0 to 1) while a download runs
+
+    /** The API's global (LanguageModel, Summarizer, …) or null. */
+    globalOf(api) {
+      const entry = AI_APIS.find(item => item.id === api);
+      const value = entry && typeof self !== 'undefined' ? self[entry.global] : null;
+      return value && typeof value.create === 'function' ? value : null;
+    },
+    /** True when the browser has the API at all (it may still be unavailable on this computer). */
+    has(api) { return !!this.globalOf(api); },
+    /** True when any of the APIs is there. */
+    any() { return AI_APIS.some(entry => this.has(entry.id)); },
+    /** The browser by its user agent ({ name, version, mobile }). */
+    browser() { return aiBrowserOf(typeof navigator !== 'undefined' ? navigator.userAgent : ''); },
+    /** The language for the tools: the one picked in the window, else the one the canvas shows, else the deck's. */
+    language() {
+      if (this.chosenLanguage) return this.chosenLanguage;
+      let code = '';
+      runSafely('ai language', () => { code = editorLanguages.code() || editorLanguages.originalCode(); });
+      return aiBaseLanguage(code || (editor.model && editor.model.documentElement.getAttribute('lang')) || 'en');
+    },
+    keyOf(api, language, want) { return api + ' ' + JSON.stringify(aiOptionsFor(api, language, want)); },
+    /** The state already known (from `check`): a state, 'missing', or '' when not asked yet. */
+    known(api, language = this.language(), want = {}) { return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing'; },
+    /** True when a tool may show for this API: there, and not known to be unavailable for this language (not asked yet counts as usable; `check` follows). */
+    usable(api, language = this.language(), want = {}) {
+      const state = this.known(api, language, want);
+      return state === '' || aiUsableState(state);
+    },
+    /** Asks the browser for the API's state for text in `language` (no download, no click needed): 'available', 'downloadable', 'downloading', 'unavailable' or 'missing'. */
+    async check(api, language = this.language(), want = {}) {
+      const global = this.globalOf(api);
+      if (!global) return 'missing';
+      const key = this.keyOf(api, language, want);
+      let state = 'unavailable';
+      try { state = aiAvailabilityState(typeof global.availability === 'function' ? await global.availability(aiOptionsFor(api, language, want)) : 'available'); } catch (error) { state = 'unavailable'; }
+      this.states[key] = state;
+      return state;
+    },
+    /** Asks every API once (the tools' menus show what is usable); again after `maxAgeMs`. `then` runs when the answers are in. */
+    refresh(then, maxAgeMs = 60000) {
+      if (!this.checking && Date.now() - this.checkedAt > maxAgeMs) {
+        const language = this.language();
+        this.checking = Promise.all(AI_APIS.map(entry => (entry.id === 'translator' ? this.check('translator', language, { source: language, target: language === 'en' ? 'fr' : 'en' }) : this.check(entry.id, language)))
+          .concat([this.check('prompt', language, { image: true })]))
+          .finally(() => { this.checking = null; this.checkedAt = Date.now(); });
+      }
+      if (then && this.checking) this.checking.then(() => runSafely('ai refresh', then));
+      return this.checking || Promise.resolve();
+    },
+    /** A session of the API (made once, kept for later; the Prompt API makes a fresh one each time). A download needs a click: call it from one.
+        `onProgress(share)` follows a download (0 to 1). Throws when the API is missing or unavailable. */
+    async session(api, language = this.language(), want = {}, hooks = {}) {
+      const global = this.globalOf(api);
+      if (!global) throw new Error(ui('ai.missing'));
+      const key = this.keyOf(api, language, want);
+      if (api !== 'prompt' && this.sessions[key]) return this.sessions[key];
+      const state = await this.check(api, language, want);
+      if (state === 'unavailable') throw new Error(ui('ai.notForLanguage', { language: LANGUAGE_NAMES[aiBaseLanguage(language)] || language }));
+      const options = Object.assign(aiOptionsFor(api, language, want), {
+        monitor: monitor => monitor.addEventListener('downloadprogress', event => {
+          const share = event.total ? event.loaded / event.total : event.loaded;
+          this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
+          if (hooks.onProgress) runSafely('ai progress', () => hooks.onProgress(this.downloads[api]));
+        }),
+      });
+      if (api === 'prompt' && want.system) options.initialPrompts = [{ role: 'system', content: want.system }];
+      if (hooks.signal) options.signal = hooks.signal;
+      try {
+        const session = await global.create(options);
+        if (api !== 'prompt') this.sessions[key] = session;
+        this.states[key] = 'available';
+        return session;
+      } finally { delete this.downloads[api]; }
+    },
+    /** Runs one task: `method` ('prompt', 'summarize', 'write', 'rewrite', 'proofread', 'translate', 'detect') of a session of `api` on `input`.
+        With `onText(textSoFar)` and a streaming method, the text arrives as it is made. Stops on `signal`. Gives the result (text, or the API's object). */
+    async run({ api, method, input, language = this.language(), want = {}, callOptions = {}, onText, onProgress, signal }) {
+      const session = await this.session(api, language, want, { onProgress, signal: api === 'prompt' ? signal : undefined });
+      const options = Object.assign({}, callOptions, signal ? { signal } : {});
+      try {
+        const streaming = session[method + 'Streaming'];
+        if (onText && typeof streaming === 'function') {
+          const reader = streaming.call(session, input, options).getReader();
+          let text = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            text = aiJoinChunk(text, value);
+            onText(text);
+          }
+          return text;
+        }
+        return await session[method](input, options);
+      } finally {
+        if (api === 'prompt' && session.destroy) runSafely('ai session', () => session.destroy());   // (a prompt session keeps what it was told: a fresh one each time)
+      }
+    },
+    /** Shortcut for the Prompt API: `system` instructions, the `user` text (or a list of messages with a picture); `responseConstraint` (a JSON schema) when wanted. */
+    prompt(system, user, hooks = {}) {
+      return this.run({ api: 'prompt', method: 'prompt', input: user, want: { system, image: !!hooks.image }, language: hooks.language, callOptions: hooks.schema ? { responseConstraint: hooks.schema } : {}, onText: hooks.schema ? null : hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal });
+    },
+    /** Translates `text` from `source` to `target` (Translator); the result, as text. */
+    translate(text, source, target, hooks = {}) {
+      return this.run({ api: 'translator', method: 'translate', input: text, language: source, want: { source, target }, onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal });
+    },
+    /** The language `text` is most likely in: { code, confidence } (LanguageDetector), or null. */
+    async detect(text, hooks = {}) {
+      const results = await this.run({ api: 'detector', method: 'detect', input: text, want: hooks.languages ? { languages: hooks.languages } : {}, onProgress: hooks.onProgress, signal: hooks.signal });
+      const best = Array.isArray(results) ? results.find(item => item && item.detectedLanguage && item.detectedLanguage !== 'und') : null;
+      return best ? { code: best.detectedLanguage, confidence: Number(best.confidence) || 0 } : null;
+    },
+    /** Lets go of every kept session (the model leaves the memory). */
+    reset() {
+      Object.values(this.sessions).forEach(session => runSafely('ai session', () => session.destroy && session.destroy()));
+      this.sessions = {};
+    },
+
+    /* ---- The On-device AI window (Edit › On-device AI › On-device AI…) ---- */
+    /** The state of one API in words, and its button (Download, when it can be downloaded). */
+    stateHtml(entry, state, language) {
+      const share = this.downloads[entry.id];
+      if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + '</span><progress max="1" value="' + share + '"></progress>';
+      const text = {
+        available: ui('ai.stateReady'), downloadable: ui('ai.stateDownload'), downloading: ui('ai.stateDownloading'), missing: ui('ai.stateMissing'),
+        unavailable: ui('ai.stateUnavailable', { language: LANGUAGE_NAMES[language] || language }),
+      }[state] || ui('ai.stateAsking');
+      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + '</span>' +
+        (state === 'downloadable' || state === 'downloading' ? '<button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui(state === 'downloading' ? 'ai.follow' : 'ai.download')) + '</button>' : '');
+    },
+    /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
+    openStatus() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('ai.statusTitle'), { icon: 'star', done: true });
+      const grid = dialog.querySelector('.editor-template-grid');
+      const browser = this.browser();
+      const deckCodes = [editorLanguages.originalCode()].concat(editorLanguages.list().map(entry => entry.code)).map(aiBaseLanguage);
+      const codes = Array.from(new Set(deckCodes.concat(AI_LANGUAGES)));
+      const current = this.language();
+      grid.innerHTML = '<div class="ai-box"><p class="editor-note is-tip">' + escapeHtml(ui('ai.statusIntro')) + '</p>' +
+        '<p class="ai-browser">' + escapeHtml(browser.name ? ui('ai.browserIs', { name: browser.name, version: browser.version }) : ui('ai.browserUnknown')) +
+        (browser.mobile ? ' ' + escapeHtml(ui('ai.noPhones')) : '') + '</p>' +
+        '<label class="ai-language"><span>' + escapeHtml(ui('ai.languageLabel')) + '</span><select data-ai-language>' +
+        codes.map(code => '<option value="' + escapeHtml(code) + '"' + (code === current ? ' selected' : '') + '>' + escapeHtml(LANGUAGE_NAMES[code] || code) + '</option>').join('') + '</select></label>' +
+        '<table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table>' +
+        '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
+        (this.any() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
+        '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div></div>';
+      const box = grid.querySelector('.ai-box');
+      const draw = () => {
+        const language = this.language();
+        box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {
+          const want = entry.id === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {};
+          return '<tr data-api="' + entry.id + '"><th scope="row">' + escapeHtml(ui(entry.name)) + '<small>' + escapeHtml(entry.global) + '</small></th><td>' + escapeHtml(ui(entry.use)) + '</td><td>' + this.stateHtml(entry, this.known(entry.id, language, want), language) + '</td></tr>';
+        }).join('');
+      };
+      const ask = () => { this.checkedAt = 0; draw(); this.refresh(() => { if (box.isConnected) draw(); }, 0); };
+      box.addEventListener('change', event => {
+        if (!event.target.matches('[data-ai-language]')) return;
+        this.chosenLanguage = event.target.value === aiBaseLanguage(editorLanguages.code() || editorLanguages.originalCode()) ? '' : event.target.value;
+        ask();
+      });
+      box.addEventListener('click', event => {
+        if (event.target.closest('[data-ai-recheck]')) { ask(); return; }
+        const button = event.target.closest('[data-ai-download]');
+        if (!button) return;
+        const api = button.dataset.aiDownload, language = this.language();
+        const want = api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {};
+        button.disabled = true;
+        this.downloads[api] = 0;
+        draw();
+        this.session(api, language, want, { onProgress: () => { if (box.isConnected) draw(); } })   // (the click lets the browser start the download)
+          .then(() => { if (box.isConnected) draw(); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
+          .catch(error => { delete this.downloads[api]; if (box.isConnected) draw(); showToast(ui('ai.failed', { reason: (error && error.message) || String(error) })); });
+      });
+      ask();
+    },
+  };
+
+  /* ---- A result to look at first: Accept (one undo step), Try again or Cancel ----
+     aiPreview.open({ title, intro, original, instruction, make(hooks) → text or { text, detailsHtml }, accept(text), acceptLabel, editable, multiLine }):
+     `make` gets { onText, onProgress, signal, instruction } and is run at once (or when Make is pressed, for a tool that
+     needs an instruction first). The result streams into a text field the person may still change; Cancel or Esc stops it. */
+  const aiPreview = {
+    controller: null,
+    open(task) {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(task.title, { icon: 'star' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="ai-box ai-preview">' +
+        '<p class="editor-note is-tip">' + escapeHtml(task.intro || ui('ai.previewIntro')) + '</p>' +
+        (task.original ? '<div class="ai-original"><b>' + escapeHtml(ui('ai.original')) + '</b><p></p></div>' : '') +
+        (task.instruction !== undefined ? '<label class="ai-instruction"><span>' + escapeHtml(ui(task.instructionLabel || 'ai.instruction')) + '</span><textarea rows="2"></textarea></label>' : '') +
+        '<p class="ai-progress" role="status" aria-live="polite"></p>' +
+        '<label class="ai-result"><span>' + escapeHtml(ui('ai.result')) + '</span><textarea rows="' + (task.multiLine ? 9 : 4) + '"' + (task.editable === false ? ' readonly' : '') + '></textarea></label>' +
+        '<div class="ai-details"></div>' +
+        '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="accept" disabled>' + escapeHtml(task.acceptLabel || ui('ai.accept')) + '</button>' +
+        '<button type="button" data-ai="again">' + escapeHtml(ui(task.instruction !== undefined ? 'ai.make' : 'ai.tryAgain')) + '</button>' +
+        '<button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div></div>';
+      const box = grid.querySelector('.ai-preview');
+      const result = box.querySelector('.ai-result textarea'), progress = box.querySelector('.ai-progress'), details = box.querySelector('.ai-details');
+      const accept = box.querySelector('[data-ai="accept"]'), again = box.querySelector('[data-ai="again"]'), stop = box.querySelector('[data-ai="stop"]');
+      const instruction = box.querySelector('.ai-instruction textarea');
+      if (task.original) box.querySelector('.ai-original p').textContent = task.original;
+      if (instruction) { instruction.value = task.instruction || ''; instruction.placeholder = ui(task.instructionPlaceholder || 'ai.instructionPlaceholder'); }
+      grid.whenClosed = () => { this.stop(); return null; };   // (Cancel, Esc or Done: whatever runs stops)
+      const go = () => {
+        this.stop();
+        const controller = this.controller = new AbortController();
+        accept.disabled = true; again.disabled = true; stop.hidden = false;
+        result.value = ''; details.innerHTML = '';
+        progress.textContent = ui('ai.working');
+        const hooks = {
+          signal: controller.signal, instruction: instruction ? instruction.value.trim() : '',
+          onText: text => { if (this.controller === controller) result.value = text; },
+          onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
+        };
+        const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
+        Promise.resolve().then(() => task.make(hooks)).then(made => {
+          if (replaced() || controller.signal.aborted) return;
+          const text = typeof made === 'string' ? made : (made && made.text) || '';
+          result.value = text;
+          details.innerHTML = (made && made.detailsHtml) || '';
+          progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
+          accept.disabled = !text.trim();
+        }).catch(error => {
+          if (replaced()) return;
+          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : ui('ai.failed', { reason: (error && error.message) || String(error) });
+        }).finally(() => {
+          if (replaced()) return;
+          this.controller = null;
+          again.disabled = false; stop.hidden = true;
+          if (!accept.disabled) accept.focus();
+        });
+      };
+      box.addEventListener('click', event => {
+        const what = event.target.closest('[data-ai]');
+        if (!what) return;
+        if (what.dataset.ai === 'again') go();
+        else if (what.dataset.ai === 'stop') this.stop();
+        else if (what.dataset.ai === 'accept' && result.value.trim()) {
+          const text = result.value;
+          editor.closeDialog();
+          runSafely('ai accept', () => task.accept(text));
+        }
+      });
+      if (instruction) { setTimeout(() => instruction.focus(), 0); instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); go(); } }); }
+      else go();
+    },
+    /** Stops what runs (the model stops making text). */
+    stop() {
+      if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); }
+    },
+  };
