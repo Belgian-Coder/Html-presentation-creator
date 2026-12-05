@@ -106,9 +106,9 @@
     buttonHtml(spec) {
       return '<button type="button" class="editor-grid-open" data-action="edit-grid" data-grid="' + escapeHtml(JSON.stringify(spec)) + '">' + uiIcon('table') + escapeHtml(ui('grid.open')) + '</button>';
     },
-    /** The shape of a chart's Rows field: label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
+    /** The shape of a chart's Rows field (`colours`: the colour of each series column, shown as a chip in its header): label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
     chartSpec(figure) {
-      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7] } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] };
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7], colours: figure.hasAttribute('data-story') ? [] : chartSeriesShown(figure) } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] };
     },
     /** One line of the field as { flag, cells }. */
     split(line, spec) {

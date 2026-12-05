@@ -128,7 +128,10 @@
         countDuration: () => { const ms = clamp(parseInt(value, 10) || 0, 0, 20000); if (ms && ms !== CONFIG.countUp.durationMs) numberElement.setAttribute('data-duration', String(ms)); else numberElement.removeAttribute('data-duration'); },
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
         countSeparator: () => { if ([',', ' ', '.'].includes(value)) numberElement.setAttribute('data-separator', value); else numberElement.removeAttribute('data-separator'); numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
-        chartType: () => element.setAttribute('data-chart', ['bar', 'stacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : 'bar'),
+        chartType: () => { element.setAttribute('data-chart', ['bar', 'stacked', 'hstacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : value === 'stacked100' ? 'stacked' : 'bar'); this.setOrRemove(element, 'data-stack', value === 'stacked100' ? 'percent' : ''); },   // (100% stacked: stacked bars as shares)
+        chartColour: () => this.setChartColour(element, Number(input.dataset.series), value),
+        chartGap: () => this.setOrRemove(element, 'data-stack-gap', value),
+        chartTotals: () => this.setOrRemove(element, 'data-totals', value === (element.getAttribute('data-stack') !== 'percent') ? '' : value ? 'show' : 'none'),
         chartSeries: () => this.setChartSeries(element, clamp(parseInt(value, 10) || 1, 1, 8)),
         chartLabels: () => this.setOrRemove(element, 'data-labels', value),
         chartTarget: () => this.setOrRemove(element, 'data-target', Number.isFinite(parseFloat(value)) ? String(parseFloat(value)) : ''),
@@ -255,6 +258,7 @@
     setOrRemove(element, name, value) { if (value) element.setAttribute(name, value); else element.removeAttribute(name); },
     /** The table of a chart written from the Rows field. One line "label: value" per row (a * in front: amber); with several series the first line is the header "| Ours | *Rival A" and the rows are "label | 12 | 9". */
     writeChartRows(figure, text) {
+      const colours = new Map(chartSeriesOf(figure, chartRowsOf(figure)).filter(item => item.colour).map(item => [item.name, item.colour]));   // (a section keeps its colour when its name stays)
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
       table.innerHTML = '';
@@ -269,6 +273,7 @@
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
         head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
+        head.querySelectorAll('th').forEach(th => { if (colours.has(th.textContent)) th.setAttribute('data-colour', colours.get(th.textContent)); });
         table.appendChild(document.createElement('thead')).appendChild(head);
         lines.slice(1).forEach(line => {
           const parts = line.split('|').map(part => part.trim()), row = document.createElement('tr');

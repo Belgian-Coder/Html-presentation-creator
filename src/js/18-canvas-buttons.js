@@ -26,6 +26,8 @@
         'table-remove-row': () => this.editTable('remove-row'), 'table-remove-column': () => this.editTable('remove-column'),
         'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row) this.change(() => row.classList.toggle('is-highlight')); },
         'fx-play': () => editorEffects.togglePlay(button),   // the Effect section's Play effect (below)
+        'chart-colour-open': () => this.chartColourToggle(button),
+        'chart-colour-set': () => this.change(() => this.setChartColour(element, Number(button.dataset.series), button.dataset.value), { rerender: true }),
         'edit-grid': () => editorGrid.open(button),   // a list field as a grid (js 19c)
         'count-up-on': () => this.countUpNumber(), 'count-up-off': () => this.countUpOff(),
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
@@ -135,6 +137,33 @@
       };
       if (element && ['up', 'down'].includes(action) && editorLayers.refuses([element])) return;   // locked in the Layers tab
       if (actions[action] && (element || action === 'insert' || action === 'insert-date')) runSafely('editor: ' + action, actions[action]);   // (these need no selection)
+    },
+    /** The row of section colours of a chart: a swatch per series (its colour as drawn); a press opens that section's choices (the theme's chart colours, its own, a colour picker). */
+    chartColoursHtml(figure, series) {
+      const shown = chartSeriesShown(figure), token = k => chartResolve(figure, 'var(--chart-' + k + ')');
+      const swatch = (value, s, label, now, extra) => '<button type="button" class="ctl-swatch' + (value ? '' : ' is-none') + '" data-action="chart-colour-set" data-series="' + s + '" data-value="' + escapeHtml(value) + '" style="--swatch: ' + escapeHtml(value ? chartResolve(figure, value) : 'transparent') + '" title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '" aria-pressed="' + now + '"' + (extra || '') + '></button>';
+      return '<div class="editor-field chart-colours"><span data-ui="editor.chartSectionColours"></span><div class="ctl-swatches">' + series.map((item, s) =>
+        '<button type="button" class="ctl-swatch" data-action="chart-colour-open" data-series="' + s + '" style="--swatch: ' + escapeHtml(shown[s]) + '" title="' + escapeHtml(item.name) + '" aria-label="' + escapeHtml(ui('editor.chartSectionColour', { name: item.name })) + '" aria-expanded="false"></button>').join('') + '</div>' +
+        series.map((item, s) => '<div class="ctl-swatches chart-colour-pop" data-series="' + s + '" hidden role="group" aria-label="' + escapeHtml(ui('editor.chartSectionColour', { name: item.name })) + '">' + swatch('', s, ui('editor.chartColourAuto'), !item.colour) +
+          Array.from({ length: 8 }, (x, k) => swatch('var(--chart-' + (k + 1) + ')', s, token(k + 1), item.colour === 'var(--chart-' + (k + 1) + ')')).join('') +
+          '<input type="color" class="ctl-custom' + (/^#/.test(item.colour) ? ' is-chosen' : '') + '" data-element-field="chartColour" data-series="' + s + '" value="' + (/^#[0-9a-f]{6}$/i.test(item.colour) ? item.colour : '#4f8cff') + '" title="' + escapeHtml(ui('editor.chartColourChoose')) + '" aria-label="' + escapeHtml(ui('editor.chartColourChoose')) + '"></div>').join('') + '</div>';
+    },
+    /** Opens the choices of the pressed section (and closes the others). */
+    chartColourToggle(button) {
+      const open = !button.getAttribute('aria-expanded') || button.getAttribute('aria-expanded') === 'false';
+      button.closest('.chart-colours').querySelectorAll('[data-action="chart-colour-open"]').forEach(other => other.setAttribute('aria-expanded', String(open && other === button)));
+      button.closest('.chart-colours').querySelectorAll('.chart-colour-pop').forEach(pop => { pop.hidden = !(open && pop.dataset.series === button.dataset.series); });
+    },
+    /** The colour of section `s` of the chart: written on its header cell (a header row is made when the table has none); '' goes back to the theme's colour. */
+    setChartColour(figure, s, colour) {
+      let head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
+      if (!head) {
+        const table = figure.querySelector('table');
+        head = table.insertBefore(document.createElement('thead'), table.firstChild).appendChild(document.createElement('tr'));
+        head.append(document.createElement('th'), ...chartSeriesOf(figure, chartRowsOf(figure)).map(item => Object.assign(document.createElement('th'), { textContent: item.name })));
+      }
+      const cell = head.querySelectorAll('th')[s + 1];
+      if (cell) this.setOrRemove(cell, 'data-colour', chartCleanColour(colour));
     },
     editKeyframes(changeFrames) {
       const definitions = editor.animations();

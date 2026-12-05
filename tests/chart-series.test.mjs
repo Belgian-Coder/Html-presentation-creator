@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['chartUnits', 'chartAmount', 'chartCompact', 'formatChartNumber', 'chartSpread', 'chartDeltaOf', 'chartPointsText', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf', 'chartCellText'], { ui: (key, values) => key + ' ' + (values && values.n), Math });
+const ctx = load(['chartUnits', 'chartAmount', 'chartCompact', 'formatChartNumber', 'chartSpread', 'chartDeltaOf', 'chartPointsText', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf', 'chartCellText', 'chartCleanColour'], { ui: (key, values) => key + ' ' + (values && values.n), Math });
 
 /** A table row stub: cells are [tag, text, class]. */
 const row = (cells, cls = '') => {
@@ -46,7 +46,7 @@ test('a header row gives the series and takes no row', () => {
   assert.equal(rows.length, 2);
   assert.deepEqual(plain(rows[0].values.map(v => v.value)), [92, 82]);
   assert.equal(rows[0].value, 92);
-  assert.deepEqual(plain(ctx.chartSeriesOf(multi, rows)), [{ name: 'Ours', highlight: true }, { name: 'Rival A', highlight: false }]);
+  assert.deepEqual(plain(ctx.chartSeriesOf(multi, rows)), [{ name: 'Ours', highlight: true, colour: '' }, { name: 'Rival A', highlight: false, colour: '' }]);
 });
 
 test('a table without a header is one series, as before', () => {

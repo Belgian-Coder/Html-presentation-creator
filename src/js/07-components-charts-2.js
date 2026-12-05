@@ -1,10 +1,10 @@
-//@ Section 7: charts with several series (grouped, stacked and horizontal bars, lines, areas): legend, direct labels, target line, delta label, one series per click.
+//@ Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click.
 //@ uses: chartTicks, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, revealStepOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
 //@ where: shared
   /* ---- Charts with several series (round 150) ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
-     is-highlight is the series that stands out (accent colour, the others muted). Kinds (data-chart): bar = grouped bars, stacked = stacked
-     bars with totals, hbar = grouped horizontal bars (one row per test, a bar per product), line (one line per series, named at its end
+     is-highlight is the series that stands out (accent colour, the others muted). Kinds (data-chart): bar = grouped bars, stacked/hstacked = stacked
+     bars (07-components-charts-4), hbar = grouped horizontal bars (one row per test, a bar per product), line (one line per series, named at its end
      when the names fit, else a legend), area = filled lines. Options on the figure: data-labels="all|last|none", data-target="80" with
      data-target-label, data-compare="Rival A" (the highlighted series' difference to it, in points for percents; data-better="lower" makes a drop the good news), data-reveal-series (each click adds a series).
      Each series is one <g class="chart-series" style="--sc: colour; --o: its start delay"> so a click can show it (data-series-step, set by
@@ -24,13 +24,13 @@
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
   function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
-  /** The fill of each series (the tokens --chart-1 to --chart-8 and --chart-hi of the slide): the highlighted one stands out and the rest are muted, or one colour each. */
+  /** The fill of each series: its own colour (data-colour on its header cell), else the tokens --chart-1 to --chart-8 and --chart-hi of the slide: the highlighted one stands out and the rest are muted, or one colour each. */
   function chartSeriesColours(series) {
     const bold = Array.from({ length: 8 }, (x, k) => 'var(--chart-' + (k + 1) + ')');
     const muted = ['color-mix(in srgb, var(--color-text-muted) 75%, var(--color-background))'].concat(Array.from({ length: 6 }, (x, k) => 'color-mix(in srgb, var(--chart-' + (k + 1) + ') 58%, var(--color-background))'));
     const lead = series.some(item => item.highlight);
     let quiet = 0;
-    return series.map((item, s) => (lead ? (item.highlight ? 'var(--chart-hi)' : muted[quiet++ % muted.length]) : bold[s % bold.length]));
+    return series.map((item, s) => item.colour || (lead ? (item.highlight ? 'var(--chart-hi)' : muted[quiet++ % muted.length]) : bold[s % bold.length]));
   }
   /** Label heights `ys` (in order of position) moved apart by at least `gap` and kept between `min` and `max`: one new y for each. */
   function chartSpread(ys, gap, min, max) {
@@ -63,6 +63,7 @@
       group.classList.toggle('is-revealed', shown);
       if (previewing !== undefined) group.classList.toggle('is-previewing', !shown);
     });
+    root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
   }
   /** The click the chart is at now: the slide's, when it is the one on show. */
   function chartStepNow(figure) {
@@ -80,6 +81,7 @@
       labels: ['all', 'last', 'none'].includes(attr('data-labels')) ? attr('data-labels') : '',
       target: Number.isFinite(target) ? target : null,
       targetText: (targetLabel ? targetLabel + ' ' : '') + chartShown({ valueText: formatChartNumber(target) }, unit),
+      percent: attr('data-stack') === 'percent', gap: clamp(parseFloat(attr('data-stack-gap')) || 0, 0, 12), totals: attr('data-totals') ? attr('data-totals') !== 'none' : attr('data-stack') !== 'percent',   // (stacked bars: shares of 100%, px between sections, the sum at the bar's end)
       reveal: figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1,   // (the click of the first series; each next one adds a click)
       value: (i, s) => rows[i].values[s].value,
       text: (i, s) => chartShown(rows[i].values[s], unit),
@@ -118,16 +120,15 @@
   /** The height of a bar in the horizontal chart: rows of `count` bars fit in about 360 px, never above 34. */
   function chartHBarSize(n, count) { return clamp(Math.floor((360 / n - (n > 6 ? 8 : 14) - (count - 1) * 4) / count), 6, 34); }
 
-  /** Several series drawn as columns (grouped or stacked bars) or as lines. */
+  /** Several series drawn as columns (grouped bars) or as lines. */
   function drawMultiColumns(figure, setup) {
     const { rows, series, kind } = setup, n = rows.length, count = series.length;
-    const isLine = kind === 'line' || kind === 'area', stacked = kind === 'stacked';
+    const isLine = kind === 'line' || kind === 'area';
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
     const plotHeight = baseHeight - labelSpace - valueSpace;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
-    const stacks = rows.map((row, i) => series.reduce((sum, x, s) => ({ pos: sum.pos + Math.max(0, setup.value(i, s)), neg: sum.neg + Math.min(0, setup.value(i, s)) }), { pos: 0, neg: 0 }));
     const extra = setup.target === null ? [] : [setup.target];
-    const { low, high, list } = chartTicks(Math.min(0, ...extra, ...(stacked ? stacks.map(sum => sum.neg) : all)), Math.max(0, ...extra, ...(stacked ? stacks.map(sum => sum.pos) : all)));
+    const { low, high, list } = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all));
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
     const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
@@ -137,15 +138,13 @@
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
     const height = legendHeight + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(0);
-    // bars: a group of bars side by side, or one stack
-    const slot = columnWidth * (stacked ? .62 : .8);
-    const barWidth = stacked ? Math.min(150, slot) : Math.min(72, (slot - (count - 1) * 6) / count);
-    const cluster = stacked ? barWidth : count * barWidth + (count - 1) * 6;
-    const barX = (i, s) => columnWidth * (i + .5) - cluster / 2 + (stacked ? 0 : s * (barWidth + 6));
+    // bars: a group of bars side by side
+    const slot = columnWidth * .8, barWidth = Math.min(72, (slot - (count - 1) * 6) / count), cluster = count * barWidth + (count - 1) * 6;
+    const barX = (i, s) => columnWidth * (i + .5) - cluster / 2 + s * (barWidth + 6);
     const texts = rows.flatMap((row, i) => series.map((x, s) => setup.text(i, s)));
     const fit = Math.floor(24 * (barWidth + 6) / Math.max(1, ...texts.map(text => chartTextWidth(text, 24, figure))));
     const valueSize = clamp(fit, 14, 24);
-    const wanted = setup.labels === 'all' || (setup.labels === '' && !isLine && !stacked);
+    const wanted = setup.labels === 'all' || (setup.labels === '' && !isLine);
     const showValues = wanted && fit >= (setup.labels === 'all' ? 14 : 15);   // (a number under 14 px is left out, not squeezed)
     chartCrowded[wanted && !showValues || (!direct && legend.rows > 1) ? 'add' : 'delete'](figure);
     const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 }));
@@ -171,19 +170,6 @@
           return;
         }
         const t = (i * stagger).toFixed(2) + 's';
-        if (stacked) {
-          const before = series.slice(0, s).reduce((sum, x2, k) => sum + (value < 0 ? Math.min(0, setup.value(i, k)) : Math.max(0, setup.value(i, k))), 0);
-          const top = yOf(before + value), bottom = yOf(before);
-          anchors.push({ i, s, x, y: Math.min(top, bottom) });
-          mark += '<rect class="chart-bar is-segment" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(top, bottom).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(bottom - top).toFixed(1) + '" rx="4"/>';
-          if (setup.labels !== 'none' && setup.labels !== 'last' && Math.abs(bottom - top) >= 28 && chartTextWidth(setup.text(i, s), 20, figure) <= barWidth - 10) word += '<text class="chart-seg-label" style="--t:' + t + '" x="' + (x).toFixed(1) + '" y="' + ((top + bottom) / 2 + 7).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
-          if (s === count - 1 && setup.labels !== 'none') {
-            const total = chartAmount(stacks[i].pos + stacks[i].neg, setup.token(i, 0), setup.unit);
-            avoid.push(chartLabelBox(figure, total, 36, x, yOf(stacks[i].pos) - 12, 'above'));
-            word += '<text class="chart-value chart-total" style="--t:' + t + '" x="' + x.toFixed(1) + '" y="' + (yOf(stacks[i].pos) - 12).toFixed(1) + '">' + escapeHtml(total) + '</text>';
-          }
-          return;
-        }
         avoid.push({ x: barX(i, s), y: Math.min(y, zeroY), w: barWidth, h: Math.abs(zeroY - y) });
         mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
         anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
@@ -218,13 +204,19 @@
       avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
       target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"');
     }
-    svg += chartSeriesLayers(setup, marks, words, isLine ? .9 : stacked ? .35 : .06, target);
+    svg += chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
     if (!direct) svg += legend.svg;
     chartShow(figure, svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);
   }
 
+  /** The label column of a chart in rows: { column (its width), labels (their layout) }. */
+  function chartRowLabels(figure, rows) {
+    const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
+    const column = Math.round(Math.min(CHART_SIZE.width * .34, Math.max(150, widest + 30)));
+    return { column, labels: chartLabelLayout(figure, rows.map(row => row.label), column - 22, rows.length > 8 ? 1 : CHART_LABEL.lines) };
+  }
   /** Several series as horizontal bars: one row per label, a bar per series (the benchmark layout); values at the bar ends, the delta after the highlighted series' value. */
   function drawMultiHBars(figure, setup) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
@@ -233,9 +225,7 @@
     const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }) : ''; });
     const widthOf = (text, size) => (text ? chartTextWidth(text, size, figure) : 0);
     const valueRoom = Math.min(460, Math.max(60, ...rows.flatMap((row, i) => series.map((x, s) => widthOf(setup.text(i, s), 22) + (s === setup.lead && deltaTexts[i] ? widthOf(deltaTexts[i], 20) + 16 : 0)))) + 22);
-    const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
-    const labelColumn = Math.round(Math.min(width * .34, Math.max(150, widest + 30)));
-    const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, n > 8 ? 1 : CHART_LABEL.lines);
+    const { column: labelColumn, labels } = chartRowLabels(figure, rows);
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom, scale = (right - left) / (high - low), zero = left - low * scale;
     const barHeight = chartHBarSize(n, count), rowHeight = count * barHeight + (count - 1) * 4 + (n > 6 ? 8 : 14), legend = chartLegendSvg(setup, figure);
     const top = legend.height + 6, bottom = top + n * rowHeight, height = bottom + (setup.target === null ? 8 : 44);
@@ -285,7 +275,9 @@
     if (figure.hasAttribute('data-story') && kind !== 'pie') chartStoryDraw(figure, rows, series, unit, kind);
     else {
       const setup = chartMultiSetup(figure, rows, series, unit, kind);
-      if (kind === 'hbar') drawMultiHBars(figure, setup); else drawMultiColumns(figure, setup);
+      if (kind === 'stacked' || kind === 'hstacked' || (kind === 'hbar' && figure.hasAttribute('data-stack'))) drawStackedBars(figure, setup, kind !== 'stacked');
+      else if (kind === 'hbar') drawMultiHBars(figure, setup);
+      else drawMultiColumns(figure, setup);
     }
     chartSeriesStep(figure, chartStepNow(figure));
   }

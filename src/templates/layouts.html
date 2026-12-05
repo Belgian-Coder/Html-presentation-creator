@@ -280,7 +280,7 @@
       </div>
     </section>
 
-    <!-- TEMPLATE · stacked: stacked bars with the total on top; one column of numbers per part (header row). -->
+    <!-- TEMPLATE · stacked: stacked bars with the total on top; one column of numbers per section (header row). A section's colour: data-colour on its header cell (a theme token or a hex colour). data-stack="percent" shows shares of 100%, data-stack-gap="4" a gap between sections, data-totals="none" no totals, data-reveal-series one section per click; data-chart="hstacked" lays the bars in rows. -->
     <section class="scene" data-name="template-stacked" data-category="numbers" data-keywords="stacked bars parts total quarters revenue breakdown split" data-title="Template: stacked" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Breakdown</div>
@@ -293,6 +293,42 @@
             <tr><th>Q2</th><td>14</td><td>10</td><td>6</td></tr>
             <tr><th>Q3</th><td>15</td><td>13</td><td>8</td></tr>
             <tr><th>Q4</th><td>17</td><td>17</td><td>10</td></tr>
+          </table>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TEMPLATE · performance breakdown: stacked bars of response time per release, split into phases (a section per click, the total grows with each, a budget line). -->
+    <section class="scene" data-name="template-performance-breakdown" data-category="numbers" data-keywords="performance breakdown response time latency phases network server render release speed budget stacked" data-title="Template: performance breakdown" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Performance</div>
+        <h2 class="reveal" style="--order:1">Every release is <span class="highlight">faster</span></h2>
+        <figure class="chart reveal" style="--order:2" data-chart="stacked" data-unit=" ms" data-stack-gap="3" data-target="200" data-target-label="Budget" data-reveal-series>
+          <figcaption>Response time per release, in milliseconds. Each click adds a phase.</figcaption>
+          <table>
+            <thead><tr><th></th><th>Network</th><th>Server</th><th>Render</th><th>Cache</th></tr></thead>
+            <tr><th>v1.0</th><td>90</td><td>140</td><td>70</td><td>6</td></tr>
+            <tr><th>v2.0</th><td>80</td><td>110</td><td>60</td><td>7</td></tr>
+            <tr><th>v3.0</th><td>75</td><td>85</td><td>55</td><td>9</td></tr>
+            <tr><th>v4.0</th><td>60</td><td>60</td><td>45</td><td>5</td></tr>
+          </table>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TEMPLATE · score breakdown: stacked bars in rows, one per product, split by test, with the total score at the end (a benchmark). -->
+    <section class="scene" data-name="template-score-breakdown" data-category="numbers" data-keywords="score breakdown benchmark horizontal stacked products tests points total rivals" data-title="Template: score breakdown" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Benchmark</div>
+        <h2 class="reveal" style="--order:1">Most points on <span class="highlight">every test</span></h2>
+        <figure class="chart reveal" style="--order:2" data-chart="hstacked" data-stack-gap="3">
+          <figcaption>Points per test, 100 at most</figcaption>
+          <table>
+            <thead><tr><th></th><th>Speed</th><th>Accuracy</th><th>Reliability</th><th>Cost</th></tr></thead>
+            <tr><th>Ours</th><td>27</td><td>25</td><td>24</td><td>21</td></tr>
+            <tr><th>Rival A</th><td>24</td><td>22</td><td>21</td><td>18</td></tr>
+            <tr><th>Rival B</th><td>20</td><td>24</td><td>18</td><td>19</td></tr>
+            <tr><th>Rival C</th><td>15</td><td>17</td><td>20</td><td>4</td></tr>
           </table>
         </figure>
       </div>

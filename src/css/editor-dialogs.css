@@ -84,6 +84,7 @@
 .data-grid th .ic { width: .9em; height: .9em; }
 .data-grid th button:disabled { opacity: .3; cursor: default; }
 .data-col-tools { margin-left: 6px; }
+.data-chip { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }   /* (a chart section's colour in its column header) */
 .grid-status { margin: 0; min-height: 1.2em; font-size: .85em; color: var(--color-text-muted); }
 .editor.is-touch .data-tools button, .editor.is-touch .data-grid th button { min-width: 44px; min-height: 44px; }
 .editor.is-touch .data-grid input { min-height: 44px; }
