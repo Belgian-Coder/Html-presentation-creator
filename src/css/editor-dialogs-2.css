@@ -282,3 +282,19 @@
 .gallery-group > .editor-empty { grid-column: 1 / -1; }
 @media (max-width: 560px) { .block-row { grid-template-columns: 1fr; } .block-row .insert-preview { width: 100%; max-width: 240px; } }
 @media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
+
+/* ==== After Save (js 17 savedPulse, js 23): the page behind the reload keeps the editor's colour, and "Saved" shows for a moment ==== */
+html.is-reopening { background: var(--color-presenter-background); }
+.editor-saved-pulse { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); font-size: .95rem; pointer-events: none; animation: saved-pulse 1.6s ease-out forwards; }
+.editor-saved-pulse .ic { color: var(--color-accent); }
+@keyframes saved-pulse { 0% { opacity: 0; translate: 0 8px; } 12% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .editor-saved-pulse { animation: saved-pulse-plain 1.6s linear forwards; } @keyframes saved-pulse-plain { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* ==== New presentation (js 17 openNewDialog): the theme strip over the starters, and the how-to-start window ==== */
+.starter-themes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 4px 6px; }
+.starter-themes-label { font-size: .85rem; color: var(--color-text-muted); margin-right: 4px; }
+.editor .starter-themes .starter-swatch { width: 34px; height: 24px; min-width: 0; padding: 0; border-radius: 7px; border: 2px solid var(--color-line); background: linear-gradient(135deg, var(--sw-back) 0 62%, var(--sw-accent) 62% 100%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); cursor: pointer; }
+.editor .starter-themes .starter-swatch:hover { border-color: var(--color-text-muted); }
+.editor .starter-themes .starter-swatch[aria-pressed="true"] { border-color: var(--color-accent); outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.reading-box .new-file-note { font-size: .85rem; }
+.is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */

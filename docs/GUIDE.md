@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 83 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 87 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry in this guide says what a feature is, where to find it, the key (if there is one) and one tip.
 
@@ -218,7 +218,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Layers tab](editor-layers.png)
 
-**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Point at a starter to page through its slides.
+**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Point at a starter to page through its slides. The **Theme** strip above the starters (small swatches of the file's themes) redraws every starter in that theme and gives the new presentation that theme. After you choose, **Start fresh in this file** replaces all slides here with the starter (one undo step), and **Save as a new file** keeps this presentation as it is and writes the starter to a new file.
 
 ![File › New presentation](editor-new-presentation.png)
 
@@ -264,7 +264,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ### Save and earlier versions
 
-**Save.** **Ctrl+S** writes into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. If the remembered file holds another version than the one you opened (changed outside the editor, or another copy with the same name), nothing is written: you choose the file, replace it, or save a new file. While a save runs the editor waits (*Saving…*). After 15 seconds *Still saving…* with **Cancel** appears. While another tab saves the same file, your tab offers *Save a copy* or *Try again*, so two tabs never overwrite each other. **Ctrl+Shift+S** saves as a new file.
+**Save.** **Ctrl+S** writes into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. If the remembered file holds another version than the one you opened (changed outside the editor, or another copy with the same name), nothing is written: you choose the file, replace it, or save a new file. While a save runs the editor waits (*Saving…*). After 15 seconds *Still saving…* with **Cancel** appears. While another tab saves the same file, your tab offers *Save a copy* or *Try again*, so two tabs never overwrite each other. **Ctrl+Shift+S** saves as a new file. After a save the page opens the file again: the selected slide, the selected element and the panel tab come back, and a short *Saved* note shows.
 
 **Drafts.** Until you save, a draft is kept in the browser, one per version of the file and tab. When you reopen, the editor asks once: *Continue with them*, *Not now* or *Discard all*. Drafts of older versions go after 30 days. If the browser cannot keep drafts the status line says so.
 
@@ -274,7 +274,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ## 5. Layouts and effects
 
-**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 83 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
+**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 87 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
 
 **After a new slide.** The new slide pulses once in the slide list, and the cursor is in its title with the words selected: type to replace them. A double-click on the Layout card opens the layouts and does not pick one. One click on a picture placeholder opens the picture chooser. The editor itself always uses one plain interface font; the theme's fonts and colours only draw the slides. *Check my slides* scrolls to its result and puts the keyboard on the summary.
 
@@ -294,15 +294,15 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
 
-### The 83 layouts
+### The 87 layouts
 
-**Basics** (8). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide.
+**Basics** (10). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
-**Numbers and charts** (25). Numbers. Chart. Odometer. Donut chart. Bar chart race. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
+**Numbers and charts** (26). Numbers. One big number. Chart. Odometer. Donut chart. Bar chart race. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
 
-**Diagrams** (13). Steps, one per click. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
+**Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
 **Compare** (6). Before and after. Before/after slider. Balance scale. Versus. Plans, one recommended. Ranking ladder.
 
@@ -493,7 +493,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 ## 12. Share, export and show pack
 
-**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished. Tip: the Light theme saves ink.
+**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). Tip: the Light theme saves ink.
 
 | Button | Result |
 |---|---|
@@ -556,7 +556,7 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - Text on a gradient is measured against each of its colours (the worst counts). Text over a picture or video cannot be measured and gets a quiet row *check by eye*.
 - Text or pictures that run off any edge of the slide count as not fitting.
 - A slide with a cover title that stays too big even at its smallest size is listed too.
-- *Present from this slide* says when the slide still has empty texts.
+- *Present from this slide* says when the slide still has empty texts. Press **P** in its preview tab and the **Present with presenter view** button closes the editor in the file's own tab and opens the presenter view on that slide.
 - The faded small print of the mock-up layouts is left out of the contrast check on purpose.
 
 **Alt text.** Select a picture and fill *Alt text (what the picture shows, for screen readers)* in the Element tab. Check my slides lists pictures without one.

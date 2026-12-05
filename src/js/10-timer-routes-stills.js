@@ -464,7 +464,7 @@
       return;
     }
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
-    const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.landscapeWidthMm;
+    const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
     const pages = document.createElement('div');
     pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
@@ -499,7 +499,8 @@
     });
     const pageStyle = document.createElement('style');
     pageStyle.className = 'print-page-size';
-    pageStyle.textContent = '@page { size: A4 ' + (withNotes ? 'portrait' : 'landscape') + '; margin: 10mm; background: #fff; }';   // (white margins, also with Background graphics on)
+    pageStyle.textContent = withNotes ? '@page { size: A4 portrait; margin: 10mm; background: #fff; }' : '@page { size: ' + widthMm + 'mm ' + (widthMm * 9 / 16 + .2).toFixed(2) + 'mm; margin: 0; background: #fff; }';   // (a slide fills its page; A4 keeps white margins, also with Background graphics on)
+    pages.style.setProperty('--print-page-height', (widthMm * 9 / 16 + .1).toFixed(2) + 'mm');
     document.head.appendChild(pageStyle);
     document.body.appendChild(pages);
     root.classList.add('is-printing');

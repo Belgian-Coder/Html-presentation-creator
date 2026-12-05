@@ -4768,7 +4768,8 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .print-pages { display: none; }
 .print-page { break-after: page; break-inside: avoid; font-family: var(--font-body); color: #111; }
 .print-page:last-child { break-after: auto; }
-.print-pages:not(.is-handout) > .print-page { height: 189mm; display: flex; align-items: center; }   /* (a slide page: the slide in the middle of the page) */
+.print-pages:not(.is-handout) > .print-page { height: var(--print-page-height, 190.2mm); overflow: hidden; display: flex; align-items: center; }
+.print-pages:not(.is-handout) .print-slide { border-radius: 0; outline: none; }   /* (a slide page: the slide in the middle of the page) */
 .print-pages.is-handout .print-page { break-after: auto; margin-bottom: 8mm; }   /* (the handout: two slides a page when their notes are short; a page never splits) */
 .print-heading { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: .3mm solid #111; font-family: var(--font-display); font-size: 14pt; font-weight: 700; line-height: 1.2; color: #111; }
 .print-heading b { flex: none; padding: .4mm 2.4mm; border-radius: 1.4mm; background: #111; color: #fff; font-family: var(--font-mono); font-size: 9pt; }
@@ -5819,6 +5820,22 @@ audio.capedit-player { background: none; max-height: none; }
 .gallery-group > .editor-empty { grid-column: 1 / -1; }
 @media (max-width: 560px) { .block-row { grid-template-columns: 1fr; } .block-row .insert-preview { width: 100%; max-width: 240px; } }
 @media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
+
+/* ==== After Save (js 17 savedPulse, js 23): the page behind the reload keeps the editor's colour, and "Saved" shows for a moment ==== */
+html.is-reopening { background: var(--color-presenter-background); }
+.editor-saved-pulse { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); box-shadow: 0 8px 24px rgb(0 0 0 / .3); font-size: .95rem; pointer-events: none; animation: saved-pulse 1.6s ease-out forwards; }
+.editor-saved-pulse .ic { color: var(--color-accent); }
+@keyframes saved-pulse { 0% { opacity: 0; translate: 0 8px; } 12% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .editor-saved-pulse { animation: saved-pulse-plain 1.6s linear forwards; } @keyframes saved-pulse-plain { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* ==== New presentation (js 17 openNewDialog): the theme strip over the starters, and the how-to-start window ==== */
+.starter-themes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 4px 6px; }
+.starter-themes-label { font-size: .85rem; color: var(--color-text-muted); margin-right: 4px; }
+.editor .starter-themes .starter-swatch { width: 34px; height: 24px; min-width: 0; padding: 0; border-radius: 7px; border: 2px solid var(--color-line); background: linear-gradient(135deg, var(--sw-back) 0 62%, var(--sw-accent) 62% 100%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); cursor: pointer; }
+.editor .starter-themes .starter-swatch:hover { border-color: var(--color-text-muted); }
+.editor .starter-themes .starter-swatch[aria-pressed="true"] { border-color: var(--color-accent); outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.reading-box .new-file-note { font-size: .85rem; }
+.is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -8206,6 +8223,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <aside class="speaker-notes"><p>The segments sweep in one after another while the total counts up. Hover a legend line to lift its segment.</p><p>To change it: edit the labels and numbers in the list; the total is their sum.</p></aside>
     </section>
 
+    <!-- TEMPLATE · one big number -->
+    <section class="scene" data-name="template-big-number" data-category="numbers" data-keywords="big number kpi stat statistic percent figure highlight" data-title="Template: one big number" data-estimate="25">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">The one number to remember</div>
+        <div class="section-number reveal" style="--order:1"><span class="count-up" data-to="87">87</span>%</div>
+        <h2 class="reveal" style="--order:3">of what? Say it in <span class="highlight">one line</span></h2>
+        <p class="subtitle" data-reveal-step="1" data-reveal-effect="pop">Why it matters, on the next click.</p>
+      </div>
+      <aside class="speaker-notes"><p>Let the number land. Pause. Then click for why it matters.</p></aside>
+    </section>
+
+    <!-- TEMPLATE · roadmap: one milestone per click -->
+    <section class="scene" data-name="template-roadmap" data-category="diagrams" data-keywords="roadmap timeline milestones plan quarters schedule phases" data-title="Template: roadmap" data-estimate="40">
+      <div class="content wide">
+        <div class="eyebrow reveal" style="--order:0">Roadmap</div>
+        <h2 class="reveal" style="--order:1">The road <span class="highlight">ahead</span></h2>
+        <ol class="roadmap">
+          <li data-reveal-step="1"><time>Q1</time><b>First milestone</b><span>What it delivers</span></li>
+          <li data-reveal-step="2"><time>Q2</time><b>Second milestone</b><span>What it delivers</span></li>
+          <li data-reveal-step="3"><time>Q3</time><b>Third milestone</b><span>What it delivers</span></li>
+          <li data-reveal-step="4" data-confetti="stars"><time>Q4</time><b>The launch</b><span>What it delivers</span></li>
+        </ol>
+      </div>
+      <aside class="speaker-notes"><p>One milestone per click; the last one gets stars.</p></aside>
+    </section>
+
+    <!-- TEMPLATE · thank you and questions, with contact and a QR code -->
+    <section class="scene" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end questions contact qr code finish goodbye" data-title="Template: thank you" data-estimate="30">
+      <div class="content wide closing thanks-contact">
+        <div>
+          <div class="eyebrow reveal" style="--order:0">Event or team · date</div>
+          <h1 class="drop-in-words" aria-label="Thank you"><span style="--order:0">Thank</span> <span class="highlight" style="--order:1">you</span></h1>
+          <p class="subtitle reveal" style="--order:2">Questions?</p>
+          <p class="contact-mail reveal" style="--order:3">name@example.com</p>
+        </div>
+        <figure class="thanks-qr reveal" style="--order:4">
+          <div class="qr-code" data-qr="https://example.com" data-edit-attr="data-qr"></div>
+          <figcaption>Scan for the slides</figcaption>
+          <p class="qr-link">example.com</p>
+        </figure>
+      </div>
+      <aside class="speaker-notes"><p>Change the QR link in the editor (Element tab) or in the Texts drawer.</p></aside>
+    </section>
     <!-- TEMPLATE · bar chart race: edit the table (first row = the periods, one row per item); each click moves to the next period -->
     <section class="scene" data-name="template-bar-race" data-category="numbers" data-keywords="race bars ranking trend over time" data-title="Template: Bar chart race" data-estimate="50">
       <div class="content">
@@ -8606,6 +8666,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </aside>
     </section>
 
+    <!-- TEMPLATE · team: a photo, a name and a role for each person -->
+    <section class="scene" data-name="template-team" data-category="basics" data-keywords="team people members photos roles staff speakers colleagues about us" data-title="Template: team" data-estimate="30">
+      <div class="content wide">
+        <div class="eyebrow reveal" style="--order:0">The people behind it</div>
+        <h2 class="reveal" style="--order:1">Meet the <span class="highlight">team</span></h2>
+        <div class="cards cols-4">
+          <div class="card reveal" style="--order:2"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
+          <div class="card reveal" style="--order:3"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
+          <div class="card reveal" style="--order:4"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
+          <div class="card reveal" style="--order:5"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
+        </div>
+      </div>
+      <aside class="speaker-notes"><p>Introduce each person in one sentence: who they are and what they did.</p></aside>
+    </section>
     <!-- TEMPLATE · kinetic text: change the sentence; put the word that should hit hardest in <span class="key"> -->
     <section class="scene" data-name="template-kinetic" data-category="text" data-keywords="kinetic words motion wow" data-title="Template: Kinetic text" data-estimate="40">
       <div class="content">
@@ -10240,7 +10314,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.animationsOffAtStart": "Animations are off in the Windows settings. Press M to turn them on for this presentation.",
   "toast.printNeedsFile": "Print and PDF work in the downloaded HTML file (Chrome or Edge), not inside a web page.",
   "toast.printNotAllowed": "Printing is not allowed here. Open the downloaded HTML file in Chrome or Edge.",
-  "toast.presenterNeedsFile": "Presenter view needs the downloaded HTML file. Open it in Chrome or Edge and press P.",
+  "toast.presenterNeedsFile": "Presenter view opens from the presentation file itself (a file or web page in Chrome or Edge). Open that file and press P.",
+  "toast.presenterInPreview": "This is a preview tab. The presenter view opens in the presentation's own tab.",
+  "toast.presenterInPreviewButton": "Present with presenter view",
   "toast.popupBlocked": "The browser blocked the audience window. Allow pop-ups for this file, then press P again.",
   "toast.audienceDidNotConnect": "The audience window did not connect. Open the downloaded file directly in Chrome or Edge and press P.",
   "toast.oneScreenOnly": "Only one screen found. Connect the projector, then try again.",
@@ -11465,6 +11541,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.notAllowed": "The browser did not allow saving into the file. Try again and click Allow, or use Save as new file.",
   "editor.saveFailed": "Could not save. Your changes are safe in this browser: try again, or use File › Save as. (Browser message: {error})",
   "editor.saved": "Saved in {file}.",
+  "editor.savedPulse": "Saved",
   "editor.savedElsewhere": "Saved as {file}. You are still working in this file: open {file} to work in the new one.",
   "editor.downloaded": "This browser cannot save into files: {file} was downloaded instead. Use Chrome or Edge to save in place.",
   "editor.fileType": "Presentation (HTML)",
@@ -13941,6 +14018,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "media.historyRemove": "Remove unused files",
   "media.historyReplace": "Replace a file everywhere",
   "editor.chooseStarter": "New presentation: start blank or from a starter",
+  "editor.starterThemes": "Theme",
+  "editor.starterThemeLabel": "Theme {name}",
+  "editor.starterTileLabel": "{name}: {info}",
+  "editor.newHowTitle": "How do you want to start?",
+  "editor.newHowIntro": "Start fresh here and the {count} slides in this file are replaced by the starter. Undo brings them back.",
+  "editor.newHowIntroOne": "Start fresh here and the slide in this file is replaced by the starter. Undo brings it back.",
+  "editor.newHere": "Start fresh in this file",
+  "editor.newAsFile": "Save as a new file",
+  "editor.newAsFileInfo": "A new file keeps this presentation as it is. You then open the new file to work in it.",
+  "editor.historyNewHere": "New presentation from a starter",
+  "editor.newHereDone": "Started fresh in this file.",
   "editor.starterBlank": "Blank",
   "editor.starterBlankInfo": "One title slide",
   "editor.starterInfo": "{count} slides · {minutes} min",
@@ -14713,7 +14801,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { landscapeWidthMm: 277, portraitWidthMm: 160, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
+    print: { slidePageWidthMm: 338, portraitWidthMm: 160, cueThumbnailMm: 30 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins)
     toastMs: 7000,
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
@@ -15827,6 +15915,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function handlePeerMessage(event) {
     const message = event.data;
     if (!message || message.source !== MESSAGE_SOURCE) return;
+    if (message.type === 'present-from-preview') {   // the preview tab of Present from this slide asks this tab (the file's own) for the presenter view
+      if (!sync.isAudience && hasPresenterView() && hasEditor() && event.source && event.source === editor.lastPreview) presentFromPreviewMessage(String(message.slide || ''));
+      return;
+    }
     if (extraWindowMessage(event, message)) return;   // (from an extra window of the presenter, or from the translation inside a side-by-side window: section 12c)
     let other = peerWindow();
     let relinked = false;
@@ -28154,7 +28246,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
-    const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.landscapeWidthMm;
+    const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
     const pages = document.createElement('div');
     pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
@@ -28189,7 +28281,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     const pageStyle = document.createElement('style');
     pageStyle.className = 'print-page-size';
-    pageStyle.textContent = '@page { size: A4 ' + (withNotes ? 'portrait' : 'landscape') + '; margin: 10mm; background: #fff; }';   // (white margins, also with Background graphics on)
+    pageStyle.textContent = withNotes ? '@page { size: A4 portrait; margin: 10mm; background: #fff; }' : '@page { size: ' + widthMm + 'mm ' + (widthMm * 9 / 16 + .2).toFixed(2) + 'mm; margin: 0; background: #fff; }';   // (a slide fills its page; A4 keeps white margins, also with Background graphics on)
+    pages.style.setProperty('--print-page-height', (widthMm * 9 / 16 + .1).toFixed(2) + 'mm');
     document.head.appendChild(pageStyle);
     document.body.appendChild(pages);
     root.classList.add('is-printing');
@@ -28616,10 +28709,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return url.href;
   }
 
+  /** Preview tab: asks the presentation's own tab to close its editor and open the presenter view on this slide, then closes this tab. */
+  function presentFromPreviewTab() {
+    const name = scenes[state.currentIndex] ? scenes[state.currentIndex].getAttribute('data-name') : '';
+    try { window.opener.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview', slide: name }, '*'); window.opener.focus(); } catch (e) { return; }
+    setTimeout(() => window.close(), 150);
+  }
+  /** The presentation's own tab: closes the editor and opens the presenter view on the slide the preview was on. */
+  function presentFromPreviewMessage(name) {
+    if (editorIsOpen()) editor.close();
+    settingsPanel.close(true);
+    const at = scenes.findIndex(scene => scene.getAttribute('data-name') === name);
+    if (at >= 0) goToSlide(at);
+    showPresenterView();
+  }
+
   /** Opens (or re-syncs) the audience window, then shows the presenter view here. */
   function showPresenterView(forceAudience) {
     if (sync.isAudience) return;
     if (!/^(https?|file):$/.test(location.protocol)) {
+      if (deck.hasAttribute('data-preview-copy') && window.opener && !window.opener.closed) {   // the preview tab of Present from this slide: the presentation's own tab can do it
+        showToast(ui('toast.presenterInPreview'), null, { label: ui('toast.presenterInPreviewButton'), run: presentFromPreviewTab });
+        return;
+      }
       showToast(ui('toast.presenterNeedsFile'));
       return;
     }
@@ -32392,14 +32504,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The settings of the whole presentation written into `copy`: all themes (the one on screen as "active"),
       the spotlight settings and the interface texts. */
-  function applyGlobalSettingsTo(copy) {
+  function applyGlobalSettingsTo(copy, themeName) {
     const themesBlock = copy.getElementById('deckThemes');
     const interfaceTextsBlock = copy.getElementById('deckUiTexts');
     const copyDeck = copy.getElementById('deck');
     if (!themesBlock || !copyDeck || !interfaceTextsBlock) throw new Error(ui('error.copyBlocksMissing'));
     const themes = themeLibrary.all();
     let active = colorSettings.activeThemeName();
-    if (colorSettings.hasOverrides() || !active) {
+    if (themeName && hasOwn(themes, themeName)) {   // New presentation: the theme chosen in the window starts the deck
+      active = themeName;
+    } else if (colorSettings.hasOverrides() || !active) {
       active = 'Custom';
       for (let n = 2; hasOwn(themes, active); n++) active = 'Custom ' + n;   // never replace an existing theme
       themes[active] = colorSettings.currentWithLook();
@@ -32407,7 +32521,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const json = JSON.stringify({ active, themes }, null, 2).replace(/</g, '\\u003c');   // never closes the <script> by accident
     themesBlock.textContent = '\n' + json + '\n';
     copyDeck.setAttribute('data-spotlight', JSON.stringify(spotlightSettings.current()));
-    copyDeck.setAttribute('data-backdrop', colorSettings.current()['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
+    const startColors = themeName && hasOwn(themes, themeName) && isHexColor((themes[themeName] || {})['--color-background']) ? themes[themeName] : colorSettings.current();
+    copyDeck.setAttribute('data-backdrop', startColors['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
   }
 
@@ -37873,7 +37988,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
       if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)
-      applyGlobalSettingsTo(copy);
+      applyGlobalSettingsTo(copy, options && options.theme);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
       const destinations = copyDestinations(options);
@@ -38188,9 +38303,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
       } catch (e) { /* no session storage */ }
+      this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
+      await new Promise(resolve => setTimeout(resolve, 120));
       location.reload();
+    },
+    /** A short "Saved" pill at the bottom of the page (before the reload and after it); it fades by itself. */
+    savedPulse() {
+      deck.querySelectorAll('.editor-saved-pulse').forEach(old => old.remove());
+      const pulse = document.createElement('div');
+      pulse.className = 'editor-saved-pulse';
+      pulse.setAttribute('aria-hidden', 'true');
+      pulse.innerHTML = uiIcon('check');
+      pulse.append(ui('editor.savedPulse'));
+      markInterface(pulse);
+      deck.appendChild(pulse);
+      setTimeout(() => pulse.remove(), 1700);
     },
     /** Export without editor: a copy to share or send; only this file keeps the editor. */
     async exportWithoutEditor() {
@@ -38235,6 +38364,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
     openNewDialog() {
       const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
+      this.starterTheme = '';
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
       grid.innerHTML = '';
@@ -38255,9 +38385,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="starter-name"></span><span class="editor-starter-info"></span>';
         button.querySelector('.starter-name').textContent = label;
         button.querySelector('.editor-starter-info').textContent = info;
+        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: label, info }));
         grid.appendChild(button);
         show(button, scenes[0]);
       };
+      let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
+      const strip = document.createElement('div');
+      strip.className = 'starter-themes';
+      strip.setAttribute('role', 'group');
+      strip.setAttribute('aria-label', ui('editor.starterThemes'));
+      strip.innerHTML = '<span class="starter-themes-label"></span>';
+      strip.firstChild.textContent = ui('editor.starterThemes');
+      const names = themeLibrary.usableNames();
+      names.forEach(name => {
+        const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name));
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'starter-swatch';
+        swatch.dataset.theme = name;
+        swatch.title = name;
+        swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name }));
+        swatch.setAttribute('aria-pressed', 'false');
+        swatch.style.setProperty('--sw-back', isHexColor(colors['--color-background']) ? colors['--color-background'] : '#222');
+        swatch.style.setProperty('--sw-accent', isHexColor(colors['--color-accent']) ? colors['--color-accent'] : '#2bb');
+        swatch.style.setProperty('--sw-text', isHexColor(colors['--color-text']) ? colors['--color-text'] : '#eee');
+        strip.appendChild(swatch);
+      });
+      if (names.length > 1) grid.appendChild(strip);
+      strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
+        const swatch = event.target.closest('.starter-swatch');
+        if (!swatch) return;
+        event.stopPropagation();
+        if (undoTrial) { undoTrial(); undoTrial = null; }
+        chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
+        if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
+        strip.querySelectorAll('.starter-swatch').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.theme === chosenTheme)));
+        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : title); });
+        this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
+      });
+      grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
       if (title) add('', [title], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
       Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
@@ -38345,8 +38511,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return missing;
     },
-    /** New presentation, step 2: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
-    async newPresentation(starterId) {
+    /** The slides of a starter made in the document doc; Blank (or a starter that gives none) is one title slide. */
+    startSlides(doc, starterId) {
+      let slides = starterId ? this.starterScenes(doc, starterId) : [];
+      if (!slides.length) {
+        const title = doc.getElementById('slideTemplates') && doc.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
+        const first = title ? doc.importNode(title, true) : doc.createElement('section');
+        first.setAttribute('data-name', 'title');
+        first.setAttribute('data-title', ui('editor.newTitle'));
+        first.classList.add('scene');
+        editorTools.markLayoutSamples(first);
+        slides = [first];
+      }
+      return slides;
+    },
+    /** New presentation, step 2: how to start, in this file (the slides are replaced, one undo step) or in a new file. themeName: the theme chosen in step 1 ('' keeps the file's own). */
+    newPresentation(starterId, themeName) {
+      if (themeName === undefined) themeName = this.starterTheme || '';
+      const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      const count = this.modelScenes().length;
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="editor-buttons"><button type="button" class="is-primary new-here"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
+      grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
+      grid.querySelector('.new-here').textContent = ui('editor.newHere');
+      grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
+      grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
+      grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName));
+      grid.querySelector('.new-file').addEventListener('click', () => { this.closeDialog(); this.newPresentationFile(starterId, themeName); });
+      grid.querySelector('.new-here').focus();
+    },
+    /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
+    newHere(starterId, themeName) {
+      this.closeDialog();
+      editorCanvas.finishTyping();
+      const slides = this.startSlides(this.model, starterId);
+      const stageModel = this.model.getElementById('stage');
+      const end = Array.from(stageModel.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
+      this.nextLabel = ui('editor.historyNewHere');
+      this.nextThemeChange = !!(themeName && themeLibrary.colorsOf(themeName));   // (Undo takes the theme back with the slides)
+      try {
+        this.edit(() => {
+          this.modelScenes().forEach(scene => this.detachSlide(scene));
+          slides.forEach(slide => { placeSlide(stageModel, slide, end); });
+          ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
+        }, { render: false });
+      } finally { this.nextLabel = null; this.nextThemeChange = false; }
+      this.select(this.modelScenes()[0]);
+      showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => this.undo() });
+    },
+    /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
+    async newPresentationFile(starterId, themeName) {
       showToast(ui('editor.newInfo'));   // the save window opens straight from the click; this file stays as it is
       const reshape = copy => {
         const copyStage = copy.getElementById('stage');
@@ -38355,27 +38570,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         Array.from(copyStage.childNodes).forEach(node => {
           if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
         });
-        let slides = starterId ? this.starterScenes(copy, starterId) : [];
-        if (!slides.length) {   // Blank: one title slide
-          const title = copy.getElementById('slideTemplates') && copy.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
-          const first = title ? copy.importNode(title, true) : copy.createElement('section');
-          first.setAttribute('data-name', 'title');
-          first.setAttribute('data-title', ui('editor.newTitle'));
-          first.classList.add('scene');
-          editorTools.markLayoutSamples(first);
-          slides = [first];
-        }
+        const slides = this.startSlides(copy, starterId);
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = ui('editor.newTitle');
       };
-      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape }));   // this presentation and its edits stay as they are
+      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */
     playFromHere() {
       editorCanvas.finishTyping();
       const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + '#' + (this.selected ? this.selected.getAttribute('data-name') : ''), '_blank');
+      this.lastPreview = opened;   // (the preview may ask this tab for the presenter view: handlePeerMessage)
       // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
       const empty = this.selected ? editorTools.emptyTextsOf(this.selected).length : 0;
       if (!opened) showToast(ui('toast.popupBlockedTab'));
@@ -63623,6 +63830,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (hasEditor()) setTimeout(() => whenIdle(() => { editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); }))); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
+  /** After Save and the reload: the element and the panel tab you were on come back, and "Saved" shows for a moment. */
+  function restoreEditorPlace(reopen) {
+    if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
+    if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
+    editor.renderAll();
+    editor.savedPulse();
+  }
+
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
       copies of the settings are cleared (they are in the file now) and so is the draft. Otherwise nothing is
       cleared and a message says where the save went wrong. */
@@ -63633,6 +63848,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // as a draft of this page (it asks to bring it back), so nothing seems lost
       editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
       await editor.open(reopen.slide);
+      restoreEditorPlace(reopen);
       showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
       return;
     }
@@ -63641,6 +63857,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     editorLanguages.chosen = reopen.language || null;
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
+    restoreEditorPlace(reopen);
     await imageSwaps.clearStore();
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
       // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
