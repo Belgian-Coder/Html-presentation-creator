@@ -190,6 +190,7 @@
     if (old) cancelAnimationFrame(old.run);
     const sort = kind === 'hbar' && figure.getAttribute('data-sort') === 'value', names = series.map(item => item.name);
     const valuesOf = k => rows.map(row => Math.max(0, row.values[k].value)), ticks = chartTicks(0, Math.max(1, ...series.flatMap((x, k) => valuesOf(k))));
+    chartGroupAdd([{ value: ticks.high, text: rows[0].valueText }]);
     const target = k => { const values = valuesOf(k); return { values, ranks: chartStoryRanks(values, sort), from: k, to: k, mix: 1 }; };
     const model = {
       rows, ticks, kind, high: ticks.high, textOf: (i, k) => chartShown(rows[i].values[k], unit),

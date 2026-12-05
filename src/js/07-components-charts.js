@@ -266,12 +266,14 @@
   function chartHeaderRow(row) { return !row.querySelector('td') && row.querySelectorAll('th').length > 1; }
   /** The rows of the table: label, the first value (valueText, value) and every value of the row in `values` (one per series). */
   function chartRowsOf(figure) {
-    return Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
+    const rows = Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
       const cells = row.querySelectorAll('th, td');
       const values = Array.from(cells).slice(1).map(cell => ({ valueText: cell.textContent.trim(), value: parseChartNumber(cell.textContent), note: cell.getAttribute('data-note') || '', noteStep: Math.max(0, parseInt(cell.getAttribute('data-note-step'), 10) || 0) }));
       if (!values.length) values.push({ valueText: '0', value: 0 });
       return { label: cells[0] ? cells[0].textContent.trim() : '', valueText: values[0].valueText, value: values[0].value, values, highlight: row.classList.contains('is-highlight') };
     }).filter(row => row.label || row.valueText);
+    chartGroupFor([].concat(...rows.map(row => row.values)).map(item => ({ value: item.value, text: item.valueText })));
+    return rows;
   }
   /** The series of a table (one per value column): { name, highlight, colour } from the header row (class is-highlight and data-colour on a header cell), "Series 2" when there is none. */
   function chartSeriesOf(figure, rows) {
@@ -413,6 +415,13 @@
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
   function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + unit; }
+  let chartGroupFrom = 5;   // (the digits from which a number gets thousands marks: 5, or 4 in a chart that has a number of five digits, so "9.710" and "10.205" match)
+  /** Sets the thousands marks of the chart being drawn from its numbers (`values`: { value, text }): from four digits when any number has five or more (a unit such as k€ counts the number as written), else from five. */
+  function chartGroupFor(values) { chartGroupFrom = 5; chartGroupAdd(values); }
+  /** Also counts more numbers of the chart (its axis top, the totals of stacked bars): `values` as { value, text }; from five digits in any of them the marks start at four. */
+  function chartGroupAdd(values) {
+    if (values.some(item => { const counted = chartUnitScale(chartUnits(item.text).post), size = Math.abs(item.value) / (counted ? counted.divide : 1); return Number.isFinite(size) && Math.floor(size).toString().length >= 5; })) chartGroupFrom = 4;
+  }
   /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); text it does not understand, and a lone mark before three digits ("1.200"), stays as typed. */
   function chartNiceText(text) {
     const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
@@ -420,12 +429,12 @@
     const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
     if (mark && fraction.length === 3 && whole.length <= 3 && !/^0+$/.test(whole)) return text;   
     const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
-    return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
+    return (minus ? '\u2212' : '') + before + (whole.length >= chartGroupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
   }
   /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
   function chartNumberText(value) {
     const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',';
-    return (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+    return (whole.length >= chartGroupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
   }
   /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
   function chartLocal(text) { return String(text).replace('.', documentDecimalMark()); }
@@ -537,10 +546,12 @@
     const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
     const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
+    chartGroupAdd([{ value: high, text: rows[0].valueText }]);
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    const tickTexts = ticks.list.map(value => chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
+    const countedIn = chartUnitScale(unit) || chartUnitScale(chartUnits(rows[0].valueText).post);   // (k€ or mln: the numbers are already counted in it, so the axis never shortens them again)
+    const tickTexts = ticks.list.map(value => countedIn ? chartAmount(value, rows[0].valueText, unit, { post: 2 }) : chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';

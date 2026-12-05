@@ -78,9 +78,9 @@
         const input = event.target;
         if (!input.matches('[data-c]') || state.quiet || !input.isConnected || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
         const number = input.value.trim() && dataNumber(input.value, documentDecimalMark() === ',');
-        if (number && number.text !== input.value) {
+        if (number && this.showText(number.text, true) !== input.value) {
           if (number.moved && this.unitOf(state) !== null) { this.snap(state); state.unit = dataUnitText(number.moved); state.dirtyUnit = true; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = state.unit; this.say(state, ui('grid.unitSet', { unit: number.moved })); }
-          input.value = number.text; state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state);
+          input.value = this.showText(number.text, true); state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state);
         }
       });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
@@ -261,29 +261,31 @@
         const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
       }
-      if (replace && figure) this.dropStale(state, figure, units, notes);
+      if (replace && figure) state.remark = true;
+      const dropped = replace && figure ? this.dropStale(state, figure, units, notes) : null;
+      if (dropped) mine.targetWas = Object.assign({ undo: true }, dropped);   // (undoing the paste writes the target line back)
       if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
       if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
       const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
+      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.say(state, ui('grid.targetKept', { target: dropped.text })); }]);
+      if (figure && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
       if (count > 1 && !header && (matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma)) || dataBlankCorner(matrix))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
       else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
     },
-    /** After a full replace: a target line outside the new numbers is dropped when the rows are written (the old sample's 80 over data of 3 to 9), and a unit that the cells now carry themselves ("€ 4", "12%") is reset; each is said. */
+    /** After a full replace: the target line is dropped when the rows are written (the old numbers' goal does not fit new data) and returned as { value, label, text } so the status line can offer Keep; a unit that the cells now carry themselves ("€ 4", "12%") is reset; each is said. */
     dropStale(state, figure, units, notes) {
-      const numbers = [];
-      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { const n = this.isNumber(state, r, c) && cell ? dataNumber(cell, false) : null; if (n && Number.isFinite(n.value)) numbers.push(n.value); }));
-      const target = parseFloat(figure.getAttribute('data-target'));
-      if (numbers.length && Number.isFinite(target)) {
-        const sums = figure.hasAttribute('data-stack') ? state.rows.map(row => row.cells.slice(1).reduce((sum, cell) => sum + (Number.parseFloat(cell) || 0), 0)) : [];
-        if (target < Math.min(0, ...numbers) || target > Math.max(...numbers, ...sums) * 1.25) { state.dropTarget = true; notes.push(ui('grid.targetDropped', { target })); }
-      }
+      const held = state.restoreTarget, value = held ? held.value : parseFloat(figure.getAttribute('data-target')), label = held ? held.label : figure.getAttribute('data-target-label') || '';
+      let dropped = null;
+      state.restoreTarget = null;
+      if (Number.isFinite(value)) { dropped = { value, label, text: String(value) }; state.dropTarget = true; notes.push(ui('grid.targetDropped', { target: value })); }
       const unit = this.unitOf(state);
       if (unit && !units.size && !state.dirtyUnit && state.rows.some((row, r) => row.cells.some((cell, c) => this.isNumber(state, r, c) && /[%€$£]/.test(cell)))) { state.unit = ''; state.dirtyUnit = true; notes.push(ui('grid.unitReset', { unit: unit.trim() })); }
+      return dropped;
     },
     /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes". */
     isFlagColumn(rows, step, header) {
@@ -440,14 +442,23 @@
       state.typing = null;
     },
     /** The grid's data as a copy that nothing else changes. */
-    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads })); },
+    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads, unitWas: this.unitOf(state), targetWas: null })); },
+    /** Takes a snapshot back into the grid: its data, and the chart's unit (written again, so a pasted unit goes with the paste) and the target line a paste dropped (written back). */
+    apply(state, snapshot) {
+      const { unitWas, targetWas } = snapshot;
+      Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
+      delete state.unitWas; delete state.targetWas;
+      if (typeof unitWas === 'string') { state.unit = unitWas; state.dirtyUnit = true; }
+      state.dropTarget = false;
+      state.restoreTarget = targetWas && targetWas.undo ? targetWas : null;
+    },
     /** The grid goes back to `snapshot` (the one a paste took), dropping the steps after it; when it is gone, one step back. */
     restore(state, snapshot) {
       const index = state.undo.indexOf(snapshot);
       if (index < 0) { this.step(state, true); return; }
       state.undo.length = index;
       state.redo = [];
-      Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
+      this.apply(state, snapshot);
     },
     /** Ctrl+Z (`back`) or Ctrl+Y: the grid goes to the step before, or forward again. */
     step(state, back) {
@@ -456,7 +467,7 @@
       if (active && state.box.contains(active) && active.matches('[data-c]')) active.blur();   // (its change is written now, not after the grid went back)
       if (!from.length) return;
       (back ? state.redo : state.undo).push(this.copyOf(state));
-      Object.assign(state, from.pop(), { typing: null });
+      this.apply(state, from.pop());
       const at = state.at || { r: 0, c: 0 };
       this.render(state, { row: Math.min(at.r, state.rows.length - 1), column: Math.min(at.c, state.columns - 1) });
       this.later(state);
@@ -496,13 +507,16 @@
     /** Writes the rows back as the lines of the field and lets the field's own change take it. The first write is the one undo step; later ones take its place. Nothing when nothing changed or too few rows are left. */
     commit(state, final) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean).join('\n'), min = state.spec.min || 1;
-      if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget) return;
+      if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget && !state.restoreTarget && !state.setDecimal) return;
       if (lines.split('\n').length < min || !lines) { if (final) showToast(ui('fx.set.tooFew', { min })); return; }   // (the field keeps its lines)
       const field = state.locate(), top = editor.history[editor.history.length - 1];
       field.value = lines;
       if (state.unit !== undefined) field.dataset.gridUnit = state.unit;   // (the Rows change writes the unit with the rows: one undo step)
       state.dirtyUnit = false;
       if (state.dropTarget) { field.dataset.gridDrop = '1'; state.dropTarget = false; }   // (the chart drops its target line in the same undo step)
+      if (state.restoreTarget) { field.dataset.gridTarget = JSON.stringify({ value: state.restoreTarget.value, label: state.restoreTarget.label }); state.restoreTarget = null; }   // (Keep: the chart gets its target line back in the same undo step)
+      if (state.remark) { field.dataset.gridSamples = '1'; state.remark = false; }   // (the layout's example subtitle is an example again)
+      if (state.setDecimal) { field.dataset.gridDecimal = state.setDecimal; state.setDecimal = null; }   // (the deck writes numbers with a decimal comma, in the same undo step)
       if (state.paste) { field.dataset.gridPaste = JSON.stringify(state.paste); state.paste = null; }   // (the setting writes the header names and drops what no longer fits, in the same undo step)
       field.dispatchEvent(new Event('change', { bubbles: true }));
       state.last = lines;
@@ -516,6 +530,10 @@
         scaleThumbnails(state.preview);
       });
     },
+    /** A number cell as the grid shows it: in a decimal-comma deck "1234.5" is "1234,5" (the cell itself stays as stored, with a point). */
+    show(state, r, c) { return this.isNumber(state, r, c) ? this.showText(state.rows[r].cells[c], true) : state.rows[r].cells[c]; },
+    /** A stored number text with the deck's decimal mark: only a plain "12.5" (no thousands comma in it) changes. */
+    showText(text, number) { return number && documentDecimalMark() === ',' && !/,/.test(text) && /^[^\d]*-?\d+\.\d+[^\d.]*$/.test(text) ? text.replace('.', ',') : text; },
     /** The chart's unit as the window shows it (a paste's own unit first); null when the list is no chart. */
     unitOf(state) {
       const figure = state.spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
@@ -526,7 +544,7 @@
       state.quiet = true;   // (the cell that is replaced must not write its late change into the data)
       const { spec, rows, columns } = state, series = !!spec.series, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
       const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' tabindex="-1" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');   // (the tools in a header are no Tab stops: Tab goes from cell to cell)
-      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
+      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(this.show(state, r, c)) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
       const head = (name, c) => '<th scope="col">' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') + escapeHtml(name) + (series && c > 0 ? '<span class="data-col-tools">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : '') + '</th>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui(editorTouch.on ? 'grid.hintTouch' : 'grid.hint')) + '</p>' +
         '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + '</div></div>' +

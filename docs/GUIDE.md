@@ -377,6 +377,8 @@ Tips for single layouts:
 **Chart data: type, paste from Excel, import and export CSV.** *Edit as a grid…* under a list field of a chart or diagram (also a double-click on it, right-click › Edit data…, or the touch bar's Numbers) opens the values as cells next to a small picture of the slide, redrawn as you type.
 
 - **Paste** cells from Excel, Google Sheets or CSV text. A paste into a cell fills from there and grows the rows and series; the top-left corner cell (or the Paste button) replaces everything after a question. "1.234,5", "12,5%", "€ 1,200" and "2k" are read as numbers.
+- **Full replace and the target line:** a paste that replaces everything removes the chart's target line (the old goal rarely fits new numbers) and the status line says so, with a **Keep the target line** button. The example subtitle of the layout becomes example text again, so it is clear it needs new words.
+- **Decimal comma:** when a paste has decimal commas and the deck's Numbers setting is automatic, the status line offers **Write numbers as 1.234,5**, which sets Numbers for the whole deck (one undo step with the paste). In a decimal-comma deck the grid shows decimals with a comma.
 - **Decisions:** when a paste could mean two things (a header row, decimal commas), a short question appears with the choices. **Switch** turns the answer around.
 - **Use first row as names** or **Use first row as data** moves the first row between the series names and the numbers.
 - **Unit** sets the unit for the whole chart ("%", "k€", "mln"). A unit such as k€ or mln means the numbers are already counted in it, so the axis does not shorten them again.

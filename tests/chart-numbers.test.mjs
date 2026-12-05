@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const make = mark => load(['chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually'], { Math, documentDecimalMark: () => mark });
+const make = mark => load(['chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually'], { Math, chartGroupFrom: 5, documentDecimalMark: () => mark });
 const en = make('.'), nl = make(',');
 
 test('scaled units are not shortened again', () => {
@@ -41,4 +41,34 @@ test('shares of 100% leave negatives out', () => {
 test('when one label wraps all of them wrap at the same word', () => {
   assert.deepEqual(plain(en.chartWrapEqually([['Q1', '2025'], ['Q2 2025']], ['Q1 2025', 'Q2 2025'])), [['Q1', '2025'], ['Q2', '2025']]);
   assert.deepEqual(plain(en.chartWrapEqually([['Q1 2025'], ['Q2 2025']], ['Q1 2025', 'Q2 2025'])), [['Q1 2025'], ['Q2 2025']]);
+});
+
+test('a unit set on the chart (data-unit k€) is not shortened again, ticks and totals alike', () => {
+  assert.equal(en.chartAmount(9710, '9710', 'k€', { compact: true, post: 2 }), '9710k€');
+  assert.equal(nl.chartAmount(12500, '12500', 'k€', { compact: true, post: 2 }), '12.500k€');
+  assert.equal(nl.chartAmount(-2500, '-2500', 'k€', { compact: true, post: 2 }), '\u22122500k€');
+  assert.equal(en.chartAmount(5, '5', 'mln', { compact: true, post: 2 }), '5');
+  assert.equal(en.chartAmount(5, '5', 'mln'), '5mln');
+});
+
+test('a total of whole data stays whole', () => {
+  assert.equal(en.chartAmount(100.00000000000001, '10', '', { decimals: 0 }), '100');
+  assert.equal(nl.chartAmount(12.5, '10,5', '', { decimals: 1 }), '12,5');
+});
+
+test('thousands marks start at four digits when a number of the chart has five', () => {
+  const ctx = load(['chartGroupFor', 'chartUnits', 'chartUnitScale', 'chartNiceText', 'chartNumberText', 'formatChartNumber'], { Math, chartGroupFrom: 5, documentDecimalMark: () => ',' });
+  assert.equal(ctx.chartNiceText('9710k€'), '9710k€');
+  ctx.chartGroupFor([{ value: 9710000, text: '9710k€' }, { value: 10205000, text: '10205k€' }]);
+  assert.equal(ctx.chartNiceText('9710k€'), '9.710k€');
+  assert.equal(ctx.chartNumberText(9710), '9.710');
+  ctx.chartGroupFor([{ value: 9710, text: '9710' }]);
+  assert.equal(ctx.chartNumberText(9710), '9710');
+});
+
+test('numbers of the comparison charts: the deck decimal mark and a real minus', () => {
+  const ctx = load(['chartTokenText', 'chartSigned', 'chartNiceText', 'chartNumberText', 'formatChartNumber'], { Math, chartGroupFrom: 5, documentDecimalMark: () => ',' });
+  assert.equal(ctx.chartTokenText('98.2%'), '98,2%');
+  assert.equal(ctx.chartTokenText('-5'), '\u22125');
+  assert.equal(ctx.chartSigned(-3.5), '\u22123,5');
 });

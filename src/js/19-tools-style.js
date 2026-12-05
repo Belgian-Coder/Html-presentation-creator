@@ -376,6 +376,16 @@
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
     },
+    /** After a chart's numbers were all replaced: a line of text beside the chart (its subtitle) that still holds the layout's example words is an example again, so it is clear it needs new words. */
+    remarkSamples(scene, chart) {
+      if (!scene) return;
+      let marked = false;
+      scene.querySelectorAll('p, .lead, .subtitle, figcaption').forEach(element => {
+        if (element.children.length || (chart && chart.contains(element) && !element.matches('figcaption')) || element.hasAttribute('data-sample') || element.closest('[data-sample], .speaker-notes, svg, script, style, .quiz-correct')) return;
+        if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
+      });
+      if (marked) scene.setAttribute('data-samples', '');
+    },
     /** Typed in: the text (and any text it is part of or holds) is no longer an example. */
     unmarkSample(element) {
       if (!element || element.nodeType !== Node.ELEMENT_NODE) return;

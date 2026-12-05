@@ -49,16 +49,19 @@
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
+    if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.token(0, 0) }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
     const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
     const textOf = (i, s) => (setup.percent ? Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from) + '%' : setup.text(i, s));
     const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.max(0, setup.value(i, k)) : setup.value(i, k)), 0);
-    const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit);
+    const decimals = Math.max(0, ...rows.flatMap((row, i) => series.map((x, s) => ((/[.,](\d{1,2})\D*$/.exec(setup.token(i, s)) || [])[1] || '').length)));   // (the most decimals the data has: a total never shows more, so whole data gives whole totals)
+    const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit, { decimals });
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
     const legend = chartLegendSvg(setup, figure), span = ticks.high - ticks.low;
     const dropped = setup.percent ? rows.flatMap((row, i) => series.filter((x, s) => setup.value(i, s) < 0).map(item => row.label + ' \u00b7 ' + item.name)) : [], droppedRoom = dropped.length ? 36 : 0;
     const targetRoom = setup.target !== null && !horizontal ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0, plotRight = width - targetRoom;
     const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
-    const room0 = (width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
+    const halfTotal = setup.totals && !hidden && !horizontal ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 36, figure))) / 2 + 8 : 0;   // (an upright total stands over its bar: the axis numbers keep clear of half of it)
+    const room0 = Math.min((width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, (width - targetRoom) / n / 2 - halfTotal), tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
     let place, centre, thick, height, labelSet, frame;
     if (horizontal) {
       const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;

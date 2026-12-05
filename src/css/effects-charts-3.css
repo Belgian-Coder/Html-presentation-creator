@@ -11,6 +11,7 @@
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
 .fx-c3-plot .head { font-size: 21px; letter-spacing: .1em; text-transform: uppercase; }
+.fx-c3-plot .head .unit { text-transform: none; }
 .fx-c3-plot .halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }
 .fx-c3-plot .grid { stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 3 8; }
 .fx-c3-plot .axis { stroke: var(--color-line); stroke-width: 2; }

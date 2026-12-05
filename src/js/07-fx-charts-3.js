@@ -1,5 +1,5 @@
 //@ Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list).
-//@ uses: effects, chartText, chartSvg, chartNiceMax, chartTicks, chartInstant, formatChartNumber, chartUnits, chartPointsText, chartStagger, chartTextWidth, multiplesCells, revealStepOf (from 07-fx-analysis, 07-components-charts, 07-components-motion, 03-helpers)
+//@ uses: chartNumberText, chartNiceText, effects, chartText, chartSvg, chartNiceMax, chartTicks, chartInstant, formatChartNumber, chartUnits, chartPointsText, chartStagger, chartTextWidth, multiplesCells, revealStepOf (from 07-fx-analysis, 07-components-charts, 07-components-motion, 03-helpers)
 //@ where: shared
   /* ---- Four comparison charts (radar, slope, dumbbell, bubble): shared helpers ----
      The HTML as written is the list `<ul><li><b>Name</b><span>numbers</span></li></ul>` (a data-highlight on an item marks the one in the accent
@@ -55,6 +55,16 @@
   }
   /** A new SVG node with `attrs`, added to `parent` (the node is given back). */
   function chartAdd(parent, tag, attrs, text) { return parent.appendChild(chartSvg(tag, attrs, text)); }
+  /** A number as the deck writes it, with a real minus sign ("−3,5" in a decimal-comma deck). */
+  function chartSigned(value) { return (value < 0 ? '\u2212' : '') + chartNumberText(value); }
+  /** A number as written in a list ("98.2%", "-5") in the deck's decimal mark and thousands marks, with a real minus sign. */
+  function chartTokenText(token) { return chartNiceText(String(token).replace(/\u2212/g, '-')).replace(/^([^\d-]*)-/, '$1\u2212'); }
+  /** An axis title in the plot: its units (in brackets, "k€", "%") keep their capitals when the style writes the title in capitals. */
+  function chartHeadAdd(svg, attrs, name) {
+    const node = chartAdd(svg, 'text', attrs);
+    String(name).split(/(\([^)]*\)|\[[^\]]*\]|\b(?:k|K|M|bn|mln)?[\u20ac$\u00a3\u00a5]|%)/).forEach((part, index) => { if (part) chartAdd(node, 'tspan', index % 2 ? { class: 'unit' } : {}, part); });
+    return node;
+  }
   /** A group of the plot for list row `index`, on from its click (data-i), coming after `delay` seconds. */
   function chartGroup(parent, className, index, delay, extra) {
     const group = chartAdd(parent, 'g', { class: className, 'data-i': index });
@@ -119,7 +129,7 @@
         chartAdd(key, 'rect', { class: 'swatch', x: 960, y: y - 13, width: 26, height: 26, rx: 6 });
         chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 1004, y: y + 10 }, row.label);
       });
-      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, formatChartNumber(value)); });   // (the ring numbers last, on top of the shapes, between the first two axes)
+      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, chartSigned(value)); });   // (the ring numbers last, on top of the shapes, between the first two axes)
     },
   }, chartMotion));
 
@@ -153,9 +163,9 @@
         chartAdd(group, 'circle', { class: 'dot r', cx: right, cy: y1.toFixed(1), r: row.highlight ? 11 : 8 });
         const lt = chartAdd(group, 'text', { class: 'lab l', x: left - 24, y: (spreadLeft[place] + 8).toFixed(1), 'text-anchor': 'end' });
         chartAdd(lt, 'tspan', { class: 'name' }, row.label + '  ');
-        chartAdd(lt, 'tspan', { class: 'num' }, row.tokens[0]);
+        chartAdd(lt, 'tspan', { class: 'num' }, chartTokenText(row.tokens[0]));
         const rt = chartAdd(group, 'text', { class: 'lab r', x: right + 24, y: (spreadRight[place] + 8).toFixed(1) });
-        chartAdd(rt, 'tspan', { class: 'num' }, row.tokens[1]);
+        chartAdd(rt, 'tspan', { class: 'num' }, chartTokenText(row.tokens[1]));
         chartAdd(rt, 'tspan', { class: 'name' }, '  ' + row.label);
       });
     },
@@ -175,10 +185,11 @@
       good.sort((a, b) => (b.values[0] - b.values[1]) - (a.values[0] - a.values[1]));
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
       chartLiftAxis(ticks, all);
-      const x0 = 330, x1 = 1130, rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
+      const units = chartUnits(good[0].tokens[0]), gapText = row => { const gap = row.values[0] - row.values[1]; return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + chartNumberText(gap) + chartUnits(row.tokens[0]).post); };
+      const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(token => chartTextWidth(chartTokenText(token), 22, el) * 1.25)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));   // (the numbers are set in a heavy face: measured wider than the body face)
+      const x0 = 330, x1 = Math.max(x0 + 360, Math.min(1130, Math.floor(1268 - widestGap - 24 - widestNumber - 26 - 12))), rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
       const at = value => x0 + (value - ticks.low) / (ticks.high - ticks.low) * (x1 - x0);
       const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', ui('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
-      const units = chartUnits(good[0].tokens[0]);
       const names = [el.getAttribute('data-a'), el.getAttribute('data-b')];
       names.forEach((name, k) => {
         if (!name) return;
@@ -188,7 +199,7 @@
       });
       ticks.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === 0 ? 'axis' : 'grid', x1: at(value).toFixed(1), y1: first - 14, x2: at(value).toFixed(1), y2: first + good.length * rowHeight });
-        chartAdd(svg, 'text', { class: 'tick', x: at(value).toFixed(1), y: first + good.length * rowHeight + 30, 'text-anchor': 'middle' }, units.pre + formatChartNumber(value) + units.post);
+        chartAdd(svg, 'text', { class: 'tick', x: at(value).toFixed(1), y: first + good.length * rowHeight + 30, 'text-anchor': 'middle' }, units.pre + chartSigned(value) + units.post);
       });
       const delays = chartDelays(rows, good.map(row => rows.indexOf(row)));
       good.forEach((row, place) => {
@@ -200,10 +211,9 @@
         chartAdd(group, 'circle', { class: 'dot a', cx: xa.toFixed(1), cy: y, r: 13 });
         const mover = chartAdd(group, 'circle', { class: 'dot b', cx: xb.toFixed(1), cy: y, r: 13 });
         mover.setAttribute('style', '--dx:' + (xa - xb).toFixed(1) + 'px');
-        chartAdd(group, 'text', { class: 'num', x: (xa + (a1 ? -26 : 26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'end' : 'start' }, row.tokens[0]);
-        chartAdd(group, 'text', { class: 'num', x: (xb + (a1 ? 26 : -26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'start' : 'end' }, row.tokens[1]);
-        const gap = a - b, sign = gap > 0 ? '+' : gap < 0 ? '\u2212' : '';
-        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, sign + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + formatChartNumber(Math.abs(gap)) + chartUnits(row.tokens[0]).post));
+        chartAdd(group, 'text', { class: 'num', x: (xa + (a1 ? -26 : 26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'end' : 'start' }, chartTokenText(row.tokens[0]));
+        chartAdd(group, 'text', { class: 'num', x: (xb + (a1 ? 26 : -26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'start' : 'end' }, chartTokenText(row.tokens[1]));
+        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, gapText(row));
       });
     },
   }, chartMotion));
@@ -221,19 +231,19 @@
       if (!good.length) return;
       const xs = good.map(row => row.values[0]), ys = good.map(row => row.values[1]), sizes = good.map(row => Math.max(0, row.values[2]));
       const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
-      const left = 110, right = 1240, top = 20, base = 392;
+      const xu = chartUnits(good[0].tokens[0]), yu = chartUnits(good[0].tokens[1]), left = 110, right = 1240, top = 20, base = 392;
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
       const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', ui('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
       yt.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === yt.low ? 'axis' : 'grid', x1: left, y1: py(value).toFixed(1), x2: right, y2: py(value).toFixed(1) });
-        chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, formatChartNumber(value));
+        chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, yu.pre + chartSigned(value) + yu.post);
       });
       xt.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === xt.low ? 'axis' : 'grid', x1: px(value).toFixed(1), y1: top, x2: px(value).toFixed(1), y2: base });
-        chartAdd(svg, 'text', { class: 'tick', x: px(value).toFixed(1), y: base + 30, 'text-anchor': 'middle' }, formatChartNumber(value));
+        chartAdd(svg, 'text', { class: 'tick', x: px(value).toFixed(1), y: base + 30, 'text-anchor': 'middle' }, xu.pre + chartSigned(value) + xu.post);
       });
-      chartAdd(svg, 'text', { class: 'head', x: (left + right) / 2, y: base + 66, 'text-anchor': 'middle' }, el.getAttribute('data-x') || '');
-      chartAdd(svg, 'text', { class: 'head', x: 0, y: 0, 'text-anchor': 'middle', transform: 'translate(26 ' + ((top + base) / 2) + ') rotate(-90)' }, el.getAttribute('data-y') || '');
+      chartHeadAdd(svg, { class: 'head', x: (left + right) / 2, y: base + 66, 'text-anchor': 'middle' }, el.getAttribute('data-x') || '');
+      chartHeadAdd(svg, { class: 'head', x: 0, y: 0, 'text-anchor': 'middle', transform: 'translate(26 ' + ((top + base) / 2) + ') rotate(-90)' }, el.getAttribute('data-y') || '');
       const quadrant = (el.getAttribute('data-quadrant') || '').split(/[,;]\s*/).map(Number);
       if (quadrant.length === 2 && quadrant.every(Number.isFinite)) {
         chartAdd(svg, 'line', { class: 'quad', x1: px(quadrant[0]).toFixed(1), y1: top, x2: px(quadrant[0]).toFixed(1), y2: base });

@@ -2552,6 +2552,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
 .fx-c3-plot .head { font-size: 21px; letter-spacing: .1em; text-transform: uppercase; }
+.fx-c3-plot .head .unit { text-transform: none; }
 .fx-c3-plot .halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }
 .fx-c3-plot .grid { stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 3 8; }
 .fx-c3-plot .axis { stroke: var(--color-line); stroke-width: 2; }
@@ -11121,7 +11122,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.unit": "Unit",
   "grid.unitSet": "Unit set to {unit}.",
   "grid.unitReset": "The unit \"{unit}\" was cleared, because the cells carry their own.",
-  "grid.targetDropped": "The target line at {target} was removed, because it lies outside the new numbers.",
+  "grid.targetDropped": "The target line at {target} was removed: new numbers rarely fit the old goal.",
+  "grid.keepTarget": "Keep the target line",
+  "grid.targetKept": "The target line at {target} is back.",
+  "grid.writeComma": "Write numbers as 1.234,5",
+  "grid.decimalSet": "The deck now writes numbers as 1.234,5 (Numbers in the deck settings).",
   "grid.noteText": "Note for the chart",
   "grid.noteClick": "Comes with click",
   "grid.noteAuto": "auto",
@@ -16795,12 +16800,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function chartHeaderRow(row) { return !row.querySelector('td') && row.querySelectorAll('th').length > 1; }
   /** The rows of the table: label, the first value (valueText, value) and every value of the row in `values` (one per series). */
   function chartRowsOf(figure) {
-    return Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
+    const rows = Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
       const cells = row.querySelectorAll('th, td');
       const values = Array.from(cells).slice(1).map(cell => ({ valueText: cell.textContent.trim(), value: parseChartNumber(cell.textContent), note: cell.getAttribute('data-note') || '', noteStep: Math.max(0, parseInt(cell.getAttribute('data-note-step'), 10) || 0) }));
       if (!values.length) values.push({ valueText: '0', value: 0 });
       return { label: cells[0] ? cells[0].textContent.trim() : '', valueText: values[0].valueText, value: values[0].value, values, highlight: row.classList.contains('is-highlight') };
     }).filter(row => row.label || row.valueText);
+    chartGroupFor([].concat(...rows.map(row => row.values)).map(item => ({ value: item.value, text: item.valueText })));
+    return rows;
   }
   /** The series of a table (one per value column): { name, highlight, colour } from the header row (class is-highlight and data-colour on a header cell), "Series 2" when there is none. */
   function chartSeriesOf(figure, rows) {
@@ -16942,6 +16949,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
   function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + unit; }
+  let chartGroupFrom = 5;   // (the digits from which a number gets thousands marks: 5, or 4 in a chart that has a number of five digits, so "9.710" and "10.205" match)
+  /** Sets the thousands marks of the chart being drawn from its numbers (`values`: { value, text }): from four digits when any number has five or more (a unit such as k€ counts the number as written), else from five. */
+  function chartGroupFor(values) { chartGroupFrom = 5; chartGroupAdd(values); }
+  /** Also counts more numbers of the chart (its axis top, the totals of stacked bars): `values` as { value, text }; from five digits in any of them the marks start at four. */
+  function chartGroupAdd(values) {
+    if (values.some(item => { const counted = chartUnitScale(chartUnits(item.text).post), size = Math.abs(item.value) / (counted ? counted.divide : 1); return Number.isFinite(size) && Math.floor(size).toString().length >= 5; })) chartGroupFrom = 4;
+  }
   /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); text it does not understand, and a lone mark before three digits ("1.200"), stays as typed. */
   function chartNiceText(text) {
     const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
@@ -16949,12 +16963,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
     if (mark && fraction.length === 3 && whole.length <= 3 && !/^0+$/.test(whole)) return text;   
     const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
-    return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
+    return (minus ? '\u2212' : '') + before + (whole.length >= chartGroupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
   }
   /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
   function chartNumberText(value) {
     const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',';
-    return (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+    return (whole.length >= chartGroupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
   }
   /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
   function chartLocal(text) { return String(text).replace('.', documentDecimalMark()); }
@@ -17066,10 +17080,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
     const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
+    chartGroupAdd([{ value: high, text: rows[0].valueText }]);
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    const tickTexts = ticks.list.map(value => chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
+    const countedIn = chartUnitScale(unit) || chartUnitScale(chartUnits(rows[0].valueText).post);   // (k€ or mln: the numbers are already counted in it, so the axis never shortens them again)
+    const tickTexts = ticks.list.map(value => countedIn ? chartAmount(value, rows[0].valueText, unit, { post: 2 }) : chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
@@ -17143,10 +17159,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands. */
   function chartAmount(value, token, unit, options = {}) {
-    const units = chartUnits(token), size = Math.abs(value), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post);
-    if (counted) return sign + units.pre + chartNumberText(size / counted.divide) + units.post;
+    const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit);
+    const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
+    const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
+    if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
+    if (byUnit) return sign + units.pre + chartNumberText(size) + (unit.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post), post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
-    return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : chartNumberText(size)) + post;
+    return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : written(size)) + post;
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
   function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
@@ -17166,7 +17185,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return out;
   }
   /** A difference in percentage points as words: "1 pt", "22 pts". */
-  function chartPointsText(diff) { return ui(Math.abs(diff) === 1 ? 'chart.point' : 'chart.points', { n: formatChartNumber(Math.abs(diff)) }); }
+  function chartPointsText(diff) { return ui(Math.abs(diff) === 1 ? 'chart.point' : 'chart.points', { n: chartNumberText(Math.abs(diff)) }); }
   /** The difference of `value` to `base` as text and whether it is good news: percents in points ("+10 pts"), a base above 0 in whole percent ("+12%", "−5%"),
       else the plain difference in the unit of `token`; `better` "lower" makes a drop the good news. */
   function chartDeltaOf(value, base, token, unit, better) {
@@ -17256,6 +17275,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
+    chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
     const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
@@ -17356,6 +17376,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = setup.target === null ? [] : [setup.target];
     const ticks = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all)), { low, high } = ticks;
+    chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);
     const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }) : ''; });
     const widthOf = (text, size) => (text ? chartTextWidth(text, size, figure) : 0);
     const valueRoom = Math.min(460, Math.max(60, ...rows.flatMap((row, i) => series.map((x, s) => widthOf(setup.text(i, s), 22) + (s === setup.lead && deltaTexts[i] ? widthOf(deltaTexts[i], 20) + 16 : 0)))) + 22);
@@ -17604,6 +17625,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (old) cancelAnimationFrame(old.run);
     const sort = kind === 'hbar' && figure.getAttribute('data-sort') === 'value', names = series.map(item => item.name);
     const valuesOf = k => rows.map(row => Math.max(0, row.values[k].value)), ticks = chartTicks(0, Math.max(1, ...series.flatMap((x, k) => valuesOf(k))));
+    chartGroupAdd([{ value: ticks.high, text: rows[0].valueText }]);
     const target = k => { const values = valuesOf(k); return { values, ranks: chartStoryRanks(values, sort), from: k, to: k, mix: 1 }; };
     const model = {
       rows, ticks, kind, high: ticks.high, textOf: (i, k) => chartShown(rows[i].values[k], unit),
@@ -17724,16 +17746,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
+    if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.token(0, 0) }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
     const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
     const textOf = (i, s) => (setup.percent ? Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from) + '%' : setup.text(i, s));
     const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.max(0, setup.value(i, k)) : setup.value(i, k)), 0);
-    const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit);
+    const decimals = Math.max(0, ...rows.flatMap((row, i) => series.map((x, s) => ((/[.,](\d{1,2})\D*$/.exec(setup.token(i, s)) || [])[1] || '').length)));   // (the most decimals the data has: a total never shows more, so whole data gives whole totals)
+    const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit, { decimals });
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
     const legend = chartLegendSvg(setup, figure), span = ticks.high - ticks.low;
     const dropped = setup.percent ? rows.flatMap((row, i) => series.filter((x, s) => setup.value(i, s) < 0).map(item => row.label + ' \u00b7 ' + item.name)) : [], droppedRoom = dropped.length ? 36 : 0;
     const targetRoom = setup.target !== null && !horizontal ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0, plotRight = width - targetRoom;
     const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
-    const room0 = (width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
+    const halfTotal = setup.totals && !hidden && !horizontal ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 36, figure))) / 2 + 8 : 0;   // (an upright total stands over its bar: the axis numbers keep clear of half of it)
+    const room0 = Math.min((width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, (width - targetRoom) / n / 2 - halfTotal), tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
     let place, centre, thick, height, labelSet, frame;
     if (horizontal) {
       const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
@@ -23326,6 +23351,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A new SVG node with `attrs`, added to `parent` (the node is given back). */
   function chartAdd(parent, tag, attrs, text) { return parent.appendChild(chartSvg(tag, attrs, text)); }
+  /** A number as the deck writes it, with a real minus sign ("−3,5" in a decimal-comma deck). */
+  function chartSigned(value) { return (value < 0 ? '\u2212' : '') + chartNumberText(value); }
+  /** A number as written in a list ("98.2%", "-5") in the deck's decimal mark and thousands marks, with a real minus sign. */
+  function chartTokenText(token) { return chartNiceText(String(token).replace(/\u2212/g, '-')).replace(/^([^\d-]*)-/, '$1\u2212'); }
+  /** An axis title in the plot: its units (in brackets, "k€", "%") keep their capitals when the style writes the title in capitals. */
+  function chartHeadAdd(svg, attrs, name) {
+    const node = chartAdd(svg, 'text', attrs);
+    String(name).split(/(\([^)]*\)|\[[^\]]*\]|\b(?:k|K|M|bn|mln)?[\u20ac$\u00a3\u00a5]|%)/).forEach((part, index) => { if (part) chartAdd(node, 'tspan', index % 2 ? { class: 'unit' } : {}, part); });
+    return node;
+  }
   /** A group of the plot for list row `index`, on from its click (data-i), coming after `delay` seconds. */
   function chartGroup(parent, className, index, delay, extra) {
     const group = chartAdd(parent, 'g', { class: className, 'data-i': index });
@@ -23390,7 +23425,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartAdd(key, 'rect', { class: 'swatch', x: 960, y: y - 13, width: 26, height: 26, rx: 6 });
         chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 1004, y: y + 10 }, row.label);
       });
-      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, formatChartNumber(value)); });   // (the ring numbers last, on top of the shapes, between the first two axes)
+      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, chartSigned(value)); });   // (the ring numbers last, on top of the shapes, between the first two axes)
     },
   }, chartMotion));
 
@@ -23424,9 +23459,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartAdd(group, 'circle', { class: 'dot r', cx: right, cy: y1.toFixed(1), r: row.highlight ? 11 : 8 });
         const lt = chartAdd(group, 'text', { class: 'lab l', x: left - 24, y: (spreadLeft[place] + 8).toFixed(1), 'text-anchor': 'end' });
         chartAdd(lt, 'tspan', { class: 'name' }, row.label + '  ');
-        chartAdd(lt, 'tspan', { class: 'num' }, row.tokens[0]);
+        chartAdd(lt, 'tspan', { class: 'num' }, chartTokenText(row.tokens[0]));
         const rt = chartAdd(group, 'text', { class: 'lab r', x: right + 24, y: (spreadRight[place] + 8).toFixed(1) });
-        chartAdd(rt, 'tspan', { class: 'num' }, row.tokens[1]);
+        chartAdd(rt, 'tspan', { class: 'num' }, chartTokenText(row.tokens[1]));
         chartAdd(rt, 'tspan', { class: 'name' }, '  ' + row.label);
       });
     },
@@ -23446,10 +23481,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       good.sort((a, b) => (b.values[0] - b.values[1]) - (a.values[0] - a.values[1]));
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
       chartLiftAxis(ticks, all);
-      const x0 = 330, x1 = 1130, rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
+      const units = chartUnits(good[0].tokens[0]), gapText = row => { const gap = row.values[0] - row.values[1]; return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + chartNumberText(gap) + chartUnits(row.tokens[0]).post); };
+      const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(token => chartTextWidth(chartTokenText(token), 22, el) * 1.25)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));   // (the numbers are set in a heavy face: measured wider than the body face)
+      const x0 = 330, x1 = Math.max(x0 + 360, Math.min(1130, Math.floor(1268 - widestGap - 24 - widestNumber - 26 - 12))), rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
       const at = value => x0 + (value - ticks.low) / (ticks.high - ticks.low) * (x1 - x0);
       const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', ui('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
-      const units = chartUnits(good[0].tokens[0]);
       const names = [el.getAttribute('data-a'), el.getAttribute('data-b')];
       names.forEach((name, k) => {
         if (!name) return;
@@ -23459,7 +23495,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       ticks.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === 0 ? 'axis' : 'grid', x1: at(value).toFixed(1), y1: first - 14, x2: at(value).toFixed(1), y2: first + good.length * rowHeight });
-        chartAdd(svg, 'text', { class: 'tick', x: at(value).toFixed(1), y: first + good.length * rowHeight + 30, 'text-anchor': 'middle' }, units.pre + formatChartNumber(value) + units.post);
+        chartAdd(svg, 'text', { class: 'tick', x: at(value).toFixed(1), y: first + good.length * rowHeight + 30, 'text-anchor': 'middle' }, units.pre + chartSigned(value) + units.post);
       });
       const delays = chartDelays(rows, good.map(row => rows.indexOf(row)));
       good.forEach((row, place) => {
@@ -23471,10 +23507,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartAdd(group, 'circle', { class: 'dot a', cx: xa.toFixed(1), cy: y, r: 13 });
         const mover = chartAdd(group, 'circle', { class: 'dot b', cx: xb.toFixed(1), cy: y, r: 13 });
         mover.setAttribute('style', '--dx:' + (xa - xb).toFixed(1) + 'px');
-        chartAdd(group, 'text', { class: 'num', x: (xa + (a1 ? -26 : 26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'end' : 'start' }, row.tokens[0]);
-        chartAdd(group, 'text', { class: 'num', x: (xb + (a1 ? 26 : -26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'start' : 'end' }, row.tokens[1]);
-        const gap = a - b, sign = gap > 0 ? '+' : gap < 0 ? '\u2212' : '';
-        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, sign + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + formatChartNumber(Math.abs(gap)) + chartUnits(row.tokens[0]).post));
+        chartAdd(group, 'text', { class: 'num', x: (xa + (a1 ? -26 : 26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'end' : 'start' }, chartTokenText(row.tokens[0]));
+        chartAdd(group, 'text', { class: 'num', x: (xb + (a1 ? 26 : -26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'start' : 'end' }, chartTokenText(row.tokens[1]));
+        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, gapText(row));
       });
     },
   }, chartMotion));
@@ -23492,19 +23527,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!good.length) return;
       const xs = good.map(row => row.values[0]), ys = good.map(row => row.values[1]), sizes = good.map(row => Math.max(0, row.values[2]));
       const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
-      const left = 110, right = 1240, top = 20, base = 392;
+      const xu = chartUnits(good[0].tokens[0]), yu = chartUnits(good[0].tokens[1]), left = 110, right = 1240, top = 20, base = 392;
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
       const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', ui('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
       yt.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === yt.low ? 'axis' : 'grid', x1: left, y1: py(value).toFixed(1), x2: right, y2: py(value).toFixed(1) });
-        chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, formatChartNumber(value));
+        chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, yu.pre + chartSigned(value) + yu.post);
       });
       xt.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === xt.low ? 'axis' : 'grid', x1: px(value).toFixed(1), y1: top, x2: px(value).toFixed(1), y2: base });
-        chartAdd(svg, 'text', { class: 'tick', x: px(value).toFixed(1), y: base + 30, 'text-anchor': 'middle' }, formatChartNumber(value));
+        chartAdd(svg, 'text', { class: 'tick', x: px(value).toFixed(1), y: base + 30, 'text-anchor': 'middle' }, xu.pre + chartSigned(value) + xu.post);
       });
-      chartAdd(svg, 'text', { class: 'head', x: (left + right) / 2, y: base + 66, 'text-anchor': 'middle' }, el.getAttribute('data-x') || '');
-      chartAdd(svg, 'text', { class: 'head', x: 0, y: 0, 'text-anchor': 'middle', transform: 'translate(26 ' + ((top + base) / 2) + ') rotate(-90)' }, el.getAttribute('data-y') || '');
+      chartHeadAdd(svg, { class: 'head', x: (left + right) / 2, y: base + 66, 'text-anchor': 'middle' }, el.getAttribute('data-x') || '');
+      chartHeadAdd(svg, { class: 'head', x: 0, y: 0, 'text-anchor': 'middle', transform: 'translate(26 ' + ((top + base) / 2) + ') rotate(-90)' }, el.getAttribute('data-y') || '');
       const quadrant = (el.getAttribute('data-quadrant') || '').split(/[,;]\s*/).map(Number);
       if (quadrant.length === 2 && quadrant.every(Number.isFinite)) {
         chartAdd(svg, 'line', { class: 'quad', x1: px(quadrant[0]).toFixed(1), y1: top, x2: px(quadrant[0]).toFixed(1), y2: base });
@@ -46224,7 +46259,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartStory: () => { element.toggleAttribute('data-story', !!value); if (value) element.removeAttribute('data-reveal-series'); },
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
-        chartRows: () => { if (input.dataset.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete input.dataset.gridDrop; } if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
+        chartRows: () => { if (input.dataset.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete input.dataset.gridDrop; } if (input.dataset.gridTarget) { const kept = JSON.parse(input.dataset.gridTarget); element.setAttribute('data-target', String(kept.value)); if (kept.label) element.setAttribute('data-target-label', kept.label); delete input.dataset.gridTarget; } if (input.dataset.gridSamples) { editorTools.remarkSamples(element.closest('section.scene'), element); delete input.dataset.gridSamples; } if (input.dataset.gridDecimal) { editor.model.getElementById('deck').setAttribute('data-decimal', input.dataset.gridDecimal); delete input.dataset.gridDecimal; } if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
         animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';
@@ -48698,9 +48733,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const input = event.target;
         if (!input.matches('[data-c]') || state.quiet || !input.isConnected || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
         const number = input.value.trim() && dataNumber(input.value, documentDecimalMark() === ',');
-        if (number && number.text !== input.value) {
+        if (number && this.showText(number.text, true) !== input.value) {
           if (number.moved && this.unitOf(state) !== null) { this.snap(state); state.unit = dataUnitText(number.moved); state.dirtyUnit = true; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = state.unit; this.say(state, ui('grid.unitSet', { unit: number.moved })); }
-          input.value = number.text; state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state);
+          input.value = this.showText(number.text, true); state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state);
         }
       });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
@@ -48881,29 +48916,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
       }
-      if (replace && figure) this.dropStale(state, figure, units, notes);
+      if (replace && figure) state.remark = true;
+      const dropped = replace && figure ? this.dropStale(state, figure, units, notes) : null;
+      if (dropped) mine.targetWas = Object.assign({ undo: true }, dropped);   // (undoing the paste writes the target line back)
       if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
       if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
       const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
+      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.say(state, ui('grid.targetKept', { target: dropped.text })); }]);
+      if (figure && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
       if (count > 1 && !header && (matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma)) || dataBlankCorner(matrix))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
       else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
     },
-    /** After a full replace: a target line outside the new numbers is dropped when the rows are written (the old sample's 80 over data of 3 to 9), and a unit that the cells now carry themselves ("€ 4", "12%") is reset; each is said. */
+    /** After a full replace: the target line is dropped when the rows are written (the old numbers' goal does not fit new data) and returned as { value, label, text } so the status line can offer Keep; a unit that the cells now carry themselves ("€ 4", "12%") is reset; each is said. */
     dropStale(state, figure, units, notes) {
-      const numbers = [];
-      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { const n = this.isNumber(state, r, c) && cell ? dataNumber(cell, false) : null; if (n && Number.isFinite(n.value)) numbers.push(n.value); }));
-      const target = parseFloat(figure.getAttribute('data-target'));
-      if (numbers.length && Number.isFinite(target)) {
-        const sums = figure.hasAttribute('data-stack') ? state.rows.map(row => row.cells.slice(1).reduce((sum, cell) => sum + (Number.parseFloat(cell) || 0), 0)) : [];
-        if (target < Math.min(0, ...numbers) || target > Math.max(...numbers, ...sums) * 1.25) { state.dropTarget = true; notes.push(ui('grid.targetDropped', { target })); }
-      }
+      const held = state.restoreTarget, value = held ? held.value : parseFloat(figure.getAttribute('data-target')), label = held ? held.label : figure.getAttribute('data-target-label') || '';
+      let dropped = null;
+      state.restoreTarget = null;
+      if (Number.isFinite(value)) { dropped = { value, label, text: String(value) }; state.dropTarget = true; notes.push(ui('grid.targetDropped', { target: value })); }
       const unit = this.unitOf(state);
       if (unit && !units.size && !state.dirtyUnit && state.rows.some((row, r) => row.cells.some((cell, c) => this.isNumber(state, r, c) && /[%€$£]/.test(cell)))) { state.unit = ''; state.dirtyUnit = true; notes.push(ui('grid.unitReset', { unit: unit.trim() })); }
+      return dropped;
     },
     /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes". */
     isFlagColumn(rows, step, header) {
@@ -49060,14 +49097,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.typing = null;
     },
     /** The grid's data as a copy that nothing else changes. */
-    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads })); },
+    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads, unitWas: this.unitOf(state), targetWas: null })); },
+    /** Takes a snapshot back into the grid: its data, and the chart's unit (written again, so a pasted unit goes with the paste) and the target line a paste dropped (written back). */
+    apply(state, snapshot) {
+      const { unitWas, targetWas } = snapshot;
+      Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
+      delete state.unitWas; delete state.targetWas;
+      if (typeof unitWas === 'string') { state.unit = unitWas; state.dirtyUnit = true; }
+      state.dropTarget = false;
+      state.restoreTarget = targetWas && targetWas.undo ? targetWas : null;
+    },
     /** The grid goes back to `snapshot` (the one a paste took), dropping the steps after it; when it is gone, one step back. */
     restore(state, snapshot) {
       const index = state.undo.indexOf(snapshot);
       if (index < 0) { this.step(state, true); return; }
       state.undo.length = index;
       state.redo = [];
-      Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
+      this.apply(state, snapshot);
     },
     /** Ctrl+Z (`back`) or Ctrl+Y: the grid goes to the step before, or forward again. */
     step(state, back) {
@@ -49076,7 +49122,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (active && state.box.contains(active) && active.matches('[data-c]')) active.blur();   // (its change is written now, not after the grid went back)
       if (!from.length) return;
       (back ? state.redo : state.undo).push(this.copyOf(state));
-      Object.assign(state, from.pop(), { typing: null });
+      this.apply(state, from.pop());
       const at = state.at || { r: 0, c: 0 };
       this.render(state, { row: Math.min(at.r, state.rows.length - 1), column: Math.min(at.c, state.columns - 1) });
       this.later(state);
@@ -49116,13 +49162,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes the rows back as the lines of the field and lets the field's own change take it. The first write is the one undo step; later ones take its place. Nothing when nothing changed or too few rows are left. */
     commit(state, final) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean).join('\n'), min = state.spec.min || 1;
-      if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget) return;
+      if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget && !state.restoreTarget && !state.setDecimal) return;
       if (lines.split('\n').length < min || !lines) { if (final) showToast(ui('fx.set.tooFew', { min })); return; }   // (the field keeps its lines)
       const field = state.locate(), top = editor.history[editor.history.length - 1];
       field.value = lines;
       if (state.unit !== undefined) field.dataset.gridUnit = state.unit;   // (the Rows change writes the unit with the rows: one undo step)
       state.dirtyUnit = false;
       if (state.dropTarget) { field.dataset.gridDrop = '1'; state.dropTarget = false; }   // (the chart drops its target line in the same undo step)
+      if (state.restoreTarget) { field.dataset.gridTarget = JSON.stringify({ value: state.restoreTarget.value, label: state.restoreTarget.label }); state.restoreTarget = null; }   // (Keep: the chart gets its target line back in the same undo step)
+      if (state.remark) { field.dataset.gridSamples = '1'; state.remark = false; }   // (the layout's example subtitle is an example again)
+      if (state.setDecimal) { field.dataset.gridDecimal = state.setDecimal; state.setDecimal = null; }   // (the deck writes numbers with a decimal comma, in the same undo step)
       if (state.paste) { field.dataset.gridPaste = JSON.stringify(state.paste); state.paste = null; }   // (the setting writes the header names and drops what no longer fits, in the same undo step)
       field.dispatchEvent(new Event('change', { bubbles: true }));
       state.last = lines;
@@ -49136,6 +49185,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scaleThumbnails(state.preview);
       });
     },
+    /** A number cell as the grid shows it: in a decimal-comma deck "1234.5" is "1234,5" (the cell itself stays as stored, with a point). */
+    show(state, r, c) { return this.isNumber(state, r, c) ? this.showText(state.rows[r].cells[c], true) : state.rows[r].cells[c]; },
+    /** A stored number text with the deck's decimal mark: only a plain "12.5" (no thousands comma in it) changes. */
+    showText(text, number) { return number && documentDecimalMark() === ',' && !/,/.test(text) && /^[^\d]*-?\d+\.\d+[^\d.]*$/.test(text) ? text.replace('.', ',') : text; },
     /** The chart's unit as the window shows it (a paste's own unit first); null when the list is no chart. */
     unitOf(state) {
       const figure = state.spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
@@ -49146,7 +49199,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.quiet = true;   // (the cell that is replaced must not write its late change into the data)
       const { spec, rows, columns } = state, series = !!spec.series, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
       const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' tabindex="-1" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');   // (the tools in a header are no Tab stops: Tab goes from cell to cell)
-      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
+      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(this.show(state, r, c)) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
       const head = (name, c) => '<th scope="col">' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') + escapeHtml(name) + (series && c > 0 ? '<span class="data-col-tools">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : '') + '</th>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui(editorTouch.on ? 'grid.hintTouch' : 'grid.hint')) + '</p>' +
         '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + '</div></div>' +
@@ -50964,6 +51017,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
+    },
+    /** After a chart's numbers were all replaced: a line of text beside the chart (its subtitle) that still holds the layout's example words is an example again, so it is clear it needs new words. */
+    remarkSamples(scene, chart) {
+      if (!scene) return;
+      let marked = false;
+      scene.querySelectorAll('p, .lead, .subtitle, figcaption').forEach(element => {
+        if (element.children.length || (chart && chart.contains(element) && !element.matches('figcaption')) || element.hasAttribute('data-sample') || element.closest('[data-sample], .speaker-notes, svg, script, style, .quiz-correct')) return;
+        if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
+      });
+      if (marked) scene.setAttribute('data-samples', '');
     },
     /** Typed in: the text (and any text it is part of or holds) is no longer an example. */
     unmarkSample(element) {

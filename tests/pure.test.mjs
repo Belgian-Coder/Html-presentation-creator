@@ -56,7 +56,7 @@ test('chartRowsOf reads label, value and highlight of every table row', () => {
   const cell = text => ({ textContent: text, getAttribute: () => null });
   const row = (label, value, highlight) => ({ querySelector: () => (value === undefined ? null : cell(value)), querySelectorAll: () => (value === undefined ? [cell(label)] : [cell(label), cell(value)]), classList: { contains: name => name === 'is-highlight' && !!highlight } });
   const figure = { querySelectorAll: () => [row(' Q1 ', '34'), row('Q2', '1,500', true), row('Q3', '34%'), row('Q4', '1.234,5'), row('', '')] };
-  const { chartRowsOf } = load(['parseChartNumber', 'chartHeaderRow', 'chartRowsOf']);
+  const { chartRowsOf } = load(['parseChartNumber', 'chartHeaderRow', 'chartRowsOf', 'chartGroupFor', 'chartUnits', 'chartUnitScale'], { chartGroupFrom: 5 });
   assert.deepEqual(plain(chartRowsOf(figure)), [
     { label: 'Q1', valueText: '34', value: 34, values: [{ valueText: '34', value: 34, note: '', noteStep: 0 }], highlight: false },
     { label: 'Q2', valueText: '1,500', value: 1500, values: [{ valueText: '1,500', value: 1500, note: '', noteStep: 0 }], highlight: true },

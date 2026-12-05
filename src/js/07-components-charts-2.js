@@ -18,10 +18,13 @@
   }
   /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands. */
   function chartAmount(value, token, unit, options = {}) {
-    const units = chartUnits(token), size = Math.abs(value), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post);
-    if (counted) return sign + units.pre + chartNumberText(size / counted.divide) + units.post;
+    const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit);
+    const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
+    const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
+    if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
+    if (byUnit) return sign + units.pre + chartNumberText(size) + (unit.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post), post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
-    return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : chartNumberText(size)) + post;
+    return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : written(size)) + post;
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
   function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
@@ -41,7 +44,7 @@
     return out;
   }
   /** A difference in percentage points as words: "1 pt", "22 pts". */
-  function chartPointsText(diff) { return ui(Math.abs(diff) === 1 ? 'chart.point' : 'chart.points', { n: formatChartNumber(Math.abs(diff)) }); }
+  function chartPointsText(diff) { return ui(Math.abs(diff) === 1 ? 'chart.point' : 'chart.points', { n: chartNumberText(Math.abs(diff)) }); }
   /** The difference of `value` to `base` as text and whether it is good news: percents in points ("+10 pts"), a base above 0 in whole percent ("+12%", "−5%"),
       else the plain difference in the unit of `token`; `better` "lower" makes a drop the good news. */
   function chartDeltaOf(value, base, token, unit, better) {
@@ -131,6 +134,7 @@
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
+    chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
     const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
@@ -231,6 +235,7 @@
     const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = setup.target === null ? [] : [setup.target];
     const ticks = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all)), { low, high } = ticks;
+    chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);
     const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }) : ''; });
     const widthOf = (text, size) => (text ? chartTextWidth(text, size, figure) : 0);
     const valueRoom = Math.min(460, Math.max(60, ...rows.flatMap((row, i) => series.map((x, s) => widthOf(setup.text(i, s), 22) + (s === setup.lead && deltaTexts[i] ? widthOf(deltaTexts[i], 20) + 16 : 0)))) + 22);
