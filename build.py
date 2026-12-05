@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 OUTPUT = os.path.join(ROOT, 'Presentation.html')
 INDEX = os.path.join(SRC, 'INDEX.md')
+NAMES = os.path.join(SRC, 'NAMES.md')   # the names each part defines: grep it, kept out of INDEX.md so the index stays short to read
 HEADER = re.compile(rb'\A(?:(?://@|/\*@|<!--@)[^\n]*\n)+')
 SLIDE_BANNER = '  <!-- ==================== TEMPLATE SLIDE %02d · %s ==================== -->\n'
 
@@ -291,7 +292,7 @@ def index_text(infos):
            '- Each part starts with header lines (`//@`, `/*@`, `<!--@`): what it holds, what it uses, where it sits. The build drops them.',
            '- Tags: `[editor]` and `[presenter]` are between the EDITOR-ONLY / PRESENTER-ONLY marks (left out of a copy without them).',
            '- A part marked DATA is a big block of encoded data: never read it, search it with grep if you must.',
-           '- Methods of an object are listed as `Owner.method` (the object continues over several parts: its header has an `inside:` line).', '']
+           '- Which part defines a name: `grep -n "name" src/NAMES.md` (one line per part; methods as `Owner.method`). Do not read NAMES.md whole.', '']
     tasks = task_text().strip()
     if tasks:
         out += [tasks, '']
@@ -306,9 +307,19 @@ def index_text(infos):
             out.append('- %s%s, %s, %d lines: DATA, do not read. %s' % (path, tag, size_text(info['size']), info['lines'], summary))
             continue
         big = ', %s, large: grep it, do not read it whole' % size_text(info['size']) if info['size'] >= BIG_BYTES else ''
+        out.append('- %s%s, %d lines%s: %s' % (path, tag, info['lines'], big, summary))
+    return '\n'.join(out) + '\n'
+
+
+def names_text(infos):
+    """src/NAMES.md: the names each part defines (methods as Owner.method), one line per part, for grep."""
+    out = ['# src/NAMES.md', '', 'Made by `python build.py --index`. Do not edit. Grep it for a name; do not read it whole.', '']
+    for info in infos:
+        if info['path'] == 'slides/' or info['path'] in DATA_BLOBS:
+            continue
         names = names_of(info)
-        label = '. Methods: ' if names.startswith('Methods: ') else '. Defines: '
-        out.append('- %s%s, %d lines%s: %s%s' % (path, tag, info['lines'], big, summary, (label + names.replace('Methods: ', '', 1)) if names else ''))
+        if names:
+            out.append('- %s: %s' % (info['path'], names))
     return '\n'.join(out) + '\n'
 
 
@@ -317,6 +328,8 @@ def index_problems(infos):
     problems = []
     if not os.path.exists(INDEX) or read(INDEX).decode('utf-8') != index_text(infos):
         problems.append('src/INDEX.md is out of date: run python %s --index' % os.path.join(ROOT, 'build.py'))
+    if not os.path.exists(NAMES) or read(NAMES).decode('utf-8') != names_text(infos):
+        problems.append('src/NAMES.md is out of date: run python %s --index' % os.path.join(ROOT, 'build.py'))
     for info in infos:
         if info['path'] == 'slides/':
             continue
@@ -377,7 +390,9 @@ def main(args):
         print('\n'.join(problems) or 'src/INDEX.md and the headers are current')
         return 1 if problems else 0
     elif args == ['--index']:
-        write(INDEX, index_text(part_info()).encode('utf-8'))
+        infos = part_info()
+        write(INDEX, index_text(infos).encode('utf-8'))
+        write(NAMES, names_text(infos).encode('utf-8'))
         print('wrote %s' % INDEX)
     elif args == ['--check']:
         if build() != read(OUTPUT):
@@ -388,7 +403,9 @@ def main(args):
         data = build()
         write(OUTPUT, data)
         print('wrote %s (%d bytes)' % (OUTPUT, len(data)))
-        write(INDEX, index_text(part_info()).encode('utf-8'))
+        infos = part_info()
+        write(INDEX, index_text(infos).encode('utf-8'))
+        write(NAMES, names_text(infos).encode('utf-8'))
     else:
         print(__doc__)
         return 2
