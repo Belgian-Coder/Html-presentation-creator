@@ -8,7 +8,7 @@
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
   const viewerKeys = {
-    ROWS: ['next', 'back', 'first', 'last', 'fullscreen', 'blank', 'pen', 'highlighter', 'spotlight', 'zoom', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
+    ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'pen', 'highlighter', 'spotlight', 'zoom', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
     element: null,
     hintElement: null,
 

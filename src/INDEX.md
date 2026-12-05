@@ -39,9 +39,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-charts-3.css, 84 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 330 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 387 lines: Sections 6-7z: shared animations, per-slide styles, design pass
-- css/controls.css, 275 lines: Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles
+- css/controls.css, 279 lines: Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles
 - css/presenter.css [presenter], 363 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
-- css/presenter-2.css [presenter], 321 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
+- css/presenter-2.css [presenter], 326 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 347 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check
 - css/print.css, 75 lines: Sections 11-12: reduced motion, accessibility baseline, print
@@ -68,7 +68,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4453 lines, 264 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4459 lines, 265 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/ui-texts-lang.html, 926 lines: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -105,11 +105,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/08-navigation.js, 365 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/09-controls-bar.js, 467 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 184 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
-- js/09-controls-input.js, 454 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
-- js/10-timer-rehearsals.js, 659 lines: Section 10: presenter timer, time plan, pace tracker, rehearsals (kept runs)
+- js/09-controls-input.js, 508 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
+- js/10-timer-rehearsals.js, 658 lines: Section 10: presenter timer, time plan, pace tracker, rehearsals (kept runs)
 - js/10-timer-rehearsal-audio.js, 468 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-timer-routes-stills.js, 567 lines: Section 10: talk versions (talkRoutes), speakers, production cues, makeStillCopy, cue parity, printSlides
-- js/10b-presenter-view.js [presenter], 443 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
+- js/10b-presenter-view.js [presenter], 446 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-view-2.js [presenter], 324 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 344 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/11-presenter-drawers.js [presenter], 147 lines: Section 11: the four drawers of the presenter view

@@ -159,9 +159,8 @@
       if (elapsed < plannedStart) return elapsed - plannedStart;  // reached this slide early
       return 0;
     },
-    /** 'ahead', 'on-time', 'behind' or 'well-behind'. */
-    status() {
-      const deviation = this.deviationMs();
+    /** 'ahead', 'on-time', 'behind' or 'well-behind' (of `deviation` ms, else of deviationMs()). */
+    status(deviation = this.deviationMs()) {
       if (deviation > CONFIG.pace.wellBehindMs) return 'well-behind';
       if (deviation > CONFIG.pace.onTimeMarginMs) return 'behind';
       if (deviation < -CONFIG.pace.onTimeMarginMs) return 'ahead';

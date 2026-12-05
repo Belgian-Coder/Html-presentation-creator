@@ -42,7 +42,7 @@
 .presenter-notes-label button { all: unset; cursor: pointer; font-size: .8rem; letter-spacing: 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-notes-label button:hover { border-color: var(--color-accent); color: var(--color-text); }
 .presenter-notes-label button:first-of-type { margin-left: auto; }
-.presenter-notes { position: relative; flex: 1 1 0; min-height: 4em; overflow: auto;   /* the notes get all the room that is left */ padding: 14px 18px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface);
+.presenter-notes { position: relative; flex: 1 1 0; min-height: min(max(180px, 4em), 45vh); overflow: auto;   /* the notes get all the room that is left, and never less than about five lines (the speaker and recovery boxes give way first) */ padding: 14px 18px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface);
   font-size: calc(1.3rem * var(--notes-scale, 1)); line-height: 1.55; letter-spacing: .005em; color: var(--color-text); scrollbar-width: thin; user-select: text; -webkit-user-select: text; }
 .presenter-notes p, .presenter-notes ul { margin: 0 0 .6em; }
 .presenter-notes ul { padding-left: 1.2em; }

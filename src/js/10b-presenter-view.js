@@ -20,8 +20,8 @@
 
   /** The pace line (ahead/behind), the chapter times and the coloured chapter bar. */
   function updatePace(panel) {
-    const status = paceTracker.status();
-    const deviation = paceTracker.deviationMs();
+    const deviation = runSkips.size ? timeRecovery.lateMs() : paceTracker.deviationMs();   // (chapters left out for this run count as time won back, as the recovery box says)
+    const status = paceTracker.status(deviation);
     const planTotal = escapeHtml(ui('pace.planTotal', { time: formatMinutesSeconds(paceTracker.plannedTotalMs() / 1000) }));
     let text;
     // the timer starts on slide 2, so the plan shown here leaves out the opening slide
@@ -311,12 +311,14 @@
     const index = state.currentIndex;
     const clicks = clicksLeft();
     // what the next click does, and the number of clicks left before the slide changes
-    const isLastClick = nextSlideIndex(index) < 0 && clicks <= 1;
+    const isLastSlide = nextSlideIndex(index) < 0;
+    const isLastClick = isLastSlide && clicks <= 1;
+    const shownClicks = isLastSlide ? clicks - 1 : clicks;   // (on the last slide no click goes on to a next slide)
     const clicksBadge = panel.querySelector('.presenter-clicks');
     clicksBadge.hidden = isLastClick;
-    clicksBadge.classList.toggle('is-many', clicks > 1);
-    clicksBadge.querySelector('.presenter-clicks-count').textContent = clicks;
-    clicksBadge.title = clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
+    clicksBadge.classList.toggle('is-many', shownClicks > 1);
+    clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(shownClicks === 1 ? 'presenter.clicksLeftOne' : 'presenter.clicksLeftMany', { clicks: shownClicks });
+    clicksBadge.title = isLastSlide ? ui('presenter.clicksLast', { clicks: shownClicks }) : clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
     panel.querySelector('.presenter-cue').innerHTML = '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +
@@ -348,6 +350,7 @@
     speakerPanel.render(panel);   // (round 27B)
     operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
+    panel.classList.toggle('is-crowded', Array.from(panel.querySelectorAll('.presenter-speaker, .presenter-recover, .presenter-cue-light')).some(box => !box.hidden));   // (extra boxes: the hold message gives way, css/presenter-2)
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();

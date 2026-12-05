@@ -44,7 +44,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**); it fades by itself. **?** opens the list of keys that work for a viewer.
 
-**Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide.
+**Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide. Type a slide number and press **Enter** to go to that slide, as in PowerPoint (a small "Go to 9" label shows while you type; **Esc** cancels). It works in the presenter view and on the audience screen.
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides. Tip: **C** opens the chapter list in the presenter view.
 
@@ -585,6 +585,7 @@ Presenting:
 | → ↓ PageDown Space Enter | Next (animation step or slide) |
 | ← ↑ PageUp Backspace | Back |
 | Home / End | First / last slide |
+| 1–9, then Enter | Go to that slide number |
 | 1 to 9 | Choose a quiz answer (only in a narrated lesson copy; in a normal deck these keys do nothing, on purpose) |
 | F | Full screen on and off |
 | B | Black screen (again: back) |

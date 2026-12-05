@@ -3408,6 +3408,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .controls > button:not(.slide-counter) { width: 44px; }
   .controls .chapter-bar { height: 44px; touch-action: none; }
 }
+/* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
+.slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: 1.1rem; font-variant-numeric: tabular-nums; box-shadow: 0 8px 24px rgb(0 0 0 / .35); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
+.slide-number-hint[hidden] { display: none; }
+.slide-number-hint.is-unknown { border-color: var(--color-rose); color: var(--color-text-muted); }
 .slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 12; --ui-shift: 10px; transform-origin: bottom right;
   width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); max-height: min(60dvh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
   background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
@@ -3656,7 +3660,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-notes-label button { all: unset; cursor: pointer; font-size: .8rem; letter-spacing: 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-notes-label button:hover { border-color: var(--color-accent); color: var(--color-text); }
 .presenter-notes-label button:first-of-type { margin-left: auto; }
-.presenter-notes { position: relative; flex: 1 1 0; min-height: 4em; overflow: auto;   /* the notes get all the room that is left */ padding: 14px 18px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface);
+.presenter-notes { position: relative; flex: 1 1 0; min-height: min(max(180px, 4em), 45vh); overflow: auto;   /* the notes get all the room that is left, and never less than about five lines (the speaker and recovery boxes give way first) */ padding: 14px 18px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface);
   font-size: calc(1.3rem * var(--notes-scale, 1)); line-height: 1.55; letter-spacing: .005em; color: var(--color-text); scrollbar-width: thin; user-select: text; -webkit-user-select: text; }
 .presenter-notes p, .presenter-notes ul { margin: 0 0 .6em; }
 .presenter-notes ul { padding-left: 1.2em; }
@@ -4142,6 +4146,11 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
 .presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
 .presenter-recover { border-color: var(--color-accent); }
+/* a full side column: the speaker and recovery boxes shrink and scroll before the notes do (the notes keep about 180 px, css/presenter.css) */
+.presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: 0 1 auto; min-height: 2.6em; overflow: hidden auto; scrollbar-width: thin; }
+.presenter-view.is-crowded .presenter-hold-note[hidden] { display: none; }   /* (with the speaker, recovery or cue box shown, the reserved hold line gives its room to the notes) */
+.presenter-view.is-crowded:not(:has(.presenter-hold.is-on)) .presenter-hold-row:not(:focus-within) { display: none; }   /* (and the hold message field shows only while Hold is on or being typed in, as in a short window) */
+.presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
 .presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
 .presenter-recover-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -10213,6 +10222,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.nextClickLabel": "Next click",
   "presenter.clicksOne": "The next click goes to the next slide",
   "presenter.clicksMany": "{clicks} clicks left before the next slide",
+  "presenter.clicksLeftOne": "1 click left",
+  "presenter.clicksLeftMany": "{clicks} clicks left",
+  "presenter.clicksLast": "Clicks left on this last slide: {clicks}",
   "presenter.lastSlide": "Last slide",
   "presenter.lastBackupSlide": "Last backup slide",
   "presenter.endOfPresentation": "End of the presentation",
@@ -10270,6 +10282,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.fullscreen": "Full screen on / off",
   "keys.first": "First slide",
   "keys.last": "Last slide",
+  "keys.goToNumber": "Go to a slide: type its number, then Enter",
+  "keys.goToHint": "Go to {number} · Enter",
+  "keys.goToNone": "No slide {number}",
   "keys.motion": "Animations on / off (only when Windows reduces motion)",
   "keys.wheel": "Spotlight or zoom size",
   "keys.mouseWheel": "mouse wheel",
@@ -15677,7 +15692,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700 },   // (withSlideMs: after it starts to rise in with the slide)   // (settleMs: after its click effect, then it bursts)       // 🎉 Confetti on its click (data-confetti, section 6)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)                      // a slide that left is reset once its fade-out is done
-    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it
+    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
     countUp: {
@@ -27411,6 +27426,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     zoom: ['z', 'Z'],
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
+    goToNumber: ['0–9', 'Enter'],         // type a slide number, then Enter: that slide (PowerPoint's habit; checked by hand in slideNumberEntry, not by isKey)
   };
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
   /** One row of a key list (the presenter's Keys drawer, the viewer's list): what the action does, its keys as keycaps. */
@@ -27575,6 +27591,58 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- A slide number typed, then Enter (round 157): digits collect for a moment with a small "Go to 9" hint; Enter goes to that
+     slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
+  const slideNumberEntry = {
+    digits: '',
+    timer: 0,
+    hint: null,
+    /** True when the key belonged to the number being typed (a digit, or Enter, Backspace or Esc while one is typed). */
+    onKey(event) {
+      if (/^[0-9]$/.test(event.key) && !event.shiftKey) {
+        event.preventDefault();
+        if (this.digits.length < 4) this.digits += event.key;
+        this.show();
+        return true;
+      }
+      if (!this.digits) return false;
+      if (event.key === 'Enter') { event.preventDefault(); this.go(); return true; }
+      if (event.key === 'Escape') { event.preventDefault(); this.cancel(); return true; }
+      if (event.key === 'Backspace') { event.preventDefault(); this.digits = this.digits.slice(0, -1); if (this.digits) this.show(); else this.cancel(); return true; }
+      this.cancel();   // (any other key: the number is dropped and the key does its own job)
+      return false;
+    },
+    /** The slide index for talk number `number` (1 = the first slide of the talk), or -1. */
+    indexOf(number) {
+      if (!(number >= 1 && number <= talkLength())) return -1;
+      return talkRoutes.sequence ? talkRoutes.sequence[number - 1] : number - 1;
+    },
+    show() {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
+      if (!this.hint) {
+        this.hint = document.createElement('div');
+        this.hint.className = 'slide-number-hint';
+        this.hint.setAttribute('role', 'status');
+        deck.appendChild(this.hint);
+      }
+      const known = this.indexOf(Number(this.digits)) >= 0;
+      this.hint.textContent = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
+      this.hint.classList.toggle('is-unknown', !known);
+      this.hint.hidden = false;
+    },
+    go() {
+      const index = this.indexOf(Number(this.digits));
+      this.cancel();
+      if (index >= 0 && index !== state.currentIndex) goToSlide(index);
+    },
+    cancel() {
+      clearTimeout(this.timer);
+      this.digits = '';
+      if (this.hint) this.hint.hidden = true;
+    },
+  };
+
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
@@ -27625,6 +27693,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
     if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy, round 34A)
     if (isKey(event, 'startShow')) {
       event.preventDefault();
@@ -27987,9 +28056,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (elapsed < plannedStart) return elapsed - plannedStart;  // reached this slide early
       return 0;
     },
-    /** 'ahead', 'on-time', 'behind' or 'well-behind'. */
-    status() {
-      const deviation = this.deviationMs();
+    /** 'ahead', 'on-time', 'behind' or 'well-behind' (of `deviation` ms, else of deviationMs()). */
+    status(deviation = this.deviationMs()) {
       if (deviation > CONFIG.pace.wellBehindMs) return 'well-behind';
       if (deviation > CONFIG.pace.onTimeMarginMs) return 'behind';
       if (deviation < -CONFIG.pace.onTimeMarginMs) return 'ahead';
@@ -29533,8 +29601,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The pace line (ahead/behind), the chapter times and the coloured chapter bar. */
   function updatePace(panel) {
-    const status = paceTracker.status();
-    const deviation = paceTracker.deviationMs();
+    const deviation = runSkips.size ? timeRecovery.lateMs() : paceTracker.deviationMs();   // (chapters left out for this run count as time won back, as the recovery box says)
+    const status = paceTracker.status(deviation);
     const planTotal = escapeHtml(ui('pace.planTotal', { time: formatMinutesSeconds(paceTracker.plannedTotalMs() / 1000) }));
     let text;
     // the timer starts on slide 2, so the plan shown here leaves out the opening slide
@@ -29824,12 +29892,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const index = state.currentIndex;
     const clicks = clicksLeft();
     // what the next click does, and the number of clicks left before the slide changes
-    const isLastClick = nextSlideIndex(index) < 0 && clicks <= 1;
+    const isLastSlide = nextSlideIndex(index) < 0;
+    const isLastClick = isLastSlide && clicks <= 1;
+    const shownClicks = isLastSlide ? clicks - 1 : clicks;   // (on the last slide no click goes on to a next slide)
     const clicksBadge = panel.querySelector('.presenter-clicks');
     clicksBadge.hidden = isLastClick;
-    clicksBadge.classList.toggle('is-many', clicks > 1);
-    clicksBadge.querySelector('.presenter-clicks-count').textContent = clicks;
-    clicksBadge.title = clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
+    clicksBadge.classList.toggle('is-many', shownClicks > 1);
+    clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(shownClicks === 1 ? 'presenter.clicksLeftOne' : 'presenter.clicksLeftMany', { clicks: shownClicks });
+    clicksBadge.title = isLastSlide ? ui('presenter.clicksLast', { clicks: shownClicks }) : clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
     panel.querySelector('.presenter-cue').innerHTML = '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +
@@ -29861,6 +29931,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     speakerPanel.render(panel);   // (round 27B)
     operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
+    panel.classList.toggle('is-crowded', Array.from(panel.querySelectorAll('.presenter-speaker, .presenter-recover, .presenter-cue-light')).some(box => !box.hidden));   // (extra boxes: the hold message gives way, css/presenter-2)
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();
@@ -30660,7 +30731,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
-    'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
+    'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
   function showLastKey(event) {
@@ -64844,7 +64915,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
   const viewerKeys = {
-    ROWS: ['next', 'back', 'first', 'last', 'fullscreen', 'blank', 'pen', 'highlighter', 'spotlight', 'zoom', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
+    ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'pen', 'highlighter', 'spotlight', 'zoom', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
     element: null,
     hintElement: null,
 
