@@ -507,44 +507,80 @@
     },
   };
 
-  /* ---- Morph: an element with the same data-morph name on the old and the new slide glides ----
-     The positions are measured with offsetLeft/offsetTop (the layout without the slide's own
-     animations), so they mean the same in every window and at every window size. */
+  /* ---- Morph: parts of the old and the new slide that belong together glide from their old place to their new one ----
+     Pairs (pairMorphItems, section 8): the same data-morph name always; with the Morph transition (data-transition="morph", or picked
+     by the deck) also the same picture, the same text, the same heading level or role. The pairs are found from the markup, the old
+     places measured once (offsetLeft/offsetTop: the layout without the slide's own animations, the same in every window and size);
+     each pair glides (transform only, FLIP) while the two slides cross-fade, and the old part glides along as it fades. */
   const slideMorph = {
     durationMs: 700,
-
-    /** Where every data-morph element of the slide we leave is, in stage pixels. */
-    capture(scene) {
-      const places = new Map();
-      if (!scene || motion.reduced) return places;
-      scene.querySelectorAll('[data-morph]').forEach(element => places.set(element.getAttribute('data-morph'), { element, box: stageBoxOf(element) }));
-      return places;
+    /** What an automatic morph may pair: named parts, pictures, headings and lines of text. */
+    PARTS: '[data-morph], img[data-asset], h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, .eyebrow',
+    /** The parts of a slide that may glide, and what pairMorphItems compares for each (auto: also pictures, texts and roles). */
+    itemsOf(scene, auto, live) {
+      const elements = [], items = [];
+      for (const element of scene.querySelectorAll(auto ? this.PARTS : '[data-morph]')) {
+        if (elements.length >= 80) break;
+        if (element.closest('.speaker-notes, [data-fx-runtime], [hidden], svg, .scene-opening') || (auto && !element.hasAttribute('data-morph') && element.closest('[class*="fx-"]'))) continue;   // (an effect moves its own parts)
+        if (live && element.closest('[data-reveal-step]:not(.is-revealed)')) continue;   // (the old slide: only what is on show)
+        const text = auto && element.tagName !== 'IMG' ? element.textContent.replace(/\s+/g, ' ').trim() : '';
+        const tag = element.tagName.toLowerCase();
+        items.push({
+          name: element.getAttribute('data-morph') || '',
+          asset: auto ? element.getAttribute('data-asset') || '' : '',
+          text: text.length > 1 && text.length <= 200 ? text : '',
+          role: !auto ? '' : /^h[1-6]$/.test(tag) ? tag : element.classList.contains('eyebrow') ? 'eyebrow' : '',
+          within: elements.reduce((list, other, index) => (other.contains(element) ? list.concat(index) : list), []),
+        });
+        elements.push(element);
+      }
+      return { elements, items };
     },
-    /** After the new slide came on: its matching elements start at the old place and glide to their own. */
+    /** The pairs of the slide we leave and the one that comes (no layout read). auto: pictures, texts and roles too. */
+    plan(fromScene, toScene, auto) {
+      if (!fromScene || !toScene || fromScene === toScene || motion.reduced) return null;
+      const from = this.itemsOf(fromScene, auto, true), to = this.itemsOf(toScene, auto, false);
+      return { from: from.elements, to: to.elements, pairs: pairMorphItems(from.items, to.items) };
+    },
+    /** Where the old part of every pair that will glide is, in stage pixels (named pairs always, the others only with the Morph transition). */
+    capture(plan, morphing) {
+      if (!plan) return [];
+      return plan.pairs.filter(([, , rule]) => rule === 'name' || morphing)
+        .map(([i, j]) => ({ source: plan.from[i], target: plan.to[j], box: stageBoxOf(plan.from[i]) }))
+        .filter(pair => pair.box.width && pair.box.height);
+    },
+    /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along. */
     play(scene, places) {
       scene.querySelectorAll('.is-morphed').forEach(element => element.classList.remove('is-morphed'));   // from an earlier visit
-      if (!places.size) return;
-      const pairs = Array.from(scene.querySelectorAll('[data-morph]')).filter(element => places.has(element.getAttribute('data-morph')) && !element.parentElement.closest('.reveal:not(.is-morphed)'));   // (a target inside a part still waiting for its entrance: no glide into nothing)
+      if (!places || !places.length) return;
+      // (a target inside a part still waiting for its entrance, or a click item not shown yet: no glide into nothing)
+      const pairs = places.filter(({ target }) => target.isConnected && !target.parentElement.closest('.reveal:not(.is-morphed)') && !target.closest('[data-reveal-step]:not(.is-revealed)'));
       if (!pairs.length) return;
+      const boxes = pairs.map(({ target }) => stageBoxOf(target));   // (all reads first, then the writes)
       stage.classList.add('is-morphing');
-      pairs.forEach(element => {
-        const from = places.get(element.getAttribute('data-morph'));
-        const to = stageBoxOf(element);
-        from.element.classList.add('is-morph-source');   // the old one hides, so there is only one
-        element.classList.add('is-morph-target');
-        let scaleX = to.width ? from.box.width / to.width : 1;
-        let scaleY = to.height ? from.box.height / to.height : 1;
+      const easing = 'cubic-bezier(.45,0,.2,1)';
+      pairs.forEach(({ source, target, box: from }, index) => {
+        const to = boxes[index];
+        if (!to.width || !to.height) return;
+        source.classList.add('is-morph-source');
+        target.classList.add('is-morph-target');
+        let scaleX = from.width / to.width, scaleY = from.height / to.height;
         // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed
         if (Math.abs(scaleX - scaleY) > .25) scaleX = scaleY;
-        const animation = element.animate([
-          { transformOrigin: '0 0', transform: 'translate(' + (from.box.left - to.left) + 'px,' + (from.box.top - to.top) + 'px) scale(' + scaleX + ',' + scaleY + ')' },
+        const dx = from.left - to.left, dy = from.top - to.top;
+        const animation = target.animate([
+          { transformOrigin: '0 0', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scaleX + ',' + scaleY + ')' },
           { transformOrigin: '0 0', transform: 'none' },
-        ], { duration: this.durationMs, easing: 'cubic-bezier(.45,0,.2,1)' });
-        element.classList.add('is-morphed');   // stays until the next visit: its own entrance animation never plays afterwards
-        runSafely('count-up', () => animateCountUps(element, true));   // its numbers glide as they were: their end, not counted again
+        ], { duration: this.durationMs, easing });
+        source.animate([   // the old part goes the same way while its slide fades: one part seems to move
+          { transformOrigin: '0 0', transform: 'none' },
+          { transformOrigin: '0 0', transform: 'translate(' + (-dx) + 'px,' + (-dy) + 'px) scale(' + (1 / scaleX) + ',' + (1 / scaleY) + ')' },
+        ], { duration: this.durationMs, easing, fill: 'forwards' }).finished.then(animationDone => animationDone.cancel(), () => {});
+        target.classList.add('is-morphed');   // stays until the next visit: its own entrance animation never plays afterwards
+        runSafely('count-up', () => animateCountUps(target, true));   // its numbers glide as they were: their end, not counted again
         const done = () => {
-          element.classList.remove('is-morph-target');
-          from.element.classList.remove('is-morph-source');
+          target.classList.remove('is-morph-target');
+          source.classList.remove('is-morph-source');
           if (!stage.querySelector('.is-morph-target')) stage.classList.remove('is-morphing');
         };
         animation.onfinish = done;

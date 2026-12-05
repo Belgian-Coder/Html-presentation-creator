@@ -32,7 +32,7 @@
       return editorGallery.group(ui('editor.slideTransition'), TRANSITION_KINDS.map(value => editorGallery.tile({
         attrs: 'data-action="pick-transition" data-value="' + value + '" data-kind="' + (value || 'slide') + '"',
         demo: editorGallery.transitionDemo,
-        name: this.transitionLabel(value).replace(/\s*\(.*$/, ''), current: value === current, preview: 't:' + value })).join(''));
+        name: this.transitionLabel(value).replace(/\s*\([^()]*\)$/, ''), current: value === current, preview: 't:' + value })).join(''));
     },
     /** The slide's transition (one undo step); the one it has already: it plays again. */
     setTransition(value) {
@@ -46,7 +46,7 @@
     /** Two tiles under the slide's name: its picture (opens the layouts) and its transition playing (opens the transitions; the pictures of all are in its pane). */
     slideLookHtml(scene) {
       const kind = scene.getAttribute('data-transition') || '';
-      const transition = this.transitionLabel(kind).replace(/\s*\(.*$/, '');
+      const transition = this.transitionLabel(kind).replace(/\s*\([^()]*\)$/, '');
       return editorGallery.group(ui('editor.slideLookHeading'),
         editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout" data-ui-title="editor.changeLayoutTooltip" aria-label="' + escapeHtml(ui('editor.changeLayout')) + '"', current: null, name: ui('editor.layoutTileName'),
           demo: '<span class="gallery-demo gallery-slide-now" aria-hidden="true"><i class="editor-thumb still-slide"><i class="editor-thumb-stage"></i></i></span>' }) +
@@ -56,6 +56,8 @@
     /** Under the transition tile: its speed, a preview, and the deck-wide actions. */
     transitionControlsHtml(scene) {
       return this.field('editor.transitionSpeed', '<select data-slide-field="transitionSpeed">' + ['slow', '', 'fast'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
+        '<label class="editor-check"><input type="checkbox" data-slide-field="opening"' + (scene.getAttribute('data-opening') === 'cinematic' ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.openingCinematic')) + '</span></label>' +
+        '<label class="editor-check"><input type="checkbox" data-deck-field="smartTransitions"' + (this.model.getElementById('deck').hasAttribute('data-smart-transitions') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.smartTransitions')) + '</span></label>' +
         '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
         '<button data-action="transition-all" title="' + escapeHtml(ui('editor.transitionAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTransitionPicked', { count: this.pickedSlides().length }) : ui('editor.sameTransitionAll')) + '</button></div>';
     },
@@ -269,6 +271,7 @@
         else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay (round 34B)
         else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends (round 33B)
         else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
+        else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
         else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
         else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
         else if (field === 'notes') this.edit(() => this.textToNotes(scene, value), { node: scene });
@@ -285,7 +288,8 @@
         const field = input.dataset.deckField;
         if (field === 'title') { this.edit(() => { this.model.title = input.value; }); return; }
         const deckElement = this.model.getElementById('deck');
-        if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }   // self-running: after the last slide, the first again (section 8)
+        if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }
+        if (field === 'smartTransitions') { this.edit(() => deckElement.toggleAttribute('data-smart-transitions', input.checked)); return; }   // a slide without a transition gets one from its context (section 8)   // self-running: after the last slide, the first again (section 8)
         if (field === 'fontHeadings' || field === 'fontText') {   // All slides › Fonts: every title, or all running text (css/05)
           const name = field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text';
           this.edit(() => { if (DECK_FONTS.some(([value]) => value === input.value) && input.value) deckElement.setAttribute(name, input.value); else deckElement.removeAttribute(name); });
