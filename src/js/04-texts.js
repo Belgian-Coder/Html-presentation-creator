@@ -1,5 +1,5 @@
 //@ Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block.
-//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, markInterface (from 03-helpers, 01-config, 02-state)
+//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, markInterface (from 03-helpers, 01-config, 02-state)
 //@ where: shared
   /* ===========================================================================
      4. INTERFACE TEXTS
@@ -13,12 +13,16 @@
      data-ui-aria-label and data-ui-placeholder set those attributes.
      Texts changed in the Texts drawer (presenter view, T) are saved in this
      browser and win over the table; "Save a copy" writes them into the file.
+     The texts an audience sees also come in Dutch and French (the block
+     <script id="deckUiTextsLang">): they are used when the slides are shown in
+     that language (<html lang>, set by section 4b); a key without one is English.
      =========================================================================== */
   const interfaceTexts = {
     fromFile: null,         // the table in the file
     changed: null,          // texts changed in this browser (key -> text), read once and kept
     warnedKeys: new Set(),  // keys missing from the table, warned once each
     adapt: null,            // null, or a function (key -> text) that words the texts for this device (set by the editor on a touch screen)
+    fromLanguages: null,    // the translated audience texts in the file: language -> key -> text
 
     /** The table in the file; a broken table gives a message instead of failing silently. */
     file() {
@@ -30,6 +34,15 @@
         this.fromFile = {};
       }
       return this.fromFile;
+    },
+    /** The translated texts of the language the slides are shown in (base code of <html lang>: nl, fr), or null. */
+    translated() {
+      if (!this.fromLanguages) {
+        const block = byId('deckUiTextsLang'), all = parseJsonOr(block && block.textContent, null);
+        this.fromLanguages = all && typeof all === 'object' ? all : {};
+      }
+      const table = this.fromLanguages[(root.getAttribute('lang') || '').split('-')[0].toLowerCase()];
+      return table && typeof table === 'object' ? table : null;
     },
     overrides() {
       if (!this.changed) {
@@ -44,6 +57,8 @@
     template(key) {
       const changed = this.overrides();
       if (hasOwn(changed, key) && typeof changed[key] === 'string') return changed[key];
+      const own = this.translated();
+      if (own && hasOwn(own, key) && typeof own[key] === 'string') return own[key];
       const table = this.file();
       if (hasOwn(table, key)) return table[key];
       if (!this.warnedKeys.has(key)) {

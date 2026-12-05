@@ -32,6 +32,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/starters.html: deckStarters
 - data/themes.html: deckThemes
 - data/ui-texts.html: deckUiTexts
+- data/ui-texts-lang.html: deckUiTextsLang
 - data/animations.html: deckAnimations
 - data/text-styles.html: deckTextStyles
 - data/tables-blocks.html: deckTables, deckBlocks

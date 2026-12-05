@@ -480,6 +480,8 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A screen reader speaks each part in its own language: translated parts say their language and the rest says the original. The reading version, the PDF and the pictures use the language shown in the editor. For a second screen in another language, use *More › Second audience window…*.
 
+**Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too: the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The editor and the presenter view stay in English. Any other language shows these texts in English.
+
 **Save one language.** *File › Save one language (a copy with only that language)…* writes a copy with just that language. Text without a translation is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
 
 **Check.** *Check my slides* lists missing translations in a quiet row.
