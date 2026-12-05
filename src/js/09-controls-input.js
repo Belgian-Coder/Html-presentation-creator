@@ -35,11 +35,19 @@
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
   };
-  const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
+  const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
+  const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
+  /** The name of a key on a keycap: an arrow or sign, a word in the interface language (Space, Enter, Home), or the key itself. */
+  function keyLabel(key) {
+    if (KEY_NAMES[key]) return KEY_NAMES[key];
+    if (KEY_WORDS[key]) return ui(KEY_WORDS[key]);
+    if (key.startsWith('code:')) return key.slice(5);
+    return key.length === 1 ? key.toUpperCase() : key;
+  }
   /** One row of a key list (the presenter's Keys drawer, the viewer's list): what the action does, its keys as keycaps. */
   function keyRowHtml(action) {
     // "l" and "L" show as one key; letters in capitals
-    const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key.replace(/^code:/, ''))))];
+    const keys = [...new Set(KEYS[action].map(keyLabel))];
     return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
@@ -52,7 +60,6 @@
   const clicker = {
     ACTIONS: ['next', 'back', 'blank'],
     STORE: 'html-presentation.clicker',
-    SPECIAL_NAMES: { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫' },
     defaults: {},     // the key lists as written in KEYS, to start again from
     learned: {},      // action -> its keys from the set-up
     mode: '',         // '' (not listening), 'learn' or 'test'
@@ -98,7 +105,7 @@
     /** The key of a press, as kept: its name, or its code when the remote sends no name. */
     nameOf(event) { return event.key && event.key !== 'Unidentified' && event.key !== 'Dead' ? event.key : 'code:' + event.code; },
     /** A key as people read it ("PgDn", "Space", "KeyX"). */
-    labelOf(key) { return this.SPECIAL_NAMES[key] || (key.startsWith('code:') ? key.slice(5) : (key.length === 1 ? key.toUpperCase() : key)); },
+    labelOf(key) { return key === '-' ? '-' : keyLabel(key); },
     /** What a press does: the interface texts of the commands that use it ("Next", "Black screen", "Spotlight"), or []. */
     commandsOf(event) {
       return Object.keys(KEYS).filter(action => isKey(event, action)).map(action => (this.ACTIONS.includes(action) ? ui('clicker.name.' + action) : ui('keys.' + action)));

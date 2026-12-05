@@ -481,7 +481,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 ![The Translations window](translations-window.png)
 
-**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A screen reader speaks each part in its own language: translated parts say their language and the rest says the original. The reading version, the PDF and the pictures use the language shown in the editor. For a second screen in another language, use *More › Second audience window…*.
+**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A screen reader speaks each part in its own language: translated parts say their language and the rest says the original. The reading version, the PDF and the pictures use the language shown in the editor. For a second screen in another language, use *More › Second audience window…*. Narration captions come from one file per narration, so a translated deck keeps the original captions: add a captions file in the other language only in a copy for that language.
 
 **Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too: the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The editor and the presenter view stay in English. Any other language shows these texts in English.
 

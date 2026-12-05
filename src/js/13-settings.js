@@ -135,9 +135,12 @@
     },
     /** A theme as a gallery tile (Settings and the editor's themes pane) over its name. attrs: the tile's own attributes, already escaped. */
     tileHtml(name, current, attrs) {
-      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name, demo: this.demoHtml(this.colorsOf(name) || {}) });
+      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: this.labelOf(name) + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name, demo: this.demoHtml(this.colorsOf(name) || {}) });
     },
     isBuiltIn(name) { return hasOwn(this.builtIn.themes, name); },
+    NAME_KEYS: { Dark: 'theme.nameDark', Light: 'theme.nameLight', 'High contrast': 'theme.nameHighContrast', Editorial: 'theme.nameEditorial', Swiss: 'theme.nameSwiss', Boardroom: 'theme.nameBoardroom', Studio: 'theme.nameStudio', Forest: 'theme.nameForest', Nocturne: 'theme.nameNocturne', Launch: 'theme.nameLaunch' },
+    /** A theme's name as shown: a built-in name in the interface language (Dark: Donker, Sombre), any other as written. */
+    labelOf(name) { return hasOwn(this.NAME_KEYS, name) && this.isBuiltIn(name) ? ui(this.NAME_KEYS[name]) : name; },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
     colorsOf(name) {
       const themes = this.all();

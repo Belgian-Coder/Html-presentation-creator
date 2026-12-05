@@ -103,6 +103,7 @@
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
+      this.makeRoom(!this.panel.hidden);
       const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
@@ -117,6 +118,18 @@
       set('--review-panel-right', side);
       set('--review-panel-width', width);
     },
+    ROOM: 360,   // (the window's width and its two gaps: what the slide gives up on a wide screen)
+    /** A wide screen (900 px and more) where the slide fills the width: the slide gets smaller and moves left, so the window sits
+        beside it instead of over it (as the transcript does). Gives the room back when the window closes. */
+    makeRoom(open) {
+      const width = deck.clientWidth, height = deck.clientHeight;
+      const natural = Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height) * CONFIG.stage.width;
+      const want = open && width >= 900 && (width - natural) / 2 < this.ROOM;
+      if (want === deck.classList.contains('has-review-room')) return;
+      deck.classList.toggle('has-review-room', want);
+      if (want) deck.style.setProperty('--review-room', this.ROOM + 'px'); else deck.style.removeProperty('--review-room');
+      fitStageToWindow();
+    },
     show() {
       this.panel.hidden = false;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
@@ -128,6 +141,7 @@
     hide() {
       this.stopPicking();
       this.panel.hidden = true;
+      this.makeRoom(false);
       this.placing = null;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'false');
       this.refresh();
@@ -253,14 +267,25 @@
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
     },
-    /** The pins of this slide: a small marker at the top right corner of the element a comment names (beside its words, not over
-        them), else at the spot that was clicked. */
+    /** Where an element's words end on screen: the last line box of its last text, or null (a picture, no words). */
+    textEnd(element) {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let last = null;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node.nodeValue.trim()) last = node;
+      if (!last) return null;
+      const range = document.createRange();
+      range.selectNodeContents(last);
+      const rects = Array.from(range.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0);
+      return rects.length ? rects[rects.length - 1] : null;
+    },
+    /** The pins of this slide: a small marker just after the last word of the element a comment names (beside its words, not over
+        them; a picture: its top right corner), else at the spot that was clicked. */
     drawPins(here) {
       if (!this.pins) return;
       const scene = currentScene(), box = stage.getBoundingClientRect();
       const percent = (value, size) => Math.min(100, Math.max(0, Math.round(value / size * 1000) / 10));
       const spot = (target, x, y) => {
-        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, rect = element && element.getBoundingClientRect();
+        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, rect = element && (this.textEnd(element) || element.getBoundingClientRect());
         return rect && rect.width ? { x: percent(rect.right - box.left, box.width), y: percent(rect.top - box.top, box.height), corner: true } : { x: Number(x), y: Number(y), corner: false };
       };
       const style = at => 'left:' + at.x + '%;top:' + at.y + '%';
