@@ -45,8 +45,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 347 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check
 - css/print.css, 75 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 274 lines: Section 13, editor start: editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
-- css/editor-core-2.css [editor], 211 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
+- css/editor-core.css [editor], 277 lines: Section 13, editor start: editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
+- css/editor-core-2.css [editor], 212 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
 - css/editor-dialogs.css [editor], 279 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
 - css/editor-dialogs-2.css [editor], 302 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, second half of editor-dialogs
 - css/editor-panels.css [editor], 196 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker
@@ -54,7 +54,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-panels-2.css [editor], 185 lines: Section 13: quick animations, record, motion paths, text styles, morph, Slide / All slides / Layers tab cards, overview, animation panel, Code tab, check rows, transitions picker (second half of editor-panels)
 - css/editor-panels-2-2.css [editor], 281 lines: Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments (second half of editor-panels-2)
 - css/editor-element.css [editor], 121 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
-- css/editor-touch.css [editor], 398 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block
+- css/editor-touch.css [editor], 404 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
 - slides/ (38 files, one slide each, order in slides/order.txt): title, big-letters, agenda, chapter-1, big-number, three-options, timeline, product, three-points, four-cards, numbers, mindset, quiz, chapter-2, flow, chart, goals, quality, roadmap, process, compare, feature-table, image, walkthrough, docs, reuse, demo, chapter-3, myth-fact, principles, quote, team, takeaways, break, next, question, feedback, thanks

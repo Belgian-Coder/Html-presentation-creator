@@ -10,8 +10,11 @@
 .deck.is-audience #btnEditor { display: none; }
 .editor { --left-width: 236px; --right-width: 420px; --tab-width: 26px;
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
-  background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; user-select: text; -webkit-user-select: text; }
+  background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }
+/* the editor chrome's scale (round 157): four radii, two shadows, six text sizes; every editor rule uses these (a slide's own look does not) */
+:root { --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px; --shadow-1: 0 1px 2px rgb(0 0 0 / .25); --shadow-pop: 0 12px 32px rgb(0 0 0 / .35);
+  --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 /* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
    :root keeps the deck's own colours as --deck-*; whatever draws a slide or a sample of one gets them back (the rule after this one) */
 :root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); }
@@ -34,28 +37,28 @@
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
-.editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: .86rem; padding: 4px 10px; }
+.editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: var(--fs-md); padding: 4px 10px; }
 .editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: .92rem; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; box-sizing: border-box; width: 100%; }
 .editor textarea { resize: vertical; line-height: 1.4; }
-.editor :is(input, select, textarea):where(:not(.scene *)):focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
+.editor :is(input, select, textarea):where(:not(.scene *)):focus { outline: none; border-color: var(--color-text-muted); box-shadow: 0 0 0 1px var(--color-text-muted); }   /* (a calm 2 px ring, the same from a mouse, a key or a box that opens focused) */
 
 /* top bar */
 .editor-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--color-line); user-select: none; }
 .editor-bar-spacer { flex: 1; }
 /* the menu bar (section 20c) */
 .editor-menubar { display: flex; gap: 0; }
-.editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; }
+.editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: var(--r-sm); }
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 /* a menu icon sits in a small tile; a switch that is on lights its tile; a row's icon warms up under the pointer */
-.editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: 6px; color: var(--color-text-muted); transition: color var(--state-transition), background var(--state-transition), scale var(--motion-quick) var(--ease-out); }
+.editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: var(--r-sm); color: var(--color-text-muted); transition: color var(--state-transition), background var(--state-transition), scale var(--motion-quick) var(--ease-out); }
 .editor-menubar-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) > .ic { color: var(--color-accent-text, var(--color-accent)); scale: 1.1; }
 .editor-menubar-menu [aria-checked="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; justify-self: center; }
-.editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
+.editor-menubar-menu kbd { font: var(--fs-xs) var(--font-body); color: var(--color-text-muted); }
 .editor-menubar-menu .ic.is-shape { padding: 4px; }
 .editor-menubar-menu .ic.is-shape :is(rect, ellipse, line, polygon, path) { stroke-width: 1.6px; }   /* (the stroke is drawn for a big shape; it does not scale with the box, so it is thinner here) */
 .editor-menubar-menu [aria-disabled="true"] { opacity: var(--disabled-opacity); }
@@ -68,10 +71,10 @@
 .menu-sub-rows { margin: 2px 0 4px 18px; padding-left: 6px; border-left: 1px solid var(--color-line); }
 :where(.menu-sub-rows:not([hidden])) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 /* the docks: the slide list (left) and the panel (right); not pinned, they hide to a tab at the edge */
-.editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
+.editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
 .editor .editor-pin { display: inline-grid; place-items: center; border: 0; background: none; padding: 2px 6px; color: var(--color-text-muted); opacity: .7; rotate: 45deg; transition: rotate .15s, color var(--state-transition), opacity var(--state-transition); }
 .editor .editor-pin .ic { width: 15px; height: 15px; }
-.editor .editor-pin.is-pinned { color: var(--color-accent-text, var(--color-accent)); opacity: 1; rotate: 0deg; }
+.editor .editor-pin.is-pinned { color: var(--color-text); opacity: 1; rotate: 0deg; }
 .editor .editor-pin.is-pinned .ic { fill: currentColor; fill-opacity: .25; }
 .editor .editor-edge-tab { display: none; }   /* (.editor button would show it) only for a dock that hides */
 .editor.left-unpinned { --left-width: var(--tab-width); }
@@ -79,7 +82,7 @@
 .editor.left-unpinned .editor-edge-tab.is-left, .editor.right-unpinned .editor-edge-tab.is-right { display: grid; place-items: center; grid-row: 2 / 4; z-index: 31; border-radius: 0; border-width: 0 1px; padding: 0; background: var(--color-surface); }
 .editor .editor-edge-tab.is-left { grid-column: 1; }
 .editor .editor-edge-tab.is-right { grid-column: 3; }
-.editor-edge-tab span { writing-mode: vertical-rl; rotate: 180deg; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.editor-edge-tab span { writing-mode: vertical-rl; rotate: 180deg; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-edge-tab.is-right span { rotate: 0deg; }
 .editor.left-unpinned .editor-slides, .editor.right-unpinned .editor-panel { grid-row: 2 / 4; z-index: 32; background: var(--color-presenter-background); box-shadow: 0 0 40px rgba(0, 0, 0, .5); transition: translate .14s var(--ease-out), visibility .14s; visibility: hidden; }
 .editor.left-unpinned .editor-slides { grid-column: 1 / 3; justify-self: start; width: 236px; translate: -100% 0; }
@@ -89,28 +92,28 @@
 .editor .editor-panel { grid-row: 2 / 4; grid-column: 3; }
 .editor .editor-canvas { grid-row: 2; grid-column: 2; }
 /* the status bar */
-.editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: .8rem; color: var(--color-text-muted); user-select: none; }
+.editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: var(--fs-sm); color: var(--color-text-muted); user-select: none; }
 .editor-statusbar .editor-status { margin-left: 0; }
-.editor-statusbar .status-selection { flex: 1; font-variant-numeric: tabular-nums; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-statusbar .status-selection { flex: 1; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-statusbar .editor-zoom { position: static; padding: 0; border: 0; background: none; gap: 10px; }
-.editor-statusbar button { padding: 1px 8px !important; font-size: .78rem !important; }
+.editor-statusbar button { padding: 1px 8px !important; font-size: var(--fs-xs) !important; }
 /* grouped controls (zoom, the slide view, the animation panel; the buttons under the slide list): one frame each, icon buttons, a switch that is on is a lit tile */
-.editor :is(.status-group, .editor-icon-strip) { display: inline-flex; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; }
+.editor :is(.status-group, .editor-icon-strip) { display: inline-flex; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
 .editor :is(.status-group, .editor-icon-strip) > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
 .editor :is(.status-group, .editor-icon-strip) > button + button { border-left: 1px solid var(--color-line) !important; }
 .editor :is(.status-group, .editor-icon-strip) > button > .ic { width: 15px; height: 15px; color: var(--color-text-muted); transition: color var(--state-transition), scale var(--motion-quick) var(--ease-out); }
 .editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible):not(:disabled) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible) > .ic { color: var(--color-text); scale: 1.12; }
 .editor :is(.status-group, .editor-icon-strip) > button:focus-visible { outline-offset: -3px; }   /* (the group clips: the ring goes inside) */
-.editor :is(.status-group, .editor-icon-strip) > button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent); }
-.editor :is(.status-group, .editor-icon-strip) > button[aria-pressed="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); }
+.editor :is(.status-group, .editor-icon-strip) > button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-text) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 45%, transparent); }
+.editor :is(.status-group, .editor-icon-strip) > button[aria-pressed="true"] > .ic { color: var(--color-text); }
 /* under the slide list: + New slide on its own row, the other actions one strip of icons */
 .editor-slide-actions .editor-icon-strip { display: flex; }
 .editor-icon-strip > button { flex: 1 1 0; min-width: 0; min-height: 32px; }
 .editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
 .editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
-.editor button.editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
-.editor .editor-add-slide:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 26%, var(--color-surface)); }
+.editor button.editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); color: var(--color-text); font-weight: 600; }   /* (neutral: amber is only for Save) */
+.editor button.editor-add-slide:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
 .editor-add-slide .ic { width: 16px; height: 16px; transition: rotate var(--motion-base) var(--ease-out); }
 .editor-add-slide:hover .ic { rotate: 90deg; }
 /* the save state: a dot before the words (saved: teal, unsaved: amber and breathing, saving: a turning ring) */
@@ -129,14 +132,14 @@
 .editor-file { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-muted); }
 .editor-file .ic { width: 14px; height: 14px; }
 .status-slide { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); }
-.status-position { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-text); font-weight: 600; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.status-position { padding: 1px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); font-weight: 600; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }
 /* Undo, its history and Redo: one segmented group */
 .editor .editor-bar-group.is-history { gap: 0; }
 .editor .editor-bar-group.is-history > button { border-radius: 0; }
 .editor .editor-bar-group.is-history > button + button { border-left-width: 0; }
-.editor .editor-bar-group.is-history > :first-child { border-radius: 8px 0 0 8px; }
-.editor .editor-bar-group.is-history > :last-child { border-radius: 0 8px 8px 0; }
+.editor .editor-bar-group.is-history > :first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.editor .editor-bar-group.is-history > :last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 .editor .editor-history-button .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
@@ -149,7 +152,7 @@
 /* slide list */
 .editor-slides { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-line); }
 .editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
-.editor-slide-list > li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
+.editor-slide-list > li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: var(--r-sm); border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
 /* hover: a neutral tint; the open slide: its picture in an accent ring and its number in a pill; slides of one chapter share a line at the edge */
 .editor-slide-list > li.is-new { animation: slide-new 1.5s ease-out; }
 @keyframes slide-new { 0%, 30% { box-shadow: 0 0 0 3px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 20%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
@@ -157,22 +160,22 @@
 .editor-slide-list > li:hover:not(.is-selected) { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
 .editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
-.editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid color-mix(in srgb, var(--color-text) 70%, transparent); outline-offset: 2px; }
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
 .editor-slide-list > li.is-dragging { opacity: .35; scale: .97; }
 .editor-slide-list > li.is-drop-before { translate: 0 3px; box-shadow: 0 -5px 0 -1px var(--color-teal), 0 -5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
 .editor-slide-list > li.is-drop-after { translate: 0 -3px; box-shadow: 0 5px 0 -1px var(--color-teal), 0 5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
-.editor-thumb.editor-drag-ghost { position: fixed; left: 0; top: -999px; border: 2px solid var(--color-accent); border-radius: 6px; }
-.editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
-.editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
-.editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-variant-numeric: tabular-nums; font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
-.editor-slide-list > li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
-.editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-thumb.editor-drag-ghost { position: fixed; left: 0; top: -999px; border: 2px solid var(--color-accent); border-radius: var(--r-sm); }
+.editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
+.editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: var(--r-sm); text-align: center; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
+.editor-slide-list > li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+.editor-slide-title { grid-column: 2; font-size: var(--fs-md); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-slide-list > li.is-selected .editor-slide-title { color: var(--color-text); }   /* (muted on the selected tint falls under 4.5:1 in some themes) */
-.editor-badge { grid-column: 2; justify-self: start; font-size: .7rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
+.editor-badge { grid-column: 2; justify-self: start; font-size: var(--fs-xs); padding: 0 6px; border-radius: var(--r-pill); border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
 /* small pictures of slides: a 1600 x 900 slide scaled to the width of its box */
-.editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: var(--color-background); border: 1px solid var(--color-line); }
+.editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background); border: 1px solid var(--color-line); }
 .editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
 .editor-slide-list .editor-thumb-stage { --thumb-scale: .1125; }
 @media (max-width: 1399px) { .editor-slide-list .editor-thumb-stage { --thumb-scale: .0725; } }
@@ -184,9 +187,9 @@
 
 /* canvas */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 250ms; }   /* (glide, js/03: a change of layout or theme) */
-.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: color-mix(in srgb, var(--color-text) 5%, var(--color-presenter-background)); }
+.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: color-mix(in srgb, #000 25%, var(--color-presenter-background)); }   /* (darker than the chrome: the slide stands out) */
 .editor-canvas-scroll { position: absolute; inset: 0; overflow: auto; display: grid; padding: 16px; box-sizing: border-box; }   /* the zoom bar has the strip below */
-.editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), 0 16px 48px rgb(0 0 0 / .35); border-radius: 6px; overflow: hidden; background: var(--color-background); }
+.editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); border-radius: var(--r-sm); overflow: hidden; background: var(--color-background); }
 .editor-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; font-size: 1rem; }   /* (as when presenting: the editor's own .95rem never reaches the slide) */
 /* every copy of a slide in the editor (the slide list, the layouts, the overview) in the presentation's text size too */
 .editor .scene { font-size: 1rem; }
@@ -204,12 +207,12 @@
 .editor-stage .fx-kanban .fx-card { pointer-events: auto; }   /* (a card's words are typed in place: a click lands on the card, not on its lane) */
 .editor-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
 /* an effect on the canvas (18 drawEffectHints): a faint outline and a small label; the effect itself plays when presenting */
-.editor-fx-hint { position: absolute; box-sizing: border-box; border: calc(1.5px / var(--editor-scale, 1)) dashed color-mix(in srgb, var(--color-violet) 55%, transparent); border-radius: 8px; pointer-events: none; }
+.editor-fx-hint { position: absolute; box-sizing: border-box; border: calc(1.5px / var(--editor-scale, 1)) dashed color-mix(in srgb, var(--color-violet) 55%, transparent); border-radius: var(--r-sm); pointer-events: none; }
 .editor-fx-hint > span { position: absolute; left: 0; bottom: 100%; margin-bottom: calc(3px / var(--editor-scale, 1)); padding: calc(2px / var(--editor-scale, 1)) calc(7px / var(--editor-scale, 1)); border-radius: calc(5px / var(--editor-scale, 1)); white-space: nowrap;
   font: 600 calc(11px / var(--editor-scale, 1)) / 1.3 var(--font-body); color: var(--color-text); background: color-mix(in srgb, var(--color-violet) 22%, var(--color-background)); opacity: .85; }
 .editor-fx-hint.is-low > span { bottom: auto; top: 0; margin: calc(3px / var(--editor-scale, 1)); }   /* (at the top of the slide: the label inside) */
 .editor-stage.is-playing-preview .editor-fx-hint { display: none; }
-.editor-selection { position: absolute; box-sizing: border-box; outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: 4px; }
+.editor-selection { position: absolute; box-sizing: border-box; outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: var(--r-sm); }
 .editor-selection[hidden] { display: none; }
 /* selection handles (section 18): 8 to resize, a round one above to turn, a grip below to move; the same size on screen
    at any zoom (--editor-scale is the canvas's scale). A block in the layout has only the grip: drag it to another place
@@ -227,7 +230,7 @@
 .editor-handle[data-dir="w"] { left: -4px; top: 50%; cursor: ew-resize; }
 .editor-rotate { width: var(--handle); height: var(--handle); left: 50%; top: calc(-4px - var(--handle) * 2.3); margin-left: calc(var(--handle) / -2); border-radius: 50%; background: var(--color-accent); cursor: grab; }
 .editor-rotate::before { content: ''; position: absolute; left: 50%; top: 100%; width: var(--line); height: calc(var(--handle) * .6); margin-left: calc(var(--line) / -2); background: var(--color-accent); pointer-events: none; }   /* stops short of the top handle */
-.editor-move { left: 50%; top: calc(100% + 4px + var(--handle) * 1.1); width: calc(var(--handle) * 4); height: calc(var(--handle) * .8); margin-left: calc(var(--handle) * -2); border-radius: 999px; background: var(--color-accent); cursor: move; }
+.editor-move { left: 50%; top: calc(100% + 4px + var(--handle) * 1.1); width: calc(var(--handle) * 4); height: calc(var(--handle) * .8); margin-left: calc(var(--handle) * -2); border-radius: var(--r-pill); background: var(--color-accent); cursor: move; }
 .editor-selection.is-free:not(.is-locked) :is(.editor-handle, .editor-rotate, .editor-move), .editor-selection.can-reorder:not(.is-locked) .editor-move { display: block; }
 /* a picture in the layout: its four corners (a drag places it freely and sizes it, js/18 canFreeResize) */
 .editor-selection.can-free-resize:not(.is-locked) .editor-handle:is([data-dir="nw"], [data-dir="ne"], [data-dir="sw"], [data-dir="se"]) { display: block; }
@@ -246,10 +249,10 @@
 .editor-selection.is-near-top .editor-handle[data-dir^="n"] { margin-top: var(--off-top, 0px); }
 .editor-selection.is-near-bottom:not(.is-small) .editor-handle[data-dir^="s"] { margin-top: calc(var(--handle) * -1 - var(--off-bottom, 0px)); }
 /* while dragging: x, y or width × height near the pointer; the line where a block goes; the box where it lands placed freely */
-.editor-readout { position: absolute; padding: calc(3px / var(--editor-scale, .5)) calc(9px / var(--editor-scale, .5)); border-radius: 999px; border: calc(1px / var(--editor-scale, .5)) solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(6px); box-shadow: 0 calc(4px / var(--editor-scale, .5)) calc(12px / var(--editor-scale, .5)) rgb(0 0 0 / .35); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; pointer-events: none; }
+.editor-readout { position: absolute; padding: calc(3px / var(--editor-scale, .5)) calc(9px / var(--editor-scale, .5)); border-radius: var(--r-pill); border: calc(1px / var(--editor-scale, .5)) solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(6px); box-shadow: 0 calc(4px / var(--editor-scale, .5)) calc(12px / var(--editor-scale, .5)) rgb(0 0 0 / .35); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; pointer-events: none; }
 .editor-insert-line { position: absolute; background: var(--color-teal); border-radius: 2px; pointer-events: none; }
-.editor-drop-box { position: absolute; border: calc(2px / var(--editor-scale, .5)) dashed var(--color-accent); border-radius: 6px; pointer-events: none; }
-.editor-drop-box::after { content: attr(data-label); position: absolute; left: 0; top: 100%; margin-top: calc(6px / var(--editor-scale, .5)); padding: calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: 6px; background: var(--color-accent); color: var(--color-presenter-background); font: 600 calc(13px / var(--editor-scale, .5)) var(--font-body); white-space: nowrap; }
+.editor-drop-box { position: absolute; border: calc(2px / var(--editor-scale, .5)) dashed var(--color-accent); border-radius: var(--r-sm); pointer-events: none; }
+.editor-drop-box::after { content: attr(data-label); position: absolute; left: 0; top: 100%; margin-top: calc(6px / var(--editor-scale, .5)); padding: calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: var(--r-sm); background: var(--color-accent); color: var(--color-presenter-background); font: 600 calc(13px / var(--editor-scale, .5)) var(--font-body); white-space: nowrap; }
 :is(.editor-readout, .editor-insert-line, .editor-drop-box)[hidden] { display: none; }
 .editor-stage .scene .is-editor-dragged { opacity: .45; }
 /* smart guides: a fine line of one screen pixel and a half, with a soft glow; it fades in where the dragged element snaps */
@@ -267,7 +270,7 @@
 .editor-distance::before { content: ""; position: absolute; border: 0 solid var(--color-rose); }
 .editor-distance.is-x::before { inset: calc(-4px / var(--editor-scale, .5)) 0; border-width: 0 calc(1.5px / var(--editor-scale, .5)); }
 .editor-distance.is-y::before { inset: 0 calc(-4px / var(--editor-scale, .5)); border-width: calc(1.5px / var(--editor-scale, .5)) 0; }
-.editor-distance::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: 999px; background: var(--color-rose); color: var(--color-on-rose); box-shadow: 0 calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)) rgb(0 0 0 / .3); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
+.editor-distance::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: var(--r-pill); background: var(--color-rose); color: var(--color-on-rose); box-shadow: 0 calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)) rgb(0 0 0 / .3); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
 .editor-gap.is-x { height: 2px; margin-top: -1px; }
 .editor-gap.is-y { width: 2px; margin-left: -1px; }
 .editor-stage .is-previewing { transition: none !important; }
