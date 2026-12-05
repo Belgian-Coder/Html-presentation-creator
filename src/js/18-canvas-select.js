@@ -1,5 +1,5 @@
 //@ Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides).
-//@ inside: const editorCanvas = { ... } (from 18-editor-canvas)
+//@ inside: const editorCanvas = { ... } (from 18-editor-canvas-2)
 //@ uses: editor, editorTools, editorLayers, CONFIG, editorMotion, stage, showToast, editorCommands (from 17-editor-core, 19-tools-animations, 20-editor-extras, 01-config, 20b-editor-motion, 02-state)
 //@ where: editor-only
     /* ---- Selecting ---- */
