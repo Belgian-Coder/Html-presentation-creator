@@ -79,6 +79,7 @@
     },
     /** Hides or shows the text bar; the editor's has-textbar class (it hides the selection bar) changes with it, at once: a :has() would cost a style pass over the editor on every key. */
     setTextBarHidden(bar, hidden) { bar.hidden = hidden; editor.element.classList.toggle('has-textbar', !hidden); },
+    /** Shows the text bar (bold, italic, size, colours, link) at the selected words `range`; made the first time. */
     showTextBar(range) {
       let bar = editor.element.querySelector('.editor-textbar');
       if (!bar) {
@@ -134,6 +135,7 @@
       if (bar.contains(document.activeElement) && this.linkRange) this.showTextBar(this.linkRange);   // typing an address
       else this.onSelectionChange();
     },
+    /** Hides the text bar and its colours (the selection bar comes back). */
     hideTextBar() {
       const bar = editor.element && editor.element.querySelector('.editor-textbar');
       if (bar && !bar.hidden) { this.closeLinkField(false); this.setTextBarHidden(bar, true); bar.querySelector('.editor-textbar-colours').hidden = true; this.placeBar(); }   // (the selection bar shows again: placed now, off the words)
@@ -156,6 +158,7 @@
       this.showTextBar(this.linkRange);   // (the bar is taller now: placed again, off the words)
       field.focus();
     },
+    /** Closes the link field of the text bar; `backToText`: the words are selected again. */
     closeLinkField(backToText) {
       const field = editor.element && editor.element.querySelector('.editor-textbar-link');
       if (!field || field.hidden) return;
@@ -168,6 +171,7 @@
       }
       this.linkRange = null;
     },
+    /** Puts a link to `text` (a slide name or a web address) on the kept words; an empty address takes the link away. */
     addLink(text) {
       let address = String(text || '').trim();
       if (!address) {   // an empty address on a link: the link goes
@@ -197,6 +201,7 @@
     tipsShown() {
       try { return localStorage.getItem('presentation-editor.tips') === 'on'; } catch (e) { return false; }
     },
+    /** Shows or hides the tips in the editor (remembered in this browser). */
     showTips(on) {
       try { localStorage.setItem('presentation-editor.tips', on ? 'on' : 'off'); } catch (e) { /* not remembered */ }
       editor.element.classList.toggle('show-tips', !!on);
@@ -205,6 +210,7 @@
 
     /* ======== MENU BAR ======== */
 
+    /** A command by its id: [id, label key, keys, run, needs], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
     commandById(id) {
       const extra = {
         find: ['find', 'cmd.find', 'Ctrl+K', () => this.openPalette()],
@@ -249,6 +255,7 @@
     },
     /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
     menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },
+    /** Opens the menu `id` of the menu bar under its button. */
     openMenu(id) {
       this.closeMenu();
       const entry = MENUS.find(menu => menu[0] === id);
@@ -278,6 +285,7 @@
       this.menu = { id, box, button };
       return box;
     },
+    /** Closes the open menu (with a fade); `focusButton`: the keyboard goes back to its button. False when none was open. */
     closeMenu(focusButton) {
       if (!this.menu) return false;
       const { box, button } = this.menu;
@@ -289,6 +297,7 @@
       if (focusButton) button.focus();
       return true;
     },
+    /** Runs the command of a menu row (a greyed one says why instead). */
     runFromMenu(item) {
       if (item.getAttribute('aria-disabled') === 'true') { showToast(item.title); return; }
       const id = item.dataset.command;
@@ -314,10 +323,12 @@
       }));
       if (/^tab-|^record$/.test(id)) this.openDock('right');   // a tab of the panel: show the panel
     },
+    /** Puts the keyboard on the first button of the menu bar. */
     focusMenubar() {
       const first = editor.element.querySelector('.editor-menubar [data-menu-id]');
       if (first) first.focus();
     },
+    /** Keys on the menu bar: ← → Home End move between the menus, ↓ Enter Space open one, Tab and Esc close it. */
     onMenubarKey(event) {
       const buttons = Array.from(editor.element.querySelectorAll('.editor-menubar [data-menu-id]'));
       const index = buttons.indexOf(document.activeElement);
@@ -332,6 +343,7 @@
         if (first) first.focus();
       } else if (event.key === 'Escape') { event.preventDefault(); if (this.menu) this.closeMenu(true); else buttons[index].blur(); }   // first the open menu, then leave the bar
     },
+    /** Keys in an open menu: move between the rows, → ← open and fold a submenu or go to the next menu, Enter and Space run, Esc and Tab close. */
     onMenuKey(event) {
       const items = this.menuRows();
       const index = items.indexOf(document.activeElement);
@@ -452,6 +464,7 @@
       const where = editor.element.querySelector('.editor-spellbar .spell-where');
       if (where) where.textContent = ui('editor.spellWhere', { slide: state.slide + 1, slides: scenes.length, text: next + 1, texts: texts.length });
     },
+    /** Stops the spelling check and says `message` (or that it is done). */
     stopSpelling(message) {
       if (!this.spell) return;
       this.spell = null;
@@ -483,6 +496,7 @@
 
     /* ======== DOCKS ======== */
 
+    /** Shows the slide list and the panel pinned beside the slide or folded to their tabs (also when the window is too narrow or on a tablet). */
     applyLayout() {
       const element = editor.element;
       // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice; v215)
@@ -501,6 +515,7 @@
         if (editorCanvas.stageElement) editorCanvas.fit();   // the slide gets the room
       });
     },
+    /** Pins or unpins the slide list (left) or the panel (right), remembered in this browser. */
     pin(side) {
       this.layout[side] = !this.layout[side];
       try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layout)); } catch (e) { /* not remembered */ }
@@ -508,7 +523,9 @@
       this.applyLayout();
       if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui('editor.pinNoRoom'));   // (folded for now: say why)
     },
+    /** The dock of `side` ('left' or 'right'). */
     dockOf(side) { return editor.element.querySelector('.editor-dock[data-dock="' + side + '"]'); },
+    /** Opens the folded dock of `side` over the slide. */
     openDock(side) {
       if (!editor.element.classList.contains(side + '-unpinned')) return;   // shown beside the slide (pinned, and there is room)
       const dock = this.dockOf(side);
@@ -516,6 +533,7 @@
       if (editor.panelStale && side === 'right') editor.renderPanel();   // (a selection made while it was closed: touch, js 18)
       editorTouch.docksChanged();
     },
+    /** Closes the folded dock of `side` (not while you type in it). */
     closeDock(side) {
       const dock = this.dockOf(side);
       if (!dock || !editor.element.classList.contains(side + '-unpinned')) return;
@@ -523,6 +541,7 @@
       dock.classList.remove('is-open');
       editorTouch.docksChanged();
     },
+    /** Closes the folded dock of `side` after a short pause, unless the pointer or an open menu is still on it. */
     closeDockSoon(side) {
       this.dockClose = this.dockClose || {};
       clearTimeout(this.dockClose[side]);
@@ -535,6 +554,7 @@
 
     /* ======== STATUS BAR ======== */
 
+    /** The status bar: slide number, words and what is selected (its place and size). */
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
       if (!element) return;
