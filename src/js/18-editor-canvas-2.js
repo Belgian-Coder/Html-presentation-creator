@@ -275,7 +275,7 @@
       this.titleWatch = null;
       if (editorLanguages.code()) return;   // (another language shown: the slide's name stays the original's, round 25A)
       // a new presentation (blank or a starter) is named after its first slide's title, in the same undo step
-      if (watch && scene && scene === editor.modelScenes()[0] && (editor.model.title || '').trim() === ui('editor.newTitle')) {
+      if (watch && scene && scene === editor.modelScenes()[0] && [ui('editor.newTitle'), editor.sampleWord('New presentation', editor.model.documentElement.getAttribute('lang'))].includes((editor.model.title || '').trim())) {
         const first = scene.querySelector('h1, h2'), copy = first ? first.cloneNode(true) : null;
         if (copy) copy.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
         const name = copy ? copy.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';

@@ -191,7 +191,8 @@
       }
       showToast(ui('toast.imported', { what: IMPORTERS[type](data) }));
     } catch (error) {
-      showToast(ui('toast.importFailed', { file: file.name, error: error.message }));
+      console.warn('Import failed: ' + file.name, error);   // (the browser's own words, such as a JSON parse error, stay out of the message)
+      showToast(ui('toast.importFailed', { file: file.name }));
     }
     settingsPanel.render();
     updatePresenterView();

@@ -192,7 +192,9 @@
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
         this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
         this.translateSamples(scene, lang);
-        editorTools.markLayoutSamples(scene);   // (the layout's texts it kept: examples until typed over)
+        const written = new Set();   // (the starter's own words, such as "Us" for the right side of Why us: content, even when a layout uses the same word as an example)
+        (Array.isArray(spec.texts) ? spec.texts : []).forEach(pair => { if (Array.isArray(pair) && typeof pair[1] === 'string') { written.add(pair[1].trim()); written.add(String(this.sampleWord(pair[1], lang) || '').trim()); } });
+        editorTools.markLayoutSamples(scene, written);   // (the layout's texts it kept: examples until typed over)
         scenes.push(scene);
       }));
       return scenes;
@@ -300,6 +302,7 @@
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
           ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
           this.useStarterLang(this.model);
+          this.model.title = this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
