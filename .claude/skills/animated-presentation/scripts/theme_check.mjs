@@ -81,6 +81,7 @@ try {
         await evaluate(openThemes);
         await evaluate(`document.querySelector('[data-action="pick-theme"][data-name="' + CSS.escape(${JSON.stringify(name)}) + '"]').click(); true`);
         await sleep(400);
+        await waitFor(`!!document.querySelector('[data-action="check-deck"]')`, 5000);   // (the theme change glides: the panel is drawn again after it)
         await evaluate(`document.querySelector('[data-action="check-deck"]').click(); true`);
         await sleep(300);
         const rows = await evaluate(READ_ROWS).catch(error => [{ kind: 'fit', slide: '', text: 'the check could not be read: ' + error.message, count: 1 }]);

@@ -135,6 +135,9 @@
 .roadmap li::before { content: ""; grid-row: 2; grid-column: 1; align-self: center; justify-self: start; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent); position: relative; z-index: 1; }
 .roadmap li:not(:first-child)::after { content: ""; grid-row: 2; grid-column: 1; align-self: center; justify-self: start; height: 2px; width: calc(100% + 24px); margin-left: calc(9px - 100% - 24px); background: var(--color-line); }
+.roadmap li.is-revealed:not(:first-child)::after { background: var(--color-accent); transform-origin: left; animation: draw-x .6s var(--ease-out) both; }   /* (a revealed point draws its line) */
+@keyframes draw-x { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .roadmap li.is-revealed:not(:first-child)::after { animation: none; } }
 .roadmap time { grid-row: 1; align-self: end; font-family: var(--font-mono); font-size: .93em; letter-spacing: .06em; color: var(--color-accent-text, var(--color-accent)); }
 .roadmap b { grid-row: 3; font-family: var(--font-display); font-size: 1.29em; line-height: 1.2; }
 .roadmap span { grid-row: 4; color: var(--color-text-muted); line-height: 1.35; }

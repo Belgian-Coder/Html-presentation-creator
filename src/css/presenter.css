@@ -79,8 +79,8 @@
 .presenter-label { font-family: var(--font-mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); margin-top: 6px; }
 .presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
 .presenter-cue { font-size: 1.15rem; color: var(--color-text-muted); line-height: 1.3; }
-/* "Next" with the click counter and cue on the left, a small preview of the next slide on the right */
-.presenter-next-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+/* "Next" with the click counter and cue on the left, the preview of the next slide under them */
+.presenter-next-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
 .presenter-next-text { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .presenter-next-row .presenter-label { display: flex; align-items: center; gap: 10px; }
 /* clicks left before the slide changes: a small pointer icon with the number */
@@ -224,11 +224,12 @@
 .deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
 
 /* next-slide preview: a still copy of the next slide, shown in its end state */
-.presenter-preview { position: relative; width: clamp(120px, min(calc(13vh * 16 / 9), calc(var(--presenter-side-width) * .5)), 230px); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
+.presenter-preview { position: relative; width: min(100%, 480px); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-muted); font-size: 1.2rem; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
 @media (max-height: 780px) {
+  .presenter-preview { width: min(100%, 340px); }
   .presenter-label { margin-top: 0; }
   .presenter-timer { font-size: 2.2rem; }
   .presenter-countdown, .presenter-clock { font-size: 1.1rem; }
@@ -269,7 +270,6 @@
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
   .deck.is-presenter .presenter-tools { flex-wrap: wrap; }
-  .deck.is-presenter .presenter-next-row { grid-template-columns: minmax(0, 1fr); }
   .deck.is-presenter .presenter-cue { font-size: 1rem; }
   .deck.is-presenter .presenter-notes-label { margin-top: 0; align-items: center; }
   .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: 1.1rem; padding: 0; }
