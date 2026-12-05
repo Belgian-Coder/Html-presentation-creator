@@ -12,7 +12,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device, fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-photo-pile
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll, fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
 - css/effects-compare-charts.css: radar, slope, dumbbell, bubble
-- css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-first, fx-waterfall, fx-multiples, fx-sankey, fx-decision, fx-what-if, fx-interval
+- css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-waterfall, fx-multiples, fx-sankey, fx-decision, fx-what-if, fx-interval
 - css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
 - css/slides-design-pass.css: 7z. DESIGN PASS
 - css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand
