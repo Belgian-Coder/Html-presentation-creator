@@ -462,12 +462,15 @@
      "[Name · when] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
      so the same file imported again adds nothing twice. One undo step. */
   const editorReview = {
-    /** Save a copy for review…: asks where to put the file, like the other copies to share. */
+    /** Save a copy for review…: asks where to put the file, like the other copies to share. The review ids must reach this file on
+        disk too (a comment finds its element by them): when this file has unsaved changes, the message asks to save it, with a button. */
     async exportCopy() {
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      await editor.writeNewFile(name, editor.serialize({ review: true }), true);
+      if (!(await editor.writeNewFile(name, editor.serialize({ review: true }), true))) return;
+      if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
+      else showToast(ui('editor.reviewCopyNext'));
     },
     importFile() {
       editorCanvas.finishTyping();

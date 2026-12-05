@@ -551,7 +551,7 @@
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
-    ['slidesOnly', 'attr', 'data-note-step'],
+    ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)

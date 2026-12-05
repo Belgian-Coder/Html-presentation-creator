@@ -39,7 +39,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-charts-3.css, 84 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 330 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 387 lines: Sections 6-7z: shared animations, per-slide styles, design pass
-- css/controls.css, 273 lines: Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles
+- css/controls.css, 275 lines: Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles
 - css/presenter.css [presenter], 356 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
 - css/presenter-2.css [presenter], 320 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/reading.css, 103 lines: Reading view and audience notebook styles
@@ -68,7 +68,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4435 lines, 263 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4440 lines, 263 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -148,7 +148,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-captions.js [editor], 412 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
 - js/17-editor-languages.js [editor], 380 lines: Section 17: editorLanguages (translations, the Slide tab's fields)
 - js/17-editor-languages-2.js [editor], 393 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
-- js/17-editor-links-media.js [editor], 562 lines: Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies)
+- js/17-editor-links-media.js [editor], 565 lines: Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies)
 - js/17-editor-narration.js [editor], 551 lines: Section 17: editorNarration, editorLesson (narration and branching lessons)
 - js/17-editor-shrink.js [editor], 212 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
 - js/18-editor-canvas.js [editor], 331 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
@@ -196,13 +196,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-code-2.js [editor], 311 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
 - js/20e-editor-help.js [editor], 157 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-welcome.js [editor], 120 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
-- js/20e-editor-share.js [editor], 122 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
+- js/20e-editor-share.js [editor], 123 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20f-editor-touch.js [editor], 501 lines: Section 20f: editorTouch, tablets and phones
 - js/20f-editor-touch-2.js [editor], 464 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
 - js/20g-editor-form.js [editor], 429 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
 - js/20g-editor-form-2.js [editor], 378 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 111 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 80 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
-- js/22b-review.js, 265 lines: Section 22b: reviewMode, the comment bar of a review copy
+- js/22b-review.js, 304 lines: Section 22b: reviewMode, the comment bar of a review copy
 - js/23-startup.js, 138 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

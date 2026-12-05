@@ -15,7 +15,7 @@ const FIXTURE = `
 <div id="deck" data-rehearsal-audio='[{"id":"r1","asset":"audio/rehearsal.webm"}]' data-speaker-roles='{"Anna":"ROLES-private"}'
   data-routes='[{"name":"ROUTES-private"}]' data-talk-minutes="20" data-optional-chapters="TALK-private" data-rid-next="4" data-editor-guides="GUIDES-private">
   <div id="stage">
-    <section class="scene" data-name="a" data-cues="CUES-private" data-rid="RID-private" data-editor-note="NOTE-private" data-review-ids="REVIEWIDS-private" data-editor-home="HOME-private" data-narration="audio/narration.webm">
+    <section class="scene" data-name="a" data-speaker="SPEAKER-private" data-cues="CUES-private" data-rid="RID-private" data-editor-note="NOTE-private" data-review-ids="REVIEWIDS-private" data-editor-home="HOME-private" data-narration="audio/narration.webm">
       <h1 data-sample="SAMPLE-private">Title</h1>
       <img data-asset="img/slide.png">
       <p data-from-table="MARK-private">12</p>
@@ -30,7 +30,7 @@ const FIXTURE = `
 </div>`;
 
 const ALL = ['REHEARSAL', 'ROLES-private', 'CUES-private', 'ROUTES-private', 'TALK-private', 'GUIDES-private', 'RID-private', 'NOTE-private', 'REVIEWIDS-private', 'HOME-private',
-  'SAMPLE-private', 'MARK-private', 'NOTES-private', 'TABLE-private', 'BLOCK-private', 'ANIMATION-private', 'EDITORTEXT-private', 'slideTemplates'];
+  'SAMPLE-private', 'MARK-private', 'NOTES-private', 'SPEAKER-private', 'TABLE-private', 'BLOCK-private', 'ANIMATION-private', 'EDITORTEXT-private', 'slideTemplates'];
 const SENTINEL = { REHEARSAL: 'audio/rehearsal.webm' };   // (a sentinel that is not its own text)
 const VIEW = ['view', 'showPack', 'review', 'narrated'];   // (no editor)
 // where each sentinel must NOT be (everywhere else it stays: the author's own save keeps everything)
@@ -41,7 +41,7 @@ const GONE = {
   'GUIDES-private': VIEW, 'NOTE-private': VIEW, 'REVIEWIDS-private': VIEW, 'HOME-private': VIEW, 'EDITORTEXT-private': VIEW, slideTemplates: VIEW,
   'RID-private': ['view', 'showPack', 'narrated'],   // (only a copy for review carries the ids)
   'SAMPLE-private': [...VIEW, 'slidesOnly', 'preview'], 'MARK-private': [...VIEW, 'new'], 'TABLE-private': [...VIEW, 'new'], 'BLOCK-private': [...VIEW, 'new'],
-  'NOTES-private': ['slidesOnly', 'review', 'narrated'],
+  'NOTES-private': ['slidesOnly', 'review', 'narrated'], 'SPEAKER-private': ['slidesOnly', 'review', 'narrated'],
 };
 const DESTINATIONS = {
   save: {}, newFile: { newFile: true }, oneLanguage: { newFile: true, language: 'de' }, view: { withoutEditor: true }, showPack: { withoutEditor: true, showPack: true },

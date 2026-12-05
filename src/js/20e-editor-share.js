@@ -93,8 +93,9 @@
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
       const kept = this.contents(variant[3]);
+      const page = card.badge === 'HTML' || card.badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
-        '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>';
+        (page ? '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>' : '');
     },
     /** What a copy made with these serialize options holds, and what stays private ({ in, out }: interface text keys), read from COPY_POLICY. */
     contents(options) {

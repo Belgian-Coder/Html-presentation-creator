@@ -14,6 +14,7 @@
   const reviewMode = {
     comments: [],        // this reviewer's comments: { id, slide, title, x, y, target, text, at } (x, y: percent of the slide, or null)
     reviewer: '',        // the name, asked once
+    sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
     draft: '',           // the comment being typed (kept when the window is drawn again)
     bar: null, panel: null, pins: null,
@@ -24,13 +25,22 @@
     textOf(element) { return String(element.getAttribute('data-asset') || element.getAttribute('alt') || element.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
     /** The elements of a slide that a place can name: one tag and one text, without the parts the page adds while it plays. */
     candidates(scene, tag, text) { return Array.from(scene.querySelectorAll(tag)).filter(element => !element.closest('[data-fx-runtime], .review-pins') && this.textOf(element) === text); },
+    /** The tags of words inside a line (a pin goes to the line that holds them). */
+    INLINE: /^(a|abbr|b|cite|code|em|i|kbd|mark|q|s|small|span|strong|sub|sup|u)$/,
     /** { tag, text, nth } for the element under a click (the nearest one with words or a picture name), or null. */
     describe(scene, start) {
       let element = start && start.nodeType === 1 ? start : null;
       const runtime = element && element.closest('[data-fx-runtime]');
       if (runtime && runtime.parentElement) element = runtime.parentElement;
       const ided = !!scene.querySelector('[data-rid]');   // (a copy made with ids: the place is the nearest element that has one)
-      while (element && element !== scene && !(ided ? element.hasAttribute('data-rid') : this.textOf(element))) element = element.parentElement;
+      const named = node => (ided ? node.hasAttribute('data-rid') : !!this.textOf(node));
+      const nearest = node => { while (node && node !== scene && !named(node)) node = node.parentElement; return node; };
+      element = nearest(element);
+      while (element && element !== scene && this.INLINE.test(element.localName)) {   // (a word in a heading names the heading: the comment is about the line, not about one styled word)
+        const block = nearest(element.parentElement);
+        if (!block || block === scene) break;
+        element = block;
+      }
       if (!element || element === scene || !scene.contains(element)) return null;
       const tag = element.localName, text = this.textOf(element), rid = element.getAttribute('data-rid');
       const place = { tag, text, nth: Math.max(0, this.candidates(scene, tag, text).indexOf(element)) };
@@ -53,6 +63,8 @@
       this.comments = (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && typeof item.slide === 'string');
       const name = storage.read(this.storageKey('name'));
       this.reviewer = typeof name === 'string' ? name : '';
+      const sent = storage.read(this.storageKey('sent'));
+      this.sent = new Set(Array.isArray(sent) ? sent.filter(id => typeof id === 'string') : []);
       this.bar = document.createElement('div');
       this.bar.className = 'review-bar';
       this.bar.setAttribute('role', 'toolbar');
@@ -79,7 +91,7 @@
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
       stage.addEventListener('keydown', event => this.onPickKey(event), true);
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !this.picking && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
-      window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); });
+      window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); this.drawPins(this.onThisSlide()); });   // (the pins only: a new window would take the focus from the field while a phone's keyboard opens)
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
       this.refresh();
     },
@@ -87,15 +99,23 @@
     onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
     isOpen() { return !!this.panel && !this.panel.hidden; },
     toggle() { if (this.isOpen()) this.hide(); else this.show(); },
-    /** The window sits just under the bar, however many rows the bar wraps to (on a phone the Download button is on the second row). */
+    /** The window never hides the slide where it can help it: beside the slide when there is room on a side (under the bar, however
+        many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
-      const box = deck.getBoundingClientRect();
-      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '';
-      const below = Math.round(stage.getBoundingClientRect().bottom - box.top + 8);   // (an upright phone: the room under the slide, so the slide stays free to click)
-      if (window.innerWidth < 600 && box.height - 8 - below >= 170) { top = below; max = (box.height - 8 - below) + 'px'; }   // (a phone: under the slide, over the controls bar while it is open)
-      this.panel.style.setProperty('--review-panel-top', top + 'px');
-      if (max) this.panel.style.setProperty('--review-panel-max', max); else this.panel.style.removeProperty('--review-panel-max');
+      const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
+      const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
+      const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
+      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
+      if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
+      else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
+      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - 8 - below) + 'px'; }   // (an upright phone: under the slide, over the controls bar while it is open)
+      else sheet = true;
+      this.panel.classList.toggle('is-sheet', sheet);
+      set('--review-panel-top', top + 'px');
+      set('--review-panel-max', max);
+      set('--review-panel-right', side);
+      set('--review-panel-width', width);
     },
     show() {
       this.panel.hidden = false;
@@ -227,13 +247,29 @@
     /** Draws the count, the pins of this slide and (when open) the window. */
     refresh() {
       if (!this.bar) return;
-      const here = this.onThisSlide();
-      this.bar.querySelector('.review-open').textContent = ui('review.open', { count: this.comments.length });
+      const here = this.onThisSlide(), count = this.comments.length, unsent = this.comments.filter(item => !this.sent.has(item.id)).length;
+      this.bar.querySelector('.review-open').textContent = ui(!count ? 'review.open' : unsent ? 'review.openUnsent' : 'review.openSent', { count, unsent });   // (not sent yet until Download)
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
-      this.pins.innerHTML = here.map((item, at) => item.x === null || item.x === undefined ? '' :
-        '<button type="button" class="review-pin" style="left:' + Number(item.x) + '%;top:' + Number(item.y) + '%" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>').join('') +
-        (this.placing ? '<span class="review-pin is-new" style="left:' + this.placing.x + '%;top:' + this.placing.y + '%" aria-hidden="true">+</span>' : '');
+      this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
+    },
+    /** The pins of this slide: a small marker at the top right corner of the element a comment names (beside its words, not over
+        them), else at the spot that was clicked. */
+    drawPins(here) {
+      if (!this.pins) return;
+      const scene = currentScene(), box = stage.getBoundingClientRect();
+      const percent = (value, size) => Math.min(100, Math.max(0, Math.round(value / size * 1000) / 10));
+      const spot = (target, x, y) => {
+        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, rect = element && element.getBoundingClientRect();
+        return rect && rect.width ? { x: percent(rect.right - box.left, box.width), y: percent(rect.top - box.top, box.height), corner: true } : { x: Number(x), y: Number(y), corner: false };
+      };
+      const style = at => 'left:' + at.x + '%;top:' + at.y + '%';
+      const fresh = this.placing ? spot(this.placing.target, this.placing.x, this.placing.y) : null;
+      this.pins.innerHTML = here.map((item, at) => {
+        if (item.x === null || item.x === undefined) return '';
+        const place = spot(item.target, item.x, item.y);
+        return '<button type="button" class="review-pin' + (place.corner ? ' is-corner' : '') + '" style="' + style(place) + '" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>';
+      }).join('') + (fresh ? '<span class="review-pin is-new' + (fresh.corner ? ' is-corner' : '') + '" style="' + style(fresh) + '" aria-hidden="true">+</span>' : '');
     },
     drawPanel(here) {
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
@@ -259,6 +295,9 @@
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
       const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
+      this.comments.forEach(item => this.sent.add(item.id));
+      storage.write(this.storageKey('sent'), Array.from(this.sent));
+      this.refresh();
       showToast(ui('review.downloaded', { file: fileName }));
     },
   };

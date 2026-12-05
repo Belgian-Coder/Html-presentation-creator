@@ -3484,8 +3484,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .review-bar button:active, .review-panel button:active { scale: .96; }
 .review-bar button:focus-visible, .review-panel button:focus-visible, .review-pin:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .review-bar button[aria-expanded="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
-.review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: 10px; z-index: 46; width: min(340px, calc(100% - 20px)); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font: .9rem/1.4 var(--font-body); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
+.review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: var(--review-panel-right, 10px); z-index: 46; width: var(--review-panel-width, min(340px, calc(100% - 20px))); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font: .9rem/1.4 var(--font-body); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
 .review-panel[hidden] { display: none; }
+.review-panel.is-sheet { top: auto; bottom: 0; right: 0; width: 100%; max-height: min(42%, 380px); border-radius: 16px 16px 0 0; --ui-shift: 8px; }   /* (no room beside or under the slide: a sheet at the bottom) */
 .review-panel div:has(> .review-add) { position: sticky; bottom: 0; z-index: 1; padding-block: 6px; background: inherit; }   /* (a phone: Add stays in view while the window scrolls) */
 .review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .review-panel label { display: grid; gap: 3px; font-weight: 600; }
@@ -3501,6 +3502,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgb(0 0 0 / .45); transition: var(--state-transition); }
 .review-pin:hover { scale: 1.15; }
+.review-pin.is-corner { width: 22px; height: 22px; margin: -18px 0 0 -4px; font-size: .7rem; }   /* (at an element's top right corner: beside the words, not over them) */
 /* round 26B: the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
 .review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
@@ -10678,7 +10680,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "prompter.help": "Space, Enter or PageDown: pause or resume · Up, Down: move · + and −: size · [ and ]: side margins · M: mirror · A: auto or manual speed · , and .: speed · Home: start over",
   "cmd.showPack": "Save a show pack…",
   "editor.pack.title": "Save a show pack",
-  "editor.pack.intro": "One matched set for a backup operator: the audience copy, a print copy, the cue sheet, the media checklist and a README. Choose the talk version, then how to save it.",
+  "editor.pack.intro": "One matched set for someone who presents for you: the audience copy, a print copy, the cue sheet, the media checklist and a README. Choose the talk version, then how to save it.",
   "editor.pack.how": "Save as",
   "editor.pack.zip": "One zip file",
   "editor.pack.files": "Separate files",
@@ -10980,6 +10982,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "route.compareHead": "Slide",
   "review.badge": "Review copy",
   "review.open": "Comments ({count})",
+  "review.openUnsent": "Comments ({count}, {unsent} not sent yet)",
+  "review.openSent": "Comments ({count}, sent)",
   "review.openTooltip": "Add a comment on this slide, or see the comments you wrote",
   "review.download": "Download my comments",
   "review.downloadTooltip": "Saves your comments as a small file to send back to the author",
@@ -11006,6 +11010,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.downloaded": "Saved {file}. Send it back to the author.",
   "review.nothing": "You have no comments to download yet.",
   "cmd.reviewCopy": "Save a copy for review…",
+  "editor.reviewCopyNext": "Review copy saved. Send it to reviewers. Import their comments file with File › Import review comments…",
+  "editor.reviewCopySaveFile": "Review copy saved. Save this file too, so their comments land in the right places. Then send the copy to reviewers and import their comments file with File › Import review comments…",
+  "editor.reviewCopySaveNow": "Save this file",
   "cmd.reviewImport": "Import review comments…",
   "editor.reviewHistory": "Import review comments",
   "editor.reviewUnreadable": "This is not a file of review comments.",
@@ -11675,10 +11682,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.audience.notes": "With presenter view",
   "share.audience.slides": "Slides only",
   "share.feedback.name": "Get feedback",
-  "share.feedback.text": "A copy people can comment on. Send their file back and import the comments.",
+  "share.feedback.text": "A copy people can comment on. Reviewers send you a small comments file; import it here.",
   "share.feedback.import": "Import comments…",
   "share.elsewhere.name": "Present elsewhere",
-  "share.elsewhere.text": "A set of files for someone who presents for you: the talk, a print file, a cue sheet and a media list.",
+  "share.elsewhere.text": "A show pack for someone who presents for you: the talk, a print copy, the cue sheet and the media checklist.",
   "share.selfrunning.name": "Run by itself",
   "share.selfrunning.text": "Plays with your narration, with no one at the controls.",
   "share.language.name": "In one language",
@@ -32576,7 +32583,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
-    ['slidesOnly', 'attr', 'data-note-step'],
+    ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
@@ -43655,12 +43662,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      "[Name · when] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
      so the same file imported again adds nothing twice. One undo step. */
   const editorReview = {
-    /** Save a copy for review…: asks where to put the file, like the other copies to share. */
+    /** Save a copy for review…: asks where to put the file, like the other copies to share. The review ids must reach this file on
+        disk too (a comment finds its element by them): when this file has unsaved changes, the message asks to save it, with a button. */
     async exportCopy() {
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      await editor.writeNewFile(name, editor.serialize({ review: true }), true);
+      if (!(await editor.writeNewFile(name, editor.serialize({ review: true }), true))) return;
+      if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
+      else showToast(ui('editor.reviewCopyNext'));
     },
     importFile() {
       editorCanvas.finishTyping();
@@ -61579,8 +61589,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
       const kept = this.contents(variant[3]);
+      const page = card.badge === 'HTML' || card.badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
-        '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>';
+        (page ? '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>' : '');
     },
     /** What a copy made with these serialize options holds, and what stays private ({ in, out }: interface text keys), read from COPY_POLICY. */
     contents(options) {
@@ -63562,6 +63573,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const reviewMode = {
     comments: [],        // this reviewer's comments: { id, slide, title, x, y, target, text, at } (x, y: percent of the slide, or null)
     reviewer: '',        // the name, asked once
+    sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
     draft: '',           // the comment being typed (kept when the window is drawn again)
     bar: null, panel: null, pins: null,
@@ -63572,13 +63584,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     textOf(element) { return String(element.getAttribute('data-asset') || element.getAttribute('alt') || element.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
     /** The elements of a slide that a place can name: one tag and one text, without the parts the page adds while it plays. */
     candidates(scene, tag, text) { return Array.from(scene.querySelectorAll(tag)).filter(element => !element.closest('[data-fx-runtime], .review-pins') && this.textOf(element) === text); },
+    /** The tags of words inside a line (a pin goes to the line that holds them). */
+    INLINE: /^(a|abbr|b|cite|code|em|i|kbd|mark|q|s|small|span|strong|sub|sup|u)$/,
     /** { tag, text, nth } for the element under a click (the nearest one with words or a picture name), or null. */
     describe(scene, start) {
       let element = start && start.nodeType === 1 ? start : null;
       const runtime = element && element.closest('[data-fx-runtime]');
       if (runtime && runtime.parentElement) element = runtime.parentElement;
       const ided = !!scene.querySelector('[data-rid]');   // (a copy made with ids: the place is the nearest element that has one)
-      while (element && element !== scene && !(ided ? element.hasAttribute('data-rid') : this.textOf(element))) element = element.parentElement;
+      const named = node => (ided ? node.hasAttribute('data-rid') : !!this.textOf(node));
+      const nearest = node => { while (node && node !== scene && !named(node)) node = node.parentElement; return node; };
+      element = nearest(element);
+      while (element && element !== scene && this.INLINE.test(element.localName)) {   // (a word in a heading names the heading: the comment is about the line, not about one styled word)
+        const block = nearest(element.parentElement);
+        if (!block || block === scene) break;
+        element = block;
+      }
       if (!element || element === scene || !scene.contains(element)) return null;
       const tag = element.localName, text = this.textOf(element), rid = element.getAttribute('data-rid');
       const place = { tag, text, nth: Math.max(0, this.candidates(scene, tag, text).indexOf(element)) };
@@ -63601,6 +63622,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.comments = (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && typeof item.slide === 'string');
       const name = storage.read(this.storageKey('name'));
       this.reviewer = typeof name === 'string' ? name : '';
+      const sent = storage.read(this.storageKey('sent'));
+      this.sent = new Set(Array.isArray(sent) ? sent.filter(id => typeof id === 'string') : []);
       this.bar = document.createElement('div');
       this.bar.className = 'review-bar';
       this.bar.setAttribute('role', 'toolbar');
@@ -63627,7 +63650,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
       stage.addEventListener('keydown', event => this.onPickKey(event), true);
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !this.picking && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
-      window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); });
+      window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); this.drawPins(this.onThisSlide()); });   // (the pins only: a new window would take the focus from the field while a phone's keyboard opens)
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
       this.refresh();
     },
@@ -63635,15 +63658,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
     isOpen() { return !!this.panel && !this.panel.hidden; },
     toggle() { if (this.isOpen()) this.hide(); else this.show(); },
-    /** The window sits just under the bar, however many rows the bar wraps to (on a phone the Download button is on the second row). */
+    /** The window never hides the slide where it can help it: beside the slide when there is room on a side (under the bar, however
+        many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
-      const box = deck.getBoundingClientRect();
-      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '';
-      const below = Math.round(stage.getBoundingClientRect().bottom - box.top + 8);   // (an upright phone: the room under the slide, so the slide stays free to click)
-      if (window.innerWidth < 600 && box.height - 8 - below >= 170) { top = below; max = (box.height - 8 - below) + 'px'; }   // (a phone: under the slide, over the controls bar while it is open)
-      this.panel.style.setProperty('--review-panel-top', top + 'px');
-      if (max) this.panel.style.setProperty('--review-panel-max', max); else this.panel.style.removeProperty('--review-panel-max');
+      const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
+      const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
+      const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
+      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
+      if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
+      else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
+      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - 8 - below) + 'px'; }   // (an upright phone: under the slide, over the controls bar while it is open)
+      else sheet = true;
+      this.panel.classList.toggle('is-sheet', sheet);
+      set('--review-panel-top', top + 'px');
+      set('--review-panel-max', max);
+      set('--review-panel-right', side);
+      set('--review-panel-width', width);
     },
     show() {
       this.panel.hidden = false;
@@ -63775,13 +63806,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Draws the count, the pins of this slide and (when open) the window. */
     refresh() {
       if (!this.bar) return;
-      const here = this.onThisSlide();
-      this.bar.querySelector('.review-open').textContent = ui('review.open', { count: this.comments.length });
+      const here = this.onThisSlide(), count = this.comments.length, unsent = this.comments.filter(item => !this.sent.has(item.id)).length;
+      this.bar.querySelector('.review-open').textContent = ui(!count ? 'review.open' : unsent ? 'review.openUnsent' : 'review.openSent', { count, unsent });   // (not sent yet until Download)
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
-      this.pins.innerHTML = here.map((item, at) => item.x === null || item.x === undefined ? '' :
-        '<button type="button" class="review-pin" style="left:' + Number(item.x) + '%;top:' + Number(item.y) + '%" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>').join('') +
-        (this.placing ? '<span class="review-pin is-new" style="left:' + this.placing.x + '%;top:' + this.placing.y + '%" aria-hidden="true">+</span>' : '');
+      this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
+    },
+    /** The pins of this slide: a small marker at the top right corner of the element a comment names (beside its words, not over
+        them), else at the spot that was clicked. */
+    drawPins(here) {
+      if (!this.pins) return;
+      const scene = currentScene(), box = stage.getBoundingClientRect();
+      const percent = (value, size) => Math.min(100, Math.max(0, Math.round(value / size * 1000) / 10));
+      const spot = (target, x, y) => {
+        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, rect = element && element.getBoundingClientRect();
+        return rect && rect.width ? { x: percent(rect.right - box.left, box.width), y: percent(rect.top - box.top, box.height), corner: true } : { x: Number(x), y: Number(y), corner: false };
+      };
+      const style = at => 'left:' + at.x + '%;top:' + at.y + '%';
+      const fresh = this.placing ? spot(this.placing.target, this.placing.x, this.placing.y) : null;
+      this.pins.innerHTML = here.map((item, at) => {
+        if (item.x === null || item.x === undefined) return '';
+        const place = spot(item.target, item.x, item.y);
+        return '<button type="button" class="review-pin' + (place.corner ? ' is-corner' : '') + '" style="' + style(place) + '" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>';
+      }).join('') + (fresh ? '<span class="review-pin is-new' + (fresh.corner ? ' is-corner' : '') + '" style="' + style(fresh) + '" aria-hidden="true">+</span>' : '');
     },
     drawPanel(here) {
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
@@ -63807,6 +63854,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
       const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
+      this.comments.forEach(item => this.sent.add(item.id));
+      storage.write(this.storageKey('sent'), Array.from(this.sent));
+      this.refresh();
       showToast(ui('review.downloaded', { file: fileName }));
     },
   };
