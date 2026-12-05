@@ -27,12 +27,14 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-SKIP_PARTS = ('data/fonts.html', 'data/assets.html', 'data/icon-library.html')
+sys.path.insert(0, ROOT)
+from build import DATA_BLOBS, manifest_items   # noqa: E402  (the big data parts and the build order: one list, in build.py)
 UI_FILE = 'data/ui-texts.html'
 UI_LANG_FILE = 'data/ui-texts-lang.html'   # the same keys in Dutch and French: never counts as a use of a key
 
 
 def read(path):
+    """The text of a file (UTF-8, line ends kept)."""
     with open(path, encoding='utf-8', newline='') as handle:
         return handle.read()
 
@@ -45,18 +47,13 @@ def parts(*extensions):
         for name in sorted(names):
             path = os.path.join(folder, name)
             relative = os.path.relpath(path, SRC).replace(os.sep, '/')
-            if name.endswith(extensions) and relative not in SKIP_PARTS:
+            if name.endswith(extensions) and relative not in DATA_BLOBS:
                 found.append((relative, read(path)))
     # in the build's order (src/manifest.txt): an object that one part opens and a later part closes stays one piece
     # (alphabetical, 13-settings-panel.js once came before the part that opens settingsPanel, and its methods looked like another object's)
     order = {}
-    try:
-        for line in read(os.path.join(SRC, 'manifest.txt')).split('\n'):
-            line = line.split('#')[0].strip()
-            if line and line not in order:
-                order[line] = len(order)
-    except OSError:
-        pass
+    for item in manifest_items():
+        order.setdefault(item, len(order))
     return sorted(found, key=lambda item: (order.get(item[0], len(order)), item[0]))
 
 
@@ -455,6 +452,7 @@ def run_check(name, fix):
 
 
 def main():
+    """Run the checks the arguments name (all when none), print the report; return the exit code."""
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     chosen = args or list(CHECKS)
     fix = '--fix' in sys.argv

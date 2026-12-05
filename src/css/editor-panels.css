@@ -1,4 +1,4 @@
-/*@ Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker. */
+/*@ Section 13: Animations tab, timeline, animation panel, right-click and long menus, history, find an action, the bar above the selection. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */

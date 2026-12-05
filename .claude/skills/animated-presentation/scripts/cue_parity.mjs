@@ -24,19 +24,13 @@
 // browser.mjs, shared by render_check, theme_check and cue_parity: read its top comment before changing how a browser starts.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { launch, sleep } from './browser.mjs';
+import { launch, parseOptions, openDeck, START_MS } from './browser.mjs';
 
+/** With --fast every wait is this part of its time. */
+const FAST_WAIT = 0.5;
 const args = process.argv.slice(2);
-const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : fallback; };
-const onlySlide = flag('--slide', null);
-const onlySlides = onlySlide ? new Set(onlySlide.split(',')) : null;
-const shardArg = flag('--shard', null), shard = shardArg ? { i: Number(shardArg.split('/')[0]), n: Number(shardArg.split('/')[1]) } : null;   // --shard i/n: every n-th slide from i (n checks run side by side)
+const { onlySlides, shard, wait, withTemplates, width, height, flag } = parseOptions(args, { fastFactor: FAST_WAIT });
 const jsonOut = flag('--json', null);
-const fast = args.includes('--fast'); if (fast) args.splice(args.indexOf('--fast'), 1);
-const wait = ms => sleep(fast ? Math.round(ms * .5) : ms);
-const withTemplates = args.includes('--templates'); if (withTemplates) args.splice(args.indexOf('--templates'), 1);
-const width = Number(flag('--width', 1600)), height = Number(flag('--height', 900));
 const [file] = args;
 if (!file) { console.log('node cue_parity.mjs <file.html> [--templates] [--slide a,b] [--fast] [--json out.json]'); process.exit(2); }
 const page = resolve(file);
@@ -63,8 +57,7 @@ function compare(slide, step, total, path, live, still) {
 }
 
 try {
-  await call('Page.navigate', { url: pathToFileURL(page).href + (withTemplates ? '?templates=1' : '') });
-  if (!await waitFor(`document.readyState === 'complete' && !!${ACTIVE}`, 60000)) throw new Error('the presentation did not start (no active slide after 60 s)');
+  if (!await openDeck({ call, waitFor }, page, { templates: withTemplates })) throw new Error(`the presentation did not start (no active slide after ${START_MS / 1000} s)`);
   if (!await evaluate(`!!window.__deckCue`)) throw new Error('this file has no window.__deckCue (an older version of the presentation)');
   const names = (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(scene => scene.dataset.name)`)).filter((name, index) => (!onlySlides || onlySlides.has(name)) && (!shard || index % shard.n === shard.i));
   (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].filter(scene => scene.querySelector('.fx-pyramid')).map(scene => scene.dataset.name)`) || []).forEach(name => pyramids.add(name));

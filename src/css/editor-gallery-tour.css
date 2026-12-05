@@ -1,4 +1,4 @@
-/*@ Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom (second half of editor-panels). */
+/*@ Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small

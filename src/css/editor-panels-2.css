@@ -1,4 +1,4 @@
-/*@ Section 13: quick animations, record, motion paths, text styles, morph, Slide / All slides / Layers tab cards, overview, animation panel, Code tab, check rows, transitions picker (second half of editor-panels). */
+/*@ Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* quick animations (section 20b): In / Emphasis / Out for the selected element */

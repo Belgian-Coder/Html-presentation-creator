@@ -23,18 +23,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { launch, sleep } from './browser.mjs';
+import { launch, sleep, parseOptions, openDeck, START_MS } from './browser.mjs';
 
+/** With --fast every wait is this part of its time (and the walk with Next is skipped). */
+const FAST_WAIT = 0.45;
 const args = process.argv.slice(2);
-const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : fallback; };
-const onlySlide = flag('--slide', null);
-const onlySlides = onlySlide ? new Set(onlySlide.split(',')) : null;   // --slide a,b,c: only these
-const shardArg = flag('--shard', null), shard = shardArg ? { i: Number(shardArg.split('/')[0]), n: Number(shardArg.split('/')[1]) } : null;   // --shard i/n: every n-th slide from i (n checks run side by side)
-const fast = args.includes('--fast'); if (fast) args.splice(args.indexOf('--fast'), 1);   // shorter waits; skips the walk with Next
-const wait = ms => sleep(fast ? Math.round(ms * .45) : ms);
-const withTemplates = args.includes('--templates'); if (withTemplates) args.splice(args.indexOf('--templates'), 1);
-const width = Number(flag('--width', 1600)), height = Number(flag('--height', 900));
+const { onlySlide, onlySlides, shard, fast, wait, withTemplates, width, height } = parseOptions(args, { fastFactor: FAST_WAIT });
 const [file, outArg] = args;
 if (!file) { console.log('node render_check.mjs <file.html> [outDir] [--slide NAME] [--width W --height H]'); process.exit(2); }
 const page = resolve(file);
@@ -44,10 +38,23 @@ mkdirSync(out, { recursive: true });
 
 const { call, evaluate, waitFor, key, errors, close } = await launch({ width, height });
 
+/** Page script: the selectors of slide rules whose cssText Chrome empties (a var() shorthand mixed with a longhand), editor and presenter rules left out. */
+const EMPTIED_RULES = `(() => {
+  const out = [], skip = /editor|presenter|rehearsal|narr|palette|anim-|tl-|kbd|gallery|share-|lang-|comment|code-card|welcome|op-|^html/;
+  const walk = rules => [...rules].forEach(r => {
+    if (r.type === 1) { if (/: ;/.test(r.cssText) && !/animation-/.test(r.cssText) && !skip.test(r.selectorText)) out.push(r.selectorText); }
+    else if (r.cssRules && r.type !== 7) walk(r.cssRules);
+  });
+  [...document.styleSheets].forEach(sheet => {
+    if (sheet.ownerNode && sheet.ownerNode.id === 'deckFonts') return;
+    try { walk(sheet.cssRules); } catch (e) { /* unreadable sheet */ }
+  });
+  return out;
+})()`;
+
 const report = { file: page, size: { width, height }, slides: [], errors: [], editor: null, problems: [] };
 try {
-  await call('Page.navigate', { url: pathToFileURL(page).href + (withTemplates ? '?templates=1' : '') });
-  if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) report.problems.push('the presentation did not start (no active slide after 60 s)');
+  if (!await openDeck({ call, waitFor }, page, { templates: withTemplates })) report.problems.push(`the presentation did not start (no active slide after ${START_MS / 1000} s)`);
   // (fresh browser storage: no remembered theme, draft or settings play a part)
   const slides = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => ({ name: s.dataset.name, title: s.dataset.title || '', steps: Math.max(Number(s.dataset.steps || 0), ...[...s.querySelectorAll('[data-reveal-step]')].map(e => Number(e.dataset.revealStep) || 0)), skip: s.hasAttribute('data-skip'), backup: s.hasAttribute('data-backup') }))`) || [];
   report.slideCount = slides.length;
@@ -102,7 +109,7 @@ try {
   }
   // a slide rule whose cssText Chrome empties (a var() shorthand mixed with a longhand) loses its style in the picture export (pageCss copies cssText)
   if (!onlySlide) {
-    const emptied = await evaluate(`(() => { const out = [], skip = /editor|presenter|rehearsal|narr|palette|anim-|tl-|kbd|gallery|share-|lang-|comment|code-card|welcome|op-|^html/; const walk = rules => [...rules].forEach(r => { if (r.type === 1) { if (/: ;/.test(r.cssText) && !/animation-/.test(r.cssText) && !skip.test(r.selectorText)) out.push(r.selectorText); } else if (r.cssRules && r.type !== 7) walk(r.cssRules); }); [...document.styleSheets].forEach(sheet => { if (sheet.ownerNode && sheet.ownerNode.id === 'deckFonts') return; try { walk(sheet.cssRules); } catch (e) { /* unreadable sheet */ } }); return out; })()`).catch(() => []);
+    const emptied = await evaluate(EMPTIED_RULES).catch(() => []);
     emptied.forEach(selector => report.problems.push(`CSS rule loses its style in the picture export (cssText has an empty value; write longhands only): ${selector}`));
   }
   // presenting from the first slide with Next only: which slides the audience sees, in which order (skipped and backup

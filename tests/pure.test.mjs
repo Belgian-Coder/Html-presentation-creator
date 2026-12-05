@@ -139,3 +139,22 @@ test('translations CSV: quotes, line breaks inside quotes, separator by the firs
 test('sourceOf finds the named piece', () => {
   assert.match(sourceOf('clamp'), /Math\.min\(max/);
 });
+
+test('parseMinutesSeconds: m:ss or seconds, nothing else', () => {
+  const { parseMinutesSeconds } = load(['parseMinutesSeconds']);
+  assert.equal(parseMinutesSeconds('1:30'), 90);
+  assert.equal(parseMinutesSeconds(' 90 '), 90);
+  assert.equal(parseMinutesSeconds('0:05'), 5);
+  assert.equal(parseMinutesSeconds('1:75'), null);
+  assert.equal(parseMinutesSeconds(''), null);
+  assert.equal(parseMinutesSeconds('1:2:3'), null);
+  assert.equal(parseMinutesSeconds('abc'), null);
+});
+
+test('parseCountUpValue: whole numbers, decimals and negatives as written', () => {
+  const { parseCountUpValue } = load(['parseCountUpValue']);
+  assert.equal(parseCountUpValue('49'), '49');
+  assert.equal(parseCountUpValue(' 0.47 '), '0.47');
+  assert.equal(parseCountUpValue('-3'), '-3');
+  for (const text of ['', '1,5', '12%', '1.', '.5', 'x']) assert.equal(parseCountUpValue(text), null);
+});

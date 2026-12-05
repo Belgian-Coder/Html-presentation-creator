@@ -54,7 +54,6 @@
 /* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor; round 28A): a second language, side by side, the confidence monitor ==== */
 .deck.is-extra .controls { display: none; }
 .deck.is-extra .stage { pointer-events: none; }
-.deck.is-confidence .stage, .deck.is-confidence .glow { visibility: hidden; }
 .split-panes { position: absolute; inset: 0; display: flex; flex-direction: row; background: var(--color-background); }
 .deck.is-split-column .split-panes { flex-direction: column; }
 .split-pane { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }

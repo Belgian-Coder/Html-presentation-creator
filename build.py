@@ -32,11 +32,13 @@ SLIDE_BANNER = '  <!-- ==================== TEMPLATE SLIDE %02d · %s ==========
 
 
 def read(path):
+    """The bytes of a file."""
     with open(path, 'rb') as handle:
         return handle.read()
 
 
 def write(path, data):
+    """Write bytes to a file, making its folder when needed."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'wb') as handle:
         handle.write(data)
@@ -49,6 +51,7 @@ def split_header(data):
 
 
 def read_part(path):
+    """A part without its header lines: what the build puts in the file."""
     return split_header(read(path))[1]
 
 
@@ -59,10 +62,12 @@ def manifest_items():
 
 
 def slide_files():
+    """The slide files in the order of src/slides/order.txt."""
     return [line.strip() for line in read(os.path.join(SRC, 'slides', 'order.txt')).decode('utf-8').splitlines() if line.strip()]
 
 
 def slide_name(section):
+    """The data-name of a slide's section."""
     return re.search(r'data-name="([^"]+)"', section).group(1)
 
 
@@ -117,6 +122,7 @@ def find_part(lines, first, at):
 
 
 def extract(saved_path, prefixes):
+    """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given)."""
     lines = clean_saved(read(saved_path).decode('utf-8')).split('\n')
     items = manifest_items()
     starts = []   # (item, first line); the slides start at their first banner or section
@@ -173,7 +179,6 @@ JS_DEF = re.compile(r'^  (?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:con
 JS_MEMBER = re.compile(r'^    (?:async\s+)?([A-Za-z_$][\w$]*)\([^)]*\)\s*\{')
 JS_OPEN = re.compile(r'^  (?:async\s+)?(?:function\*?\s+|(?:const|let|var|class)\s+)([A-Za-z_$][\w$]*)')
 JS_OBJECT = re.compile(r'^  (?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*\{\s*(?://.*)?$')
-KNOWN_DUPLICATES = set()   # names allowed twice in the one script (none now)
 TASK_MAP = os.path.join(SRC, 'tasks.md')
 EFFECT_NAME = re.compile(r"effects\.push\(\{\s*name: '([\w-]+)'")
 CSS_TITLE = re.compile(r'^(?:/\* (?:-{3,}|={3,}) ([^(:=-][^(:]*?)(?: *(?:-{3,}|={3,}|\*/|\(|:).*)?$|   (\d+[a-z]?\. [^(:]+?) *(?:\(.*|:.*)?$)')
@@ -278,14 +283,17 @@ def names_of(info):
 
 
 def cap(items, limit):
+    """The first items up to limit, and "+N more" for the rest."""
     return items[:limit] + (['+%d more' % (len(items) - limit)] if len(items) > limit else [])
 
 
 def size_text(size):
+    """A size in bytes as KB or MB."""
     return '%.1f MB' % (size / 1048576) if size >= 1048576 else '%d KB' % round(size / 1024)
 
 
 def index_text(infos):
+    """The text of src/INDEX.md: the reading notes, the task map, then one line per part."""
     out = ['# src/INDEX.md', '',
            'Made by `python build.py --index` (a plain build writes it too). Do not edit. Start here, then open only the part you need.', '',
            '- Parts are in build order. All `js/` parts are ONE script: a name defined in an earlier part is visible in every later one.',
@@ -358,7 +366,7 @@ def duplicate_problems(infos):
     for info in infos:
         for name in info.get('top', []):
             places.setdefault(name, []).append(info['path'])
-    return ['%s is declared in %s: the later one hides the earlier' % (name, ' and '.join(paths)) for name, paths in places.items() if len(paths) > 1 and name not in KNOWN_DUPLICATES]
+    return ['%s is declared in %s: the later one hides the earlier' % (name, ' and '.join(paths)) for name, paths in places.items() if len(paths) > 1]
 
 
 def task_problems(infos):
@@ -379,10 +387,18 @@ def task_problems(infos):
 
 
 def task_text():
+    """The text of the task map src/tasks.md (empty when it is missing)."""
     return read(TASK_MAP).decode('utf-8') if os.path.exists(TASK_MAP) else ''
 
 
+def write_index(infos):
+    """Write src/INDEX.md and src/NAMES.md from the parts' information."""
+    write(INDEX, index_text(infos).encode('utf-8'))
+    write(NAMES, names_text(infos).encode('utf-8'))
+
+
 def main(args):
+    """Run the command the arguments name; return the exit code."""
     if args[:1] == ['--extract'] and len(args) >= 2:
         extract(args[1], args[2:])
     elif args == ['--index', '--check']:
@@ -390,9 +406,7 @@ def main(args):
         print('\n'.join(problems) or 'src/INDEX.md and the headers are current')
         return 1 if problems else 0
     elif args == ['--index']:
-        infos = part_info()
-        write(INDEX, index_text(infos).encode('utf-8'))
-        write(NAMES, names_text(infos).encode('utf-8'))
+        write_index(part_info())
         print('wrote %s' % INDEX)
     elif args == ['--check']:
         if build() != read(OUTPUT):
@@ -403,9 +417,7 @@ def main(args):
         data = build()
         write(OUTPUT, data)
         print('wrote %s (%d bytes)' % (OUTPUT, len(data)))
-        infos = part_info()
-        write(INDEX, index_text(infos).encode('utf-8'))
-        write(NAMES, names_text(infos).encode('utf-8'))
+        write_index(part_info())
     else:
         print(__doc__)
         return 2

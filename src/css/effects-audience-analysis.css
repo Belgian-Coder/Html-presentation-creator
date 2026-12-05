@@ -95,6 +95,9 @@
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-scratch .scratch-text { animation: none; }
 }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-scratch.fx-first .scratch-text { visibility: hidden; }   /* (the foil is a canvas, which a picture leaves out: a CSS foil of the same colours covers the answer) */
+.fx-scratch.fx-first::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, #b4bac4, #eef0f3 17%, #9fa6b1 33%, #e6e9ed 50%, #a8afba 67%, #f3f4f6 83%, #9aa1ac); }
 
 /* ---- fx-poll: poll results, bars grow to the vote counts; the winner is highlighted ---- */
 .fx-poll-list { position: relative; display: grid; gap: 26px; width: 100%; }

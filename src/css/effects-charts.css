@@ -44,6 +44,9 @@
 .fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
 .fx-odometer .fx-od-sep { display: block; line-height: 1.15em; }
 .fx-odometer .fx-od-roll { line-height: 1.15; }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-odometer.fx-first .fx-odometer-number { display: none; }
+.fx-odometer.fx-first .fx-od-roll { display: flex; }
 
 /* ---- fx-donut: a ring chart with a legend beside it ---- */
 .fx-donut { display: grid; align-items: center; row-gap: 14px; }
@@ -84,6 +87,8 @@
 /* while playing: the segments start empty and the script sweeps them in */
 .fx-donut.fx-live .fx-donut-seg { stroke-dasharray: 0 100; }
 .fx-donut.fx-live.is-done .fx-donut-seg { stroke-dasharray: var(--dash); }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-donut.fx-first .fx-donut-seg { stroke-dasharray: 0 100; }
 
 /* ---- fx-bar-race: a bar chart race, one click per period ---- */
 .fx-bar-race { position: relative; --br-track: 780px; --br-name: 230px; }
@@ -152,6 +157,10 @@
 @keyframes fx-waffle-pop { 0% { transform: scale(.75); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes fx-waffle-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill { animation: none; background: var(--color-accent); } }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-waffle.fx-first .fx-waffle-big { display: none; }
+.fx-waffle.fx-first .fx-waffle-count { display: block; }
+.fx-waffle.fx-first .fx-waffle-dot.is-fill { background: var(--color-line); }
 
 /* ---- fx-gauge: a half-circle speedometer with colour zones ---- */
 .fx-gauge { display: grid; justify-items: center; gap: 6px; }
@@ -176,6 +185,9 @@
 .fx-gauge .fx-gauge-hub { fill: var(--color-text); }
 .fx-gauge .fx-gauge-pin { fill: var(--color-background); }
 .fx-gauge .fx-gauge-tick { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 22px; text-anchor: middle; }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-gauge.fx-first .fx-gauge-value { display: none; }
+.fx-gauge.fx-first .fx-gauge-readout { display: block; }
 
 /* ---- fx-line-draw: a line chart that draws itself, with a glowing dot, a fading area and callout bubbles ---- */
 .fx-line-draw { --fx-line-dur: 3.2s; --fx-line-lead: .5s; position: relative; width: 1280px; display: grid; gap: 6px; }

@@ -10,9 +10,41 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir, homedir, platform } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+/** Every browser call answers within this time (a page that hangs must never freeze the script). */
+const CALL_TIMEOUT_MS = 30000;
+/** How long a presentation may take to show its first slide. */
+export const START_MS = 60000;
+
+/** The options the checks share, taken out of `args` (what is left: the file, an output folder). Always --templates and
+    --width W --height H; with `slides` also --slide a,b, --shard i/n and --fast (then `wait` sleeps `fastFactor` of the time).
+    `flag(name, fallback)` takes a check's own option with a value. */
+export function parseOptions(args, { slides = true, fastFactor = 1 } = {}) {
+  const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : fallback; };
+  const has = name => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 1); return i >= 0; };
+  const options = { flag };
+  if (slides) {
+    const onlySlide = flag('--slide', null), shardArg = flag('--shard', null);
+    options.onlySlide = onlySlide;
+    options.onlySlides = onlySlide ? new Set(onlySlide.split(',')) : null;   // --slide a,b,c: only these
+    options.shard = shardArg ? { i: Number(shardArg.split('/')[0]), n: Number(shardArg.split('/')[1]) } : null;   // --shard i/n: every n-th slide from i
+    options.fast = has('--fast');   // shorter waits
+    options.wait = ms => sleep(options.fast ? Math.round(ms * fastFactor) : ms);
+  }
+  options.withTemplates = has('--templates');
+  options.width = Number(flag('--width', 1600));
+  options.height = Number(flag('--height', 900));
+  return options;
+}
+
+/** Opens the presentation `file` (with ?templates=1 when `templates`) and waits up to `ms` for its first slide; false when it did not start. */
+export async function openDeck({ call, waitFor }, file, { templates = false, ms = START_MS } = {}) {
+  await call('Page.navigate', { url: pathToFileURL(resolve(file)).href + (templates ? '?templates=1' : '') });
+  return waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, ms);
+}
 
 function findBrowser() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -115,7 +147,7 @@ const timer = setInterval(() => {
   let id = 0; const pending = new Map(), listeners = [];
   socket.onmessage = message => { const data = JSON.parse(message.data); if (data.id && pending.has(data.id)) { pending.get(data.id)(data); pending.delete(data.id); } else listeners.forEach(l => l(data)); };
   // every browser call answers within 30 s (a page that hangs must never freeze the script): after that it resolves with an error
-  const send = (method, params = {}, sessionId) => new Promise(done => { const n = ++id; const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in 30 s: ' + method } }); }, 30000); pending.set(n, data => { clearTimeout(timer); done(data); }); try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); } catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); } });
+  const send = (method, params = {}, sessionId) => new Promise(done => { const n = ++id; const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in ' + CALL_TIMEOUT_MS / 1000 + ' s: ' + method } }); }, CALL_TIMEOUT_MS); pending.set(n, data => { clearTimeout(timer); done(data); }); try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); } catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); } });
   // the real browser process (to close it and everything it started), then the watchdog for it
   try { const main = (await Promise.race([send('SystemInfo.getProcessInfo'), sleep(5000)]))?.result?.processInfo?.find(p => p.type === 'browser'); if (main?.id) browserPid = main.id; } catch { /* keep child.pid */ }
   try { spawn(process.execPath, ['-e', WATCHDOG, String(process.pid), String(browserPid), profile], { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the exit handler still closes the browser */ }

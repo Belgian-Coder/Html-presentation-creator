@@ -15,15 +15,12 @@
 // browser.mjs, shared by render_check, theme_check and cue_parity: read its top comment before changing how a browser starts.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { launch, sleep } from './browser.mjs';
+import { launch, sleep, parseOptions, openDeck } from './browser.mjs';
 
 const args = process.argv.slice(2);
-const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : fallback; };
+const { flag, withTemplates, width, height } = parseOptions(args, { slides: false });
 const onlyThemes = flag('--theme', null);
 const onlyThemeNames = onlyThemes ? new Set(onlyThemes.split(',').map(name => name.trim())) : null;
-const withTemplates = args.includes('--templates'); if (withTemplates) args.splice(args.indexOf('--templates'), 1);
-const width = Number(flag('--width', 1600)), height = Number(flag('--height', 900));
 const [file] = args;
 if (!file) { console.log('node theme_check.mjs <file.html> [--templates] [--theme "Light,Dark"] [--width W --height H]'); process.exit(2); }
 const page = resolve(file);
@@ -56,8 +53,7 @@ try {
     target = copyWithLayouts();
     if (!target) { console.log('--templates: this file has no slide layouts (no SLIDE TEMPLATES block), so only its slides are checked.'); target = page; }
   }
-  await call('Page.navigate', { url: pathToFileURL(target).href });
-  if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`)) { console.error('The presentation did not start (no active slide after 15 s).'); process.exitCode = 2; }
+  if (!await openDeck({ call, waitFor }, target, { ms: 15000 })) { console.error('The presentation did not start (no active slide after 15 s).'); process.exitCode = 2; }
   else {
     // (fresh browser storage: no remembered theme or draft; the guided tour is marked as seen so it does not cover the editor)
     await evaluate(`localStorage.setItem('presentation-editor.toured', '1'); true`);

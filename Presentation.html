@@ -832,7 +832,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="serif"] .scene { --font-body: Georgia, "Times New Roman", serif; font-family: var(--font-body); }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
 /* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
-.scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); --slide-ink: var(--ink-on-accent, var(--color-background)); --slide-paper: var(--paper-on-accent, var(--color-text)); } .scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); --slide-ink: var(--ink-on-teal, var(--color-background)); --slide-paper: var(--paper-on-teal, var(--color-text)); } .scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); --slide-ink: var(--ink-on-violet, var(--color-background)); --slide-paper: var(--paper-on-violet, var(--color-text)); } .scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); --slide-ink: var(--ink-on-rose, var(--color-background)); --slide-paper: var(--paper-on-rose, var(--color-text)); }   /* (the slide's own colour: what its parts' fills and words stand on) */
+/* the slide's own colour: what its parts' fills and words stand on */
+.scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); --slide-ink: var(--ink-on-accent, var(--color-background)); --slide-paper: var(--paper-on-accent, var(--color-text)); }
+.scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); --slide-ink: var(--ink-on-teal, var(--color-background)); --slide-paper: var(--paper-on-teal, var(--color-text)); }
+.scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); --slide-ink: var(--ink-on-violet, var(--color-background)); --slide-paper: var(--paper-on-violet, var(--color-text)); }
+.scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); --slide-ink: var(--ink-on-rose, var(--color-background)); --slide-paper: var(--paper-on-rose, var(--color-text)); }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--slide-ink); --color-text-muted: var(--slide-ink); }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--slide-paper) 4%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --chart-hi: var(--slide-ink); --chart-num: 0%; --chart-1: color-mix(in srgb, var(--slide-ink) 70%, var(--slide-colour)); --chart-2: color-mix(in srgb, var(--slide-ink) 50%, var(--slide-colour)); --chart-3: color-mix(in srgb, var(--slide-ink) 32%, var(--slide-colour)); --chart-4: color-mix(in srgb, var(--slide-ink) 85%, var(--slide-colour)); --chart-5: color-mix(in srgb, var(--slide-ink) 60%, var(--slide-colour)); --chart-6: color-mix(in srgb, var(--slide-ink) 42%, var(--slide-colour)); --chart-7: color-mix(in srgb, var(--slide-ink) 26%, var(--slide-colour)); --chart-8: color-mix(in srgb, var(--slide-ink) 18%, var(--slide-colour)); --seg-1: var(--chart-4); --seg-2: var(--chart-2); --seg-3: var(--chart-1); --seg-4: var(--chart-3); --seg-5: var(--chart-5); --seg-6: var(--chart-7); --wf-up: var(--chart-1); --wf-down: var(--chart-6); --ink-on-accent: var(--slide-colour); --dim-opacity: .85; --node-tint: 7%; --badge-tint: 16%; }   /* (charts: the ink at 100 (the one that stands out), then 85 down to 18 percent over the slide's colour, so the series stay apart and readable) */
@@ -921,6 +925,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
 .fx-odometer .fx-od-sep { display: block; line-height: 1.15em; }
 .fx-odometer .fx-od-roll { line-height: 1.15; }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-odometer.fx-first .fx-odometer-number { display: none; }
+.fx-odometer.fx-first .fx-od-roll { display: flex; }
 
 /* ---- fx-donut: a ring chart with a legend beside it ---- */
 .fx-donut { display: grid; align-items: center; row-gap: 14px; }
@@ -961,6 +968,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* while playing: the segments start empty and the script sweeps them in */
 .fx-donut.fx-live .fx-donut-seg { stroke-dasharray: 0 100; }
 .fx-donut.fx-live.is-done .fx-donut-seg { stroke-dasharray: var(--dash); }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-donut.fx-first .fx-donut-seg { stroke-dasharray: 0 100; }
 
 /* ---- fx-bar-race: a bar chart race, one click per period ---- */
 .fx-bar-race { position: relative; --br-track: 780px; --br-name: 230px; }
@@ -1029,6 +1038,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes fx-waffle-pop { 0% { transform: scale(.75); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes fx-waffle-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill { animation: none; background: var(--color-accent); } }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-waffle.fx-first .fx-waffle-big { display: none; }
+.fx-waffle.fx-first .fx-waffle-count { display: block; }
+.fx-waffle.fx-first .fx-waffle-dot.is-fill { background: var(--color-line); }
 
 /* ---- fx-gauge: a half-circle speedometer with colour zones ---- */
 .fx-gauge { display: grid; justify-items: center; gap: 6px; }
@@ -1053,6 +1066,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-gauge .fx-gauge-hub { fill: var(--color-text); }
 .fx-gauge .fx-gauge-pin { fill: var(--color-background); }
 .fx-gauge .fx-gauge-tick { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 22px; text-anchor: middle; }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-gauge.fx-first .fx-gauge-value { display: none; }
+.fx-gauge.fx-first .fx-gauge-readout { display: block; }
 
 /* ---- fx-line-draw: a line chart that draws itself, with a glowing dot, a fading area and callout bubbles ---- */
 .fx-line-draw { --fx-line-dur: 3.2s; --fx-line-lead: .5s; position: relative; width: 1280px; display: grid; gap: 6px; }
@@ -2395,6 +2411,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-scratch .scratch-text { animation: none; }
 }
+/* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
+.fx-scratch.fx-first .scratch-text { visibility: hidden; }   /* (the foil is a canvas, which a picture leaves out: a CSS foil of the same colours covers the answer) */
+.fx-scratch.fx-first::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, #b4bac4, #eef0f3 17%, #9fa6b1 33%, #e6e9ed 50%, #a8afba 67%, #f3f4f6 83%, #9aa1ac); }
 
 /* ---- fx-poll: poll results, bars grow to the vote counts; the winner is highlighted ---- */
 .fx-poll-list { position: relative; display: grid; gap: 26px; width: 100%; }
@@ -2713,17 +2732,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title::before { animation: none; }
   html:not(.force-motion) .fx-fireworks .fx-fireworks-canvas { display: none; }
 }
-/* ---- fx-first: the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click ---- */
-.fx-odometer.fx-first .fx-odometer-number { display: none; }
-.fx-odometer.fx-first .fx-od-roll { display: flex; }
-.fx-waffle.fx-first .fx-waffle-big { display: none; }
-.fx-waffle.fx-first .fx-waffle-count { display: block; }
-.fx-waffle.fx-first .fx-waffle-dot.is-fill { background: var(--color-line); }
-.fx-gauge.fx-first .fx-gauge-value { display: none; }
-.fx-gauge.fx-first .fx-gauge-readout { display: block; }
-.fx-donut.fx-first .fx-donut-seg { stroke-dasharray: 0 100; }
-.fx-scratch.fx-first .scratch-text { visibility: hidden; }   /* (the foil is a canvas, which a picture leaves out: a CSS foil of the same colours covers the answer) */
-.fx-scratch.fx-first::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, #b4bac4, #eef0f3 17%, #9fa6b1 33%, #e6e9ed 50%, #a8afba 67%, #f3f4f6 83%, #9aa1ac); }
 /* ---- fx-waterfall: start value, signed changes (teal up, rose down) and a total; a bar and a one-line explanation per click ---- */
 .fx-waterfall { position: relative; width: 1280px; display: grid; gap: 14px; padding-bottom: 88px; }
 .fx-waterfall .fx-waterfall-plot { grid-row: 1; position: relative; height: 340px; }
@@ -4047,7 +4055,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor; round 28A): a second language, side by side, the confidence monitor ==== */
 .deck.is-extra .controls { display: none; }
 .deck.is-extra .stage { pointer-events: none; }
-.deck.is-confidence .stage, .deck.is-confidence .glow { visibility: hidden; }
 .split-panes { position: absolute; inset: 0; display: flex; flex-direction: row; background: var(--color-background); }
 .deck.is-split-column .split-panes { flex-direction: column; }
 .split-pane { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }

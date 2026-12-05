@@ -14,7 +14,7 @@ The repository holds only:
 | Path | What |
 |---|---|
 | `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
-| `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks in order, unit tests (`node:test`), the unused-code finder |
+| `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks in order, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`), the unused-code finder |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
 | `docs/` | the user guide (`GUIDE.md`) and its screenshots |
@@ -37,7 +37,7 @@ the map below.
 | Folder | Parts |
 |---|---|
 | `src/shell/` | the start of the page (`head.html`), the stage start and end, the start of the main script, its end |
-| `src/css/` | the style sheet by area: `base`, `transitions`, `components`, `effects-*` (four parts), `slides`, `controls`, `presenter`, `reading`, `settings`, `print`, `editor-*` (four parts) (the CSS sections 2 to 13) |
+| `src/css/` | the style sheet by area: `base`, `transitions`, `components`, `effects-*` (eight parts, by family of effects), `slides`, `controls`, `review-narrated`, `presenter`, `reading`, `settings`, `print`, `editor-*` (eleven parts, by editor area) (the CSS sections 2 to 13); `src/manifest.txt` lists them all |
 | `src/slides/` | one file per slide (its `<section>`); `order.txt` is the order. The numbered banner comment in front of each slide is made by the build |
 | `src/templates/`, `src/markup/` | the + Slide layouts; the controls bar and the settings panel |
 | `src/data/` | the data blocks: custom CSS and JS, starters, icon library, themes, interface texts, animations, text styles, tables and blocks, fonts, assets |
@@ -62,6 +62,7 @@ and a line in `src/slides/order.txt`. Extract finds a part by its first lines af
   stamp into the file; extract drops both. Then `git diff src/`, `python build.py`, commit.
 - **Unit tests** (`tests/*.test.mjs`, `node --test "tests/*.test.mjs"`, never part of the build): `tests/helpers.mjs` reads a function by
   name from `src/js` and runs it in `node:vm` with a few stubs (no change to the app code). Add pure helpers there.
+  Python tests of `build.py` and `deck.py`: `tests/test_*.py` (`python -m unittest discover -s tests -p "test_*.py"`; `test.py` runs them).
 - **The skill's `deck.py` on this repo:** it edits a built file; here change `src/` instead (or run `deck.py` on a copy and take it back
   with `--extract`).
 

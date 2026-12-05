@@ -5,9 +5,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDocument } from './minidom.mjs';
+import { jsParts } from './helpers.mjs';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
-const selectors = readdirSync(join(SRC, 'js')).flatMap(name => [...readFileSync(join(SRC, 'js', name), 'utf8').matchAll(/^\s*selector: '(\.fx-[\w-]+)',/gm)].map(match => match[1]));
+const selectors = jsParts.flatMap(({ text }) => [...text.matchAll(/^\s*selector: '(\.fx-[\w-]+)',/gm)].map(match => match[1]));
 const root = parseDocument(readdirSync(join(SRC, 'templates')).filter(name => /^layouts(-\d+)?\.html$/.test(name)).sort((a, b) => (parseInt(a.replace(/\D/g, '')) || 1) - (parseInt(b.replace(/\D/g, '')) || 1)).map(name => readFileSync(join(SRC, 'templates', name), 'utf8').replace(/^(<!--@[^\n]*\n)+/, '')).join('')).all().find(element => element.tag === 'template').content;
 const templates = root.all().filter(element => element.tag === 'section' && element.getAttribute('data-name'));
 

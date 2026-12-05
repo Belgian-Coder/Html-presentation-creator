@@ -1,0 +1,110 @@
+"""Unit tests of the skill's deck.py: validate on small files, slugify, unique_name and a byte-exact Edit.commit splice."""
+import contextlib
+import io
+import os
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts'))
+import deck as deckpy  # noqa: E402
+
+
+def page(slides, nl='\n'):
+    """A small presentation file: #deck, #stage and the given <section> texts."""
+    blocks = ['<script type="application/json" id="deckThemes">{"themes": {}}</script>'] + ['<script type="application/json" id="%s">{}</script>' % name for name in ('deckAnimations', 'deckUiTexts', 'deckAssets')]
+    return nl.join(['<!doctype html>', '<html lang="en"><body>', '<div id="deck"><div id="stage">'] + slides + ['</div></div>'] + blocks + ['</body></html>', ''])
+
+
+def slide(name, title='Title', body='<h2>Hi</h2>'):
+    """One slide's <section>."""
+    return '<section class="scene" data-name="%s" data-title="%s">%s</section>' % (name, title, body)
+
+
+class DeckFile(unittest.TestCase):
+    """A temporary folder for the test's files."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def open(self, text):
+        """Write text as a file (bytes as given) and read it as a Deck."""
+        path = os.path.join(self.folder.name, 'deck.html')
+        with open(path, 'w', encoding='utf-8', newline='') as handle:
+            handle.write(text)
+        return deckpy.Deck(path)
+
+
+class Validate(DeckFile):
+    """validate finds the errors of a slide's name and the missing stage."""
+
+    def test_clean_file(self):
+        self.assertEqual(deckpy.validate(self.open(page([slide('one'), slide('two')])))[0], [])
+
+    def test_no_stage(self):
+        errors, _ = deckpy.validate(self.open('<html><body><p>no deck</p></body></html>'))
+        self.assertEqual(len(errors), 1)
+        self.assertIn('no <div id="stage">', errors[0])
+
+    def test_name_twice_and_capitals(self):
+        errors, _ = deckpy.validate(self.open(page([slide('one'), slide('one'), slide('Two')])))
+        self.assertEqual(sum('is used by 2 slides' in error for error in errors), 2)
+        self.assertTrue(any('lower-case' in error for error in errors))
+
+    def test_missing_title_is_a_warning(self):
+        errors, warnings = deckpy.validate(self.open(page(['<section class="scene" data-name="one"></section>'])))
+        self.assertEqual(errors, [])
+        self.assertTrue(any('no data-title' in warning for warning in warnings))
+
+    def test_internet_script(self):
+        errors, _ = deckpy.validate(self.open(page([slide('one', body='<img src="https://example.com/a.png">')])))
+        self.assertTrue(any('offline' in error for error in errors))
+
+
+class Names(DeckFile):
+    """slugify and unique_name make valid slide names."""
+
+    def test_slugify(self):
+        self.assertEqual(deckpy.slugify('Café & Crème_Brûlée!'), 'cafe-creme-brulee')
+        self.assertEqual(deckpy.slugify('***'), 'slide')
+        self.assertTrue(deckpy.valid_name(deckpy.slugify('Key numbers 2026')))
+
+    def test_unique_name(self):
+        deck = self.open(page([slide('intro'), slide('intro-2')]))
+        self.assertEqual(deckpy.unique_name(deck, 'intro'), 'intro-3')
+        self.assertEqual(deckpy.unique_name(deck, 'outro'), 'outro')
+
+
+class Commit(DeckFile):
+    """Edit.commit changes only the spliced bytes, line ends included, and keeps a .bak."""
+
+    def test_byte_exact_splice(self):
+        before = page([slide('one', body='<h2>Old</h2>'), slide('two')], nl='\r\n')
+        deck = self.open(before)
+        at = deck.text.index('Old')
+        edit = deckpy.Edit(deck, {})
+        edit.replace(at, at + 3, 'New')
+        with contextlib.redirect_stdout(io.StringIO()):
+            edit.commit('changed')
+        with open(deck.path, 'rb') as handle:
+            self.assertEqual(handle.read(), before.replace('Old', 'New').encode('utf-8'))
+        with open(deck.path + '.bak', 'rb') as handle:
+            self.assertEqual(handle.read(), before.encode('utf-8'))
+
+    def test_dry_run_writes_nothing(self):
+        before = page([slide('one')])
+        deck = self.open(before)
+        edit = deckpy.Edit(deck, {'--dry-run': True})
+        edit.replace(0, 0, 'x')
+        with contextlib.redirect_stdout(io.StringIO()):
+            edit.commit('changed')
+        with open(deck.path, encoding='utf-8', newline='') as handle:
+            self.assertEqual(handle.read(), before)
+
+
+if __name__ == '__main__':
+    unittest.main()
