@@ -4181,8 +4181,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
 .presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
 .presenter-recover { border-color: var(--color-accent); }
-/* a full side column: the speaker and recovery boxes shrink and scroll before the notes do (the notes keep about 180 px, css/presenter.css) */
-.presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: 0 1 auto; min-height: 2.6em; overflow: hidden auto; scrollbar-width: thin; }
+/* a full side column: the speaker and recovery boxes keep their whole text and buttons; the next-slide preview gives way first, so the notes keep their room */
+.presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: none; min-height: min-content; }
+.presenter-view.is-crowded .presenter-next-row { flex: 0 1 calc(22vh + 3.5em); min-height: min-content; grid-template-rows: auto minmax(10vh, 1fr); }   /* (the next-slide preview row shrinks first: from 22vh down to 10vh) */
+.presenter-view.is-crowded .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: 22vh; min-height: 0; max-width: 100%; justify-self: center; }   /* (16:9 from its height; scaleNextSlidePreview follows the width) */
 .presenter-view.is-crowded .presenter-hold-note[hidden] { display: none; }   /* (with the speaker, recovery or cue box shown, the reserved hold line gives its room to the notes) */
 .presenter-view.is-crowded:not(:has(.presenter-hold.is-on)) .presenter-hold-row:not(:focus-within) { display: none; }   /* (and the hold message field shows only while Hold is on or being typed in, as in a short window) */
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
@@ -32458,7 +32460,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     speakerPanel.render(panel);   // (round 27B)
     operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
-    panel.classList.toggle('is-crowded', Array.from(panel.querySelectorAll('.presenter-speaker, .presenter-recover, .presenter-cue-light')).some(box => !box.hidden));   // (extra boxes: the hold message gives way, css/presenter-2)
+    panel.classList.toggle('is-crowded', Array.from(panel.querySelectorAll('.presenter-speaker, .presenter-recover, .presenter-cue-light')).some(box => !box.hidden));   // (extra boxes: the hold message and the next-slide preview give way, css/presenter-2)
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();
@@ -32756,6 +32758,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
     onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
     audienceHold.setUp(panel);
@@ -40449,9 +40452,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     editor.savedPulse();
     const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
     if (!pulse) return;
-    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
-    pulse.removeAttribute('aria-hidden');
-    pulse.setAttribute('role', 'status');
+    const said = ui('editor.saved', { file: currentFileName() });
+    pulse.lastChild.textContent = said.replace(/\.$/, '');
+    announce(said, true);   // (the pill stays aria-hidden: a status region that is born with its text is often not read)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own

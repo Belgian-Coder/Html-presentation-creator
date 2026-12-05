@@ -204,6 +204,7 @@
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
     onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
     audienceHold.setUp(panel);
