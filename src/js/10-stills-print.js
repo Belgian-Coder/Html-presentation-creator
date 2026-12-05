@@ -21,6 +21,7 @@
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
     copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());
+    copy.querySelectorAll(':scope > .scene-bg-video').forEach(element => element.remove());   // a background clip: its poster (the slide's background picture) under the veil
     copy.querySelectorAll('.is-text-target').forEach(element => element.classList.remove('is-text-target'));   // the Texts drawer's outline
     copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning', 'is-warming', 'is-warm-show');
     copy.classList.add('is-active');

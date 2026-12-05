@@ -1,5 +1,5 @@
 //@ Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides.
-//@ uses: sync, sendToPeer, formatClockTime, formatDuration, slideTimeout, scenes, ui, presenter, peerWindow, showToast, runSafely, currentScene, storage, CONFIG, assetUrl, logPresenterEvent, byId, cueAccess, goToSlide, talkPosition, nextSlideIndex, animateCountUps (from 05-sync, 03-helpers, 02-state, 04-texts, 10-timer, 03c-interface, 01-config, 10-presenter-bridges, 06-behaviours, 08-navigation, 10-talk-routes, 05c-count-ups)
+//@ uses: motion, wcagContrast, sync, sendToPeer, formatClockTime, formatDuration, slideTimeout, scenes, ui, presenter, peerWindow, showToast, runSafely, currentScene, storage, CONFIG, assetUrl, logPresenterEvent, byId, cueAccess, goToSlide, talkPosition, nextSlideIndex, animateCountUps (from 05-sync, 03-helpers, 02-state, 04-texts, 10-timer, 03c-interface, 01-config, 10-presenter-bridges, 06-behaviours, 08-navigation, 10-talk-routes, 05c-count-ups)
 //@ where: shared
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
@@ -65,7 +65,7 @@
 
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----
      The presenter view plays it without sound: the sound comes from the audience window. */
-  const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio';
+  const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio, video.slide-bg-video';   // (the last: a slide's background clip, backgroundVideo)
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
   /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
@@ -73,7 +73,7 @@
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
       video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || sync.kind.follows;   // (an extra window is always quiet: the audience window plays the sound)
-      const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video);
+      const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video) && (!video.classList.contains('slide-bg-video') || backgroundVideo.ready(video));   // (a background clip: not with less motion or a data saver)
       const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
       video.resumeAt = null;
       if (resume && shouldPlay) {
@@ -132,7 +132,7 @@
       const scene = currentScene();
       if (!scene || scene.dataset.name !== payload.slideName || !Number.isFinite(payload.time)) return;
       const video = scene.querySelectorAll(MEDIA_PLAYED)[payload.index];
-      if (!video) return;
+      if (!video || (video.classList.contains('slide-bg-video') && !backgroundVideo.ready(video))) return;   // (this window shows the poster of a background clip: less motion, a data saver)
       const off = Math.abs((video.currentTime || 0) - payload.time);
       if (off > (payload.playing ? 0.75 : 0.1)) { try { video.currentTime = Math.max(0, payload.time); } catch (e) { /* not loaded yet */ } }
       video.playRequested = true;   // (a pause made in the presenter window stays: the next click does not start it again, updateVideos)
@@ -154,6 +154,68 @@
       if (playing.length) { playing.forEach(video => video.pause()); return; }
       const video = videos[0], started = video.play();
       if (started && started.catch) started.catch(() => { video.playRequested = false; });
+    },
+  };
+
+  /* ---- Background video loop (round 163): data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
+     A muted clip loops behind the text. The slide's background picture (data-asset-background: the clip's first frame, made by the
+     editor, or a picture of your own) is its poster: still copies, print, PDF, the picture export, less motion and a data saver show
+     only that. The clip is a run-time layer (data-fx-runtime, never saved) under a veil of the theme's own background colour: --video-dim
+     on the slide (Slide tab), never under --video-floor, the least veil that keeps the slide's text at 4.5:1 on any frame (worked out
+     here from the theme's text colours; the style sheet's own floor, .65, holds for the built-in themes). It plays only on the live
+     slide (updateVideos: it is one of MEDIA_PLAYED), in both windows (mediaSync); K leaves it alone (it is no slide-video). */
+  const backgroundVideo = {
+    /** Whether background clips may play in this window: not with less motion, not with a data saver. */
+    allowed() { return !motion.reduced && !(navigator.connection && navigator.connection.saveData); },
+    /** The clip layer of every slide in `container` that names a clip (built again: an old layer goes). Its file is put in at the first play. */
+    build(container) {
+      container.querySelectorAll('.scene[data-background-video]').forEach(scene => {
+        scene.querySelectorAll(':scope > .scene-bg-video').forEach(old => old.remove());
+        const name = scene.getAttribute('data-background-video');
+        if (!name) return;
+        const layer = document.createElement('div');
+        layer.className = 'scene-bg-video';
+        layer.setAttribute('data-fx-runtime', '');
+        layer.setAttribute('aria-hidden', 'true');
+        const video = document.createElement('video');
+        video.className = 'slide-bg-video';
+        video.defaultMuted = true;
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.preload = 'none';
+        video.tabIndex = -1;
+        video.disablePictureInPicture = true;
+        video.dataset.clip = name;
+        video.addEventListener('playing', () => layer.classList.add('is-playing'));
+        video.addEventListener('pause', () => layer.classList.remove('is-playing'));
+        layer.appendChild(video);
+        scene.prepend(layer);
+      });
+    },
+    /** True when the clip may play now: its file is put in (once) and the veil's floor follows the theme of now. */
+    ready(video) {
+      if (!this.allowed()) return false;
+      if (!video.getAttribute('src')) { video.preload = 'auto'; video.src = assetUrl(video.dataset.clip || ''); }
+      const scene = video.closest('.scene');
+      if (scene) runSafely('background video veil', () => this.setFloor(scene));
+      return true;
+    },
+    /** The least veil (.5 to .9) of the background colour over which the slide's text keeps 4.5:1 on a black or a white frame (muted text takes the text colour on such a slide: css/05). */
+    floorOf(background, texts) {
+      for (let veil = 0.5; veil < 0.9; veil += 0.01) {
+        const fine = texts.every(text => [0, 255].every(frame => wcagContrast(text, background.map(part => part * veil + frame * (1 - veil))) >= 4.5));
+        if (fine) return Math.round(veil * 100) / 100;
+      }
+      return 0.9;
+    },
+    /** Writes --video-floor on the live slide from the colours it shows now (a theme changed meanwhile: the new one). */
+    setFloor(scene) {
+      const layer = scene.querySelector(':scope > .scene-bg-video'), rgb = value => { const parts = String(value).match(/[\d.]+/g); return parts && parts.length >= 3 ? parts.slice(0, 3).map(Number) : null; };
+      if (!layer) return;
+      const background = rgb(getComputedStyle(layer).color), text = rgb(getComputedStyle(scene).color);   // (the layer's colour is the theme's background: css/05)
+      if (!background || !text) return;
+      scene.style.setProperty('--video-floor', String(this.floorOf(background, [text])));
     },
   };
 

@@ -74,6 +74,7 @@
         'replace-image': () => this.pickFile('image/*', file => this.replaceMedia(element.matches('img') ? element : element.querySelector('img'), file)),
         'replace-video': () => this.pickFile('video/mp4,video/webm', file => this.replaceMedia(element.matches('video') ? element : element.querySelector('video'), file)),
         'replace-sound': () => this.pickFile('audio/*', file => this.replaceMedia(element.querySelector('audio'), file)),
+        'device-screen': () => this.pickFile('image/*,video/mp4,video/webm', file => this.readFile(file, dataUrl => this.useDeviceScreen(element, file, dataUrl), { kind: 'device-screen', slide: editor.selected.getAttribute('data-name') })),
         captions: () => editorCaptions.choose(editorCaptions.mediaOf(element)),
         'captions-remove': () => editorCaptions.remove(editorCaptions.mediaOf(element)),
         'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),   // (round 23A)
@@ -328,11 +329,34 @@
         case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl); return true;
         case 'insert-media': this.insertMediaFile(entry.media, file, dataUrl, () => this.newBlock(entry.media)); return true;
         case 'background': editorTools.setBackgroundPicture(editor.selected, dataUrl); return true;
+        case 'background-video': editorTools.setBackgroundVideo(editor.selected, dataUrl, entry.size); return true;
         case 'paste': editorTools.pasteImageData(file, dataUrl); return true;
         default: return false;
       }
     },
     /** The replay of a media element on the slide: which one it is among its kind (a picture: img) and what it shows now. */
+    /** A screenshot or clip becomes the screen of the device around `element` (one undo step): of both screens, or of the one the
+        selection is in. A picture scrolls as the drawn page did; a clip fills the screen and loops without sound with the slide. */
+    useDeviceScreen(element, file, dataUrl) {
+      const device = element && (element.closest('.fx-device') || element.querySelector('.fx-device'));
+      if (!device) return;
+      const isClip = /^data:video\//i.test(dataUrl), only = element.closest('.fx-laptop, .fx-phone-wrap');
+      const put = () => this.change(() => {
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-screen-' + file.name.replace(/\.[^.]+$/, ''));
+        writeAssetsOf(editor.model, assets);
+        Array.from(device.querySelectorAll('.fx-screen')).filter(screen => !only || only.contains(screen)).forEach(screen => {
+          const page = screen.ownerDocument.createElement(isClip ? 'video' : 'img');
+          page.className = isClip ? 'fx-page slide-video' : 'fx-page';
+          page.setAttribute('data-asset', name);
+          page.setAttribute('src', dataUrl);
+          if (isClip) ['muted', 'loop', 'playsinline'].forEach(flag => page.setAttribute(flag, '')); else page.setAttribute('alt', '');
+          if (isClip) page.setAttribute('preload', 'auto');
+          screen.replaceChildren(page);
+        });
+      }, { rerender: true });
+      if (isClip) put(); else this.decodePicture(dataUrl).then(shown => { if (shown) put(); });
+    },
     mediaReplay(media) {
       const tag = media.tagName.toLowerCase();
       return { kind: 'replace-media', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(media), asset: media.getAttribute('data-asset') || '' };

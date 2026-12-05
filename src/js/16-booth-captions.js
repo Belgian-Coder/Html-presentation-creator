@@ -248,7 +248,7 @@
       if (this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
     /** The slide's own videos and sounds. */
-    clipsOf(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)) : []; },
+    clipsOf(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)).filter(media => !media.classList.contains('slide-bg-video')) : []; },   // (a background loop never ends: the voice never waits for it)
     /** How the slide's own clips and the voice share the sound (data-narration-media): "duck" (the default: the clips go quiet while the
         voice speaks), "pause" (the voice waits while a clip plays) or "both" (nothing is changed). */
     policyOf(scene) { const value = scene && scene.getAttribute('data-narration-media'); return value === 'pause' || value === 'both' ? value : 'duck'; },

@@ -70,6 +70,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
   html.is-printing, html.is-printing body { color-scheme: light; height: auto !important; overflow: visible !important; background: #fff !important; }
   html.is-printing body > :not(.print-pages) { display: none !important; }
   html.is-printing .print-pages { display: block; }
+  .scene-bg-video { display: none !important; }   /* a background clip prints as its poster (the slide's background picture) */
   .print-pages, .print-pages * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 /* older browsers without CSS zoom (Firefox before 126): scale with a transform instead */

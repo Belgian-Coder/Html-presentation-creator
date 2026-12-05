@@ -201,6 +201,7 @@
     expectedKind(element, attribute) {
       if (attribute === 'data-narration') return 'audio';   // (a slide's narration, round 24B)
       if (attribute === 'data-narration-captions') return '';
+      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip, round 163)
       if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
       const tag = element.tagName.toLowerCase();
       return tag === 'img' ? 'image' : tag === 'video' ? 'video' : tag === 'audio' ? 'audio' : '';

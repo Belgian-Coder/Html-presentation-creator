@@ -59,8 +59,8 @@
     return name;
   }
 
-  /** The attributes that name a file of the ASSETS block (the last two: a slide's narration and its captions). */
-  const ASSET_ATTRIBUTES = ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'];
+  /** The attributes that name a file of the ASSETS block (the last three: a slide's narration, its captions and its background clip). */
+  const ASSET_ATTRIBUTES = ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions', 'data-background-video'];
   const ASSET_SELECTOR = ASSET_ATTRIBUTES.map(name => '[' + name + ']').join(', ');
 
   /** Every reference to a file of the ASSETS block in `root` (an element and what is inside it, or a whole document), as

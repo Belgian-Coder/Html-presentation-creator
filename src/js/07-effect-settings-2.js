@@ -71,6 +71,31 @@
 
   effectSettings('browser', [fxTextSetting('url', 'fx.set.url', '.fx-url')]);
 
+  /* the device's scroll stops (data-screen-stops) and their click items (empty .fx-stop, one per stop after the first, from the click after the phone's) */
+  effectSettings('device', [{
+    key: 'screenStops', label: 'fx.set.screenStops', note: 'fx.set.screenStopsNote', type: 'text',
+    read: el => el.getAttribute('data-screen-stops') || '',
+    write(el, text) {
+      const stops = String(text).split(/[,;\s]+/).filter(Boolean).map(part => {
+        const number = parseFloat(part);
+        return Number.isFinite(number) ? Math.round(clamp(/%$/.test(part) || number > 1 ? number : number * 100, 0, 100)) + '%' : '';
+      }).filter(Boolean).slice(0, 8);
+      el.querySelectorAll(':scope > .fx-stop').forEach(item => item.remove());
+      if (stops.length < 2) { el.removeAttribute('data-screen-stops'); return; }
+      el.setAttribute('data-screen-stops', stops.join(', '));
+      const phone = el.querySelector(':scope > .fx-click'), first = (phone ? Number(phone.getAttribute('data-reveal-step')) || 1 : 0) + 1;
+      let after = phone;
+      stops.slice(1).forEach((stop, index) => {
+        const item = el.ownerDocument.createElement('i');
+        item.className = 'fx-stop';
+        item.setAttribute('data-reveal-step', String(first + index));
+        if (after) after.after(item); else el.prepend(item);
+        after = item;
+      });
+    },
+  }], 'fx.hint.device');
+  if (effects.find(effect => effect.name === 'device')) effects.find(effect => effect.name === 'device').actions = [['device-screen', 'fx.set.screenMedia', 'fx.set.screenMediaTip']];   // (Element tab: a button under the fields, editorEffects.sectionHtml)
+
   effectSettings('chat', [{
     key: 'messages', label: 'fx.set.messages', note: 'fx.set.messagesNote', type: 'list', min: 1, max: 12,
     read: el => Array.from(el.querySelectorAll(':scope > .fx-msg')).map(message => (message.classList.contains('me') ? 'me' : 'them') + ': ' + chartText(message.querySelector('.fx-bubble'))),

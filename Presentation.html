@@ -705,6 +705,16 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a background gradient (editor, Slide tab): --background-gradient over the slide's colour, and over its image */
 :where(.scene[style*="--background-gradient"]:not([data-asset-background])) { background-image: var(--background-gradient); }   /* (:where: a slide's own CSS background wins) */
 .scene[style*="--background-gradient"][data-asset-background] { background-image: var(--background-gradient), linear-gradient(rgb(0 0 0 / var(--background-dim, 0)), rgb(0 0 0 / var(--background-dim, 0))), var(--asset-background, none); }
+/* background video loop (Slide tab › Background video…, js 7 backgroundVideo): the poster (data-asset-background) and the playing clip lie
+   under a veil of the theme's background colour, --video-dim but never under --video-floor (the script's, else .65: 4.5:1 for the
+   built-in themes on any frame); muted text takes the text colour here. The clip layer is made at run time, fades in once it plays. */
+.scene[data-background-video] { isolation: isolate; --color-text-muted: var(--color-text);
+  --video-veil: color-mix(in srgb, var(--color-background) calc(max(var(--video-dim, .75), var(--video-floor, .65)) * 100%), transparent); }
+.scene[data-background-video], .scene[data-background-video][data-asset-background] { background-image: linear-gradient(var(--video-veil), var(--video-veil)), var(--asset-background, none); background-size: cover; background-position: center; }
+.scene > .scene-bg-video { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--color-background); opacity: 0; transition: opacity .7s var(--ease-out); }
+.scene > .scene-bg-video.is-playing { opacity: 1; }
+.scene-bg-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scene-bg-video::after { content: ""; position: absolute; inset: 0; background: var(--video-veil); }
 
 /* progress bar (editor, Insert): a label, a bar that fills to --value when the slide comes on (or on its click), the value */
 .scene :is([data-goto], [data-href]):not(.agenda-item) { cursor: pointer; }   /* a link to a slide (editor, Element tab: On a click) */
@@ -2183,7 +2193,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-device: a laptop and a phone (drawn in CSS) whose screens scroll a long page; the phone floats and comes forward on click 1 ---- */
 .fx-device { --fx-bezel: #14171a; position: relative; height: 510px; perspective: 1600px; }
-.fx-device .fx-click { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.fx-device :is(.fx-click, .fx-stop) { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .fx-device .fx-screen { overflow: hidden; background: color-mix(in srgb, var(--color-background) 88%, var(--color-text)); }
 .fx-device .fx-laptop { --fx-h: 380px; position: absolute; left: 110px; bottom: 30px; width: 660px; }
 .fx-device .fx-laptop-lid { padding: 14px; background: var(--fx-bezel); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 6px 6px; box-shadow: 0 0 0 2px #3a3a3a, 0 24px 48px rgb(0 0 0 / .35); }
@@ -2217,7 +2227,34 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .fx-device.fx-live .fx-phone .fx-page { animation-duration: 12s; animation-delay: -3s; }
 @keyframes fx-device-scroll { 0%, 8% { transform: none; } 92%, 100% { transform: translateY(calc(-100% + var(--fx-h))); } }
 @keyframes fx-device-float { from { translate: 0 0; rotate: -1deg; } to { translate: 0 -14px; rotate: 1deg; } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-device .fx-phone, html:not(.force-motion) .fx-device .fx-page { animation: none !important; } }
+/* real screens (round 163): a tall screenshot scrolls as the drawn page does; a clip fills its screen and plays with the slide */
+.fx-device svg.fx-page { display: block; height: auto; padding: 0; }
+.fx-device video.fx-page { display: block; height: 100%; padding: 0; object-fit: cover; animation: none !important; transform: none !important; }
+/* stops (data-screen-stops, js: device): the screens rest at --fx-at (0 to 1 of their scroll) and glide to the next stop at each .fx-stop click */
+.fx-device[data-screen-stops] .fx-page { transform: translateY(min(0px, calc((-100% + var(--fx-h)) * var(--fx-at, 0)))); transition: transform 1.1s var(--ease-in-out); }
+.scene.is-visible .fx-device.fx-live[data-screen-stops] .fx-page { animation: none; }
+/* on entry the devices turn in from a slight 3D angle, with the slide's own rise (is-tilting: js, never with less motion or Back) */
+.scene.is-visible .fx-device.fx-live.is-tilting .fx-laptop { animation: fx-device-tilt 900ms var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay)); }
+.scene.is-visible .fx-device.fx-live.is-tilting .fx-phone { animation: fx-device-tilt-phone 900ms var(--ease-out) both, fx-device-float 4.5s var(--ease-in-out) infinite alternate; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 90ms), 0s; }
+@keyframes fx-device-tilt { from { transform: rotateX(14deg) rotateY(-18deg) translate3d(0, 36px, -60px); } to { transform: none; } }
+@keyframes fx-device-tilt-phone { from { transform: perspective(1200px) rotateX(10deg) rotateY(24deg) translate3d(0, 48px, -40px); } to { transform: none; } }
+/* the drawn app (template: an inline SVG): every part in the theme's colours */
+.fx-app .fa-bg { fill: var(--color-background); }
+.fx-app .fa-card { fill: var(--color-surface); stroke: var(--color-line); stroke-width: 1; }
+.fx-app .fa-text { fill: var(--color-text); opacity: .82; }
+.fx-app .fa-muted { fill: var(--color-text-muted); opacity: .5; }
+.fx-app .fa-line { fill: none; stroke: var(--color-line); stroke-width: 1; }
+.fx-app .fa-accent { fill: var(--color-accent); }
+.fx-app .fa-teal { fill: var(--color-teal); }
+.fx-app .fa-violet { fill: var(--color-violet); }
+.fx-app .fa-rose { fill: var(--color-rose); }
+.fx-app .fa-soft { fill: var(--color-accent); opacity: .16; }
+.fx-app .fa-stroke { fill: none; stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.fx-app .fa-stroke.t { stroke: var(--color-teal); }
+.fx-app .fa-stroke.r { stroke: var(--color-rose); }
+.fx-app .fa-ring { fill: none; stroke: var(--color-line); stroke-width: 10; }
+.fx-app .fa-ring.on { stroke: var(--color-accent); stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-device .fx-phone, html:not(.force-motion) .fx-device .fx-page, html:not(.force-motion) .fx-device .fx-laptop { animation: none !important; } html:not(.force-motion) .fx-device[data-screen-stops] .fx-page { transition: none; } }
 
 /* ---- fx-browser: a browser window; click 1 types the address, runs a loading bar, builds the page block by block, then scrolls it ---- */
 .fx-browser { --fx-view-h: 400px; position: relative; box-sizing: border-box; width: 100%; }
@@ -5024,6 +5061,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
   html.is-printing, html.is-printing body { color-scheme: light; height: auto !important; overflow: visible !important; background: #fff !important; }
   html.is-printing body > :not(.print-pages) { display: none !important; }
   html.is-printing .print-pages { display: block; }
+  .scene-bg-video { display: none !important; }   /* a background clip prints as its poster (the slide's background picture) */
   .print-pages, .print-pages * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 /* older browsers without CSS zoom (Firefox before 126): scale with a transform instead */
@@ -9255,7 +9293,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </aside>
     </section>
 
-    <!-- TEMPLATE · phone and laptop: change the title; for real screens swap each .fx-page for a tall <img class="fx-page" data-asset="img/x.png"> -->
+    <!-- TEMPLATE · phone and laptop: change the title; the screens show a drawn app in the theme's colours; Element tab › Screen picture or video… puts in a tall screenshot or a clip (data-screen-stops: a scroll stop per click) -->
     <section class="scene" data-name="template-device" data-category="media" data-keywords="phone laptop app mockup screen image picture" data-title="Template: Phone and laptop" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Product</div>
@@ -9265,15 +9303,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="fx-laptop">
             <div class="fx-laptop-lid">
               <div class="fx-screen">
-                <div class="fx-page" aria-hidden="true">
-                  <b class="fx-nav"></b><b class="fx-hero"></b><i class="fx-line"></i><i class="fx-line m"></i>
-                  <div class="fx-cards"><b></b><b></b><b></b></div>
-                  <i class="fx-line"></i><i class="fx-line s"></i><b class="fx-hero alt"></b>
-                  <div class="fx-cards two"><b></b><b></b></div>
-                  <i class="fx-line"></i><i class="fx-line m"></i><i class="fx-line s"></i>
-                  <div class="fx-cards"><b></b><b></b><b></b></div>
-                  <b class="fx-hero rose"></b><i class="fx-line"></i><i class="fx-line m"></i>
-                </div>
+                <svg class="fx-page fx-app" viewBox="0 0 632 1040" aria-hidden="true" focusable="false"><rect class="fa-bg" x="0" y="0" width="632" height="1040"/><rect class="fa-card" x="-1" y="-1" width="634" height="46"/><circle class="fa-accent" cx="26" cy="22" r="9"/><rect class="fa-text" x="42" y="17" width="64" height="10" rx="5"/><rect class="fa-muted" x="300" y="18" width="44" height="8" rx="4"/><rect class="fa-muted" x="356" y="18" width="44" height="8" rx="4"/><rect class="fa-muted" x="412" y="18" width="44" height="8" rx="4"/><rect class="fa-accent" x="500" y="12" width="86" height="22" rx="11"/><circle class="fa-violet" cx="608" cy="23" r="11"/><rect class="fa-text" x="24" y="68" width="230" height="16" rx="8"/><rect class="fa-muted" x="24" y="94" width="320" height="9" rx="4.5"/><rect class="fa-card" x="24" y="120" width="192" height="96" rx="12"/><rect class="fa-muted" x="40" y="136" width="60" height="8" rx="4"/><rect class="fa-text" x="40" y="154" width="88" height="18" rx="6"/><polyline class="fa-stroke" transform="translate(80 178)" points="0,30 24,22 48,26 72,12 96,16 120,4"/><rect class="fa-card" x="220" y="120" width="192" height="96" rx="12"/><rect class="fa-muted" x="236" y="136" width="60" height="8" rx="4"/><rect class="fa-text" x="236" y="154" width="88" height="18" rx="6"/><polyline class="fa-stroke t" transform="translate(276 178)" points="0,24 24,28 48,16 72,20 96,8 120,10"/><rect class="fa-card" x="416" y="120" width="192" height="96" rx="12"/><rect class="fa-muted" x="432" y="136" width="60" height="8" rx="4"/><rect class="fa-text" x="432" y="154" width="88" height="18" rx="6"/><polyline class="fa-stroke r" transform="translate(472 178)" points="0,6 24,12 48,10 72,20 96,18 120,28"/><rect class="fa-card" x="24" y="232" width="584" height="230" rx="14"/><rect class="fa-text" x="40" y="252" width="130" height="10" rx="5"/><circle class="fa-accent" cx="452" cy="257" r="5"/><rect class="fa-muted" x="462" y="253" width="44" height="8" rx="4"/><circle class="fa-teal" cx="524" cy="257" r="5"/><rect class="fa-muted" x="534" y="253" width="44" height="8" rx="4"/><path class="fa-line" d="M40 300 H592"/><path class="fa-line" d="M40 340 H592"/><path class="fa-line" d="M40 380 H592"/><path class="fa-line" d="M40 420 H592"/><path class="fa-soft" d="M40 420 C100 400 130 360 190 368 S290 330 340 318 S440 290 490 296 S560 268 592 262 V440 H40 Z"/><path class="fa-stroke" d="M40 420 C100 400 130 360 190 368 S290 330 340 318 S440 290 490 296 S560 268 592 262"/><path class="fa-stroke t" d="M40 430 C110 424 150 404 210 410 S300 392 360 384 S450 372 510 360 S570 350 592 344"/><circle class="fa-accent" cx="490" cy="296" r="6"/><rect class="fa-card" x="24" y="478" width="348" height="220" rx="14"/><rect class="fa-text" x="40" y="498" width="110" height="10" rx="5"/><circle class="fa-accent" cx="56" cy="540" r="12"/><rect class="fa-text" x="78" y="532" width="150" height="8" rx="4"/><rect class="fa-muted" x="78" y="544" width="110" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="532" width="52" height="16" rx="8"/><circle class="fa-teal" cx="56" cy="580" r="12"/><rect class="fa-text" x="78" y="572" width="120" height="8" rx="4"/><rect class="fa-muted" x="78" y="584" width="80" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="572" width="52" height="16" rx="8"/><circle class="fa-violet" cx="56" cy="620" r="12"/><rect class="fa-text" x="78" y="612" width="170" height="8" rx="4"/><rect class="fa-muted" x="78" y="624" width="130" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="612" width="52" height="16" rx="8"/><circle class="fa-rose" cx="56" cy="660" r="12"/><rect class="fa-text" x="78" y="652" width="104" height="8" rx="4"/><rect class="fa-muted" x="78" y="664" width="64" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="652" width="52" height="16" rx="8"/><rect class="fa-card" x="388" y="478" width="220" height="220" rx="14"/><rect class="fa-text" x="404" y="498" width="90" height="10" rx="5"/><circle class="fa-ring" cx="498" cy="592" r="56"/><circle class="fa-ring on" cx="498" cy="592" r="56" stroke-dasharray="246 352" transform="rotate(-90 498 592)"/><rect class="fa-text" x="474" y="582" width="48" height="14" rx="6"/><rect class="fa-muted" x="470" y="602" width="56" height="7" rx="3.5"/><rect class="fa-card" x="24" y="714" width="584" height="200" rx="14"/><rect class="fa-text" x="40" y="734" width="140" height="10" rx="5"/><rect class="fa-teal" x="48" y="834" width="26" height="60" rx="5"/><rect class="fa-violet" x="94" y="802" width="26" height="92" rx="5"/><rect class="fa-teal" x="140" y="820" width="26" height="74" rx="5"/><rect class="fa-violet" x="186" y="776" width="26" height="118" rx="5"/><rect class="fa-teal" x="232" y="798" width="26" height="96" rx="5"/><rect class="fa-violet" x="278" y="758" width="26" height="136" rx="5"/><rect class="fa-teal" x="324" y="784" width="26" height="110" rx="5"/><rect class="fa-violet" x="370" y="744" width="26" height="150" rx="5"/><rect class="fa-teal" x="416" y="766" width="26" height="128" rx="5"/><rect class="fa-violet" x="462" y="730" width="26" height="164" rx="5"/><rect class="fa-teal" x="508" y="752" width="26" height="142" rx="5"/><rect class="fa-violet" x="554" y="774" width="26" height="120" rx="5"/><path class="fa-line" d="M40 894 H592"/><rect class="fa-muted" x="24" y="940" width="180" height="8" rx="4"/><rect class="fa-muted" x="24" y="958" width="120" height="8" rx="4"/><rect class="fa-muted" x="440" y="940" width="168" height="8" rx="4"/></svg>
               </div>
             </div>
             <div class="fx-laptop-base"></div>
@@ -9281,15 +9311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="fx-phone-wrap">
             <div class="image-frame fx-phone" data-frame="phone">
               <div class="fx-screen">
-                <div class="fx-page" aria-hidden="true">
-                  <b class="fx-nav"></b><b class="fx-hero"></b><i class="fx-line"></i><i class="fx-line m"></i>
-                  <div class="fx-cards"><b></b><b></b><b></b></div>
-                  <i class="fx-line"></i><i class="fx-line s"></i><b class="fx-hero alt"></b>
-                  <div class="fx-cards two"><b></b><b></b></div>
-                  <i class="fx-line"></i><i class="fx-line m"></i><i class="fx-line s"></i>
-                  <div class="fx-cards"><b></b><b></b><b></b></div>
-                  <b class="fx-hero rose"></b><i class="fx-line"></i><i class="fx-line m"></i>
-                </div>
+                <svg class="fx-page fx-app" viewBox="0 0 208 900" aria-hidden="true" focusable="false"><rect class="fa-bg" x="0" y="0" width="208" height="900"/><rect class="fa-text" x="16" y="14" width="30" height="8" rx="4"/><rect class="fa-muted" x="158" y="14" width="34" height="8" rx="4"/><rect class="fa-muted" x="16" y="42" width="70" height="8" rx="4"/><rect class="fa-text" x="16" y="58" width="130" height="14" rx="7"/><circle class="fa-violet" cx="182" cy="60" r="13"/><rect class="fa-card" x="16" y="90" width="176" height="150" rx="16"/><circle class="fa-ring" cx="104" cy="158" r="42"/><circle class="fa-ring on" cx="104" cy="158" r="42" stroke-dasharray="190 264" transform="rotate(-90 104 158)"/><rect class="fa-text" x="84" y="150" width="40" height="12" rx="6"/><rect class="fa-muted" x="80" y="168" width="48" height="6" rx="3"/><rect class="fa-muted" x="58" y="218" width="92" height="7" rx="3.5"/><rect class="fa-card" x="16" y="252" width="84" height="74" rx="12"/><rect class="fa-muted" x="28" y="264" width="40" height="6" rx="3"/><rect class="fa-text" x="28" y="278" width="48" height="12" rx="6"/><polyline class="fa-stroke t" transform="translate(28 300)" points="0,14 12,8 24,11 36,3 48,6 60,0"/><rect class="fa-card" x="108" y="252" width="84" height="74" rx="12"/><rect class="fa-muted" x="120" y="264" width="40" height="6" rx="3"/><rect class="fa-text" x="120" y="278" width="48" height="12" rx="6"/><polyline class="fa-stroke r" transform="translate(120 300)" points="0,14 12,8 24,11 36,3 48,6 60,0"/><rect class="fa-text" x="16" y="346" width="90" height="10" rx="5"/><rect class="fa-card" x="16" y="370" width="176" height="44" rx="12"/><circle class="fa-accent" cx="38" cy="392" r="11"/><rect class="fa-text" x="58" y="383" width="96" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="395" width="66" height="6" rx="3"/><rect class="fa-card" x="16" y="422" width="176" height="44" rx="12"/><circle class="fa-teal" cx="38" cy="444" r="11"/><rect class="fa-text" x="58" y="435" width="80" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="447" width="50" height="6" rx="3"/><rect class="fa-card" x="16" y="474" width="176" height="44" rx="12"/><circle class="fa-rose" cx="38" cy="496" r="11"/><rect class="fa-text" x="58" y="487" width="104" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="499" width="74" height="6" rx="3"/><rect class="fa-card" x="16" y="526" width="176" height="44" rx="12"/><circle class="fa-violet" cx="38" cy="548" r="11"/><rect class="fa-text" x="58" y="539" width="72" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="551" width="42" height="6" rx="3"/><rect class="fa-card" x="16" y="578" width="176" height="44" rx="12"/><circle class="fa-accent" cx="38" cy="600" r="11"/><rect class="fa-text" x="58" y="591" width="88" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="603" width="58" height="6" rx="3"/><rect class="fa-card" x="16" y="640" width="176" height="150" rx="16"/><rect class="fa-text" x="30" y="656" width="70" height="9" rx="4.5"/><rect class="fa-teal" x="30" y="732" width="14" height="40" rx="4"/><rect class="fa-teal" x="52" y="710" width="14" height="62" rx="4"/><rect class="fa-teal" x="74" y="722" width="14" height="50" rx="4"/><rect class="fa-teal" x="96" y="688" width="14" height="84" rx="4"/><rect class="fa-teal" x="118" y="702" width="14" height="70" rx="4"/><rect class="fa-accent" x="140" y="676" width="14" height="96" rx="4"/><rect class="fa-teal" x="162" y="694" width="14" height="78" rx="4"/><rect class="fa-card" x="8" y="808" width="192" height="60" rx="20"/><circle class="fa-accent" cx="38" cy="838" r="8"/><circle class="fa-muted" cx="82" cy="838" r="8"/><circle class="fa-muted" cx="126" cy="838" r="8"/><circle class="fa-muted" cx="170" cy="838" r="8"/></svg>
               </div>
             </div>
           </div>
@@ -9297,7 +9319,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </div>
       <aside class="speaker-notes">
         <p>Show the same page on both devices; click once to bring the phone forward. Change the title by typing over it.</p>
-        <p>Real screens: put a tall screenshot in each screen as &lt;img class="fx-page" data-asset="img/x.png" alt=""&gt; in place of the drawn page (the Image tool replaces the file); it scrolls the same way.</p>
+        <p>Real screens: select the devices, then Element tab › Screen picture or video… (a screen selected first: only that one). A tall screenshot scrolls slowly; with Scroll stops (for example 0, 40%, 80%) it moves to the next stop at each click instead.</p>
       </aside>
     </section>
 
@@ -13071,6 +13093,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.set.rows": "Rows",
   "fx.set.rankingNote": "Best first, one per line: name | note | starting place.",
   "fx.set.url": "Web address",
+  "fx.set.screenStops": "Scroll stops",
+  "fx.set.screenStopsNote": "Where the screens rest, from the top: 0, 40%, 80% moves them one stop further at each click (after the phone's). Empty: they scroll slowly by themselves.",
+  "fx.set.screenMedia": "Screen picture or video…",
+  "fx.set.screenMediaTip": "A tall screenshot or a short clip on both screens (select one screen first for that one only)",
   "fx.set.messages": "Messages",
   "fx.set.messagesNote": "One per line: me: text or them: text. One click each.",
   "fx.set.notifications": "Notifications",
@@ -13093,6 +13119,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.hint.lineStory": "Story steps zoom the chart one click at a time. A count-up on the slide with data-focus-number counts to the value in focus.",
   "fx.hint.barRace": "Each click moves to the next period; the clicks follow the number of periods.",
   "fx.hint.kanban": "Every card starts in the first lane; each click moves one card one lane on.",
+  "fx.hint.device": "The devices tilt in as the slide comes on; click 1 brings the phone forward. Screens show a drawn app in the theme's colours until you put in your own.",
   "fx.hint.ranking": "The rows start in their starting places; each click moves one row to its final place, from the last up.",
   "fx.hint.timer": "Click once while presenting to start the clock; hover the ring to change the minutes first.",
   "fx.hint.wheel": "Each click spins once; the result is the same in both windows.",
@@ -14248,6 +14275,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.backgroundImage": "Background image…",
   "editor.backgroundImageOff": "No image",
   "editor.backgroundDim": "Darken the image",
+  "editor.bgVideo": "Background video…",
+  "editor.bgVideoTooltip": "A muted clip that loops behind the text, under a veil of the theme's background colour",
+  "editor.sectionBgVideo": "Background video",
+  "editor.bgVideoReplace": "Replace the clip…",
+  "editor.bgVideoPoster": "Poster picture…",
+  "editor.bgVideoPosterTooltip": "What still pictures, print, PDF and less motion show (at first: the clip's first frame)",
+  "editor.bgVideoOff": "No video",
+  "editor.bgVideoDim": "Veil over the clip",
+  "editor.bgVideoDimNote": "Never weaker than the theme needs: the text keeps a contrast of 4.5:1 on any frame.",
+  "editor.bgVideoChoose": "Choose a short MP4 or WebM clip: it loops without sound.",
+  "editor.bgVideoBig": "The clip makes the file {size} MB bigger. A loop of 5 to 10 seconds at 720p keeps it small.",
+  "editor.bgVideoCannotPlay": "This browser cannot play that clip. Try an MP4 (H.264) or WebM file.",
   "editor.sectionTemplate": "Template",
   "editor.saveTemplate": "Save as template",
   "editor.templateSaved": "Saved as a template: it is in + New slide. Save the file to keep it.",
@@ -18868,6 +18907,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
+      backgroundVideoWarnMb: 3,                       // a background clip this big or bigger: a note that it makes the file bigger (round 163)
       previewUrlMs: 60000,                            // a preview tab's blob address lives this long
     },
     captions: {                                       // optional live captions (Settings)
@@ -22522,7 +22562,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----
      The presenter view plays it without sound: the sound comes from the audience window. */
-  const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio';
+  const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio, video.slide-bg-video';   // (the last: a slide's background clip, backgroundVideo)
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
   /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
@@ -22530,7 +22570,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
       video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || sync.kind.follows;   // (an extra window is always quiet: the audience window plays the sound)
-      const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video);
+      const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video) && (!video.classList.contains('slide-bg-video') || backgroundVideo.ready(video));   // (a background clip: not with less motion or a data saver)
       const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
       video.resumeAt = null;
       if (resume && shouldPlay) {
@@ -22589,7 +22629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (!scene || scene.dataset.name !== payload.slideName || !Number.isFinite(payload.time)) return;
       const video = scene.querySelectorAll(MEDIA_PLAYED)[payload.index];
-      if (!video) return;
+      if (!video || (video.classList.contains('slide-bg-video') && !backgroundVideo.ready(video))) return;   // (this window shows the poster of a background clip: less motion, a data saver)
       const off = Math.abs((video.currentTime || 0) - payload.time);
       if (off > (payload.playing ? 0.75 : 0.1)) { try { video.currentTime = Math.max(0, payload.time); } catch (e) { /* not loaded yet */ } }
       video.playRequested = true;   // (a pause made in the presenter window stays: the next click does not start it again, updateVideos)
@@ -22611,6 +22651,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (playing.length) { playing.forEach(video => video.pause()); return; }
       const video = videos[0], started = video.play();
       if (started && started.catch) started.catch(() => { video.playRequested = false; });
+    },
+  };
+
+  /* ---- Background video loop (round 163): data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
+     A muted clip loops behind the text. The slide's background picture (data-asset-background: the clip's first frame, made by the
+     editor, or a picture of your own) is its poster: still copies, print, PDF, the picture export, less motion and a data saver show
+     only that. The clip is a run-time layer (data-fx-runtime, never saved) under a veil of the theme's own background colour: --video-dim
+     on the slide (Slide tab), never under --video-floor, the least veil that keeps the slide's text at 4.5:1 on any frame (worked out
+     here from the theme's text colours; the style sheet's own floor, .65, holds for the built-in themes). It plays only on the live
+     slide (updateVideos: it is one of MEDIA_PLAYED), in both windows (mediaSync); K leaves it alone (it is no slide-video). */
+  const backgroundVideo = {
+    /** Whether background clips may play in this window: not with less motion, not with a data saver. */
+    allowed() { return !motion.reduced && !(navigator.connection && navigator.connection.saveData); },
+    /** The clip layer of every slide in `container` that names a clip (built again: an old layer goes). Its file is put in at the first play. */
+    build(container) {
+      container.querySelectorAll('.scene[data-background-video]').forEach(scene => {
+        scene.querySelectorAll(':scope > .scene-bg-video').forEach(old => old.remove());
+        const name = scene.getAttribute('data-background-video');
+        if (!name) return;
+        const layer = document.createElement('div');
+        layer.className = 'scene-bg-video';
+        layer.setAttribute('data-fx-runtime', '');
+        layer.setAttribute('aria-hidden', 'true');
+        const video = document.createElement('video');
+        video.className = 'slide-bg-video';
+        video.defaultMuted = true;
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.preload = 'none';
+        video.tabIndex = -1;
+        video.disablePictureInPicture = true;
+        video.dataset.clip = name;
+        video.addEventListener('playing', () => layer.classList.add('is-playing'));
+        video.addEventListener('pause', () => layer.classList.remove('is-playing'));
+        layer.appendChild(video);
+        scene.prepend(layer);
+      });
+    },
+    /** True when the clip may play now: its file is put in (once) and the veil's floor follows the theme of now. */
+    ready(video) {
+      if (!this.allowed()) return false;
+      if (!video.getAttribute('src')) { video.preload = 'auto'; video.src = assetUrl(video.dataset.clip || ''); }
+      const scene = video.closest('.scene');
+      if (scene) runSafely('background video veil', () => this.setFloor(scene));
+      return true;
+    },
+    /** The least veil (.5 to .9) of the background colour over which the slide's text keeps 4.5:1 on a black or a white frame (muted text takes the text colour on such a slide: css/05). */
+    floorOf(background, texts) {
+      for (let veil = 0.5; veil < 0.9; veil += 0.01) {
+        const fine = texts.every(text => [0, 255].every(frame => wcagContrast(text, background.map(part => part * veil + frame * (1 - veil))) >= 4.5));
+        if (fine) return Math.round(veil * 100) / 100;
+      }
+      return 0.9;
+    },
+    /** Writes --video-floor on the live slide from the colours it shows now (a theme changed meanwhile: the new one). */
+    setFloor(scene) {
+      const layer = scene.querySelector(':scope > .scene-bg-video'), rgb = value => { const parts = String(value).match(/[\d.]+/g); return parts && parts.length >= 3 ? parts.slice(0, 3).map(Number) : null; };
+      if (!layer) return;
+      const background = rgb(getComputedStyle(layer).color), text = rgb(getComputedStyle(scene).color);   // (the layer's colour is the theme's background: css/05)
+      if (!background || !text) return;
+      scene.style.setProperty('--video-floor', String(this.floorOf(background, [text])));
     },
   };
 
@@ -26047,8 +26149,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
 
-  /* ---- fx-device: only switches the effect on (the CSS does the scrolling, floating and the click-1 move) ---- */
-  effects.push({ name: 'device', selector: '.fx-device' });
+  /* ---- fx-device: a laptop and a phone with real screens (round 163) ----
+     A screen (.fx-screen) holds the drawn app (an SVG in the theme's colours), a tall screenshot (<img class="fx-page" data-asset>) or a
+     clip (<video class="fx-page slide-video" data-asset muted loop>, played with the slide). On entry the devices tilt in with a short 3D
+     turn (not with less motion, nor with Back). Without data-screen-stops the CSS scrolls the screens slowly up and down; with
+     data-screen-stops="0, 40%, 80%" the screens rest at the first stop and each empty .fx-stop click item moves them to the next one
+     (a still copy: the last stop). The phone comes forward at the click of .fx-click (CSS). */
+  effects.push({
+    name: 'device',
+    selector: '.fx-device',
+    /** The stops of data-screen-stops, each 0 to 1 of the screen's scroll ("40%", "40" and ".4" are the same); [] without them. */
+    stops(el) {
+      return String(el.getAttribute('data-screen-stops') || '').split(/[,;\s]+/).filter(Boolean).map(part => {
+        const number = parseFloat(part);
+        return Number.isFinite(number) ? clamp(/%$/.test(part) || number > 1 ? number / 100 : number, 0, 1) : NaN;
+      }).filter(Number.isFinite);
+    },
+    /** The stop at click `step` (none: the end): the first, and one further for each .fx-stop whose click has come; null without stops. */
+    at(el, step) {
+      const stops = this.stops(el);
+      if (!stops.length) return null;
+      const passed = Array.from(el.querySelectorAll('.fx-stop[data-reveal-step]')).filter(item => step === undefined || revealStepOf(item) <= step).length;
+      return stops[Math.min(stops.length - 1, passed)];
+    },
+    /** Moves the screens to a stop (--fx-at; css/5b glides there). */
+    show(el, value) {
+      if (value === null) el.style.removeProperty('--fx-at'); else el.style.setProperty('--fx-at', String(value));
+    },
+    build(el) { this.show(el, this.at(el)); },
+    enter(el, scene, info) {
+      el.classList.remove('is-tilting');
+      if (info && (info.showEndState || info.reduced)) return;
+      void el.offsetWidth;   // (the turn starts again on every visit)
+      el.classList.add('is-tilting');
+    },
+    step(el, step) { this.show(el, this.at(el, step)); },
+    leave(el) { el.classList.remove('is-tilting'); },
+    first(el) { const stops = this.stops(el); this.show(el, stops.length ? stops[0] : null); },
+    still(el) { this.show(el, this.at(el)); },
+  });
 
   /* ---- fx-browser: types the address (a run-time copy of the text), adds a loading bar; click 1 starts the CSS sequence ---- */
   effects.push({
@@ -29589,6 +29728,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('browser', [fxTextSetting('url', 'fx.set.url', '.fx-url')]);
 
+  /* the device's scroll stops (data-screen-stops) and their click items (empty .fx-stop, one per stop after the first, from the click after the phone's) */
+  effectSettings('device', [{
+    key: 'screenStops', label: 'fx.set.screenStops', note: 'fx.set.screenStopsNote', type: 'text',
+    read: el => el.getAttribute('data-screen-stops') || '',
+    write(el, text) {
+      const stops = String(text).split(/[,;\s]+/).filter(Boolean).map(part => {
+        const number = parseFloat(part);
+        return Number.isFinite(number) ? Math.round(clamp(/%$/.test(part) || number > 1 ? number : number * 100, 0, 100)) + '%' : '';
+      }).filter(Boolean).slice(0, 8);
+      el.querySelectorAll(':scope > .fx-stop').forEach(item => item.remove());
+      if (stops.length < 2) { el.removeAttribute('data-screen-stops'); return; }
+      el.setAttribute('data-screen-stops', stops.join(', '));
+      const phone = el.querySelector(':scope > .fx-click'), first = (phone ? Number(phone.getAttribute('data-reveal-step')) || 1 : 0) + 1;
+      let after = phone;
+      stops.slice(1).forEach((stop, index) => {
+        const item = el.ownerDocument.createElement('i');
+        item.className = 'fx-stop';
+        item.setAttribute('data-reveal-step', String(first + index));
+        if (after) after.after(item); else el.prepend(item);
+        after = item;
+      });
+    },
+  }], 'fx.hint.device');
+  if (effects.find(effect => effect.name === 'device')) effects.find(effect => effect.name === 'device').actions = [['device-screen', 'fx.set.screenMedia', 'fx.set.screenMediaTip']];   // (Element tab: a button under the fields, editorEffects.sectionHtml)
+
   effectSettings('chat', [{
     key: 'messages', label: 'fx.set.messages', note: 'fx.set.messagesNote', type: 'list', min: 1, max: 12,
     read: el => Array.from(el.querySelectorAll(':scope > .fx-msg')).map(message => (message.classList.contains('me') ? 'me' : 'them') + ': ' + chartText(message.querySelector('.fx-bubble'))),
@@ -30051,6 +30215,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       runEffects(stage, 'build');
+      runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       fitHeroTitles(stage);   // (the still copies take the size along)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitHeroTitles(stage); stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure))); });   // (the fonts came: other widths, so the charts measure their texts again)
       agenda.setUp();
@@ -33356,6 +33521,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
     copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());
+    copy.querySelectorAll(':scope > .scene-bg-video').forEach(element => element.remove());   // a background clip: its poster (the slide's background picture) under the veil
     copy.querySelectorAll('.is-text-target').forEach(element => element.classList.remove('is-text-target'));   // the Texts drawer's outline
     copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning', 'is-warming', 'is-warm-show');
     copy.classList.add('is-active');
@@ -40403,8 +40569,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return name;
   }
 
-  /** The attributes that name a file of the ASSETS block (the last two: a slide's narration and its captions). */
-  const ASSET_ATTRIBUTES = ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'];
+  /** The attributes that name a file of the ASSETS block (the last three: a slide's narration, its captions and its background clip). */
+  const ASSET_ATTRIBUTES = ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions', 'data-background-video'];
   const ASSET_SELECTOR = ASSET_ATTRIBUTES.map(name => '[' + name + ']').join(', ');
 
   /** Every reference to a file of the ASSETS block in `root` (an element and what is inside it, or a whole document), as
@@ -40900,7 +41066,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
     /** The slide's own videos and sounds. */
-    clipsOf(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)) : []; },
+    clipsOf(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)).filter(media => !media.classList.contains('slide-bg-video')) : []; },   // (a background loop never ends: the voice never waits for it)
     /** How the slide's own clips and the voice share the sound (data-narration-media): "duck" (the default: the clips go quiet while the
         voice speaks), "pause" (the voice waits while a clip plays) or "both" (nothing is changed). */
     policyOf(scene) { const value = scene && scene.getAttribute('data-narration-media'); return value === 'pause' || value === 'both' ? value : 'duck'; },
@@ -51310,6 +51476,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     expectedKind(element, attribute) {
       if (attribute === 'data-narration') return 'audio';   // (a slide's narration, round 24B)
       if (attribute === 'data-narration-captions') return '';
+      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip, round 163)
       if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
       const tag = element.tagName.toLowerCase();
       return tag === 'img' ? 'image' : tag === 'video' ? 'video' : tag === 'audio' ? 'audio' : '';
@@ -55050,6 +55217,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'replace-image': () => this.pickFile('image/*', file => this.replaceMedia(element.matches('img') ? element : element.querySelector('img'), file)),
         'replace-video': () => this.pickFile('video/mp4,video/webm', file => this.replaceMedia(element.matches('video') ? element : element.querySelector('video'), file)),
         'replace-sound': () => this.pickFile('audio/*', file => this.replaceMedia(element.querySelector('audio'), file)),
+        'device-screen': () => this.pickFile('image/*,video/mp4,video/webm', file => this.readFile(file, dataUrl => this.useDeviceScreen(element, file, dataUrl), { kind: 'device-screen', slide: editor.selected.getAttribute('data-name') })),
         captions: () => editorCaptions.choose(editorCaptions.mediaOf(element)),
         'captions-remove': () => editorCaptions.remove(editorCaptions.mediaOf(element)),
         'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),   // (round 23A)
@@ -55304,11 +55472,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl); return true;
         case 'insert-media': this.insertMediaFile(entry.media, file, dataUrl, () => this.newBlock(entry.media)); return true;
         case 'background': editorTools.setBackgroundPicture(editor.selected, dataUrl); return true;
+        case 'background-video': editorTools.setBackgroundVideo(editor.selected, dataUrl, entry.size); return true;
         case 'paste': editorTools.pasteImageData(file, dataUrl); return true;
         default: return false;
       }
     },
     /** The replay of a media element on the slide: which one it is among its kind (a picture: img) and what it shows now. */
+    /** A screenshot or clip becomes the screen of the device around `element` (one undo step): of both screens, or of the one the
+        selection is in. A picture scrolls as the drawn page did; a clip fills the screen and loops without sound with the slide. */
+    useDeviceScreen(element, file, dataUrl) {
+      const device = element && (element.closest('.fx-device') || element.querySelector('.fx-device'));
+      if (!device) return;
+      const isClip = /^data:video\//i.test(dataUrl), only = element.closest('.fx-laptop, .fx-phone-wrap');
+      const put = () => this.change(() => {
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-screen-' + file.name.replace(/\.[^.]+$/, ''));
+        writeAssetsOf(editor.model, assets);
+        Array.from(device.querySelectorAll('.fx-screen')).filter(screen => !only || only.contains(screen)).forEach(screen => {
+          const page = screen.ownerDocument.createElement(isClip ? 'video' : 'img');
+          page.className = isClip ? 'fx-page slide-video' : 'fx-page';
+          page.setAttribute('data-asset', name);
+          page.setAttribute('src', dataUrl);
+          if (isClip) ['muted', 'loop', 'playsinline'].forEach(flag => page.setAttribute(flag, '')); else page.setAttribute('alt', '');
+          if (isClip) page.setAttribute('preload', 'auto');
+          screen.replaceChildren(page);
+        });
+      }, { rerender: true });
+      if (isClip) put(); else this.decodePicture(dataUrl).then(shown => { if (shown) put(); });
+    },
     mediaReplay(media) {
       const tag = media.tagName.toLowerCase();
       return { kind: 'replace-media', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(media), asset: media.getAttribute('data-asset') || '' };
@@ -55798,7 +55989,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const head = key => '<h5 class="editor-subhead">' + escapeHtml(ui(key)) + '</h5>';
       const both = groups.content && groups.options;
       return '<h4 data-ui="fx.set.section"></h4>' + (effect.hint ? '<p class="editor-note is-tip">' + escapeHtml(ui(effect.hint)) + '</p>' : '') + (inForm ? '' : this.previewHtml()) +
-        (both ? head('fx.group.content') : '') + groups.content + (both ? head('fx.group.options') : '') + groups.options;
+        (both ? head('fx.group.content') : '') + groups.content + (both ? head('fx.group.options') : '') + groups.options +
+        (effect.actions && !inForm ? '<div class="editor-buttons">' + effect.actions.map(([action, label, tip]) => '<button data-action="' + escapeHtml(action) + '" data-ui="' + escapeHtml(label) + '"' + (tip ? ' data-ui-title="' + escapeHtml(tip) + '"' : '') + '></button>').join('') + '</div>' : '');   // (an effect's own buttons: the device's Screen picture or video…)
     },
     /** The Preview field: the Play effect button and, while it plays, the slide in a small box (layoutPreview, section 17, plays it). */
     previewHtml() {
@@ -61119,8 +61311,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button data-action="background-image" data-ui="editor.backgroundImage"></button>' +
         (colour || gradient || scene.hasAttribute('data-asset-background') ? '<button data-action="background-all" data-ui-title="editor.backgroundAllTooltip">' + escapeHtml(editor.everySlideLabel()) + '</button>' : '') +   // section 20
         (scene.hasAttribute('data-asset-background') ? '<button data-action="background-image-off" data-ui="editor.backgroundImageOff"></button>' : '') + '</div>' +
-        (scene.hasAttribute('data-asset-background') ? editor.field('editor.backgroundDim', '<input type="range" min="0" max="90" step="5" data-tool-field="backgroundDim" value="' + dim + '">') : '') +
+        (scene.hasAttribute('data-asset-background') && !scene.hasAttribute('data-background-video') ? editor.field('editor.backgroundDim', '<input type="range" min="0" max="90" step="5" data-tool-field="backgroundDim" value="' + dim + '">') : '') +
+        this.backgroundVideoHtml(scene) +
         '<h4 data-ui="editor.sectionTemplate"></h4><div class="editor-buttons"><button data-action="save-template" data-ui="editor.saveTemplate"></button></div>';
+    },
+    /** The Slide tab's background video: choose a clip; with one, Replace, Poster picture, Remove and how strongly the theme's background veils it. */
+    backgroundVideoHtml(scene) {
+      if (!scene.hasAttribute('data-background-video')) return '<div class="editor-buttons"><button data-action="background-video" data-ui="editor.bgVideo" data-ui-title="editor.bgVideoTooltip"></button></div>';
+      const dim = Math.round((parseFloat(scene.style.getPropertyValue('--video-dim')) || 0.75) * 100);
+      return '<h4 data-ui="editor.sectionBgVideo"></h4><div class="editor-buttons"><button data-action="background-video" data-ui="editor.bgVideoReplace"></button>' +
+        '<button data-action="background-video-poster" data-ui="editor.bgVideoPoster" data-ui-title="editor.bgVideoPosterTooltip"></button><button data-action="background-video-off" data-ui="editor.bgVideoOff"></button></div>' +
+        editor.field('editor.bgVideoDim', '<input type="range" min="50" max="95" step="5" data-tool-field="videoDim" value="' + dim + '">', ui('editor.bgVideoDimNote'));
     },
     /** The colours of your own this presentation already uses (texts and backgrounds), most used first: one click gives one to the selection. */
     usedColours() {
@@ -61232,6 +61433,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (field === 'backgroundDrift') {   // the gradient moves slowly while the slide is shown (css/05)
         const scene = editor.selected;
         editor.edit(() => scene.toggleAttribute('data-background-drift', input.checked), { node: scene });
+        return true;
+      }
+      if (field === 'videoDim') {   // the veil over the background clip (css/05 keeps the text readable whatever is chosen)
+        const scene = editor.selected;
+        editor.edit(() => scene.style.setProperty('--video-dim', (clamp(Number(input.value) || 75, 50, 95) / 100).toFixed(2)), { node: scene });
         return true;
       }
       if (['backgroundColor', 'backgroundDim'].includes(field)) {
@@ -61426,6 +61632,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, { node: scene });
     },
 
+    /** The chosen clip becomes the slide's background video (data-background-video), its first frame the poster (data-asset-background), one undo step.
+        A clip this browser cannot play is refused with a message; a big one is said (it makes the file that much bigger). */
+    setBackgroundVideo(scene, dataUrl, size) {
+      if (!scene) return;
+      this.firstFrameOf(dataUrl).then(poster => {
+        if (poster === null) { showToast(ui('editor.bgVideoCannotPlay')); return; }
+        editor.edit(() => {
+          const assets = editor.modelAssets(), name = scene.getAttribute('data-name');
+          const old = scene.getAttribute('data-asset-background') || '';
+          scene.setAttribute('data-background-video', addAsset(assets, dataUrl, name + '-background-video'));
+          if (poster && (!old || this.isVideoPoster(old))) scene.setAttribute('data-asset-background', addAsset(assets, poster, name + '-video-poster'));   // (a picture of your own stays the poster)
+          writeAssetsOf(editor.model, assets);
+        }, { node: scene });
+        const megabytes = (size || dataUrl.length * 0.75) / 1048576;
+        if (megabytes >= CONFIG.editor.backgroundVideoWarnMb) showToast(ui('editor.bgVideoBig', { size: megabytes.toFixed(1) }));
+      });
+    },
+    /** True for a poster made from a clip's first frame (its name ends in -video-poster.jpg): it goes with the clip. */
+    isVideoPoster(name) { return /-video-poster(-\d+)?\.jpg$/.test(name || ''); },
+    /** The first frame of a clip as a JPEG data URL ('' when it cannot be drawn; null when the clip cannot be played here). */
+    firstFrameOf(dataUrl) {
+      return new Promise(resolve => {
+        const video = document.createElement('video');
+        let done = false;
+        const finish = value => { if (done) return; done = true; clearTimeout(timer); video.removeAttribute('src'); video.load(); resolve(value); };
+        const timer = setTimeout(() => finish(''), 8000);   // (slow to decode: the clip without a poster of its own)
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.addEventListener('error', () => finish(null));
+        video.addEventListener('loadeddata', () => { try { video.currentTime = Math.min(0.05, (video.duration || 1) / 2); } catch (e) { finish(''); } });
+        video.addEventListener('seeked', () => {
+          try {
+            const scale = Math.min(1, 1600 / (video.videoWidth || 1600)), canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((video.videoWidth || 1600) * scale));
+            canvas.height = Math.max(1, Math.round((video.videoHeight || 900) * scale));
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            finish(canvas.toDataURL('image/jpeg', 0.82));
+          } catch (e) { finish(''); }
+        });
+        video.src = dataUrl;
+      });
+    },
+    /** The background clip goes, with the poster made from it (a picture of your own stays); one undo step. */
+    removeBackgroundVideo(scene) {
+      editor.edit(() => {
+        if (this.isVideoPoster(scene.getAttribute('data-asset-background'))) scene.removeAttribute('data-asset-background');
+        scene.removeAttribute('data-background-video');
+        scene.style.removeProperty('--video-dim');
+        if (!scene.getAttribute('style')) scene.removeAttribute('style');
+      }, { node: scene });
+    },
+
     /* ---- Buttons ---- */
     runAction(action, button) {
       const element = editorCanvas.selected;
@@ -61494,6 +61753,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           scene.style.removeProperty('--background-dim');
           if (!scene.getAttribute('style')) scene.removeAttribute('style');
         }, { node: scene }),
+        'background-video': () => { showToast(ui('editor.bgVideoChoose')); editorCanvas.pickFile('video/mp4,video/webm', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundVideo(scene, dataUrl, file.size), { kind: 'background-video', slide: scene.getAttribute('data-name'), size: file.size })); },
+        'background-video-poster': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
+        'background-video-off': () => this.removeBackgroundVideo(scene),
         'save-template': () => this.saveAsTemplate(),
         shortcuts: () => editorHelp.shortcuts(),
         'align-left': () => this.alignGroup('left'), 'align-centre': () => this.alignGroup('centre'), 'align-right': () => this.alignGroup('right'),
