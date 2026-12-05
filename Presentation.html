@@ -385,10 +385,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* Frame (editor, Image and Video): data-frame="browser" a browser window around a screenshot (a bar with three dots), "polaroid" a photo
    print (a white edge, wider at the bottom). Drawn with the frame's border (its background shows through the bar), so the
    frame still cuts the picture inside it, also when it zooms (Slow zoom, Zoom). */
-:is(.image-frame, .video-frame)[data-frame="browser"] { border: 1px solid var(--color-line); border-top: 34px solid transparent; border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .35);
-  background: radial-gradient(circle at 20px 17px, #ff5f57 5.5px, transparent 6px), radial-gradient(circle at 39px 17px, #febc2e 5.5px, transparent 6px), radial-gradient(circle at 58px 17px, #28c840 5.5px, transparent 6px),
+:is(.image-frame, .video-frame)[data-frame="browser"] { border-style: solid; border-width: 34px 1px 1px; border-color: transparent var(--color-line) var(--color-line); border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .35);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='34'%3E%3Ccircle cx='20' cy='17' r='5.5' fill='%23ff5f57'/%3E%3Ccircle cx='39' cy='17' r='5.5' fill='%23febc2e'/%3E%3Ccircle cx='58' cy='17' r='5.5' fill='%2328c840'/%3E%3C/svg%3E"),
     linear-gradient(color-mix(in srgb, var(--color-text) 9%, var(--color-surface)) 0 34px, var(--color-surface) 34px);
-  background-origin: border-box; background-clip: border-box; background-repeat: no-repeat; }
+  background-origin: border-box; background-clip: border-box; background-repeat: no-repeat; background-size: 80px 34px, auto; }   /* (the three dots are vector circles: print draws gradient dots with black rings) */
 :is(.image-frame, .video-frame)[data-frame="polaroid"] { border: 14px solid #f6f3ec; border-bottom-width: 62px; border-radius: 3px; box-shadow: 0 20px 40px rgb(0 0 0 / .4); }
 /* its caption (editor: Caption): a picture of the handwritten text (--caption, an SVG), on the wide bottom edge. The
    edge becomes see-through so the frame's background (the photo paper and the caption) shows there. */
@@ -420,7 +420,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .compare-column.after { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .compare-column.after h3 { color: var(--color-teal); }
 .process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.8rem; }   /* (sizes in em: Text size on the list changes all of it) */
-.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 32px; background: var(--color-surface); border: 1px solid var(--color-line); border-top: 4px solid var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
+.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 32px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
@@ -638,8 +638,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* Text fill › Outline (editor, Style): only the edges of the letters, in the text colour (--text-outline; also the words inside it) */
 :where(.scene) [style*="--text-outline"]:not([data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"]) { -webkit-text-fill-color: transparent; -webkit-text-stroke: max(1.5px, .03em) currentColor; }
 /* 🖍 Marker (editor, text bar): a highlighter stroke behind the words, drawn in when they appear (with the slide or on its click) */
-.marker { background: linear-gradient(transparent 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 92%, transparent 92%) no-repeat;
-  background-size: 100% 100%; padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.marker { background-image: linear-gradient(transparent 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 92%, transparent 92%);
+  background-repeat: no-repeat; background-size: 100% 100%; padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 @keyframes marker-draw { from { background-size: 0% 100%; } }
 /* (.marker.marker: stronger than a slide's own rules for spans in a title, so it never drops in as a word) */
 .scene .marker.marker { display: inline; opacity: 1; transform: none; }
@@ -659,7 +659,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .data-table[data-table-header] th { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); padding-top: 14px; padding-bottom: 14px; }   /* the editor's Header row stands out */
 .data-table[data-table-style="striped"] td { border-bottom: 0; }   /* striped rows (the editor's Table style) */
 .data-table[data-table-style="striped"] tbody tr:nth-child(odd):not(.is-highlight) td { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
-.data-table[data-table-style="grid"] :is(td, th) { border: 1px solid var(--color-line); border-width: 0 1px 1px 0; padding-top: 10px; padding-bottom: 10px; }   /* a full grid */
+.data-table[data-table-style="grid"] :is(td, th) { border-style: solid; border-width: 0 1px 1px 0; border-right-color: var(--color-line); border-bottom-color: var(--color-line); padding-top: 10px; padding-bottom: 10px; }   /* a full grid */
 .data-table[data-table-style="grid"] tr > :first-child { border-left-width: 1px; }
 .data-table[data-table-style="grid"] tr:first-child > * { border-top-width: 1px; }
 .data-table[data-table-style="grid"] tbody tr:last-child td { border-bottom-width: 1px; }
@@ -1495,7 +1495,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   position: absolute; left: 16px; top: 66px; width: 378px; height: 58px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px;
   font-size: 1.6rem; line-height: 1.2; color: var(--color-text);
-  background: var(--color-background); border: 1px solid var(--color-line); border-left: 5px solid var(--tone);
+  background: var(--color-background); border-style: solid; border-width: 1px 1px 1px 5px; border-color: var(--color-line) var(--color-line) var(--color-line) var(--tone);
   border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text) 10%, transparent);
 }
 .fx-kanban .fx-card { --col: 0; top: calc(66px + var(--row) * 70px); translate: calc(var(--col) * var(--pitch)) 0; }
@@ -1582,6 +1582,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   to { --fx-orbit-a: calc(var(--fx-orbit-a0) + 360deg); }
 }
 .fx-orbit.fx-live .fx-items span { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.still-slide .fx-orbit .fx-items > li:nth-child(even) span { display: none; }   /* (a still copy: the inner ring shows names only, its notes would overlap the core) */
 
 /* a click: everything stops, the chosen item grows */
 .fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }
@@ -1888,7 +1889,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-balance .bal-plate::before, .fx-balance .bal-plate::after { content: ""; position: absolute; bottom: 100%; width: 2px; height: 194px; margin-bottom: 4px; background: var(--color-text-muted); }
 .fx-balance .bal-plate::before { left: -2px; }
 .fx-balance .bal-plate::after { right: -2px; }
-.fx-balance .bal-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; background: var(--color-surface); border: 2px solid var(--color-text-muted); border-top-width: 4px; border-radius: 0 0 220px 220px / 0 0 56px 56px; }
+.fx-balance .bal-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; background: var(--color-surface); border-style: solid; border-width: 4px 2px 2px; border-color: var(--color-text-muted); border-radius: 0 0 220px 220px / 0 0 56px 56px; }
 .fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase; }
 .fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
@@ -1973,8 +1974,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans .plan-best .plan-card { z-index: 2; transform: translateY(-18px) scale(1.07); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); border-color: transparent; box-shadow: 0 22px 60px color-mix(in srgb, var(--color-accent) 35%, transparent); }
 /* the other plans step back by size, a flatter surface and muted text (full strength, never faded: their words stay at 4.5:1); the chosen one has the accent border, ribbon and glow */
 .fx-plans .plan:not(.plan-best) .plan-card { color: var(--color-text-muted); background: color-mix(in srgb, var(--color-background) 55%, var(--color-surface)); filter: saturate(.8); transform: scale(.97); }
-.fx-plans .plan-best .plan-card::before { content: ""; position: absolute; inset: 0; padding: 3px; border-radius: inherit; pointer-events: none; background: conic-gradient(from var(--plan-angle), var(--color-accent), var(--color-teal), var(--color-violet), var(--color-accent));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.fx-plans .plan-best .plan-card::before { content: ""; position: absolute; inset: 0; z-index: -1; box-sizing: border-box; border: 3px solid transparent; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)), color-mix(in srgb, var(--color-accent) 8%, var(--color-surface))) padding-box, conic-gradient(from var(--plan-angle), var(--color-accent), var(--color-teal), var(--color-violet), var(--color-accent)) border-box; }   /* (a filled padding box under the text, so print needs no mask) */
 .fx-plans .plan-ribbon { position: absolute; top: 0; left: 50%; translate: -50% -50%; padding: 6px 22px; border-radius: 999px; white-space: nowrap; background: var(--color-accent); color: var(--color-background); font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 4px 12px rgb(0 0 0 / .3); transition: translate .6s var(--ease-pop) .15s, opacity .3s var(--ease-out) .15s; }
 /* start state while playing: all three equal */
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card { transform: none; box-shadow: none; border-color: var(--color-line); background: var(--color-surface); }
@@ -2930,7 +2931,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .milestone.milestone-goal b { color: var(--color-accent); }
 .milestone.milestone-goal i { background: var(--color-accent); }
 .milestone.old-deadline i { background: none; border-left: 2px dashed var(--color-rose); }
-.milestone.old-deadline b { color: var(--color-text); text-decoration: underline dashed var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (round 26B: the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
+.milestone.old-deadline b { color: var(--color-text); text-decoration-line: underline; text-decoration-style: dashed; text-decoration-color: var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (round 26B: the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
 .road-car { position: absolute; top: 102px; left: 55.5%; width: 64px; translate: -50% 0; }
 .road-saved { position: absolute; left: 55.5%; width: 26%; top: 120px; height: 22px; border-radius: 4px;
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-accent) 55%, transparent) 0 8px, color-mix(in srgb, var(--color-accent) 18%, transparent) 8px 16px); }
@@ -4250,6 +4251,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .still-slide .coverage-ring .coverage-arc { stroke-dashoffset: 7.8 !important; }
 /* (:not(.is-previewing): the editor's ▶ Preview may move them; that class only exists on the editor canvas) */
 .still-slide .chip:not(.is-previewing), .still-slide .gate-badge:not(.is-previewing), .still-slide .missed .missed-word:not(.is-previewing), .still-slide .chosen-stamp:not(.is-previewing) { opacity: 1 !important; }
+.still-slide .chip { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }   /* (the end of chip-light-up and chip-tick: a lit check) */
+.still-slide .chip::before { background: var(--color-teal); color: var(--color-background); }
 .still-slide [data-reveal-step]:not(.is-previewing) { opacity: var(--element-opacity, 1) !important; transform: none !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
 /* still copies show the end of a click effect: faded out, highlighted, crossed out */
 /* (more specific than the rule above, so they win: an element with a click effect also has data-reveal-step) */
@@ -19974,7 +19977,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({ name: 'notifications', selector: '.fx-notifications' });
 
   /* ---- fx-code-diff: only switches the effect on (the CSS applies one hunk per click) ---- */
-  effects.push({ name: 'code-diff', selector: '.fx-code-diff' });
+  effects.push({
+    name: 'code-diff',
+    selector: '.fx-code-diff',
+    /** A still copy (print, handout): every hunk applied (fx-live folds the red lines away, shows the green ones), as the talk ends. */
+    still(el) { el.classList.add('fx-live'); },
+  });
 
   /* ---- fx-photo-pile: each click drops one photo onto the table (random but seeded angle, a bounce, a shadow that tightens) ---- */
   effects.push({
@@ -21853,6 +21861,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.enter(el, null, { showEndState: true, reduced: true });
       this.step(el, 0, null, { showEndState: true, reduced: true });
     },
+    /** A still copy (print, handout): the bands drawn and the last source traced, as the talk ends. */
+    still(el) {
+      el.classList.add('fx-live');
+      this.enter(el, null, { showEndState: true, reduced: true });
+      this.step(el, Infinity, null, { showEndState: true, reduced: true });
+    },
     /** The slide goes: back to the start. */
     leave(el) {
       el.classList.remove('is-drawing', 'is-done', 'is-instant', 'is-tracing');
@@ -21931,6 +21945,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     first(el) {
       el.classList.add('fx-live', 'fx-first');
       this.step(el, 0, null, { showEndState: true, reduced: true });
+    },
+    /** A still copy (print, handout): the chosen path open and the others stepped back, as the talk ends. */
+    still(el) {
+      el.classList.add('fx-live');
+      this.step(el, Infinity, null, { showEndState: true, reduced: true });
     },
     /** The slide goes: back to the start. */
     leave(el) {
@@ -22362,6 +22381,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     first(el) {
       el.classList.add('fx-live', 'fx-first');
       if (el._wi) whatIfShow(el, el._wi.slider.baseIndex);
+    },
+    /** A still copy (print, handout): the slider at the preset of the last click, as the talk ends. */
+    still(el) {
+      el.classList.add('fx-live');
+      this.step(el, Infinity, null, { showEndState: true, reduced: true });
     },
     /** The other window moved the slider. */
     message(el, data) {
@@ -26078,7 +26102,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.sequence.concat(all.filter(index => this.isLeftOut(index)), all.slice(mainSlideCount));
     },
     /** Print and handout: the route's slides in its order, then the backup slides (the full talk: every slide). */
-    printOrder() { return this.listOrder().filter(index => !this.isLeftOut(index)); },
+    printOrder() { return this.listOrder().filter(index => !this.isLeftOut(index) && (index >= mainSlideCount || !isSkipped(scenes[index]))); },   // (a slide marked Skip is not printed; backup slides are)
     /** CSS order of a slide's row in a list kept in file order (the presenter view's chapter list): '' without route. */
     rowOrder(index) {
       if (!this.sequence) return '';
@@ -26338,6 +26362,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
+  /** An empty 1600 x 900 deck box with the faint grid and the glows behind a slide: the picture export, print and the cue sheet put the slide in it. */
+  function stillDeckBox(name) {
+    const box = document.createElement('div');
+    box.className = 'deck';
+    box.dataset.slide = name;
+    box.style.cssText = 'width:1600px;height:900px;';
+    deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
+    return box;
+  }
   function makeStillCopy(index, step) {
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
@@ -26422,10 +26455,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const printStage = document.createElement('div');
       printStage.className = 'print-stage';
       printStage.dataset.slide = scene.dataset.name;   // the logo is large on the first and last slide
-      if (logo) printStage.appendChild(logo.cloneNode(true));
+      const backdrop = stillDeckBox(scene.dataset.name);
+      printStage.appendChild(backdrop);
+      if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
-      printStage.appendChild(copy);
+      backdrop.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);
       if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
@@ -26665,10 +26700,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       printStage.className = 'print-stage';
       printStage.dataset.slide = scenes[index].dataset.name;
       const logo = stage.querySelector('.logo');
-      if (logo) printStage.appendChild(logo.cloneNode(true));
+      const backdrop = stillDeckBox(scenes[index].dataset.name);
+      printStage.appendChild(backdrop);
+      if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
-      printStage.appendChild(copy);
+      backdrop.appendChild(copy);
       slide.appendChild(printStage);
       return slide;
     },
@@ -39232,12 +39269,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const assets = editor.modelAssets(), deckModel = editor.model.getElementById('deck');
       const name = modelScene.getAttribute('data-name');
       const step = options.first ? 0 : options.step, atEnd = step === undefined || (step >= stepsOf(modelScene) && step > 0);   // (the click the picture shows: none is the end)
-      const box = document.createElement('div');   // the deck box (its id is added in the picture only: the page has its own #deck)
-      box.className = 'deck';
-      box.dataset.slide = name;
+      const box = stillDeckBox(name);   // the deck box with grid and glows (its id is added in the picture only: the page has its own #deck)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(attribute => { if (deckModel.getAttribute(attribute)) box.setAttribute(attribute, deckModel.getAttribute(attribute)); });
-      box.style.cssText = 'width:1600px;height:900px;';
-      deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
       const area = document.createElement('div');
       area.className = 'stage no-transitions still-slide';
       area.dataset.slide = name;

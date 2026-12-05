@@ -15,6 +15,8 @@
 .still-slide .coverage-ring .coverage-arc { stroke-dashoffset: 7.8 !important; }
 /* (:not(.is-previewing): the editor's ▶ Preview may move them; that class only exists on the editor canvas) */
 .still-slide .chip:not(.is-previewing), .still-slide .gate-badge:not(.is-previewing), .still-slide .missed .missed-word:not(.is-previewing), .still-slide .chosen-stamp:not(.is-previewing) { opacity: 1 !important; }
+.still-slide .chip { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }   /* (the end of chip-light-up and chip-tick: a lit check) */
+.still-slide .chip::before { background: var(--color-teal); color: var(--color-background); }
 .still-slide [data-reveal-step]:not(.is-previewing) { opacity: var(--element-opacity, 1) !important; transform: none !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
 /* still copies show the end of a click effect: faded out, highlighted, crossed out */
 /* (more specific than the rule above, so they win: an element with a click effect also has data-reveal-step) */

@@ -506,12 +506,8 @@
       const assets = editor.modelAssets(), deckModel = editor.model.getElementById('deck');
       const name = modelScene.getAttribute('data-name');
       const step = options.first ? 0 : options.step, atEnd = step === undefined || (step >= stepsOf(modelScene) && step > 0);   // (the click the picture shows: none is the end)
-      const box = document.createElement('div');   // the deck box (its id is added in the picture only: the page has its own #deck)
-      box.className = 'deck';
-      box.dataset.slide = name;
+      const box = stillDeckBox(name);   // the deck box with grid and glows (its id is added in the picture only: the page has its own #deck)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(attribute => { if (deckModel.getAttribute(attribute)) box.setAttribute(attribute, deckModel.getAttribute(attribute)); });
-      box.style.cssText = 'width:1600px;height:900px;';
-      deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
       const area = document.createElement('div');
       area.className = 'stage no-transitions still-slide';
       area.dataset.slide = name;

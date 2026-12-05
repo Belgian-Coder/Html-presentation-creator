@@ -163,10 +163,12 @@
       printStage.className = 'print-stage';
       printStage.dataset.slide = scenes[index].dataset.name;
       const logo = stage.querySelector('.logo');
-      if (logo) printStage.appendChild(logo.cloneNode(true));
+      const backdrop = stillDeckBox(scenes[index].dataset.name);
+      printStage.appendChild(backdrop);
+      if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
-      printStage.appendChild(copy);
+      backdrop.appendChild(copy);
       slide.appendChild(printStage);
       return slide;
     },

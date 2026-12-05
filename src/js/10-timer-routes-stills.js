@@ -128,7 +128,7 @@
       return this.sequence.concat(all.filter(index => this.isLeftOut(index)), all.slice(mainSlideCount));
     },
     /** Print and handout: the route's slides in its order, then the backup slides (the full talk: every slide). */
-    printOrder() { return this.listOrder().filter(index => !this.isLeftOut(index)); },
+    printOrder() { return this.listOrder().filter(index => !this.isLeftOut(index) && (index >= mainSlideCount || !isSkipped(scenes[index]))); },   // (a slide marked Skip is not printed; backup slides are)
     /** CSS order of a slide's row in a list kept in file order (the presenter view's chapter list): '' without route. */
     rowOrder(index) {
       if (!this.sequence) return '';
@@ -388,6 +388,15 @@
   }
 
   /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
+  /** An empty 1600 x 900 deck box with the faint grid and the glows behind a slide: the picture export, print and the cue sheet put the slide in it. */
+  function stillDeckBox(name) {
+    const box = document.createElement('div');
+    box.className = 'deck';
+    box.dataset.slide = name;
+    box.style.cssText = 'width:1600px;height:900px;';
+    deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
+    return box;
+  }
   function makeStillCopy(index, step) {
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
@@ -472,10 +481,12 @@
       const printStage = document.createElement('div');
       printStage.className = 'print-stage';
       printStage.dataset.slide = scene.dataset.name;   // the logo is large on the first and last slide
-      if (logo) printStage.appendChild(logo.cloneNode(true));
+      const backdrop = stillDeckBox(scene.dataset.name);
+      printStage.appendChild(backdrop);
+      if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
-      printStage.appendChild(copy);
+      backdrop.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);
       if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
