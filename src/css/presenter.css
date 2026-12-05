@@ -160,6 +160,13 @@
 .texts-drawer .presenter-drawer-tab { top: 50%; bottom: 0; border-top: 1px solid var(--color-line); }
 .slides-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(0 0 50% 0); }
 .texts-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(50% 0 0 0); }
+/* a finger: 44 px tabs, a little in from the screen edge (where the system's own swipes start) */
+@media (pointer: coarse) {
+  .presenter-drawer { transform: translateX(calc(100% - 56px)); padding-left: 68px; }
+  .presenter-drawer.is-left { transform: translateX(calc(-100% + 56px)); padding-left: 20px; padding-right: 68px; }
+  .presenter-drawer:hover, .presenter-drawer:focus-within, .presenter-drawer.is-open, .presenter-drawer.is-left:hover, .presenter-drawer.is-left:focus-within, .presenter-drawer.is-left.is-open { transform: none; }
+  .presenter-drawer-tab { width: 44px; }
+}
 .slides-drawer { width: min(1180px, calc(100% - var(--presenter-side-width) - 70px)); }
 .texts-drawer { width: min(600px, calc(100% - var(--presenter-side-width) - 70px)); }
 

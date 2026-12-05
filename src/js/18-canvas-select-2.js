@@ -38,7 +38,7 @@
       const others = Array.from(parent.children).filter(node => node !== element && !this.isFree(node) && !node.matches('.speaker-notes, [data-editor-hidden], [aria-hidden="true"]') && node.getClientRects().length)   // (a layout's drawn decoration is no place to drop)
         .map(node => ({ node, box: this.boxInStage(node) }));
       const sameRow = (a, b) => Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
-      const thickness = 4 / this.scale, reach = CONFIG.editor.detachPx;
+      const thickness = 4 / this.scale, reach = downEvent.pointerType === 'touch' ? Math.max(CONFIG.editor.detachPx, 64 / this.scale) : CONFIG.editor.detachPx;   /* (a finger wobbles: a wider margin before the block leaves the layout) */
       let moved = false, drop = null;   // drop: { node, before } or { free: true }
       element.classList.add('is-editor-dragged');
       const show = (node, style) => { node.hidden = false; Object.assign(node.style, style); };

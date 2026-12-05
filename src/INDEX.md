@@ -40,12 +40,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-audience-analysis-2.css, 330 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 387 lines: Sections 6-7z: shared animations, per-slide styles, design pass
 - css/controls.css, 273 lines: Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles
-- css/presenter.css [presenter], 356 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
-- css/presenter-2.css [presenter], 320 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
+- css/presenter.css [presenter], 363 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
+- css/presenter-2.css [presenter], 321 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 346 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check
 - css/print.css, 75 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 272 lines: Section 13, editor start: editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
+- css/editor-core.css [editor], 273 lines: Section 13, editor start: editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
 - css/editor-core-2.css [editor], 211 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
 - css/editor-dialogs.css [editor], 275 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
 - css/editor-dialogs-2.css [editor], 300 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, second half of editor-dialogs
@@ -54,7 +54,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-panels-2.css [editor], 185 lines: Section 13: quick animations, record, motion paths, text styles, morph, Slide / All slides / Layers tab cards, overview, animation panel, Code tab, check rows, transitions picker (second half of editor-panels)
 - css/editor-panels-2-2.css [editor], 281 lines: Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments (second half of editor-panels-2)
 - css/editor-element.css [editor], 121 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
-- css/editor-touch.css [editor], 396 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block
+- css/editor-touch.css [editor], 398 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
 - slides/ (38 files, one slide each, order in slides/order.txt): title, big-letters, agenda, chapter-1, big-number, three-options, timeline, product, three-points, four-cards, numbers, mindset, quiz, chapter-2, flow, chart, goals, quality, roadmap, process, compare, feature-table, image, walkthrough, docs, reuse, demo, chapter-3, myth-fact, principles, quote, team, takeaways, break, next, question, feedback, thanks
@@ -103,8 +103,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-cover-title.js, 128 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
 - js/08-navigation.js, 365 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/09-controls-bar.js, 467 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
-- js/09-controls-modal.js, 183 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
-- js/09-controls-input.js, 448 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
+- js/09-controls-modal.js, 184 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
+- js/09-controls-input.js, 454 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
 - js/10-timer-rehearsals.js, 659 lines: Section 10: presenter timer, time plan, pace tracker, rehearsals (kept runs)
 - js/10-timer-rehearsal-audio.js, 468 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-timer-routes-stills.js, 567 lines: Section 10: talk versions (talkRoutes), speakers, production cues, makeStillCopy, cue parity, printSlides
@@ -198,7 +198,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-welcome.js [editor], 120 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
 - js/20e-editor-share.js [editor], 122 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20f-editor-touch.js [editor], 501 lines: Section 20f: editorTouch, tablets and phones
-- js/20f-editor-touch-2.js [editor], 464 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
+- js/20f-editor-touch-2.js [editor], 476 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
 - js/20g-editor-form.js [editor], 429 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
 - js/20g-editor-form-2.js [editor], 378 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 111 lines: Section 21: the audience window (?audience=1)

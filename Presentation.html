@@ -3525,7 +3525,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* where the box sits (round 22B): the script measures the media and sets --cap-left / --cap-top / --cap-w: below the media when it fits, else the top or the bottom of the slide; a long cue is set a little smaller */
 .media-captions[data-spot] { left: var(--cap-left); top: var(--cap-top); bottom: auto; }
 .media-captions[data-long] { font-size: 1.75rem; line-height: 1.3; padding: 12px 26px; }
-.controls button#btnCaptions[hidden] { display: none; }
+.controls button:is(#btnCaptions, #btnFullscreen)[hidden] { display: none; }
 .controls button#btnCaptions { font: 700 .72rem/1 var(--font-mono); letter-spacing: .02em; }
 .controls button#btnCaptions[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 /* ==== Narrated play (js 16b narratedPlay; round 24B): the Start screen of a narrated copy, the pause note and the caption box ==== */
@@ -3766,6 +3766,13 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .texts-drawer .presenter-drawer-tab { top: 50%; bottom: 0; border-top: 1px solid var(--color-line); }
 .slides-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(0 0 50% 0); }
 .texts-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(50% 0 0 0); }
+/* a finger: 44 px tabs, a little in from the screen edge (where the system's own swipes start) */
+@media (pointer: coarse) {
+  .presenter-drawer { transform: translateX(calc(100% - 56px)); padding-left: 68px; }
+  .presenter-drawer.is-left { transform: translateX(calc(-100% + 56px)); padding-left: 20px; padding-right: 68px; }
+  .presenter-drawer:hover, .presenter-drawer:focus-within, .presenter-drawer.is-open, .presenter-drawer.is-left:hover, .presenter-drawer.is-left:focus-within, .presenter-drawer.is-left.is-open { transform: none; }
+  .presenter-drawer-tab { width: 44px; }
+}
 .slides-drawer { width: min(1180px, calc(100% - var(--presenter-side-width) - 70px)); }
 .texts-drawer { width: min(600px, calc(100% - var(--presenter-side-width) - 70px)); }
 
@@ -4170,6 +4177,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-caption-frame { position: relative; width: 360px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
+@media (pointer: coarse) { .presenter-notes-label :is(.notes-smaller, .notes-bigger) { min-width: 44px; justify-content: center; } .presenter-hold-message { min-height: 44px; } }
 @media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-tools button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; display: inline-flex; align-items: center; } }
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
@@ -5030,6 +5038,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-selection.is-near-top .editor-rotate { top: calc(var(--off-top, 0px) + var(--handle) * .6); }
 .editor-selection.is-near-top .editor-rotate::before { display: none; }
 .editor-selection.is-near-bottom .editor-move { top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .6); }
+@media (pointer: coarse) { .editor-selection .editor-move { top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .6); } }   /* a finger: the grip sits inside the bottom edge, never over the next text */
 .editor-selection.is-near-left .editor-handle[data-dir$="w"] { margin-left: var(--off-left, 0px); }
 .editor-selection.is-near-right:not(.is-small) .editor-handle[data-dir$="e"] { margin-left: calc(var(--handle) * -1 - var(--off-right, 0px)); }
 .editor-selection.is-near-top .editor-handle[data-dir^="n"] { margin-top: var(--off-top, 0px); }
@@ -7020,6 +7029,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .film-add .ic { width: 22px; height: 22px; }
 .editor .film-item.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
 .editor .film-item.is-drop-before { box-shadow: -6px 0 0 -1px var(--color-teal); }
+.editor .film-item.is-drop-after { box-shadow: 6px 0 0 -1px var(--color-teal); }
+.editor :is(.film-item, .editor-slide-list > li).is-lifted { z-index: 3; transition: none; }   /* (it follows the finger: no glide behind it) */
 .editor .film-item .film-caption { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
 .editor .film-item .film-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--color-text); }   /* (a short title under the picture; the whole one is in the button's name) */
 .editor .film-item .editor-thumb { display: block; }
@@ -26151,6 +26162,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onClick('btnNext', goNext);
     onClick('btnPrevious', goBack);
     onClick('btnFullscreen', toggleFullscreen);
+    if (!document.fullscreenEnabled) byId('btnFullscreen').hidden = true;   // (an iPhone has no full screen for a page: no button that does nothing)
     onClick('btnPresenter', openPresenterView);
     onClick('btnPen', () => ink.toggle('pen'));
     onClick('btnNarrated', () => narratedPlay.togglePause());
@@ -26683,8 +26695,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.glideTimer = setTimeout(() => stage.classList.remove('is-gliding'), 260);
     },
     /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
-    hintTurn() {
+    hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden])')).some(open => open.getClientRects().length);
+      if (covered) {   // (a dialog or panel is open: the tip waits, so it never covers its buttons)
+        clearTimeout(this.turnTimer);
+        if (tries < 40) this.turnTimer = setTimeout(() => this.hintTurn(tries + 1), 1500);
+        return;
+      }
       storage.write(CONFIG.storageKeys.touchHint, 'yes');
       showToast(ui('touch.turnHint'), 'phone');
     },
@@ -45692,7 +45710,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const others = Array.from(parent.children).filter(node => node !== element && !this.isFree(node) && !node.matches('.speaker-notes, [data-editor-hidden], [aria-hidden="true"]') && node.getClientRects().length)   // (a layout's drawn decoration is no place to drop)
         .map(node => ({ node, box: this.boxInStage(node) }));
       const sameRow = (a, b) => Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
-      const thickness = 4 / this.scale, reach = CONFIG.editor.detachPx;
+      const thickness = 4 / this.scale, reach = downEvent.pointerType === 'touch' ? Math.max(CONFIG.editor.detachPx, 64 / this.scale) : CONFIG.editor.detachPx;   /* (a finger wobbles: a wider margin before the block leaves the layout) */
       let moved = false, drop = null;   // drop: { node, before } or { free: true }
       element.classList.add('is-editor-dragged');
       const show = (node, style) => { node.hidden = false; Object.assign(node.style, style); };
@@ -62497,17 +62515,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         clearTimeout(hold.timer);
         clearInterval(hold.scroller);
         hold.item.classList.remove('is-lifted');
-        list.querySelectorAll('.is-drop-before').forEach(item => item.classList.remove('is-drop-before'));
+        hold.item.style.transform = '';
+        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
         hold = null;
       };
       list.addEventListener('pointerdown', event => {
         const item = event.pointerType === 'touch' && event.target.closest(slideItem);
         clear();
         if (!item) return;
-        const current = hold = { item, x: event.clientX, y: event.clientY, pos: point(event), lifted: false, moved: false, before: undefined };
+        const current = hold = { item, x: event.clientX, y: event.clientY, pos: point(event), lifted: false, moved: false, before: undefined, from: point(event), scrolled: 0 };
         current.timer = setTimeout(() => {
           if (hold !== current) return;
           current.lifted = true;
+          current.from = current.pos;
           item.classList.add('is-lifted');
           if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* no vibration */ } }
         }, this.holdMs);
@@ -62525,21 +62545,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const current = hold;
           current.scroller = setInterval(() => {
             if (hold !== current || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
-            list[across ? 'scrollLeft' : 'scrollTop'] += current.speed;
+            const side = across ? 'scrollLeft' : 'scrollTop', was = list[side];
+            list[side] += current.speed;
+            current.scrolled += list[side] - was;
+            follow(current);
             markDrop(current);
           }, 30);
         }
+        follow(hold);
         markDrop(hold);
       });
-      /** The slide the lifted one goes before, under the finger (marked with a line). */
+      /** The lifted slide follows the finger along the list (a transform: no layout read). */
+      const follow = current => { current.item.style.transform = (across ? 'translateX(' : 'translateY(') + (current.pos - current.from + current.scrolled) + 'px)'; };
+      /** Where the lifted slide goes, under the finger: before the slide there, or after it past its middle (marked with a line). */
       const markDrop = current => {
         const box = list.getBoundingClientRect();
         const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
-        const over = document.elementFromPoint(across ? along : middle, across ? middle : along);
-        const item = over && over.closest && over.closest(slideItem);
-        list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
-        if (item && list.contains(item)) item.classList.add('is-drop-before');
-        current.before = item && list.contains(item) ? Number(item.dataset.index) : (current.pos > start(box) + 40 ? null : undefined);   // past the last: to the end
+        const item = document.elementsFromPoint(across ? along : middle, across ? middle : along).map(over => over.closest && over.closest(slideItem)).find(found => found && found !== current.item && list.contains(found)) || null;
+        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
+        if (!item) { current.before = current.pos > start(box) + 40 ? null : undefined; return; }   // past the last: to the end
+        const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
+        const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
+        if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }
+        else if (next && next !== current.item) { next.classList.add('is-drop-before'); current.before = Number(next.dataset.index); }
+        else if (next) { item.classList.add('is-drop-after'); current.before = Number(next.dataset.index); }
+        else { item.classList.add('is-drop-after'); current.before = null; }
       };
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
       list.addEventListener('pointerup', () => {

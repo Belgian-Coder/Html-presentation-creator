@@ -239,6 +239,7 @@
 .editor-selection.is-near-top .editor-rotate { top: calc(var(--off-top, 0px) + var(--handle) * .6); }
 .editor-selection.is-near-top .editor-rotate::before { display: none; }
 .editor-selection.is-near-bottom .editor-move { top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .6); }
+@media (pointer: coarse) { .editor-selection .editor-move { top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .6); } }   /* a finger: the grip sits inside the bottom edge, never over the next text */
 .editor-selection.is-near-left .editor-handle[data-dir$="w"] { margin-left: var(--off-left, 0px); }
 .editor-selection.is-near-right:not(.is-small) .editor-handle[data-dir$="e"] { margin-left: calc(var(--handle) * -1 - var(--off-right, 0px)); }
 .editor-selection.is-near-top .editor-handle[data-dir^="n"] { margin-top: var(--off-top, 0px); }
