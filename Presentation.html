@@ -12112,7 +12112,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.captionsOldKeep": "Keep the old captions",
   "editor.captionsOldNew": "Choose new captions…",
   "editor.captionsOldClear": "Remove the captions",
-  "editor.checkNegative": "\"{label}\" is a negative number: a pie, ring, funnel or waffle shows parts of a whole, so it is left out of the drawing. Use a bar or line chart for numbers below zero.",
+  "editor.checkNegative": "\"{label}\" is a negative number: a pie, ring, funnel, waffle or 100% stacked bar shows parts of a whole, so it is left out of the drawing. Use a bar or line chart for numbers below zero.",
   "editor.checkGroupNegative": "{count} negative numbers in a part-to-whole chart: left out of the drawing",
   "editor.saveBusyTitle": "Another tab is saving this file",
   "editor.saveBusyNote": "Another tab of this browser is saving {file} right now. Nothing was saved from this tab, so the two saves cannot overwrite each other. Save your work as a copy, or try again when the other tab is done.",
@@ -13017,6 +13017,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.footer_text": "A text",
   "editor.footer_both": "A text and the slide number",
   "editor.deckFooterNote": "At the bottom of every slide (also in print and PDF). A slide can leave it out (Slide tab).",
+  "editor.deckDecimal": "Numbers",
+  "editor.decimal_auto": "As the language of the slides",
+  "editor.decimal_point": "1,234.5",
+  "editor.decimal_comma": "1.234,5",
+  "editor.deckDecimalNote": "How charts and counted numbers write a decimal and thousands. Numbers you type stay as typed. Import and export of chart data uses ';' between cells in a decimal-comma deck.",
   "editor.deckFooterText": "Footer text",
   "editor.noFooterHere": "No footer on this slide",
   "editor.numberFrom": "Counts from",
@@ -16876,6 +16881,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     while (cut.length > 1 && chartTextWidth(cut + '…', size, figure) > room) cut = cut.slice(0, -1);
     return cut.trim() + '…';
   }
+  /** Labels that fit on one line broken like the wrapped ones when any label wraps (one wraps: all of two or more words wrap at the same word), else unchanged. */
+  function chartWrapEqually(sets, labels) {
+    const wrapped = sets.findIndex(set => set.length === 2);
+    if (wrapped < 0 || sets.some(set => set.length > 2)) return sets;
+    const first = sets[wrapped][0].split(/\s+/).filter(Boolean).length;
+    return sets.map((set, index) => {
+      const words = labels[index].split(/\s+/).filter(Boolean);
+      return set.length === 1 && words.length > 1 ? [words.slice(0, Math.min(first, words.length - 1)).join(' '), words.slice(Math.min(first, words.length - 1)).join(' ')] : set;
+    });
+  }
   /** How the labels are set within `room` each: { size, lines (one list per label), maxLines, tight (shortened, or at the smallest size) }. */
   function chartLabelLayout(figure, labels, room, maxLines = CHART_LABEL.lines) {
     const fit = (text, size) => {   // the label on 1 to maxLines lines at this size (by words), or null
@@ -16892,7 +16907,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const lineSets = size => labels.map(label => fit(label, size));
     for (let size = CHART_LABEL.size; size >= CHART_LABEL.floor; size -= 2) {
       const sets = lineSets(size);
-      if (sets.every(Boolean)) return { size, lines: sets, maxLines: Math.max(1, ...sets.map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
+      if (sets.every(Boolean)) return { size, lines: chartWrapEqually(sets, labels), maxLines: Math.max(1, ...chartWrapEqually(sets, labels).map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
     }
     const size = CHART_LABEL.floor;   // not even there: each label as far as it goes, then …
     const lines = lineSets(size).map((set, index) => {
@@ -16934,14 +16949,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
     return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
   }
+  /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
+  function chartNumberText(value) {
+    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',';
+    return (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+  }
+  /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
+  function chartLocal(text) { return String(text).replace('.', documentDecimalMark()); }
+  /** The unit a number is already counted in: "k€", "M€", "mln" give { divide }, the size a written value was multiplied by when it was read (1000 for k€, 1 for mln); a plain "k", "M", "bn" or any other unit gives null. */
+  function chartUnitScale(post) {
+    const money = /^\s?(k|K|M|bn)\s*[$\u20ac\u00a3\u00a5]$/.exec(post);
+    if (money) return { divide: { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[money[1]] };
+    return /^\s?(mln|mn|mld|mrd|Mio|Mrd|mio|bln|tsd)\.?$/.test(post) ? { divide: 1 } : null;
+  }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
   function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
   /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
   function chartTicks(min, max) {
     const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);
-    const low = Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
+    const tiny = min < 0 && -min < step * .3 && top > step, low = tiny ? 0 : Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
     for (let k = low; k <= high; k++) list.push(k * step);
-    return { low: low * step, high: high * step, list };
+    return { low: tiny ? -step * .3 : low * step, high: high * step, list };
   }
   /** Where the value axis of a chart starts: 0, as bars need; a line or an area of positive numbers in a narrow range (the lowest above half the highest) starts at a rounded value near the lowest instead, so the changes show. */
   function chartAxisStart(values, line) {
@@ -17018,7 +17046,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function chartOneTarget(figure, unit) {
     const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
     if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
-    return { value, text: (label ? label + ' ' : '') + chartShown({ valueText: formatChartNumber(value) }, unit) };
+    return { value, text: (label ? label + ' ' : '') + chartAmount(value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
   }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
@@ -17039,7 +17067,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    const tickTexts = ticks.list.map(value => chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0) + (unit.length <= 2 ? unit : ''));
+    const tickTexts = ticks.list.map(value => chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
@@ -17113,9 +17141,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands. */
   function chartAmount(value, token, unit, options = {}) {
-    const units = chartUnits(token), size = Math.abs(value), scaled = /^(k|K|M|bn)$/.test(units.post);
-    const post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
-    return (value < 0 ? '\u2212' : '') + units.pre + (scaled || options.compact ? chartCompact(size, options.step) : formatChartNumber(size)) + post;
+    const units = chartUnits(token), size = Math.abs(value), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post);
+    if (counted) return sign + units.pre + chartNumberText(size / counted.divide) + units.post;
+    const scaled = /^(k|K|M|bn)$/.test(units.post), post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
+    return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : chartNumberText(size)) + post;
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
   function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
@@ -17176,7 +17205,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rows, series, unit, kind, compare: attr('data-compare') ? compare : -1, lead, colours: chartSeriesColours(series),
       labels: ['all', 'last', 'none'].includes(attr('data-labels')) ? attr('data-labels') : '',
       target: Number.isFinite(target) && attr('data-stack') !== 'percent' ? target : null,   // (shares of 100% have no absolute target)
-      targetText: (targetLabel ? targetLabel + ' ' : '') + chartShown({ valueText: formatChartNumber(target) }, unit),
+      targetText: (targetLabel ? targetLabel + ' ' : '') + chartAmount(target, rows[0].values[0].valueText, unit),
       percent: attr('data-stack') === 'percent', gap: clamp(parseFloat(attr('data-stack-gap')) || 0, 0, 12), totals: attr('data-totals') ? attr('data-totals') !== 'none' : attr('data-stack') !== 'percent',   // (stacked bars: shares of 100%, px between sections, the sum at the bar's end)
       reveal: figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1,   // (the click of the first series; each next one adds a click)
       value: (i, s) => rows[i].values[s].value,
@@ -17226,11 +17255,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const extra = setup.target === null ? [] : [setup.target];
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
     const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
-    const slot0 = width / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
     const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
     const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
+    const endRoom0 = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;   // (the names at the line ends take their room first; the axis numbers get what is left)
+    const slot0 = (width - endRoom0) / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - (width - tickRoom) / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
     const plotRight = width - tickRoom - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
@@ -17498,14 +17528,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Horizontal bars as a story: a row per table row, from the top by rank; { svg, height, paint(svg, frame), anchor(i, frame), avoid(frame) (the bars, for callouts to keep off) }. */
   function chartStoryRows(figure, model) {
     const { rows, high, ticks } = model, n = rows.length, { width } = CHART_SIZE;
-    const rowHeight = clamp(Math.floor(440 / n), 44, 92), barHeight = Math.round(rowHeight * .66), pad = 8, height = pad * 2 + n * rowHeight;
+    const rowHeight = clamp(Math.floor(440 / n), 44, 92), barHeight = Math.round(rowHeight * .66), nameSize = clamp(Math.round(rowHeight * 1.2), 64, 110), pad = Math.round(nameSize * .8) + 12, height = pad + 8 + n * rowHeight;   // (the big name stands above the rows, at the right, so no bar or number runs over it)
     const valueSize = clamp(Math.round(barHeight * .62), 18, 34), labelSize = clamp(Math.round(barHeight * .55), 18, 30);
     const texts = rows.flatMap((row, i) => row.values.map((x, k) => model.textOf(i, k)));
     const widest = Math.max(...rows.map(row => chartTextWidth(row.label, labelSize, figure)));
     const left = Math.round(Math.min(width * .3, Math.max(150, widest + 30))), right = width - Math.max(...texts.map(text => chartTextWidth(text, valueSize, figure))) - 26, scale = (right - left) / high;
     const labels = chartLabelLayout(figure, rows.map(row => row.label), left - 22, 1), middle = rowHeight / 2;
-    let svg = chartStoryNamesSvg(width - 6, height - 10, clamp(Math.round(rowHeight * 1.9), 90, 190));
-    svg += chartGridSvg(ticks, value => { const x = (left + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + pad + '" y2="' + (height - pad) + '"'; });
+    let svg = chartStoryNamesSvg(width - 6, Math.round(nameSize * .8) + 4, nameSize);
+    svg += chartGridSvg(ticks, value => { const x = (left + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + pad + '" y2="' + (height - 8) + '"'; });
     rows.forEach((row, i) => {
       svg += '<g class="chart-story-row">' + chartLabelSvg('chart-label is-row', left - 14, (middle + labels.size * .35).toFixed(1), labels.size, labels.lines[i], row.label) +
         '<rect class="chart-hbar chart-story-bar" style="--i:' + i + '; fill:' + model.colour(i) + '" x="' + left + '" y="' + ((rowHeight - barHeight) / 2).toFixed(1) + '" width="0" height="' + barHeight + '" rx="9"/>' +
@@ -17669,10 +17699,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** The sections of one bar along the value axis: { spans: [{ from, to }] (positive values stack up from 0, negative ones down), low, high }; `percent` turns every value into its share of the bar (0 to 100). */
   function chartStackSpans(values, percent) {
-    const size = percent ? values.reduce((sum, value) => sum + Math.abs(value), 0) || 1 : 1;
+    const size = percent ? values.reduce((sum, value) => sum + Math.max(0, value), 0) || 1 : 1;
     let up = 0, down = 0;
     const spans = values.map(raw => {
-      const value = percent ? Math.abs(raw) / size * 100 : raw;
+      const value = percent ? Math.max(0, raw) / size * 100 : raw;
       if (value >= 0) { up += value; return { from: up - value, to: up }; }
       down += value;
       return { from: down - value, to: down };
@@ -17694,10 +17724,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
     const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
     const textOf = (i, s) => (setup.percent ? Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from) + '%' : setup.text(i, s));
-    const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.abs(setup.value(i, k)) : setup.value(i, k)), 0);
+    const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.max(0, setup.value(i, k)) : setup.value(i, k)), 0);
     const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit);
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
     const legend = chartLegendSvg(setup, figure), span = ticks.high - ticks.low;
+    const dropped = setup.percent ? rows.flatMap((row, i) => series.filter((x, s) => setup.value(i, s) < 0).map(item => row.label + ' \u00b7 ' + item.name)) : [], droppedRoom = dropped.length ? 36 : 0;
     const targetRoom = setup.target !== null && !horizontal ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0, plotRight = width - targetRoom;
     const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
     const room0 = (width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
@@ -17720,6 +17751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       height = legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
       frame = { columnWidth, top: place(ticks.high), bottom: place(ticks.low) };
     }
+    height += droppedRoom;
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
     const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
@@ -17790,6 +17822,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         svg += chartLabelSvg('chart-label is-row', frame.column - 14, (centre(i) - lines.length * lineHeight / 2 + frame.labels.size * .88).toFixed(1), frame.labels.size, lines, row.label);
       });
     } else rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', centre(i).toFixed(1), legend.height + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
+    if (dropped.length) svg += '<text class="chart-label is-negative-note" x="' + (width / 2) + '" y="' + (height - 10) + '" style="text-anchor:middle; font-size:20px">' + escapeHtml(dropped.slice(0, 3).join(', ') + (dropped.length > 3 ? ', \u2026' : '') + ' (' + ui('chart.negativeNotShown') + ')') + '</text>';
     chartCrowded[legend.rows > 1 ? 'add' : 'delete'](figure);
     chartShow(figure, svg + legend.svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);
@@ -37401,7 +37434,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
 
   /** What an undo step takes back besides the slides: the attributes of #deck (talk versions, languages, recordings kept in the file, speakers' roles, footer, guides, fonts, text size, talk length …) ... */
-  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters'];
+  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal'];
   /** ... and the data blocks: [id, the text of a block that did not exist then, how its text goes back]. */
   const UNDO_BLOCKS = [
     ['deckAnimations', '', text => { editor.model.getElementById('deckAnimations').textContent = text; }],
@@ -39656,6 +39689,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="editor-check"><input type="checkbox" data-deck-field="loop"' + (deckElement.hasAttribute('data-loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.deckLoop')) + '</span></label>' +
         this.field('editor.deckFooter', '<select data-deck-field="footer">' + ['', 'number', 'text', 'both'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-footer') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.footer_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.deckFooterNote')) +
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
+        this.field('editor.deckDecimal', '<select data-deck-field="decimal">' + ['', '.', ','].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-decimal') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.decimal_' + ({ '': 'auto', '.': 'point', ',': 'comma' })[value])) + '</option>').join('') + '</select>', ui('editor.deckDecimalNote')) +
         this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
@@ -39777,6 +39811,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         if (field === 'progressLine') {   // a thin bar that grows with the talk (section 7)
           this.edit(() => { if (['top', 'bottom'].includes(input.value)) deckElement.setAttribute('data-progress-line', input.value); else deckElement.removeAttribute('data-progress-line'); });
+          return;
+        }
+        if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
+          this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
+          this.renderAll();
           return;
         }
         if (field === 'footer' || field === 'footerText') {   // a footer on every slide (section 7)
@@ -44399,8 +44438,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Showing the slide ---- */
+    /** The page's decimal mark (data-decimal on #deck) follows the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
+    syncDecimal() {
+      const live = document.getElementById('deck'), own = editor.model.getElementById('deck').getAttribute('data-decimal');
+      if (live && (live.getAttribute('data-decimal') || '') !== (own || '')) { if (own) live.setAttribute('data-decimal', own); else live.removeAttribute('data-decimal'); }
+    },
     /** A still copy of a model slide for this page: files put in place, QR codes and charts drawn. */
     stillCopyOf(modelScene, assets, step) {
+      this.syncDecimal();
       const copy = document.importNode(modelScene, true);
       copy.classList.add('is-active');
       editorLanguages.showInCopy(copy);   // (the language shown in the editor, round 25A)
@@ -44436,6 +44481,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));
       resolveAssets(scene, assets);
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+      this.syncDecimal();
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       scene.querySelectorAll('video').forEach(video => {   // the property only: the file keeps its attributes
         video.muted = true; video.pause();
@@ -51447,6 +51493,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     negativePartsOf(scene) {
       const found = [], add = (element, label, text) => { if (element && parseWrittenNumber(text).value < 0) found.push([element, label]); };
       scene.querySelectorAll('.chart[data-chart="pie"]').forEach(figure => chartRowsOf(figure).forEach(row => { if (row.value < 0) found.push([figure, row.label]); }));
+      scene.querySelectorAll('.chart[data-stack="percent"]').forEach(figure => { const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows); rows.forEach(row => row.values.forEach((value, s) => { if (value.value < 0) found.push([figure, row.label + ' \u00b7 ' + (series[s] ? series[s].name : '')]); })); });
       scene.querySelectorAll('.fx-donut .fx-donut-data > li, .fx-funnel > ol > li').forEach(item => { const number = item.querySelector('span'), label = item.querySelector('b'); add(number && item, label ? label.textContent.trim() : '', number ? number.textContent : ''); });
       scene.querySelectorAll('.fx-waffle .fx-waffle-big b').forEach(number => add(number, number.closest('.fx-waffle').querySelector('.fx-waffle-label') ? number.closest('.fx-waffle').querySelector('.fx-waffle-label').textContent.trim() : '', number.textContent));
       return found;

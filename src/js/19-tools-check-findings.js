@@ -271,6 +271,7 @@
     negativePartsOf(scene) {
       const found = [], add = (element, label, text) => { if (element && parseWrittenNumber(text).value < 0) found.push([element, label]); };
       scene.querySelectorAll('.chart[data-chart="pie"]').forEach(figure => chartRowsOf(figure).forEach(row => { if (row.value < 0) found.push([figure, row.label]); }));
+      scene.querySelectorAll('.chart[data-stack="percent"]').forEach(figure => { const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows); rows.forEach(row => row.values.forEach((value, s) => { if (value.value < 0) found.push([figure, row.label + ' \u00b7 ' + (series[s] ? series[s].name : '')]); })); });
       scene.querySelectorAll('.fx-donut .fx-donut-data > li, .fx-funnel > ol > li').forEach(item => { const number = item.querySelector('span'), label = item.querySelector('b'); add(number && item, label ? label.textContent.trim() : '', number ? number.textContent : ''); });
       scene.querySelectorAll('.fx-waffle .fx-waffle-big b').forEach(number => add(number, number.closest('.fx-waffle').querySelector('.fx-waffle-label') ? number.closest('.fx-waffle').querySelector('.fx-waffle-label').textContent.trim() : '', number.textContent));
       return found;

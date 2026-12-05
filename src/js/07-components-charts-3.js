@@ -116,14 +116,14 @@
   /** Horizontal bars as a story: a row per table row, from the top by rank; { svg, height, paint(svg, frame), anchor(i, frame), avoid(frame) (the bars, for callouts to keep off) }. */
   function chartStoryRows(figure, model) {
     const { rows, high, ticks } = model, n = rows.length, { width } = CHART_SIZE;
-    const rowHeight = clamp(Math.floor(440 / n), 44, 92), barHeight = Math.round(rowHeight * .66), pad = 8, height = pad * 2 + n * rowHeight;
+    const rowHeight = clamp(Math.floor(440 / n), 44, 92), barHeight = Math.round(rowHeight * .66), nameSize = clamp(Math.round(rowHeight * 1.2), 64, 110), pad = Math.round(nameSize * .8) + 12, height = pad + 8 + n * rowHeight;   // (the big name stands above the rows, at the right, so no bar or number runs over it)
     const valueSize = clamp(Math.round(barHeight * .62), 18, 34), labelSize = clamp(Math.round(barHeight * .55), 18, 30);
     const texts = rows.flatMap((row, i) => row.values.map((x, k) => model.textOf(i, k)));
     const widest = Math.max(...rows.map(row => chartTextWidth(row.label, labelSize, figure)));
     const left = Math.round(Math.min(width * .3, Math.max(150, widest + 30))), right = width - Math.max(...texts.map(text => chartTextWidth(text, valueSize, figure))) - 26, scale = (right - left) / high;
     const labels = chartLabelLayout(figure, rows.map(row => row.label), left - 22, 1), middle = rowHeight / 2;
-    let svg = chartStoryNamesSvg(width - 6, height - 10, clamp(Math.round(rowHeight * 1.9), 90, 190));
-    svg += chartGridSvg(ticks, value => { const x = (left + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + pad + '" y2="' + (height - pad) + '"'; });
+    let svg = chartStoryNamesSvg(width - 6, Math.round(nameSize * .8) + 4, nameSize);
+    svg += chartGridSvg(ticks, value => { const x = (left + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + pad + '" y2="' + (height - 8) + '"'; });
     rows.forEach((row, i) => {
       svg += '<g class="chart-story-row">' + chartLabelSvg('chart-label is-row', left - 14, (middle + labels.size * .35).toFixed(1), labels.size, labels.lines[i], row.label) +
         '<rect class="chart-hbar chart-story-bar" style="--i:' + i + '; fill:' + model.colour(i) + '" x="' + left + '" y="' + ((rowHeight - barHeight) / 2).toFixed(1) + '" width="0" height="' + barHeight + '" rx="9"/>' +

@@ -26,10 +26,10 @@
   }
   /** The sections of one bar along the value axis: { spans: [{ from, to }] (positive values stack up from 0, negative ones down), low, high }; `percent` turns every value into its share of the bar (0 to 100). */
   function chartStackSpans(values, percent) {
-    const size = percent ? values.reduce((sum, value) => sum + Math.abs(value), 0) || 1 : 1;
+    const size = percent ? values.reduce((sum, value) => sum + Math.max(0, value), 0) || 1 : 1;
     let up = 0, down = 0;
     const spans = values.map(raw => {
-      const value = percent ? Math.abs(raw) / size * 100 : raw;
+      const value = percent ? Math.max(0, raw) / size * 100 : raw;
       if (value >= 0) { up += value; return { from: up - value, to: up }; }
       down += value;
       return { from: down - value, to: down };
@@ -51,10 +51,11 @@
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
     const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
     const textOf = (i, s) => (setup.percent ? Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from) + '%' : setup.text(i, s));
-    const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.abs(setup.value(i, k)) : setup.value(i, k)), 0);
+    const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.max(0, setup.value(i, k)) : setup.value(i, k)), 0);
     const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit);
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
     const legend = chartLegendSvg(setup, figure), span = ticks.high - ticks.low;
+    const dropped = setup.percent ? rows.flatMap((row, i) => series.filter((x, s) => setup.value(i, s) < 0).map(item => row.label + ' \u00b7 ' + item.name)) : [], droppedRoom = dropped.length ? 36 : 0;
     const targetRoom = setup.target !== null && !horizontal ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0, plotRight = width - targetRoom;
     const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
     const room0 = (width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
@@ -77,6 +78,7 @@
       height = legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
       frame = { columnWidth, top: place(ticks.high), bottom: place(ticks.low) };
     }
+    height += droppedRoom;
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
     const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
@@ -147,6 +149,7 @@
         svg += chartLabelSvg('chart-label is-row', frame.column - 14, (centre(i) - lines.length * lineHeight / 2 + frame.labels.size * .88).toFixed(1), frame.labels.size, lines, row.label);
       });
     } else rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', centre(i).toFixed(1), legend.height + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
+    if (dropped.length) svg += '<text class="chart-label is-negative-note" x="' + (width / 2) + '" y="' + (height - 10) + '" style="text-anchor:middle; font-size:20px">' + escapeHtml(dropped.slice(0, 3).join(', ') + (dropped.length > 3 ? ', \u2026' : '') + ' (' + ui('chart.negativeNotShown') + ')') + '</text>';
     chartCrowded[legend.rows > 1 ? 'add' : 'delete'](figure);
     chartShow(figure, svg + legend.svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);

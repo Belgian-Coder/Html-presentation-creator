@@ -68,7 +68,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4404 lines, 260 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4409 lines, 261 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -82,10 +82,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/04b-languages.js, 135 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 581 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/06-behaviours.js, 297 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
-- js/07-components-charts.js, 576 lines: Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
-- js/07-components-charts-2.js, 290 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
+- js/07-components-charts.js, 599 lines: Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
+- js/07-components-charts-2.js, 292 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
 - js/07-components-charts-3.js, 264 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
-- js/07-components-charts-4.js, 153 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
+- js/07-components-charts-4.js, 156 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
 - js/07-components-media.js, 560 lines: Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides
 - js/07-components-motion.js, 601 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line, the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 888 lines: Effects: odometer, donut, bar race, waffle, gauge, line draw (number and chart effects). Starts the EFFECTS block
@@ -139,7 +139,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-slides.js [editor], 407 lines: Section 17: editor methods for slides (select, insert, change layout), the screen
 - js/17-editor-slides-2.js [editor], 325 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
 - js/17-editor-panel.js [editor], 432 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
-- js/17-editor-panel-2.js [editor], 449 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel
+- js/17-editor-panel-2.js [editor], 455 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel
 - js/17-editor-layouts.js [editor], 461 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
 - js/17-editor-outline-pictures.js [editor], 382 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-outline-pictures-2.js [editor], 316 lines: Section 17: slidePictures (File › Save slides as pictures: PNG files, zip)
@@ -151,7 +151,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-links-media.js [editor], 562 lines: Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies)
 - js/17-editor-narration.js [editor], 551 lines: Section 17: editorNarration, editorLesson (narration and branching lessons)
 - js/17-editor-shrink.js [editor], 212 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
-- js/18-editor-canvas.js [editor], 323 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
+- js/18-editor-canvas.js [editor], 330 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
 - js/18-editor-canvas-2.js [editor], 362 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-canvas-select.js [editor], 456 lines: Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides)
 - js/18-canvas-select-2.js [editor], 383 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout), second half of 18-canvas-select
@@ -170,7 +170,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-animations-2.js [editor], 376 lines: Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts
 - js/19-tools-style.js [editor], 389 lines: Section 19: editorTools methods for the Style and Layout sections of the Element tab, and the Slide tab background
 - js/19-tools-check-fit.js [editor], 305 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
-- js/19-tools-check-findings.js [editor], 570 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts
+- js/19-tools-check-findings.js [editor], 571 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts
 - js/19-tools-panel.js [editor], 270 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 451 lines: Section 19: editorTools methods for changes from the panel, buttons, layers, templates and inserted blocks, second half of 19-tools-panel
 - js/19-tools-clipboard.js [editor], 377 lines: Section 19: editorTools methods for clipboard and keys

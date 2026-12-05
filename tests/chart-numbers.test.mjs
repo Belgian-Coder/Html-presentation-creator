@@ -1,0 +1,44 @@
+// Numbers on charts: scaled units (k€, M€, mln), the deck's decimal mark, small negatives, 100% stacks, equal label wrapping.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+
+const make = mark => load(['chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually'], { Math, documentDecimalMark: () => mark });
+const en = make('.'), nl = make(',');
+
+test('scaled units are not shortened again', () => {
+  assert.equal(en.chartAmount(5000000, '4.215 k€', ''), '5000 k€');
+  assert.equal(nl.chartAmount(19227000, '4215 k€', ''), '19.227 k€');
+  assert.equal(en.chartAmount(2000000, '3M€', '', { compact: true, post: 2 }), '2M€');
+  assert.equal(en.chartAmount(5, '3 mln', '', { compact: true, post: 2 }), '5 mln');
+  assert.equal(en.chartAmount(1500, '34k', ''), '1.5k');
+});
+
+test('numbers are written with the deck decimal mark and thousands', () => {
+  assert.equal(nl.chartAmount(1245300, '€1.245.300', ''), '€1.245.300');
+  assert.equal(en.chartAmount(1999760, '€1', ''), '€1,999,760');
+  assert.equal(nl.chartAmount(38.4, '38,4%', ''), '38,4%');
+  assert.equal(nl.chartAmount(0.125, '0,5', ''), '0,13');
+  assert.equal(nl.chartAmount(1500, '1k', '', { compact: true }), '1,5k');
+  assert.equal(nl.chartAmount(-2040170.5, '€1', ''), '\u2212€2.040.170,5');
+});
+
+test('a small negative does not stretch the axis by a whole step', () => {
+  const ticks = plain(en.chartTicks(-12400, 1900000));
+  assert.deepEqual(ticks.list.slice(0, 2), [0, 500000]);
+  assert.ok(ticks.low < 0 && ticks.low > -200000);
+  assert.equal(plain(en.chartTicks(-800, 5200)).list[0], -2000);
+});
+
+test('shares of 100% leave negatives out', () => {
+  const spans = plain(en.chartStackSpans([60, -20, 40], true));
+  assert.equal(spans.spans[0].to, 60);
+  assert.equal(spans.spans[1].to - spans.spans[1].from, 0);
+  assert.equal(Math.round(spans.high), 100);
+  assert.equal(spans.low, 0);
+});
+
+test('when one label wraps all of them wrap at the same word', () => {
+  assert.deepEqual(plain(en.chartWrapEqually([['Q1', '2025'], ['Q2 2025']], ['Q1 2025', 'Q2 2025'])), [['Q1', '2025'], ['Q2', '2025']]);
+  assert.deepEqual(plain(en.chartWrapEqually([['Q1 2025'], ['Q2 2025']], ['Q1 2025', 'Q2 2025'])), [['Q1 2025'], ['Q2 2025']]);
+});

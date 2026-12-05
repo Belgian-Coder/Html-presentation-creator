@@ -1,5 +1,5 @@
 //@ Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip.
-//@ uses: escapeHtml, root, parseWrittenNumber, documentDecimalMark, chartCompact, formatChartNumber, chartTargetSvg (from 03-helpers, 02-state, 05-sync, 07-fx-analysis, 07-components-charts-2)
+//@ uses: escapeHtml, root, parseWrittenNumber, documentDecimalMark, chartCompact, formatChartNumber, chartAmount, chartTargetSvg (from 03-helpers, 02-state, 05-sync, 07-fx-analysis, 07-components-charts-2)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS
@@ -354,6 +354,16 @@
     while (cut.length > 1 && chartTextWidth(cut + '…', size, figure) > room) cut = cut.slice(0, -1);
     return cut.trim() + '…';
   }
+  /** Labels that fit on one line broken like the wrapped ones when any label wraps (one wraps: all of two or more words wrap at the same word), else unchanged. */
+  function chartWrapEqually(sets, labels) {
+    const wrapped = sets.findIndex(set => set.length === 2);
+    if (wrapped < 0 || sets.some(set => set.length > 2)) return sets;
+    const first = sets[wrapped][0].split(/\s+/).filter(Boolean).length;
+    return sets.map((set, index) => {
+      const words = labels[index].split(/\s+/).filter(Boolean);
+      return set.length === 1 && words.length > 1 ? [words.slice(0, Math.min(first, words.length - 1)).join(' '), words.slice(Math.min(first, words.length - 1)).join(' ')] : set;
+    });
+  }
   /** How the labels are set within `room` each: { size, lines (one list per label), maxLines, tight (shortened, or at the smallest size) }. */
   function chartLabelLayout(figure, labels, room, maxLines = CHART_LABEL.lines) {
     const fit = (text, size) => {   // the label on 1 to maxLines lines at this size (by words), or null
@@ -370,7 +380,7 @@
     const lineSets = size => labels.map(label => fit(label, size));
     for (let size = CHART_LABEL.size; size >= CHART_LABEL.floor; size -= 2) {
       const sets = lineSets(size);
-      if (sets.every(Boolean)) return { size, lines: sets, maxLines: Math.max(1, ...sets.map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
+      if (sets.every(Boolean)) return { size, lines: chartWrapEqually(sets, labels), maxLines: Math.max(1, ...chartWrapEqually(sets, labels).map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
     }
     const size = CHART_LABEL.floor;   // not even there: each label as far as it goes, then …
     const lines = lineSets(size).map((set, index) => {
@@ -412,14 +422,27 @@
     const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
     return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
   }
+  /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
+  function chartNumberText(value) {
+    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',';
+    return (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+  }
+  /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
+  function chartLocal(text) { return String(text).replace('.', documentDecimalMark()); }
+  /** The unit a number is already counted in: "k€", "M€", "mln" give { divide }, the size a written value was multiplied by when it was read (1000 for k€, 1 for mln); a plain "k", "M", "bn" or any other unit gives null. */
+  function chartUnitScale(post) {
+    const money = /^\s?(k|K|M|bn)\s*[$\u20ac\u00a3\u00a5]$/.exec(post);
+    if (money) return { divide: { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[money[1]] };
+    return /^\s?(mln|mn|mld|mrd|Mio|Mrd|mio|bln|tsd)\.?$/.test(post) ? { divide: 1 } : null;
+  }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
   function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
   /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
   function chartTicks(min, max) {
     const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);
-    const low = Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
+    const tiny = min < 0 && -min < step * .3 && top > step, low = tiny ? 0 : Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
     for (let k = low; k <= high; k++) list.push(k * step);
-    return { low: low * step, high: high * step, list };
+    return { low: tiny ? -step * .3 : low * step, high: high * step, list };
   }
   /** Where the value axis of a chart starts: 0, as bars need; a line or an area of positive numbers in a narrow range (the lowest above half the highest) starts at a rounded value near the lowest instead, so the changes show. */
   function chartAxisStart(values, line) {
@@ -496,7 +519,7 @@
   function chartOneTarget(figure, unit) {
     const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
     if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
-    return { value, text: (label ? label + ' ' : '') + chartShown({ valueText: formatChartNumber(value) }, unit) };
+    return { value, text: (label ? label + ' ' : '') + chartAmount(value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
   }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
@@ -517,7 +540,7 @@
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    const tickTexts = ticks.list.map(value => chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0) + (unit.length <= 2 ? unit : ''));
+    const tickTexts = ticks.list.map(value => chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';

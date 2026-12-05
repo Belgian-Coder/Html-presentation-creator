@@ -250,8 +250,14 @@
     },
 
     /* ---- Showing the slide ---- */
+    /** The page's decimal mark (data-decimal on #deck) follows the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
+    syncDecimal() {
+      const live = document.getElementById('deck'), own = editor.model.getElementById('deck').getAttribute('data-decimal');
+      if (live && (live.getAttribute('data-decimal') || '') !== (own || '')) { if (own) live.setAttribute('data-decimal', own); else live.removeAttribute('data-decimal'); }
+    },
     /** A still copy of a model slide for this page: files put in place, QR codes and charts drawn. */
     stillCopyOf(modelScene, assets, step) {
+      this.syncDecimal();
       const copy = document.importNode(modelScene, true);
       copy.classList.add('is-active');
       editorLanguages.showInCopy(copy);   // (the language shown in the editor, round 25A)
@@ -287,6 +293,7 @@
       slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));
       resolveAssets(scene, assets);
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+      this.syncDecimal();
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       scene.querySelectorAll('video').forEach(video => {   // the property only: the file keeps its attributes
         video.muted = true; video.pause();
