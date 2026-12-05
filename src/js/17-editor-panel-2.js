@@ -128,10 +128,11 @@
       this.changed();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
-    async pickTheme(name) {
+    async pickTheme(name, beforePick) {
       if (!themeLibrary.colorsOf(name)) return;
       let before = null;
       await glide(() => {   // (the fade starts from what the pointer shows: the real theme comes back and is recorded inside it, no flash of the old one)
+        if (beforePick) beforePick();   // (a list that closes with the pick: inside the fade too)
         editorGallery.stopHover();
         before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
         this.nextLabel = ui('editor.historyTheme', { name });
@@ -415,7 +416,7 @@
       if (editorLayers.onKey(event)) return;
       if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
         event.preventDefault();
-        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editorCanvas.runAction('delete');
+        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
         return;
       }
       if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)

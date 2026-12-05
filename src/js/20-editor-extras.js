@@ -168,7 +168,7 @@
         'set-background': () => { this.closeHistory(); editorTools.setBackground({ colour: button.dataset.colour, asset: button.dataset.asset }); },
         'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-language': () => { this.closeHistory(); editorLanguages.choose(button.dataset.value); },
-        'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
+        'pick-theme': () => editor.pickTheme(button.dataset.name, () => this.closeHistory()),
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
         'paste-appear': () => this.pasteAppear(),
         'view-grid': () => { this.setView({ grid: !this.grid }); showToast(ui(this.grid ? 'editor.gridOn' : 'editor.gridOff')); },   // (the small button says what it did)

@@ -49,9 +49,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
 .big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
 /* a sub-point (editor: Tab in a point; data-level="2"): smaller, indented, its own round marker */
-.big-list li[data-level="2"] { margin-left: 56px; font-size: 2.2rem !important; font-weight: 600; }   /* (!important: the size rules for the count of points and for the picture layout are more specific) */
+.big-list li[data-level="2"]:not([style*="font-size"]) { font-size: 2.2rem !important; }
+.big-list li[data-level="2"] { margin-left: 56px; font-weight: 600; }   /* (!important: the size rules for the count of points and for the picture layout are more specific) */
 .big-list li[data-level="2"]::before, .big-list[data-bullets] li[data-level="2"]::before { content: ""; width: 9px; min-width: 0; height: 9px; border-radius: 50%; background: none; border: 2px solid var(--color-accent); transform: translateY(-2px); }
 .big-list[data-bullets="number"] li[data-level="2"] { counter-increment: none; }
+.big-list[data-bullets="none"] li[data-level="2"]::before { content: none; }
+.scene .big-list > li[data-level="2"][data-reveal-effect="tick"]::before { width: 1em; height: 1em; border: 0; }
+:where(.scene) ol:not(.big-list) > li[data-level="2"] { counter-increment: list-item 0; }
 :where(.scene) :is(ul, ol):not(.big-list) > li[data-level="2"] { margin-left: 1.6em; font-size: .9em; list-style-type: circle; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
@@ -78,7 +82,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
 .two-columns:has(> :is(.subtitle, .big-list):first-child + :is(.image-placeholder, .image-frame)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .two-columns > :is(.subtitle, .big-list):first-child:has(+ :is(.image-placeholder, .image-frame)) { font-size: 2.2rem; line-height: 1.4; }
-.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li { font-size: 2.2rem; line-height: 1.25; }   /* (the points themselves: .big-list li sets its own size) */
+.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li { font-size: 2.2rem; line-height: 1.25; }
+.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li[data-level="2"]:not([style*="font-size"]) { font-size: 1.8rem !important; }   /* (the points themselves: .big-list li sets its own size) */
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
 .image-frame img { display: block; width: 100%; }

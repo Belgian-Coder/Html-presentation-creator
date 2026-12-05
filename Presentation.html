@@ -344,9 +344,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
 .big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
 /* a sub-point (editor: Tab in a point; data-level="2"): smaller, indented, its own round marker */
-.big-list li[data-level="2"] { margin-left: 56px; font-size: 2.2rem !important; font-weight: 600; }   /* (!important: the size rules for the count of points and for the picture layout are more specific) */
+.big-list li[data-level="2"]:not([style*="font-size"]) { font-size: 2.2rem !important; }
+.big-list li[data-level="2"] { margin-left: 56px; font-weight: 600; }   /* (!important: the size rules for the count of points and for the picture layout are more specific) */
 .big-list li[data-level="2"]::before, .big-list[data-bullets] li[data-level="2"]::before { content: ""; width: 9px; min-width: 0; height: 9px; border-radius: 50%; background: none; border: 2px solid var(--color-accent); transform: translateY(-2px); }
 .big-list[data-bullets="number"] li[data-level="2"] { counter-increment: none; }
+.big-list[data-bullets="none"] li[data-level="2"]::before { content: none; }
+.scene .big-list > li[data-level="2"][data-reveal-effect="tick"]::before { width: 1em; height: 1em; border: 0; }
+:where(.scene) ol:not(.big-list) > li[data-level="2"] { counter-increment: list-item 0; }
 :where(.scene) :is(ul, ol):not(.big-list) > li[data-level="2"] { margin-left: 1.6em; font-size: .9em; list-style-type: circle; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
@@ -373,7 +377,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
 .two-columns:has(> :is(.subtitle, .big-list):first-child + :is(.image-placeholder, .image-frame)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .two-columns > :is(.subtitle, .big-list):first-child:has(+ :is(.image-placeholder, .image-frame)) { font-size: 2.2rem; line-height: 1.4; }
-.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li { font-size: 2.2rem; line-height: 1.25; }   /* (the points themselves: .big-list li sets its own size) */
+.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li { font-size: 2.2rem; line-height: 1.25; }
+.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li[data-level="2"]:not([style*="font-size"]) { font-size: 1.8rem !important; }   /* (the points themselves: .big-list li sets its own size) */
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
 .image-frame img { display: block; width: 100%; }
@@ -2824,7 +2829,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene [data-reveal-step][data-split]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation: split-rise var(--duration-medium) var(--ease-out) both; animation-delay: calc(var(--i) * var(--split-stagger, 60ms)); }
 .still-slide [data-split]:not(.is-previewing, .is-previewing *) .split-part { opacity: 1 !important; animation: none !important; }   /* (a click item not shown yet keeps its parts hidden) */
 /* how each part comes in (data-split-effect; none: it rises): fade, pop, drop, or type (appears at once, as typed) */
-@keyframes split-mask { from { transform: translateY(100%); clip-path: inset(-.15em -.1em 100% -.1em); } to { transform: none; clip-path: inset(-.15em -.1em -.3em -.1em); } }   /* the cover and chapter titles: each word rises out of a mask */
+@keyframes split-mask { from { transform: translateY(100%); clip-path: inset(-1em -1em 100% -1em); } to { transform: none; clip-path: inset(-1em -1em -1em -1em); } }   /* the cover and chapter titles: each word rises out of a mask */
 @keyframes split-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes split-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
 @keyframes split-drop { from { opacity: 0; transform: translateY(-.8em); } to { opacity: 1; transform: none; } }
@@ -3685,7 +3690,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
 
 /* next-slide preview: a still copy of the next slide, shown in its end state */
-.presenter-preview { position: relative; width: min(100%, 480px, calc(20vh * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
+.presenter-preview { position: relative; width: min(100%, 480px, max(320px, calc(20vh * 16 / 9))); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-muted); font-size: 1.2rem; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
@@ -33735,9 +33740,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tag === 'FIGURE') return this.figureHtml(element);
       if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)).filter(Boolean);
+        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
         const kind = tag === 'OL' ? 'ol' : 'ul';
-        return items.length ? '<' + kind + '>\n' + items.map(item => '<li>' + item + '</li>').join('\n') + '\n</' + kind + '>\n' : '';
+        const lines = [];   // (sub-points, data-level="2": a list inside the point before them)
+        items.forEach(item => { const last = lines[lines.length - 1]; if (item.sub && last) last.subs.push(item.html); else lines.push({ html: item.html, subs: [] }); });
+        return lines.length ? '<' + kind + '>\n' + lines.map(line => '<li>' + line.html + (line.subs.length ? '<ul>' + line.subs.map(sub => '<li>' + sub + '</li>').join('') + '</ul>' : '') + '</li>').join('\n') + '\n</' + kind + '>\n' : '';
       }
       if (tag === 'TABLE') return this.tableHtml(element);
       if (tag === 'IMG') return this.pictureHtml(element);
@@ -37943,10 +37950,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.changed();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
-    async pickTheme(name) {
+    async pickTheme(name, beforePick) {
       if (!themeLibrary.colorsOf(name)) return;
       let before = null;
       await glide(() => {   // (the fade starts from what the pointer shows: the real theme comes back and is recorded inside it, no flash of the old one)
+        if (beforePick) beforePick();   // (a list that closes with the pick: inside the fade too)
         editorGallery.stopHover();
         before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
         this.nextLabel = ui('editor.historyTheme', { name });
@@ -38230,7 +38238,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorLayers.onKey(event)) return;
       if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
         event.preventDefault();
-        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editorCanvas.runAction('delete');
+        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
         return;
       }
       if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
@@ -50332,7 +50340,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const withModifier = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       const element = editorCanvas.selected;
-      if (withModifier && key === 'd' && element) { event.preventDefault(); editorCanvas.runAction('duplicate'); return true; }
+      if (withModifier && key === 'd' && element) { event.preventDefault(); editor.withCommandLabel('duplicate', () => editorCanvas.runAction('duplicate')); return true; }
       if (withModifier && key === 'a' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.selectAll(); return true; }   // every element placed freely on the slide
       if (withModifier && !event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && element) { event.preventDefault(); editorCanvas.runAction(event.key === 'ArrowUp' ? 'up' : 'down'); return true; }
       if (event.altKey && !withModifier && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && element) {   // (in the Layers tab: the row moves, as with the keyboard on the row)
@@ -50741,9 +50749,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     deleteGroup() {
       if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
       const members = this.group.slice();
-      this.group = [];
       const leave = editorCanvas.leaving(members);
-      editorCanvas.change(() => { members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true });
+      editor.withCommandLabel('delete', () => editorCanvas.change(() => { this.group = []; members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true }));   // (the group is recorded first: Undo brings all of them back selected)
       editorCanvas.selectElement(null);
       leave();
     },
@@ -51482,7 +51489,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'set-background': () => { this.closeHistory(); editorTools.setBackground({ colour: button.dataset.colour, asset: button.dataset.asset }); },
         'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-language': () => { this.closeHistory(); editorLanguages.choose(button.dataset.value); },
-        'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
+        'pick-theme': () => editor.pickTheme(button.dataset.name, () => this.closeHistory()),
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
         'paste-appear': () => this.pasteAppear(),
         'view-grid': () => { this.setView({ grid: !this.grid }); showToast(ui(this.grid ? 'editor.gridOn' : 'editor.gridOff')); },   // (the small button says what it did)

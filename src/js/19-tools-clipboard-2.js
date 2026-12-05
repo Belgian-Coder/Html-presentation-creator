@@ -352,9 +352,8 @@
     deleteGroup() {
       if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
       const members = this.group.slice();
-      this.group = [];
       const leave = editorCanvas.leaving(members);
-      editorCanvas.change(() => { members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true });
+      editor.withCommandLabel('delete', () => editorCanvas.change(() => { this.group = []; members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true }));   // (the group is recorded first: Undo brings all of them back selected)
       editorCanvas.selectElement(null);
       leave();
     },

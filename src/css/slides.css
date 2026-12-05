@@ -17,7 +17,7 @@
 .scene [data-reveal-step][data-split]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation: split-rise var(--duration-medium) var(--ease-out) both; animation-delay: calc(var(--i) * var(--split-stagger, 60ms)); }
 .still-slide [data-split]:not(.is-previewing, .is-previewing *) .split-part { opacity: 1 !important; animation: none !important; }   /* (a click item not shown yet keeps its parts hidden) */
 /* how each part comes in (data-split-effect; none: it rises): fade, pop, drop, or type (appears at once, as typed) */
-@keyframes split-mask { from { transform: translateY(100%); clip-path: inset(-.15em -.1em 100% -.1em); } to { transform: none; clip-path: inset(-.15em -.1em -.3em -.1em); } }   /* the cover and chapter titles: each word rises out of a mask */
+@keyframes split-mask { from { transform: translateY(100%); clip-path: inset(-1em -1em 100% -1em); } to { transform: none; clip-path: inset(-1em -1em -1em -1em); } }   /* the cover and chapter titles: each word rises out of a mask */
 @keyframes split-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes split-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
 @keyframes split-drop { from { opacity: 0; transform: translateY(-.8em); } to { opacity: 1; transform: none; } }

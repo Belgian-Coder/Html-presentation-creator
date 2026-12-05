@@ -127,9 +127,11 @@
       if (tag === 'FIGURE') return this.figureHtml(element);
       if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)).filter(Boolean);
+        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
         const kind = tag === 'OL' ? 'ol' : 'ul';
-        return items.length ? '<' + kind + '>\n' + items.map(item => '<li>' + item + '</li>').join('\n') + '\n</' + kind + '>\n' : '';
+        const lines = [];   // (sub-points, data-level="2": a list inside the point before them)
+        items.forEach(item => { const last = lines[lines.length - 1]; if (item.sub && last) last.subs.push(item.html); else lines.push({ html: item.html, subs: [] }); });
+        return lines.length ? '<' + kind + '>\n' + lines.map(line => '<li>' + line.html + (line.subs.length ? '<ul>' + line.subs.map(sub => '<li>' + sub + '</li>').join('') + '</ul>' : '') + '</li>').join('\n') + '\n</' + kind + '>\n' : '';
       }
       if (tag === 'TABLE') return this.tableHtml(element);
       if (tag === 'IMG') return this.pictureHtml(element);

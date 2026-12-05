@@ -224,7 +224,7 @@
 .deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
 
 /* next-slide preview: a still copy of the next slide, shown in its end state */
-.presenter-preview { position: relative; width: min(100%, 480px, calc(20vh * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
+.presenter-preview { position: relative; width: min(100%, 480px, max(320px, calc(20vh * 16 / 9))); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-muted); font-size: 1.2rem; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
