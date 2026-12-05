@@ -80,6 +80,7 @@
     onClick('btnNext', goNext);
     onClick('btnPrevious', goBack);
     onClick('btnFullscreen', toggleFullscreen);
+    if (!document.fullscreenEnabled) byId('btnFullscreen').hidden = true;   // (an iPhone has no full screen for a page: no button that does nothing)
     onClick('btnPresenter', openPresenterView);
     onClick('btnPen', () => ink.toggle('pen'));
     onClick('btnNarrated', () => narratedPlay.togglePause());

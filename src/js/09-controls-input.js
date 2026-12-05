@@ -432,8 +432,14 @@
       this.glideTimer = setTimeout(() => stage.classList.remove('is-gliding'), 260);
     },
     /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
-    hintTurn() {
+    hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden])')).some(open => open.getClientRects().length);
+      if (covered) {   // (a dialog or panel is open: the tip waits, so it never covers its buttons)
+        clearTimeout(this.turnTimer);
+        if (tries < 40) this.turnTimer = setTimeout(() => this.hintTurn(tries + 1), 1500);
+        return;
+      }
       storage.write(CONFIG.storageKeys.touchHint, 'yes');
       showToast(ui('touch.turnHint'), 'phone');
     },

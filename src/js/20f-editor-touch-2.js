@@ -395,17 +395,19 @@
         clearTimeout(hold.timer);
         clearInterval(hold.scroller);
         hold.item.classList.remove('is-lifted');
-        list.querySelectorAll('.is-drop-before').forEach(item => item.classList.remove('is-drop-before'));
+        hold.item.style.transform = '';
+        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
         hold = null;
       };
       list.addEventListener('pointerdown', event => {
         const item = event.pointerType === 'touch' && event.target.closest(slideItem);
         clear();
         if (!item) return;
-        const current = hold = { item, x: event.clientX, y: event.clientY, pos: point(event), lifted: false, moved: false, before: undefined };
+        const current = hold = { item, x: event.clientX, y: event.clientY, pos: point(event), lifted: false, moved: false, before: undefined, from: point(event), scrolled: 0 };
         current.timer = setTimeout(() => {
           if (hold !== current) return;
           current.lifted = true;
+          current.from = current.pos;
           item.classList.add('is-lifted');
           if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* no vibration */ } }
         }, this.holdMs);
@@ -423,21 +425,31 @@
           const current = hold;
           current.scroller = setInterval(() => {
             if (hold !== current || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
-            list[across ? 'scrollLeft' : 'scrollTop'] += current.speed;
+            const side = across ? 'scrollLeft' : 'scrollTop', was = list[side];
+            list[side] += current.speed;
+            current.scrolled += list[side] - was;
+            follow(current);
             markDrop(current);
           }, 30);
         }
+        follow(hold);
         markDrop(hold);
       });
-      /** The slide the lifted one goes before, under the finger (marked with a line). */
+      /** The lifted slide follows the finger along the list (a transform: no layout read). */
+      const follow = current => { current.item.style.transform = (across ? 'translateX(' : 'translateY(') + (current.pos - current.from + current.scrolled) + 'px)'; };
+      /** Where the lifted slide goes, under the finger: before the slide there, or after it past its middle (marked with a line). */
       const markDrop = current => {
         const box = list.getBoundingClientRect();
         const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
-        const over = document.elementFromPoint(across ? along : middle, across ? middle : along);
-        const item = over && over.closest && over.closest(slideItem);
-        list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
-        if (item && list.contains(item)) item.classList.add('is-drop-before');
-        current.before = item && list.contains(item) ? Number(item.dataset.index) : (current.pos > start(box) + 40 ? null : undefined);   // past the last: to the end
+        const item = document.elementsFromPoint(across ? along : middle, across ? middle : along).map(over => over.closest && over.closest(slideItem)).find(found => found && found !== current.item && list.contains(found)) || null;
+        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
+        if (!item) { current.before = current.pos > start(box) + 40 ? null : undefined; return; }   // past the last: to the end
+        const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
+        const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
+        if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }
+        else if (next && next !== current.item) { next.classList.add('is-drop-before'); current.before = Number(next.dataset.index); }
+        else if (next) { item.classList.add('is-drop-after'); current.before = Number(next.dataset.index); }
+        else { item.classList.add('is-drop-after'); current.before = null; }
       };
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
       list.addEventListener('pointerup', () => {
