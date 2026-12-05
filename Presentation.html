@@ -4803,6 +4803,76 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } }   /* (a finger: 44 px buttons) */
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
 @media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */
+/* ---- Phone as remote: the pairing window on the laptop ---- */
+.phone-remote { position: absolute; inset: 0; z-index: 86; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgb(0 0 0 / .55); font-family: var(--font-body); color: var(--color-text); }
+.phone-remote[hidden] { display: none; }
+.phone-remote-card { width: min(860px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 18px 22px; border-radius: 14px; background: var(--color-presenter-background, var(--color-surface)); border: 1px solid var(--color-line); display: flex; flex-direction: column; gap: 12px; }
+.phone-remote-bar { display: flex; align-items: center; gap: 12px; }
+.phone-remote-bar h2 { margin: 0; flex: 1 1 auto; font-size: 1.4rem; }
+.phone-remote-status { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--color-surface); font-size: .95rem; }
+.phone-remote-status:empty { display: none; }
+.phone-remote-status[data-kind="ok"] { border-left: 4px solid #2e9d5b; }
+.phone-remote-status[data-kind="error"] { border-left: 4px solid #d2452f; }
+.phone-remote-status[data-kind="wait"], .phone-remote-status[data-kind="offer"] { border-left: 4px solid var(--color-accent); }
+.phone-remote-steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.phone-remote-steps[hidden] { display: none; }
+.phone-remote-steps section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.phone-remote-steps h3 { margin: 0; font-size: 1.05rem; }
+.phone-remote-steps p, .phone-remote-foot p { margin: 0; color: var(--color-text-muted); font-size: .9rem; }
+.phone-remote-qr { width: min(100%, 340px); align-self: center; }
+.phone-remote-qr svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.phone-remote-cycle { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.phone-remote-cycle[hidden] { display: none; }
+.phone-remote-text { font-size: .9rem; color: var(--color-text-muted); }
+.phone-remote-text textarea { width: 100%; box-sizing: border-box; margin-top: 6px; font: .85rem/1.4 ui-monospace, Consolas, monospace; word-break: break-all; padding: 6px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.phone-remote-video { width: 100%; max-height: 220px; border-radius: 8px; background: #000; transform: scaleX(-1); }
+.phone-remote-video[hidden], .phone-remote [hidden] { display: none; }
+.phone-remote-typed { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.phone-remote-typed textarea { font: 1rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: .05em; padding: 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); resize: vertical; }
+.phone-remote-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.phone-remote-foot p { flex: 1 1 260px; }
+.phone-remote button { all: unset; cursor: pointer; font-size: .95rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); text-align: center; }
+.phone-remote button:hover { border-color: var(--color-accent); }
+.phone-remote button:focus-visible, .phone-remote textarea:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.phone-remote .phone-remote-connect { align-self: flex-start; }
+.presenter-phone-remote.is-on::after { content: " ●"; color: #2e9d5b; }
+@media (max-width: 700px) { .phone-remote-steps { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Phone as remote: the phone's page (?view=remote); the slides of the page are hidden ---- */
+.is-phone-remote #deck { display: none !important; }
+.remote-page { position: fixed; inset: 0; z-index: 1000; overflow: auto; box-sizing: border-box; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); background: #111418; color: #f3f4f6; font: 16px/1.4 var(--font-body, system-ui, sans-serif); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.remote-page [hidden] { display: none !important; }
+.remote-page section { display: flex; flex-direction: column; gap: 12px; min-height: calc(100% - 40px); }
+.remote-page h1 { margin: 0; font-size: 1.4rem; line-height: 1.25; }
+.remote-page p { margin: 0; }
+.remote-page button, .remote-page select { font: inherit; color: inherit; border-radius: 12px; border: 1px solid #3a414c; background: #20252d; padding: 12px 14px; min-height: 48px; }
+.remote-page button:active { background: #2d343e; }
+.remote-page button:focus-visible, .remote-page select:focus-visible, .remote-page textarea:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+.remote-page .remote-big { font-size: 1.15rem; font-weight: 600; background: #2f5fd0; border-color: #2f5fd0; }
+.remote-page textarea { font: 15px/1.4 ui-monospace, monospace; padding: 10px; border-radius: 10px; border: 1px solid #3a414c; background: #0b0d10; color: inherit; -webkit-user-select: text; user-select: text; }
+.remote-paste { display: flex; flex-direction: column; gap: 6px; }
+.remote-note, .remote-next, .remote-steps, .remote-status { color: #aab1bc; font-size: .95rem; }
+.remote-status:empty { display: none; }
+.remote-status { margin-top: 10px; }
+.remote-video { width: 100%; border-radius: 12px; background: #000; }
+.remote-qr { width: min(100%, 420px); align-self: center; }
+.remote-qr svg { display: block; width: 100%; height: auto; border-radius: 8px; }
+.remote-count { text-align: center; }
+.remote-typed { font: 600 1.1rem/1.6 ui-monospace, monospace; letter-spacing: .06em; word-spacing: .3em; -webkit-user-select: all; user-select: all; }
+.remote-row, .remote-tools { display: flex; gap: 10px; flex-wrap: wrap; }
+.remote-row > *, .remote-tools > * { flex: 1 1 0; min-width: 0; }
+.remote-head { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; color: #aab1bc; }
+.remote-dot { width: 10px; height: 10px; border-radius: 50%; background: #2e9d5b; }
+.remote-clock { margin-left: auto; font-size: 1.2rem; color: #f3f4f6; }
+.remote-next b { color: #f3f4f6; font-weight: 600; }
+.remote-notes { flex: 1 1 auto; min-height: 80px; overflow: auto; padding: 10px 12px; border-radius: 12px; background: #1a1e24; font-size: 1.05rem; -webkit-user-select: text; user-select: text; }
+.remote-notes p + p { margin-top: .6em; }
+.remote-pointer { flex: 0 0 auto; aspect-ratio: 16 / 9; display: grid; place-items: center; padding: 12px; text-align: center; border-radius: 12px; border: 1px dashed #5b6472; background: #1a1e24; color: #aab1bc; touch-action: none; }
+.remote-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.remote-nav button { min-height: 110px; font-size: 1.3rem; font-weight: 700; }
+.remote-nav .remote-forward { background: #2f5fd0; border-color: #2f5fd0; }
+.remote-page [aria-pressed="true"] { background: #f3f4f6; color: #111418; }
+@media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } }
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -10997,6 +11067,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
+      <section data-group="present">
+        <h3 data-ui="remote.heading"></h3>
+        <p class="settings-note" data-ui="remote.settingsNote"></p>
+        <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
+      </section>
       <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
@@ -11956,6 +12031,79 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "tech.heading": "Tech check",
   "tech.settingsNote": "A short test before the talk: your clicker, the audience window, a cue to it and back, sound, caption place and the projector window. It shows what passed and where it failed.",
   "tech.open": "Open the tech check…",
+  "remote.heading": "Phone as remote",
+  "remote.settingsNote": "Drive the talk from your phone over the local Wi-Fi, without a server: Next and Back, the slide title, the next slide, the clock, your notes, black screen and a pointer. Both devices need this file and the same network.",
+  "remote.open": "Pair a phone…",
+  "remote.beRemote": "Use this device as the remote",
+  "remote.button": "Phone as remote…",
+  "remote.tooltip": "Pair your phone by QR code and use it as the remote",
+  "remote.title": "Phone as remote",
+  "remote.close": "Close (Esc)",
+  "remote.step1": "1. Scan this with the phone",
+  "remote.howLink": "Point the phone's camera at the code and open the link. Several codes take turns: scan each one.",
+  "remote.howFile": "On the phone, open your copy of this file, then Settings › Phone as remote › Use this device as the remote, and scan the code there.",
+  "remote.previousCode": "Previous code",
+  "remote.nextCode": "Next code",
+  "remote.codeLabel": "Pairing code {number} of {count}",
+  "remote.codeCount": "Code {number} of {count}",
+  "remote.asText": "The code as text (to send to the phone)",
+  "remote.step2": "2. Read the phone's answer",
+  "remote.step2Note": "The phone then shows its own code. Hold it up to this computer's webcam, or type the letters it shows.",
+  "remote.useWebcam": "Read it with the webcam",
+  "remote.noScanner": "This browser cannot read QR codes with the webcam (Chrome and Edge on Windows cannot). Type the phone's code below, or send it to yourself and paste it.",
+  "remote.typeLabel": "The phone's code",
+  "remote.connect": "Connect",
+  "remote.newCode": "New code",
+  "remote.disconnect": "Disconnect the phone",
+  "remote.limits": "Works on the same Wi-Fi only. Guest and company networks often block traffic between devices: then share the phone's hotspot with the laptop.",
+  "remote.making": "Making the pairing code…",
+  "remote.scanOne": "Waiting for the phone: scan the code.",
+  "remote.scanSeveral": "Waiting for the phone: scan all {count} codes (they take turns).",
+  "remote.scanMore": "Read {number} of {count} codes: show the next one.",
+  "remote.connecting": "Connecting to the phone…",
+  "remote.connected": "The phone is connected.",
+  "remote.connectedToast": "Phone remote connected",
+  "remote.disconnected": "The phone is disconnected. Press New code to pair again.",
+  "remote.lost": "The connection to the phone is gone. Press New code and scan it again with the phone.",
+  "remote.lostToast": "Phone remote disconnected: pair again in Settings › Phone as remote",
+  "remote.unstable": "The connection is unsteady: keep both devices on the Wi-Fi.",
+  "remote.noRoute": "The phone and this computer cannot reach each other. Both must be on the same Wi-Fi; guest and company networks often block this. Try the phone's hotspot, then New code.",
+  "remote.noNetwork": "This computer has no network address to offer. Connect to the Wi-Fi, then press New code.",
+  "remote.noWebrtc": "This browser cannot make a direct connection (WebRTC). Use Chrome, Edge or Safari.",
+  "remote.noCamera": "The camera could not start. Allow the camera, or type the code.",
+  "remote.tooLarge": "The pairing code is too large for the QR codes (too many network connections). Turn off VPN or virtual network adapters and press New code.",
+  "remote.failed": "Pairing failed. Press New code to try again.",
+  "remote.badCode": "That code was not read correctly. Check it and try again.",
+  "remote.ownCode": "That is the laptop's own code: the phone must read it.",
+  "remote.otherCode": "That code belongs to another pairing. Press New code on the laptop and start again.",
+  "remote.phoneTitle": "Phone remote",
+  "remote.phoneHow": "On the laptop, open Settings › Phone as remote › Pair a phone (or More › Phone as remote in the presenter view). Then scan its code here.",
+  "remote.scanLaptop": "Scan the laptop's code",
+  "remote.phoneNoScanner": "This browser cannot read QR codes in the page. Scan the code with the camera app, copy its text and paste it below.",
+  "remote.pasteLabel": "Or paste the laptop's code",
+  "remote.useCode": "Use this code",
+  "remote.scanNext": "Read {number} of {count} codes: scan the next one.",
+  "remote.answerTitle": "Show this to the laptop",
+  "remote.answerHow": "Hold the phone up to the laptop's webcam. Several codes take turns.",
+  "remote.typedHow": "No webcam reader on the laptop? Type this code there, or copy it and send it to yourself:",
+  "remote.copy": "Copy the code",
+  "remote.copied": "Copied.",
+  "remote.share": "Send the code…",
+  "remote.waitLaptop": "Waiting for the laptop…",
+  "remote.nextLabel": "Next:",
+  "remote.lastSlide": "(the last slide)",
+  "remote.clicks": "Click {number} of {count}",
+  "remote.noNotes": "No notes on this slide.",
+  "remote.pointerHint": "Touch and move: the spotlight follows your finger on the slide",
+  "remote.back": "Back",
+  "remote.next": "Next",
+  "remote.black": "Black screen",
+  "remote.pointer": "Pointer",
+  "remote.goLabel": "Go to slide…",
+  "remote.lostTitle": "Connection lost",
+  "remote.lostHow": "The laptop and the phone lost each other. On the laptop press New code in Phone as remote, then scan it again here.",
+  "remote.lostHint": "A reload or a locked screen ends the connection.",
+  "remote.pairAgain": "Pair again",
   "tech.title": "Tech check",
   "tech.close": "Close",
   "tech.note": "Press Run the check. Some steps ask you to do something. Open the audience window first (P) to test it too.",
@@ -18146,6 +18294,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
     speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
     recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
+    phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // (round 39) Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
     audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
@@ -32891,6 +33040,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
             '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
+            '<button class="presenter-phone-remote" data-ui="remote.button" data-ui-title="remote.tooltip"></button>' +   // Phone as remote (round 39, js 12d)
             '<button class="presenter-open-audience" data-ui="presenter.openAudienceButton" data-ui-title="presenter.openAudienceTooltip"></button>' +   // opens the audience window even where the view is solo
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
             '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
@@ -33027,6 +33177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
+    onToolClick('.presenter-phone-remote', () => phoneRemoteHost.open());   // Phone as remote (round 39)
     onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
@@ -36069,6 +36220,771 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: text => broadcastOverlay.caption(text),
   });
 /* PRESENTER-ONLY-END */
+  /* ---- Phone as remote: the codes (round 39; js 12d phoneRemote uses them) ----
+     No server: the laptop's offer and the phone's answer travel as QR codes (or a typed code). A data-channel description
+     is mostly ICE user name and password, the DTLS fingerprint and the candidates; `pack` keeps only those (about 80 bytes
+     for a phone, base64url in a QR), `buildSdp` writes a full description again. A description that does not fit that
+     shape is deflated whole (CompressionStream). A body is "c" + packed or "z" + deflated, in base64url. A QR holds one
+     chunk: R1, the kind (O offer, A answer), a 2-letter id, its number and the count, then a piece of the body. */
+  const remoteCodec = {
+    PREFIX: 'R1',
+    B32: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',
+    SETUPS: ['actpass', 'active', 'passive'],
+    UUID: /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i,
+    /** The parts a data-channel connection needs ({ ufrag, pwd, setup, fingerprint (32 bytes), candidates [{ address, port }] }), or null when the description has another shape. */
+    parseSdp(sdp) {
+      const lines = String(sdp || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const media = lines.filter(line => line.startsWith('m='));
+      if (media.length !== 1 || !/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel$/.test(media[0])) return null;
+      const value = name => { const line = lines.find(item => item.startsWith('a=' + name + ':')); return line ? line.slice(name.length + 3).trim() : ''; };
+      const ufrag = value('ice-ufrag'), pwd = value('ice-pwd'), setup = value('setup'), mid = value('mid'), port = value('sctp-port');
+      const print = /^sha-256 ((?:[0-9A-F]{2}:){31}[0-9A-F]{2})$/i.exec(value('fingerprint'));
+      if (!/^[A-Za-z0-9+/]{4,255}$/.test(ufrag) || !/^[A-Za-z0-9+/]{22,255}$/.test(pwd) || !this.SETUPS.includes(setup) || mid !== '0' || (port && port !== '5000') || !print) return null;
+      const candidates = [];
+      lines.filter(line => line.startsWith('a=candidate:')).forEach(line => {
+        const field = line.slice(12).split(/\s+/);   // foundation component protocol priority address port typ type ...
+        if (field[1] !== '1' || field[2].toLowerCase() !== 'udp' || field[6] !== 'typ' || field[7] !== 'host') return;
+        const candidate = { address: field[4], port: Number(field[5]) };
+        if (!(candidate.port > 0 && candidate.port < 65536) || !/^[\w.:-]{1,255}$/.test(candidate.address)) return;
+        if (!candidates.some(known => known.address === candidate.address && known.port === candidate.port)) candidates.push(candidate);
+      });
+      return { ufrag, pwd, setup, fingerprint: print[1].split(':').map(byte => parseInt(byte, 16)), candidates };
+    },
+    /** A full data-channel description from the parts of parseSdp. */
+    buildSdp(info) {
+      const hex = info.fingerprint.map(byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(':');
+      return ['v=0', 'o=- 4611731400430051336 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=msid-semantic: WMS',
+        'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+        ...info.candidates.map((candidate, index) => 'a=candidate:' + (index + 1) + ' 1 udp ' + (2122260223 - index) + ' ' + candidate.address + ' ' + candidate.port + ' typ host generation 0'),
+        'a=end-of-candidates', 'a=ice-ufrag:' + info.ufrag, 'a=ice-pwd:' + info.pwd, 'a=ice-options:trickle', 'a=fingerprint:sha-256 ' + hex,
+        'a=setup:' + info.setup, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144'].join('\r\n') + '\r\n';
+    },
+    /** The parts as bytes: version 1, setup, ufrag, pwd, fingerprint, then each candidate (4: IPv4, 16: a .local name, 0: a name) and its port. */
+    pack(info) {
+      const out = [1, this.SETUPS.indexOf(info.setup)];
+      const text = value => { const bytes = Array.from(new TextEncoder().encode(value)); out.push(bytes.length, ...bytes); };
+      text(info.ufrag);
+      text(info.pwd);
+      out.push(...info.fingerprint, info.candidates.length);
+      info.candidates.forEach(({ address, port }) => {
+        const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address), uuid = this.UUID.exec(address);
+        if (ipv4 && ipv4.slice(1).every(part => Number(part) < 256)) out.push(4, ...ipv4.slice(1).map(Number));
+        else if (uuid) out.push(16, ...uuid.slice(1).join('').match(/../g).map(pair => parseInt(pair, 16)));
+        else { out.push(0); text(address); }
+        out.push(port >> 8, port & 255);
+      });
+      return new Uint8Array(out);
+    },
+    /** The parts from pack's bytes (throws on bytes it did not make). */
+    unpack(bytes) {
+      let at = 0;
+      const take = count => { if (at + count > bytes.length) throw new Error('short code'); const part = Array.from(bytes.slice(at, at + count)); at += count; return part; };
+      const text = () => new TextDecoder().decode(new Uint8Array(take(take(1)[0])));
+      const [version, setupIndex] = take(2);
+      if (version !== 1 || !this.SETUPS[setupIndex]) throw new Error('unknown code');
+      const info = { setup: this.SETUPS[setupIndex], ufrag: text(), pwd: text(), fingerprint: take(32), candidates: [] };
+      const count = take(1)[0];
+      for (let index = 0; index < count; index++) {
+        const kind = take(1)[0];
+        let address;
+        if (kind === 4) address = take(4).join('.');
+        else if (kind === 16) { const hex = take(16).map(byte => byte.toString(16).padStart(2, '0')).join(''); address = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-') + '.local'; }
+        else if (kind === 0) address = text();
+        else throw new Error('unknown candidate');
+        const [high, low] = take(2);
+        info.candidates.push({ address, port: high * 256 + low });
+      }
+      if (at !== bytes.length) throw new Error('long code');
+      return info;
+    },
+    /** Bytes as base64url (no padding). */
+    toBase64url(bytes) { let text = ''; bytes.forEach(byte => { text += String.fromCharCode(byte); }); return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+    /** Base64url back to bytes. */
+    fromBase64url(text) { const plain = atob(String(text).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(plain, char => char.charCodeAt(0)); },
+    /** Bytes as base32 (A-Z, 2-7): the code to type, in groups of four. */
+    toBase32(bytes) {
+      let bits = 0, value = 0, text = '';
+      bytes.forEach(byte => { value = (value << 8) | byte; bits += 8; while (bits >= 5) { text += this.B32[(value >>> (bits - 5)) & 31]; bits -= 5; } value &= 255; });
+      if (bits > 0) text += this.B32[(value << (5 - bits)) & 31];
+      return text.match(/.{1,4}/g).join(' ');
+    },
+    /** A typed base32 code back to bytes (spaces, dashes and lower case allowed; 0, 1 and 8 read as O, I and B); null when it holds other letters. */
+    fromBase32(text) {
+      const clean = String(text).toUpperCase().replace(/[\s-]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/8/g, 'B');
+      if (!clean || /[^A-Z2-7]/.test(clean)) return null;
+      const out = [];
+      let bits = 0, value = 0;
+      for (const char of clean) { value = (value << 5) | this.B32.indexOf(char); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } value &= (1 << bits) - 1; }
+      return new Uint8Array(out);
+    },
+    /** Text deflated (CompressionStream, raw deflate). */
+    async deflate(text) { return new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); },
+    /** Deflated bytes back to text. */
+    async inflate(bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); },
+    /** A description (its sdp) as a body: "c" + packed parts, else "z" + the whole description deflated. */
+    async encode(sdp) {
+      const info = this.parseSdp(sdp);
+      return info ? 'c' + this.toBase64url(this.pack(info)) : 'z' + this.toBase64url(await this.deflate(sdp));
+    },
+    /** A body back to a description (throws on a broken body). */
+    async decode(body) {
+      const kind = String(body).charAt(0), bytes = this.fromBase64url(String(body).slice(1));
+      if (kind === 'c') return this.buildSdp(this.unpack(bytes));
+      if (kind === 'z') return this.inflate(bytes);
+      throw new Error('unknown code');
+    },
+    /** A body as the code to type: base32 of its kind letter and its bytes. */
+    typedCode(body) { const bytes = this.fromBase64url(String(body).slice(1)); return this.toBase32(Uint8Array.from([String(body).charCodeAt(0), ...bytes])); },
+    /** A typed code back to a body, or null. */
+    bodyOfTyped(text) {
+      const bytes = this.fromBase32(text);
+      if (!bytes || bytes.length < 2 || (bytes[0] !== 99 && bytes[0] !== 122)) return null;   // ("c" or "z")
+      return String.fromCharCode(bytes[0]) + this.toBase64url(bytes.slice(1));
+    },
+    /** The body cut into QR chunks of at most `size` letters of body each (at most 9 chunks; null when it needs more). */
+    split(kind, id, body, size) {
+      const step = Math.max(20, size), count = Math.ceil(body.length / step);
+      if (count > 9) return null;
+      return Array.from({ length: count }, (unused, index) => this.PREFIX + kind + id + (index + 1) + count + body.slice(index * step, (index + 1) * step));
+    },
+    /** One chunk read from a QR or an address (#R1…): { kind, id, index, count, data }, or null. */
+    parseChunk(text) {
+      const found = /(?:^|#)R1([OA])([A-Za-z0-9]{2})([1-9])([1-9])([A-Za-z0-9_-]+)\s*$/.exec(String(text || '').trim());
+      if (!found || Number(found[3]) > Number(found[4])) return null;
+      return { kind: found[1], id: found[2], index: Number(found[3]), count: Number(found[4]), data: found[5] };
+    },
+    /** The whole body once every chunk of one code is there (chunks of another id are left out), else null. */
+    join(chunks, kind, id) {
+      const mine = chunks.filter(chunk => chunk && chunk.kind === kind && chunk.id === id);
+      if (!mine.length) return null;
+      const count = mine[0].count, parts = [];
+      mine.forEach(chunk => { if (chunk.count === count) parts[chunk.index - 1] = chunk.data; });
+      for (let index = 0; index < count; index++) if (typeof parts[index] !== 'string') return null;
+      return parts.join('');
+    },
+    /** What a phone's message asks the presenting page to do ({ kind: next | back | go | blank | pointer, ... }), or null for anything else.
+        go: a slide number within 0..slideCount-1; pointer: x and y from 0..1 to stage pixels. */
+    action(message, slideCount, width, height) {
+      if (!message || typeof message !== 'object') return null;
+      const unit = value => Math.min(1, Math.max(0, Number(value)));
+      switch (message.t) {
+        case 'next': return { kind: 'next' };
+        case 'prev': return { kind: 'back' };
+        case 'go': return Number.isInteger(message.index) && message.index >= 0 && message.index < slideCount ? { kind: 'go', index: message.index } : null;
+        case 'black': return { kind: 'blank', on: message.on === true };
+        case 'pointer':
+          if (message.on !== true) return { kind: 'pointer', on: false };
+          if (!Number.isFinite(Number(message.x)) || !Number.isFinite(Number(message.y))) return null;
+          return { kind: 'pointer', on: true, x: Math.round(unit(message.x) * width), y: Math.round(unit(message.y) * height) };
+        default: return null;
+      }
+    },
+  };
+  /* ---- Phone as remote (round 39): a phone on the same Wi-Fi drives the talk, without any server ----
+     The laptop (Settings › Phone as remote, or the presenter view's More list) makes a WebRTC offer with host candidates only
+     (no STUN or TURN: the two devices must reach each other on the local network) and shows it as QR codes (remoteCodec). The
+     phone opens its own copy of the file with ?view=remote (or a hosted copy's link in the QR), scans them, and shows its
+     answer as QR codes and as a code to type. The laptop reads them with its webcam (BarcodeDetector) or takes the typed code.
+     Then a data channel carries the phone's next, prev, go, black and pointer, and the laptop's slide, notes and clock back.
+     Nothing is saved in the file; a lost connection needs a new pairing. */
+
+  /** What this browser can do for Phone as remote. */
+  const remoteSupport = {
+    /** A direct connection (WebRTC). */
+    webrtc() { return typeof RTCPeerConnection === 'function'; },
+    /** Reading QR codes with the camera inside the page (BarcodeDetector: Chrome on Android, macOS and ChromeOS; not on Windows or iPhone). */
+    async scanner() {
+      try { return typeof BarcodeDetector === 'function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && (await BarcodeDetector.getSupportedFormats()).includes('qr_code'); } catch (e) { return false; }
+    },
+  };
+
+  /** An SVG QR code of `text` (dark modules on a white square with a quiet zone), or '' when it is too long. */
+  function remoteQrSvg(text, label) {
+    const modules = qrEncoder.encode(text);
+    if (!modules) return '';
+    const quiet = 4, size = modules.length + quiet * 2;
+    let path = '';
+    modules.forEach((row, y) => row.forEach((dark, x) => { if (dark) path += 'M' + (x + quiet) + ' ' + (y + quiet) + 'h1v1h-1z'; }));
+    return '<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + escapeHtml(label) + '" shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
+  }
+
+  /** Waits until the connection has found its candidates (host ones only, so it is quick), at most CONFIG.phoneRemote.gatherMs. */
+  function remoteGathered(connection) {
+    return new Promise(resolve => {
+      if (connection.iceGatheringState === 'complete') { resolve(); return; }
+      const timer = setTimeout(resolve, CONFIG.phoneRemote.gatherMs);
+      connection.addEventListener('icegatheringstatechange', () => { if (connection.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); } });
+    });
+  }
+
+  /** The camera in a <video>, read for QR codes a few times a second (one at a time on a page). */
+  const remoteScanner = {
+    stream: null,
+    video: null,
+    timer: 0,
+    /** Starts the camera (facing: 'user' for the laptop, 'environment' for the phone) and calls onText with each code read; rejects without a camera. */
+    async start(video, facing, onText) {
+      this.stop();
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+      this.stream = stream;
+      this.video = video;
+      video.srcObject = stream;
+      video.hidden = false;
+      video.play().catch(() => { /* it plays once it may */ });
+      const scan = async () => {
+        if (this.stream !== stream) return;
+        try { (await detector.detect(video)).forEach(code => onText(code.rawValue)); } catch (e) { /* the first frames are not ready */ }
+        if (this.stream === stream) this.timer = setTimeout(scan, CONFIG.phoneRemote.scanMs);
+      };
+      scan();
+    },
+    /** Stops the camera. */
+    stop() {
+      clearTimeout(this.timer);
+      if (this.stream) this.stream.getTracks().forEach(track => track.stop());
+      this.stream = null;
+      if (this.video) { this.video.srcObject = null; this.video.hidden = true; }
+    },
+  };
+
+  /** A short random id of letters and digits (which pairing a code belongs to). */
+  function remotePairId() {
+    const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
+    return Array.from(crypto.getRandomValues(new Uint8Array(2)), byte => letters[byte % letters.length]).join('');
+  }
+
+  /* ---- The laptop: the pairing window and the connection ---- */
+  const phoneRemoteHost = {
+    element: null,
+    connection: null,
+    channel: null,
+    id: '',
+    codes: [],          // the offer's QR texts (a hosted copy: links to ?view=remote)
+    codeAt: 0,
+    scanned: [],        // the answer's chunks read so far
+    cycleTimer: 0,
+    stateTimer: 0,
+    connectTimer: 0,
+    closeTimer: 0,
+    lastKey: '',
+    lastSentAt: 0,
+    pointerOn: false,
+    spotlightBefore: false,
+    status: null,       // { kind, key, values } of the status line
+
+    /** True while a phone is connected. */
+    isConnected() { return !!this.channel && this.channel.readyState === 'open'; },
+    isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens the pairing window; a new offer is made unless a phone is connected or one is waiting. */
+    open() {
+      if (sync.isAudience) return;
+      if (!this.element) this.build();
+      modalWindow.show(this.element, this.element.querySelector('.phone-remote-close'));
+      if (!this.isConnected() && !this.connection) this.pair();
+      else this.render();
+      remoteSupport.scanner().then(can => {
+        this.element.querySelector('.phone-remote-camera').hidden = !can;
+        this.element.querySelector('.phone-remote-noscanner').hidden = can;
+      });
+    },
+    /** Closes the window (the connection stays). */
+    close() {
+      clearTimeout(this.closeTimer);
+      if (!this.isOpen()) return;
+      remoteScanner.stop();
+      clearTimeout(this.cycleTimer);
+      modalWindow.hide(this.element);
+    },
+    /** The window, once. */
+    build() {
+      const element = this.element = document.createElement('div');
+      element.className = 'phone-remote';
+      element.hidden = true;
+      element.setAttribute('aria-labelledby', 'phoneRemoteTitle');
+      modalWindow.wire(element, () => this.close());
+      element.innerHTML =
+        '<div class="phone-remote-card">' +
+          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close" data-ui="remote.close"></button></div>' +
+          '<p class="phone-remote-status" role="status" aria-live="polite"></p>' +
+          '<div class="phone-remote-steps">' +
+            '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><p class="phone-remote-how"></p>' +
+              '<div class="phone-remote-qr"></div>' +
+              '<div class="phone-remote-cycle"><button class="phone-remote-previous" data-ui-aria-label="remote.previousCode">‹</button><span class="phone-remote-count"></span>' +
+              '<button class="phone-remote-next" data-ui-aria-label="remote.nextCode">›</button></div>' +
+              '<details class="phone-remote-text"><summary data-ui="remote.asText"></summary><textarea rows="4" readonly spellcheck="false"></textarea></details></section>' +
+            '<section class="phone-remote-answer"><h3 data-ui="remote.step2"></h3><p data-ui="remote.step2Note"></p>' +
+              '<button class="phone-remote-camera" data-ui="remote.useWebcam" hidden></button>' +
+              '<p class="phone-remote-noscanner settings-note" data-ui="remote.noScanner" hidden></p>' +
+              '<video class="phone-remote-video" playsinline muted hidden></video>' +
+              '<label class="phone-remote-typed"><span data-ui="remote.typeLabel"></span><textarea rows="3" spellcheck="false" autocomplete="off" autocapitalize="characters"></textarea></label>' +
+              '<button class="phone-remote-connect" data-ui="remote.connect"></button></section>' +
+          '</div>' +
+          '<div class="phone-remote-foot"><button class="phone-remote-new" data-ui="remote.newCode"></button>' +
+            '<button class="phone-remote-disconnect" data-ui="remote.disconnect"></button><p data-ui="remote.limits"></p></div>' +
+        '</div>';
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
+      on('.phone-remote-close', () => this.close());
+      on('.phone-remote-previous', () => this.showCode(this.codeAt - 1, true));
+      on('.phone-remote-next', () => this.showCode(this.codeAt + 1, true));
+      on('.phone-remote-new', () => this.pair());
+      on('.phone-remote-disconnect', () => { this.disconnect(); this.say('idle', 'remote.disconnected'); this.render(); });
+      on('.phone-remote-connect', () => this.takeAnswer(element.querySelector('.phone-remote-typed textarea').value));
+      on('.phone-remote-camera', () => {
+        remoteScanner.start(element.querySelector('.phone-remote-video'), 'user', text => this.takeAnswer(text))
+          .catch(() => this.say('error', 'remote.noCamera'));
+      });
+      element.addEventListener('click', event => { if (event.target === element) this.close(); });
+    },
+    /** The status line: kind (idle, wait, offer, ok, error) and its text. */
+    say(kind, key, values) {
+      this.status = { kind, key, values };
+      if (!this.element) return;
+      const line = this.element.querySelector('.phone-remote-status');
+      line.textContent = ui(key, values);
+      line.dataset.kind = kind;
+    },
+    /** Shows what fits the state: the codes while pairing, Disconnect while connected. */
+    render() {
+      if (!this.element) return;
+      const connected = this.isConnected(), pairing = !connected && !!this.connection && this.codes.length > 0;
+      this.element.querySelector('.phone-remote-steps').hidden = !pairing;
+      this.element.querySelector('.phone-remote-disconnect').hidden = !connected;
+      if (this.status) this.say(this.status.kind, this.status.key, this.status.values);
+      document.querySelectorAll('.presenter-phone-remote').forEach(button => button.classList.toggle('is-on', connected));
+    },
+    /** The address a phone's camera app can open: this file's own when it is hosted (not on this computer only), else ''. */
+    linkBase() {
+      if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\]$)/.test(location.hostname)) return '';
+      return location.origin + location.pathname + '?view=remote#';
+    },
+    /** A new offer: the connection, its data channel and its QR codes. */
+    async pair() {
+      this.disconnect();
+      this.codes = [];
+      this.scanned = [];
+      if (this.element) this.element.querySelector('.phone-remote-typed textarea').value = '';
+      if (!remoteSupport.webrtc()) { this.say('error', 'remote.noWebrtc'); this.render(); return; }
+      this.id = remotePairId();
+      const connection = this.connection = new RTCPeerConnection({ iceServers: [] });
+      this.wireChannel(connection.createDataChannel('remote', { ordered: true }));
+      connection.addEventListener('connectionstatechange', () => this.onConnectionState(connection));
+      this.say('wait', 'remote.making');
+      this.render();
+      try {
+        await connection.setLocalDescription(await connection.createOffer());
+        await remoteGathered(connection);
+        if (connection !== this.connection) return;
+        if (!/a=candidate:/.test(connection.localDescription.sdp)) { this.say('error', 'remote.noNetwork'); this.render(); return; }
+        const body = await remoteCodec.encode(connection.localDescription.sdp);
+        const base = this.linkBase(), chunks = remoteCodec.split('O', this.id, body, CONFIG.phoneRemote.chunkSize - base.length);
+        if (!chunks) { this.say('error', 'remote.tooLarge'); this.render(); return; }
+        this.codes = chunks.map(chunk => base + chunk);
+        this.element.querySelector('.phone-remote-text textarea').value = chunks.join('\n');   // (to paste on a phone that reads no QR codes in the page: send it to yourself)
+        this.element.querySelector('.phone-remote-how').textContent = ui(base ? 'remote.howLink' : 'remote.howFile');
+        this.say('offer', this.codes.length > 1 ? 'remote.scanSeveral' : 'remote.scanOne', { count: this.codes.length });
+        this.render();
+        this.showCode(0);
+      } catch (error) {
+        this.say('error', 'remote.failed');
+        this.render();
+      }
+    },
+    /** Shows QR code `index` of the offer; several take turns by themselves (by hand: they wait a little longer). */
+    showCode(index, byHand) {
+      if (!this.codes.length || !this.element) return;
+      this.codeAt = (index + this.codes.length) % this.codes.length;
+      const count = this.codes.length;
+      this.element.querySelector('.phone-remote-qr').innerHTML = remoteQrSvg(this.codes[this.codeAt], ui('remote.codeLabel', { number: this.codeAt + 1, count }));
+      this.element.querySelector('.phone-remote-count').textContent = count > 1 ? ui('remote.codeCount', { number: this.codeAt + 1, count }) : '';
+      this.element.querySelector('.phone-remote-cycle').hidden = count < 2;
+      clearTimeout(this.cycleTimer);
+      if (count > 1 && !this.isConnected()) this.cycleTimer = setTimeout(() => this.showCode(this.codeAt + 1), CONFIG.phoneRemote.cycleMs * (byHand ? 3 : 1));
+    },
+    /** The phone's answer: a QR chunk read by the webcam or a code typed (or pasted). */
+    async takeAnswer(text) {
+      const connection = this.connection;
+      if (!connection || connection.signalingState !== 'have-local-offer') return;
+      const chunk = remoteCodec.parseChunk(text);
+      let body;
+      if (chunk) {
+        if (chunk.kind !== 'A' || chunk.id !== this.id) { this.say('error', chunk.kind === 'O' ? 'remote.ownCode' : 'remote.otherCode'); return; }
+        if (!this.scanned.some(known => known.index === chunk.index)) this.scanned.push(chunk);
+        body = remoteCodec.join(this.scanned, 'A', this.id);
+        if (!body) { this.say('wait', 'remote.scanMore', { number: this.scanned.length, count: chunk.count }); return; }
+      } else body = remoteCodec.bodyOfTyped(text);
+      if (!body) { this.say('error', 'remote.badCode'); return; }
+      try {
+        await connection.setRemoteDescription({ type: 'answer', sdp: await remoteCodec.decode(body) });
+      } catch (error) {
+        this.say('error', 'remote.badCode');
+        return;
+      }
+      remoteScanner.stop();
+      this.say('wait', 'remote.connecting');
+      clearTimeout(this.connectTimer);
+      this.connectTimer = setTimeout(() => { if (!this.isConnected() && this.connection === connection) { this.say('error', 'remote.noRoute'); this.render(); } }, CONFIG.phoneRemote.connectMs);
+    },
+    /** The connection's state: a failure explains why it may be. */
+    onConnectionState(connection) {
+      if (connection !== this.connection) return;
+      if (connection.connectionState === 'failed') { this.say('error', 'remote.noRoute'); this.render(); }
+      else if (connection.connectionState === 'disconnected' && this.isConnected()) this.say('wait', 'remote.unstable');
+      else if (connection.connectionState === 'connected' && this.isConnected()) this.say('ok', 'remote.connected');
+    },
+    /** The data channel's events. */
+    wireChannel(channel) {
+      channel.addEventListener('open', () => {
+        if (this.channel !== channel) return;
+        clearTimeout(this.connectTimer);
+        remoteScanner.stop();
+        this.say('ok', 'remote.connected');
+        this.render();
+        showToast(ui('remote.connectedToast'));
+        this.sendSlides();
+        this.sendState(true);
+        clearInterval(this.stateTimer);
+        this.stateTimer = setInterval(() => this.sendState(), CONFIG.phoneRemote.stateMs);
+        if (this.isOpen()) this.closeTimer = setTimeout(() => this.close(), CONFIG.phoneRemote.closeAfterMs);
+      });
+      channel.addEventListener('message', event => this.receive(event.data));
+      channel.addEventListener('close', () => { if (this.channel === channel) this.lost(); });
+      this.channel = channel;
+    },
+    /** A message of the phone: hello (send everything) or a command (remoteCodec.action). */
+    receive(data) {
+      if (typeof data !== 'string' || data.length > 2000) return;
+      let message = null;
+      try { message = JSON.parse(data); } catch (e) { return; }
+      if (message && message.t === 'hello') { this.sendSlides(); this.sendState(true); return; }
+      const action = remoteCodec.action(message, scenes.length, CONFIG.stage.width, CONFIG.stage.height);
+      if (!action || editorIsOpen()) return;
+      if (action.kind === 'next') goNext();
+      else if (action.kind === 'back') goBack();
+      else if (action.kind === 'go') { goToSlide(action.index); updatePresenterView(); }
+      else if (action.kind === 'blank') { setBlank(action.on); updatePresenterView(); }
+      else if (action.kind === 'pointer') this.point(action);
+      this.sendState();
+    },
+    /** The phone's finger as the spotlight (the same pointer the presenter's L key shows, so the audience window follows). */
+    point(action) {
+      if (!action.on) {
+        if (!this.pointerOn) return;
+        this.pointerOn = false;
+        pointerTools.spotlight = this.spotlightBefore;
+        pointerTools.changed(true);
+        return;
+      }
+      pointerTools.x = action.x;
+      pointerTools.y = action.y;
+      if (this.pointerOn) { pointerTools.render(); pointerTools.send(); return; }
+      this.pointerOn = true;
+      this.spotlightBefore = pointerTools.spotlight;
+      pointerTools.spotlight = true;
+      pointerTools.changed(true);
+    },
+    /** Sends a message to the phone (when connected). */
+    send(message) {
+      if (!this.isConnected()) return;
+      try { this.channel.send(JSON.stringify(message)); } catch (e) { /* closing */ }
+    },
+    /** The list of slides, for the phone's Go to slide. */
+    sendSlides() { this.send({ t: 'slides', list: scenes.map((scene, index) => ({ index, label: slideNumberText(index) + '. ' + titleOf(scene) })) }); },
+    /** The speaker notes of a slide as plain paragraphs (never HTML: the phone writes them as text). */
+    notesText(scene) {
+      const notes = scene.querySelector('.speaker-notes');
+      if (!notes) return [];
+      const blocks = notes.querySelectorAll('p, li');
+      return (blocks.length ? Array.from(blocks) : [notes]).map(block => block.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
+    },
+    /** Where the talk is: slide, title, next title, click, notes, black screen and the clock; sent when it changed (the clock every few seconds). */
+    sendState(force) {
+      const scene = currentScene();
+      if (!scene || !this.isConnected()) return;
+      const index = state.currentIndex, next = nextSlideIndex(index);
+      const message = { t: 'state', index, counter: slideCounterText(index), title: titleOf(scene), next: next >= 0 ? titleOf(scenes[next]) : '',
+        step: state.step, steps: stepsOf(scene), notes: this.notesText(scene), blank: isBlank() };
+      const key = JSON.stringify(message), now = Date.now();
+      if (!force && key === this.lastKey && now - this.lastSentAt < CONFIG.phoneRemote.clockEveryMs) return;
+      this.lastKey = key;
+      this.lastSentAt = now;
+      message.clock = presenterTimer.initialized ? { ms: presenterTimer.elapsedMs(), paused: presenterTimer.paused } : null;
+      this.send(message);
+    },
+    /** The phone went away: say so, with the way back. */
+    lost() {
+      const was = this.isConnected() || this.stateTimer;
+      this.disconnect();
+      this.say('error', 'remote.lost');
+      this.render();
+      if (was) showToast(ui('remote.lostToast'));
+    },
+    /** Ends the connection (and the spotlight the phone held). */
+    disconnect() {
+      clearInterval(this.stateTimer);
+      clearTimeout(this.connectTimer);
+      this.stateTimer = 0;
+      if (this.pointerOn) this.point({ on: false });
+      const { channel, connection } = this;
+      this.channel = null;
+      this.connection = null;
+      try { if (channel) channel.close(); } catch (e) { /* closed */ }
+      try { if (connection) connection.close(); } catch (e) { /* closed */ }
+      this.lastKey = '';
+    },
+  };
+  const REMOTE_START_HASH = location.hash;   // (read before the first slide changes the address: a phone opened from a QR link carries the laptop's code there)
+
+  /* ---- The phone: the remote page ----
+     The page's own slides are hidden (html.is-phone-remote); the remote is one element with four screens: pair (scan or paste
+     the laptop's code), answer (show the phone's code to the laptop), pad (the remote) and lost. The chunks of a code opened
+     as links (a hosted copy: each QR opens a tab) are kept in this browser for ten minutes, so the second link finds the first. */
+  const phoneRemotePad = {
+    element: null,
+    connection: null,
+    channel: null,
+    offerId: '',
+    chunks: [],
+    answerCodes: [],
+    answerAt: 0,
+    cycleTimer: 0,
+    clockTimer: 0,
+    clock: null,        // { ms, paused, at }: the laptop's clock and when it came
+    pointerSent: 0,
+    typed: '',          // the answer as a code to type
+
+    /** Shows the remote page (from ?view=remote, or Settings › Use this device as the remote); `hash` may hold a code of the laptop. */
+    start(hash) {
+      root.classList.add('is-phone-remote');
+      if (!this.element) this.build();
+      this.screen('pair');
+      remoteSupport.scanner().then(can => {
+        this.element.querySelector('.remote-scan').hidden = !can;
+        this.element.querySelector('.remote-noscanner').hidden = can;
+      });
+      if (remoteCodec.parseChunk(hash)) this.takeOffer(hash);
+    },
+    /** The page, once. */
+    build() {
+      const element = this.element = document.createElement('div');
+      element.className = 'remote-page';
+      element.innerHTML =
+        '<section data-screen="pair"><h1 data-ui="remote.phoneTitle"></h1><p data-ui="remote.phoneHow"></p>' +
+          '<button class="remote-scan remote-big" data-ui="remote.scanLaptop" hidden></button>' +
+          '<p class="remote-noscanner remote-note" data-ui="remote.phoneNoScanner" hidden></p>' +
+          '<video class="remote-video" playsinline muted hidden></video>' +
+          '<label class="remote-paste"><span data-ui="remote.pasteLabel"></span><textarea rows="3" spellcheck="false" autocomplete="off"></textarea></label>' +
+          '<button class="remote-use" data-ui="remote.useCode"></button></section>' +
+        '<section data-screen="answer"><h1 data-ui="remote.answerTitle"></h1><p data-ui="remote.answerHow"></p>' +
+          '<div class="remote-qr"></div><p class="remote-count"></p>' +
+          '<p class="remote-note" data-ui="remote.typedHow"></p><p class="remote-typed" translate="no"></p>' +
+          '<div class="remote-row"><button class="remote-copy" data-ui="remote.copy"></button><button class="remote-share" data-ui="remote.share" hidden></button></div></section>' +
+        '<section data-screen="pad">' +
+          '<header class="remote-head"><span class="remote-dot" aria-hidden="true"></span><span class="remote-counter"></span><span class="remote-clock"></span></header>' +
+          '<h1 class="remote-title"></h1><p class="remote-next"><span data-ui="remote.nextLabel"></span> <b></b></p><p class="remote-steps"></p>' +
+          '<div class="remote-notes"></div>' +
+          '<div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
+          '<div class="remote-nav"><button class="remote-back" data-ui="remote.back"></button><button class="remote-forward" data-ui="remote.next"></button></div>' +
+          '<div class="remote-tools"><button class="remote-black" aria-pressed="false" data-ui="remote.black"></button>' +
+            '<button class="remote-pointer-toggle" aria-pressed="false" data-ui="remote.pointer"></button>' +
+            '<select class="remote-go" data-ui-aria-label="remote.goLabel"></select></div></section>' +
+        '<section data-screen="lost"><h1 data-ui="remote.lostTitle"></h1><p data-ui="remote.lostHow"></p><button class="remote-again remote-big" data-ui="remote.pairAgain"></button></section>' +
+        '<p class="remote-status" role="status" aria-live="polite"></p>';
+      document.body.appendChild(element);
+      applyInterfaceTexts(element);
+      element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
+      const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
+      on('.remote-scan', () => remoteScanner.start(element.querySelector('.remote-video'), 'environment', text => this.takeOffer(text)).catch(() => this.say('remote.noCamera')));
+      on('.remote-use', () => String(element.querySelector('.remote-paste textarea').value).split(/\s+/).filter(Boolean).forEach(text => this.takeOffer(text)));
+      on('.remote-copy', () => { if (navigator.clipboard) navigator.clipboard.writeText(this.typed).then(() => this.say('remote.copied'), () => {}); });
+      on('.remote-share', () => { navigator.share({ text: this.typed }).catch(() => {}); });
+      on('.remote-again', () => { this.reset(); this.start(''); });
+      on('.remote-back', () => this.command({ t: 'prev' }));
+      on('.remote-forward', () => this.command({ t: 'next' }));
+      on('.remote-black', event => this.command({ t: 'black', on: event.currentTarget.getAttribute('aria-pressed') !== 'true' }));
+      on('.remote-pointer-toggle', event => {
+        const shown = event.currentTarget.getAttribute('aria-pressed') !== 'true';
+        event.currentTarget.setAttribute('aria-pressed', String(shown));
+        element.querySelector('.remote-pointer').hidden = !shown;
+        element.querySelector('.remote-notes').hidden = shown;
+      });
+      element.querySelector('.remote-go').addEventListener('change', event => { const index = Number(event.target.value); if (index >= 0) this.command({ t: 'go', index }); event.target.value = '-1'; });
+      this.wirePointer(element.querySelector('.remote-pointer'));
+    },
+    /** Shows one screen (pair, answer, pad, lost). */
+    screen(name) {
+      this.element.querySelectorAll('[data-screen]').forEach(section => { section.hidden = section.dataset.screen !== name; });
+      this.element.dataset.screen = name;
+      this.say('');
+    },
+    /** The status line under the screen ('' clears it). */
+    say(key, values) { this.element.querySelector('.remote-status').textContent = key ? ui(key, values) : ''; },
+    /** Where the chunks of an offer opened as links are kept (another tab finds them). */
+    storeKey() { return DECK_ID + '-deck.remote-offer'; },
+    /** A chunk of the laptop's code (scanned, pasted or from the address); with all of them, the answer is made. */
+    takeOffer(text) {
+      if (this.connection) return;
+      const chunk = remoteCodec.parseChunk(text);
+      if (!chunk || chunk.kind !== 'O') { this.say(chunk ? 'remote.ownCode' : 'remote.badCode'); return; }
+      if (chunk.id !== this.offerId) {   // a new code: the chunks kept by another tab (opened from the code's other links) count too
+        const kept = storage.read(this.storeKey());
+        this.offerId = chunk.id;
+        this.chunks = kept && kept.id === chunk.id && Date.now() - kept.at < CONFIG.phoneRemote.keepChunksMs && Array.isArray(kept.chunks) ? kept.chunks.filter(item => item && item.kind === 'O') : [];
+      }
+      if (!this.chunks.some(known => known.index === chunk.index)) this.chunks.push(chunk);
+      storage.write(this.storeKey(), { id: chunk.id, at: Date.now(), chunks: this.chunks });
+      const body = remoteCodec.join(this.chunks, 'O', chunk.id);
+      if (!body) { this.say('remote.scanNext', { number: this.chunks.length, count: chunk.count }); return; }
+      storage.write(this.storeKey(), null);
+      remoteScanner.stop();
+      this.answer(body);
+    },
+    /** Answers the laptop's offer and shows the answer as QR codes and as a code to type. */
+    async answer(body) {
+      if (!remoteSupport.webrtc()) { this.say('remote.noWebrtc'); return; }
+      const connection = this.connection = new RTCPeerConnection({ iceServers: [] });
+      connection.addEventListener('datachannel', event => this.wireChannel(event.channel));
+      connection.addEventListener('connectionstatechange', () => {
+        if (connection !== this.connection) return;
+        if (connection.connectionState === 'failed') this.lost('remote.noRoute');
+        else if (connection.connectionState === 'disconnected') this.say('remote.unstable');
+        else if (connection.connectionState === 'connected') this.say('');
+      });
+      this.say('remote.making');
+      try {
+        await connection.setRemoteDescription({ type: 'offer', sdp: await remoteCodec.decode(body) });
+        await connection.setLocalDescription(await connection.createAnswer());
+        await remoteGathered(connection);
+        if (connection !== this.connection) return;
+        const answer = await remoteCodec.encode(connection.localDescription.sdp);
+        this.answerCodes = remoteCodec.split('A', this.offerId, answer, CONFIG.phoneRemote.chunkSize) || [];
+        this.typed = remoteCodec.typedCode(answer);
+        this.screen('answer');
+        this.element.querySelector('.remote-typed').textContent = this.typed;
+        this.element.querySelector('.remote-share').hidden = typeof navigator.share !== 'function';
+        this.showAnswer(0);
+        this.say('remote.waitLaptop');
+      } catch (error) {
+        this.connection = null;
+        try { connection.close(); } catch (e) { /* closed */ }
+        this.say('remote.badCode');
+      }
+    },
+    /** QR code `index` of the answer; several take turns. */
+    showAnswer(index) {
+      const count = this.answerCodes.length;
+      if (!count || this.element.dataset.screen !== 'answer') return;
+      this.answerAt = (index + count) % count;
+      this.element.querySelector('.remote-qr').innerHTML = remoteQrSvg(this.answerCodes[this.answerAt], ui('remote.codeLabel', { number: this.answerAt + 1, count }));
+      this.element.querySelector('.remote-count').textContent = count > 1 ? ui('remote.codeCount', { number: this.answerAt + 1, count }) : '';
+      clearTimeout(this.cycleTimer);
+      if (count > 1) this.cycleTimer = setTimeout(() => this.showAnswer(this.answerAt + 1), CONFIG.phoneRemote.cycleMs);
+    },
+    /** The data channel the laptop made. */
+    wireChannel(channel) {
+      this.channel = channel;
+      channel.addEventListener('open', () => {
+        clearTimeout(this.cycleTimer);
+        this.screen('pad');
+        this.send({ t: 'hello' });
+        clearInterval(this.clockTimer);
+        this.clockTimer = setInterval(() => this.renderClock(), 500);
+      });
+      channel.addEventListener('message', event => this.receive(event.data));
+      channel.addEventListener('close', () => { if (this.channel === channel) this.lost('remote.lostHint'); });
+    },
+    /** Sends a message to the laptop. */
+    send(message) {
+      if (!this.channel || this.channel.readyState !== 'open') return false;
+      try { this.channel.send(JSON.stringify(message)); return true; } catch (e) { return false; }
+    },
+    /** A button's command; a short buzz says it went. */
+    command(message) {
+      if (this.send(message) && navigator.vibrate) navigator.vibrate(12);
+    },
+    /** A message of the laptop: the slide list or where the talk is. */
+    receive(data) {
+      if (typeof data !== 'string' || data.length > 200000) return;
+      let message = null;
+      try { message = JSON.parse(data); } catch (e) { return; }
+      if (!message) return;
+      if (message.t === 'slides' && Array.isArray(message.list)) {
+        const select = this.element.querySelector('.remote-go');
+        select.replaceChildren(new Option(ui('remote.goLabel'), '-1'), ...message.list.slice(0, 2000).map(item => new Option(String(item.label || ''), String(Number(item.index)))));
+        select.value = '-1';
+      }
+      if (message.t === 'state') this.renderState(message);
+    },
+    /** Writes where the talk is (all as text, never HTML). */
+    renderState(message) {
+      const find = selector => this.element.querySelector(selector);
+      find('.remote-counter').textContent = String(message.counter || '');
+      find('.remote-title').textContent = String(message.title || '');
+      find('.remote-next b').textContent = message.next ? String(message.next) : ui('remote.lastSlide');
+      find('.remote-steps').textContent = message.steps > 0 ? ui('remote.clicks', { number: Number(message.step) || 0, count: Number(message.steps) }) : '';
+      const notes = Array.isArray(message.notes) ? message.notes : [];
+      find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); return line; }));
+      find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
+      if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now() };
+      this.renderClock();
+    },
+    /** The laptop's clock, going on here between its messages (before it starts: the time of day). */
+    renderClock() {
+      const field = this.element && this.element.querySelector('.remote-clock');
+      if (!field) return;
+      if (!this.clock) { field.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
+      const seconds = Math.floor((this.clock.ms + (this.clock.paused ? 0 : performance.now() - this.clock.at)) / 1000);
+      field.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    },
+    /** The touch pointer: the finger's place on the pad (0..1 of the slide) while it touches, at most once per screen frame. */
+    wirePointer(pad) {
+      let pending = null;
+      const place = event => { const box = pad.getBoundingClientRect(); return { t: 'pointer', on: true, x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height }; };
+      const flush = () => { this.pointerSent = 0; if (pending) this.send(pending); pending = null; };
+      const move = event => {
+        if (!pad.hasPointerCapture(event.pointerId)) return;
+        pending = place(event);
+        if (!this.pointerSent) this.pointerSent = requestAnimationFrame(flush);
+      };
+      pad.addEventListener('pointerdown', event => { pad.setPointerCapture(event.pointerId); this.send(place(event)); });
+      pad.addEventListener('pointermove', move);
+      const end = () => { pending = null; this.send({ t: 'pointer', on: false }); };
+      pad.addEventListener('pointerup', end);
+      pad.addEventListener('pointercancel', end);
+    },
+    /** The connection is gone: the lost screen, with why and how to pair again. */
+    lost(key) {
+      this.reset();
+      this.screen('lost');
+      this.say(key);
+    },
+    /** Forgets the connection and the code (a new pairing starts from the laptop's new code). */
+    reset() {
+      clearTimeout(this.cycleTimer);
+      clearInterval(this.clockTimer);
+      remoteScanner.stop();
+      const { channel, connection } = this;
+      this.channel = null;
+      this.connection = null;
+      this.offerId = '';
+      this.chunks = [];
+      this.clock = null;
+      try { if (channel) channel.close(); } catch (e) { /* closed */ }
+      try { if (connection) connection.close(); } catch (e) { /* closed */ }
+    },
+  };
+
+  /** At start-up: the Settings buttons, and the phone's remote page when the address asks for it (?view=remote). */
+  const phoneRemote = {
+    init() {
+      const pair = document.getElementById('btnPhoneRemote'), be = document.getElementById('btnBePhoneRemote');
+      if (pair) pair.addEventListener('click', () => { settingsPanel.close(); phoneRemoteHost.open(); });
+      if (be) be.addEventListener('click', () => { settingsPanel.close(); phoneRemotePad.start(''); });
+      if (PAGE_PARAMS.get('view') === 'remote') phoneRemotePad.start(REMOTE_START_HASH);
+    },
+  };
   /* ===========================================================================
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
      Saved in this browser (localStorage). A change in one window reaches the
@@ -36767,7 +37683,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks']];   // (Files and print right after presenting: printing and saving a copy are used often)
   /** The picture of each card's heading, by the heading's interface text key. */
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
-    'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
+    'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
     'settings.captionsHeading': 'text', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file' };
   const settingsPanel = {
     element: byId('settingsPanel'),
@@ -69258,6 +70174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
+    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
     reopenEditorAfterSave();
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
     performance.mark('deck-ready');

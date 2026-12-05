@@ -186,6 +186,23 @@ Every extra window follows the presenter, answers it every second and keeps its 
 
 **Speaker handoffs.** The Slide tab's **Speaker of this chapter** gives a chapter (slides in a row with the same chapter title) to a speaker. A chapter without a name stays with the speaker before it. The presenter view shows who speaks and, from three slides before a handoff, who is next, how long their turn is planned and their opening line (the first line of their notes). The cue sheet and rehearsal report list the speakers too.
 
+### Phone as remote
+
+Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
+
+**Pair.** On the laptop: *Settings › Phone as remote › Pair a phone…* or *More › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+
+1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. The laptop's *The code as text* can also be sent to the phone.
+2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
+
+The laptop says *The phone is connected*. A lost connection (a reload, a locked phone, the Wi-Fi) needs a new pairing: **New code** on the laptop.
+
+**Limits.**
+- **Same Wi-Fi.** Both devices must reach each other directly. Guest and company networks often block traffic between devices: share the phone's hotspot with the laptop instead. The laptop explains when the devices cannot reach each other.
+- **Both devices need the file.** The phone runs its own copy; nothing is sent to the internet.
+- **Browsers.** Chrome and Edge on the laptop, Chrome on Android, Safari on iPhone. Reading QR codes with a camera inside the page works in Chrome on Android, macOS and ChromeOS, not in Chrome or Edge on Windows and not on iPhone: there you type or paste the code.
+- **VPN.** Many network adapters (VPN, virtual machines) make the code longer; turn them off if the laptop says the code is too large.
+
 ## 4. Edit slides
 
 Press **E** (or click the pencil button). The editor changes the file itself. The editor does not open while the audience window is open: close it first.
@@ -674,6 +691,7 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 | Texts | **Export texts**, **Undo all text changes** |
 | Spotlight | Circle size and darkness, and the self-showing spotlight |
 | Booth mode | Seconds per slide, **Start booth mode** |
+| Phone as remote | **Pair a phone…**, **Use this device as the remote** |
 | Narrated presenting | **Play narrated** |
 | Reading view and notes | **Open the reading view**, **My notes…** |
 | Language of the slides | The language shown to everyone |

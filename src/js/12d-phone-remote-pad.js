@@ -1,0 +1,253 @@
+//@ Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init.
+//@ uses: remoteCodec, remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost, CONFIG, root, storage, DECK_ID, PAGE_PARAMS, applyInterfaceTexts, ui, settingsPanel (from 12d-phone-remote-codec, 12d-phone-remote, 01-config, 02-state, 03-helpers, 05-sync, 04-texts, 13-settings-panel)
+//@ where: shared
+  const REMOTE_START_HASH = location.hash;   // (read before the first slide changes the address: a phone opened from a QR link carries the laptop's code there)
+
+  /* ---- The phone: the remote page ----
+     The page's own slides are hidden (html.is-phone-remote); the remote is one element with four screens: pair (scan or paste
+     the laptop's code), answer (show the phone's code to the laptop), pad (the remote) and lost. The chunks of a code opened
+     as links (a hosted copy: each QR opens a tab) are kept in this browser for ten minutes, so the second link finds the first. */
+  const phoneRemotePad = {
+    element: null,
+    connection: null,
+    channel: null,
+    offerId: '',
+    chunks: [],
+    answerCodes: [],
+    answerAt: 0,
+    cycleTimer: 0,
+    clockTimer: 0,
+    clock: null,        // { ms, paused, at }: the laptop's clock and when it came
+    pointerSent: 0,
+    typed: '',          // the answer as a code to type
+
+    /** Shows the remote page (from ?view=remote, or Settings › Use this device as the remote); `hash` may hold a code of the laptop. */
+    start(hash) {
+      root.classList.add('is-phone-remote');
+      if (!this.element) this.build();
+      this.screen('pair');
+      remoteSupport.scanner().then(can => {
+        this.element.querySelector('.remote-scan').hidden = !can;
+        this.element.querySelector('.remote-noscanner').hidden = can;
+      });
+      if (remoteCodec.parseChunk(hash)) this.takeOffer(hash);
+    },
+    /** The page, once. */
+    build() {
+      const element = this.element = document.createElement('div');
+      element.className = 'remote-page';
+      element.innerHTML =
+        '<section data-screen="pair"><h1 data-ui="remote.phoneTitle"></h1><p data-ui="remote.phoneHow"></p>' +
+          '<button class="remote-scan remote-big" data-ui="remote.scanLaptop" hidden></button>' +
+          '<p class="remote-noscanner remote-note" data-ui="remote.phoneNoScanner" hidden></p>' +
+          '<video class="remote-video" playsinline muted hidden></video>' +
+          '<label class="remote-paste"><span data-ui="remote.pasteLabel"></span><textarea rows="3" spellcheck="false" autocomplete="off"></textarea></label>' +
+          '<button class="remote-use" data-ui="remote.useCode"></button></section>' +
+        '<section data-screen="answer"><h1 data-ui="remote.answerTitle"></h1><p data-ui="remote.answerHow"></p>' +
+          '<div class="remote-qr"></div><p class="remote-count"></p>' +
+          '<p class="remote-note" data-ui="remote.typedHow"></p><p class="remote-typed" translate="no"></p>' +
+          '<div class="remote-row"><button class="remote-copy" data-ui="remote.copy"></button><button class="remote-share" data-ui="remote.share" hidden></button></div></section>' +
+        '<section data-screen="pad">' +
+          '<header class="remote-head"><span class="remote-dot" aria-hidden="true"></span><span class="remote-counter"></span><span class="remote-clock"></span></header>' +
+          '<h1 class="remote-title"></h1><p class="remote-next"><span data-ui="remote.nextLabel"></span> <b></b></p><p class="remote-steps"></p>' +
+          '<div class="remote-notes"></div>' +
+          '<div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
+          '<div class="remote-nav"><button class="remote-back" data-ui="remote.back"></button><button class="remote-forward" data-ui="remote.next"></button></div>' +
+          '<div class="remote-tools"><button class="remote-black" aria-pressed="false" data-ui="remote.black"></button>' +
+            '<button class="remote-pointer-toggle" aria-pressed="false" data-ui="remote.pointer"></button>' +
+            '<select class="remote-go" data-ui-aria-label="remote.goLabel"></select></div></section>' +
+        '<section data-screen="lost"><h1 data-ui="remote.lostTitle"></h1><p data-ui="remote.lostHow"></p><button class="remote-again remote-big" data-ui="remote.pairAgain"></button></section>' +
+        '<p class="remote-status" role="status" aria-live="polite"></p>';
+      document.body.appendChild(element);
+      applyInterfaceTexts(element);
+      element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
+      const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
+      on('.remote-scan', () => remoteScanner.start(element.querySelector('.remote-video'), 'environment', text => this.takeOffer(text)).catch(() => this.say('remote.noCamera')));
+      on('.remote-use', () => String(element.querySelector('.remote-paste textarea').value).split(/\s+/).filter(Boolean).forEach(text => this.takeOffer(text)));
+      on('.remote-copy', () => { if (navigator.clipboard) navigator.clipboard.writeText(this.typed).then(() => this.say('remote.copied'), () => {}); });
+      on('.remote-share', () => { navigator.share({ text: this.typed }).catch(() => {}); });
+      on('.remote-again', () => { this.reset(); this.start(''); });
+      on('.remote-back', () => this.command({ t: 'prev' }));
+      on('.remote-forward', () => this.command({ t: 'next' }));
+      on('.remote-black', event => this.command({ t: 'black', on: event.currentTarget.getAttribute('aria-pressed') !== 'true' }));
+      on('.remote-pointer-toggle', event => {
+        const shown = event.currentTarget.getAttribute('aria-pressed') !== 'true';
+        event.currentTarget.setAttribute('aria-pressed', String(shown));
+        element.querySelector('.remote-pointer').hidden = !shown;
+        element.querySelector('.remote-notes').hidden = shown;
+      });
+      element.querySelector('.remote-go').addEventListener('change', event => { const index = Number(event.target.value); if (index >= 0) this.command({ t: 'go', index }); event.target.value = '-1'; });
+      this.wirePointer(element.querySelector('.remote-pointer'));
+    },
+    /** Shows one screen (pair, answer, pad, lost). */
+    screen(name) {
+      this.element.querySelectorAll('[data-screen]').forEach(section => { section.hidden = section.dataset.screen !== name; });
+      this.element.dataset.screen = name;
+      this.say('');
+    },
+    /** The status line under the screen ('' clears it). */
+    say(key, values) { this.element.querySelector('.remote-status').textContent = key ? ui(key, values) : ''; },
+    /** Where the chunks of an offer opened as links are kept (another tab finds them). */
+    storeKey() { return DECK_ID + '-deck.remote-offer'; },
+    /** A chunk of the laptop's code (scanned, pasted or from the address); with all of them, the answer is made. */
+    takeOffer(text) {
+      if (this.connection) return;
+      const chunk = remoteCodec.parseChunk(text);
+      if (!chunk || chunk.kind !== 'O') { this.say(chunk ? 'remote.ownCode' : 'remote.badCode'); return; }
+      if (chunk.id !== this.offerId) {   // a new code: the chunks kept by another tab (opened from the code's other links) count too
+        const kept = storage.read(this.storeKey());
+        this.offerId = chunk.id;
+        this.chunks = kept && kept.id === chunk.id && Date.now() - kept.at < CONFIG.phoneRemote.keepChunksMs && Array.isArray(kept.chunks) ? kept.chunks.filter(item => item && item.kind === 'O') : [];
+      }
+      if (!this.chunks.some(known => known.index === chunk.index)) this.chunks.push(chunk);
+      storage.write(this.storeKey(), { id: chunk.id, at: Date.now(), chunks: this.chunks });
+      const body = remoteCodec.join(this.chunks, 'O', chunk.id);
+      if (!body) { this.say('remote.scanNext', { number: this.chunks.length, count: chunk.count }); return; }
+      storage.write(this.storeKey(), null);
+      remoteScanner.stop();
+      this.answer(body);
+    },
+    /** Answers the laptop's offer and shows the answer as QR codes and as a code to type. */
+    async answer(body) {
+      if (!remoteSupport.webrtc()) { this.say('remote.noWebrtc'); return; }
+      const connection = this.connection = new RTCPeerConnection({ iceServers: [] });
+      connection.addEventListener('datachannel', event => this.wireChannel(event.channel));
+      connection.addEventListener('connectionstatechange', () => {
+        if (connection !== this.connection) return;
+        if (connection.connectionState === 'failed') this.lost('remote.noRoute');
+        else if (connection.connectionState === 'disconnected') this.say('remote.unstable');
+        else if (connection.connectionState === 'connected') this.say('');
+      });
+      this.say('remote.making');
+      try {
+        await connection.setRemoteDescription({ type: 'offer', sdp: await remoteCodec.decode(body) });
+        await connection.setLocalDescription(await connection.createAnswer());
+        await remoteGathered(connection);
+        if (connection !== this.connection) return;
+        const answer = await remoteCodec.encode(connection.localDescription.sdp);
+        this.answerCodes = remoteCodec.split('A', this.offerId, answer, CONFIG.phoneRemote.chunkSize) || [];
+        this.typed = remoteCodec.typedCode(answer);
+        this.screen('answer');
+        this.element.querySelector('.remote-typed').textContent = this.typed;
+        this.element.querySelector('.remote-share').hidden = typeof navigator.share !== 'function';
+        this.showAnswer(0);
+        this.say('remote.waitLaptop');
+      } catch (error) {
+        this.connection = null;
+        try { connection.close(); } catch (e) { /* closed */ }
+        this.say('remote.badCode');
+      }
+    },
+    /** QR code `index` of the answer; several take turns. */
+    showAnswer(index) {
+      const count = this.answerCodes.length;
+      if (!count || this.element.dataset.screen !== 'answer') return;
+      this.answerAt = (index + count) % count;
+      this.element.querySelector('.remote-qr').innerHTML = remoteQrSvg(this.answerCodes[this.answerAt], ui('remote.codeLabel', { number: this.answerAt + 1, count }));
+      this.element.querySelector('.remote-count').textContent = count > 1 ? ui('remote.codeCount', { number: this.answerAt + 1, count }) : '';
+      clearTimeout(this.cycleTimer);
+      if (count > 1) this.cycleTimer = setTimeout(() => this.showAnswer(this.answerAt + 1), CONFIG.phoneRemote.cycleMs);
+    },
+    /** The data channel the laptop made. */
+    wireChannel(channel) {
+      this.channel = channel;
+      channel.addEventListener('open', () => {
+        clearTimeout(this.cycleTimer);
+        this.screen('pad');
+        this.send({ t: 'hello' });
+        clearInterval(this.clockTimer);
+        this.clockTimer = setInterval(() => this.renderClock(), 500);
+      });
+      channel.addEventListener('message', event => this.receive(event.data));
+      channel.addEventListener('close', () => { if (this.channel === channel) this.lost('remote.lostHint'); });
+    },
+    /** Sends a message to the laptop. */
+    send(message) {
+      if (!this.channel || this.channel.readyState !== 'open') return false;
+      try { this.channel.send(JSON.stringify(message)); return true; } catch (e) { return false; }
+    },
+    /** A button's command; a short buzz says it went. */
+    command(message) {
+      if (this.send(message) && navigator.vibrate) navigator.vibrate(12);
+    },
+    /** A message of the laptop: the slide list or where the talk is. */
+    receive(data) {
+      if (typeof data !== 'string' || data.length > 200000) return;
+      let message = null;
+      try { message = JSON.parse(data); } catch (e) { return; }
+      if (!message) return;
+      if (message.t === 'slides' && Array.isArray(message.list)) {
+        const select = this.element.querySelector('.remote-go');
+        select.replaceChildren(new Option(ui('remote.goLabel'), '-1'), ...message.list.slice(0, 2000).map(item => new Option(String(item.label || ''), String(Number(item.index)))));
+        select.value = '-1';
+      }
+      if (message.t === 'state') this.renderState(message);
+    },
+    /** Writes where the talk is (all as text, never HTML). */
+    renderState(message) {
+      const find = selector => this.element.querySelector(selector);
+      find('.remote-counter').textContent = String(message.counter || '');
+      find('.remote-title').textContent = String(message.title || '');
+      find('.remote-next b').textContent = message.next ? String(message.next) : ui('remote.lastSlide');
+      find('.remote-steps').textContent = message.steps > 0 ? ui('remote.clicks', { number: Number(message.step) || 0, count: Number(message.steps) }) : '';
+      const notes = Array.isArray(message.notes) ? message.notes : [];
+      find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); return line; }));
+      find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
+      if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now() };
+      this.renderClock();
+    },
+    /** The laptop's clock, going on here between its messages (before it starts: the time of day). */
+    renderClock() {
+      const field = this.element && this.element.querySelector('.remote-clock');
+      if (!field) return;
+      if (!this.clock) { field.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
+      const seconds = Math.floor((this.clock.ms + (this.clock.paused ? 0 : performance.now() - this.clock.at)) / 1000);
+      field.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    },
+    /** The touch pointer: the finger's place on the pad (0..1 of the slide) while it touches, at most once per screen frame. */
+    wirePointer(pad) {
+      let pending = null;
+      const place = event => { const box = pad.getBoundingClientRect(); return { t: 'pointer', on: true, x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height }; };
+      const flush = () => { this.pointerSent = 0; if (pending) this.send(pending); pending = null; };
+      const move = event => {
+        if (!pad.hasPointerCapture(event.pointerId)) return;
+        pending = place(event);
+        if (!this.pointerSent) this.pointerSent = requestAnimationFrame(flush);
+      };
+      pad.addEventListener('pointerdown', event => { pad.setPointerCapture(event.pointerId); this.send(place(event)); });
+      pad.addEventListener('pointermove', move);
+      const end = () => { pending = null; this.send({ t: 'pointer', on: false }); };
+      pad.addEventListener('pointerup', end);
+      pad.addEventListener('pointercancel', end);
+    },
+    /** The connection is gone: the lost screen, with why and how to pair again. */
+    lost(key) {
+      this.reset();
+      this.screen('lost');
+      this.say(key);
+    },
+    /** Forgets the connection and the code (a new pairing starts from the laptop's new code). */
+    reset() {
+      clearTimeout(this.cycleTimer);
+      clearInterval(this.clockTimer);
+      remoteScanner.stop();
+      const { channel, connection } = this;
+      this.channel = null;
+      this.connection = null;
+      this.offerId = '';
+      this.chunks = [];
+      this.clock = null;
+      try { if (channel) channel.close(); } catch (e) { /* closed */ }
+      try { if (connection) connection.close(); } catch (e) { /* closed */ }
+    },
+  };
+
+  /** At start-up: the Settings buttons, and the phone's remote page when the address asks for it (?view=remote). */
+  const phoneRemote = {
+    init() {
+      const pair = document.getElementById('btnPhoneRemote'), be = document.getElementById('btnBePhoneRemote');
+      if (pair) pair.addEventListener('click', () => { settingsPanel.close(); phoneRemoteHost.open(); });
+      if (be) be.addEventListener('click', () => { settingsPanel.close(); phoneRemotePad.start(''); });
+      if (PAGE_PARAMS.get('view') === 'remote') phoneRemotePad.start(REMOTE_START_HASH);
+    },
+  };

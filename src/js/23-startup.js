@@ -62,6 +62,7 @@
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
+    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
     reopenEditorAfterSave();
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
     performance.mark('deck-ready');
