@@ -47,7 +47,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/print.css, 75 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 274 lines: Section 13, editor start: editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
 - css/editor-core-2.css [editor], 211 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
-- css/editor-dialogs.css [editor], 278 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
+- css/editor-dialogs.css [editor], 279 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
 - css/editor-dialogs-2.css [editor], 302 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, second half of editor-dialogs
 - css/editor-panels.css [editor], 196 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker
 - css/editor-panels-3.css [editor], 203 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom (second half of editor-panels)
@@ -68,7 +68,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4453 lines, 264 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4469 lines, 265 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/ui-texts-lang.html, 926 lines: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -139,7 +139,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-save.js [editor], 721 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, exports), new presentation, PDF, cue sheet
 - js/17-editor-slides.js [editor], 427 lines: Section 17: editor methods for slides (select, insert, change layout), the screen
 - js/17-editor-slides-2.js [editor], 332 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
-- js/17-editor-panel.js [editor], 436 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
+- js/17-editor-panel.js [editor], 437 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
 - js/17-editor-panel-2.js [editor], 463 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel
 - js/17-editor-layouts.js [editor], 513 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
 - js/17-editor-outline-pictures.js [editor], 382 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
@@ -163,8 +163,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-canvas-controls.js [editor], 187 lines: Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups
 - js/19c-tables-blocks.js [editor], 678 lines: Section 19c: DATA_KINDS and editorTables (data tables)
 - js/19c-grid-data.js [editor], 125 lines: Section 19c: the text side of the data grid (read pasted cells from Excel, CSV and TSV, numbers with local marks and units, a header row, text back out as TSV and CSV)
-- js/19c-grid.js [editor], 190 lines: Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table)
-- js/19c-grid-window.js [editor], 602 lines: Section 19c: the "Edit as a grid" window of editorGrid (cells, paste from Excel and CSV, import and export, row and column tools, ranges, checks, live preview)
+- js/19c-grid.js [editor], 211 lines: Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table)
+- js/19c-grid-window.js [editor], 750 lines: Section 19c: the "Edit as a grid" window of editorGrid (cells, paste from Excel and CSV, import and export, row and column tools, ranges, checks, live preview)
 - js/19c-blocks.js [editor], 456 lines: Section 19c: editorBlocks (reusable blocks)
 - js/19b-icon-library.js [editor], 386 lines: Section 19b: icon library window (Insert > Icon from the library)
 - js/19-tools-animations.js [editor], 213 lines: Section 19: style and shape tables, and the start of `editorTools`: Animations tab and Play the slide
