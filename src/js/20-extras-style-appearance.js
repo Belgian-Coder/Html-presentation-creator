@@ -148,7 +148,7 @@
     },
     styleButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-style" data-ui="editor.copyStyle" data-ui-title="editor.copyStyleTooltip"></button>' +
-        '<button data-action="paste-style"' + (this.copiedStyle ? disabled : ' disabled') + ' data-ui="editor.pasteStyle" data-ui-title="editor.pasteStyleTooltip"></button></div>';
+        '<button data-action="paste-style"' + (this.copiedStyle ? '' : ' disabled') + ' data-ui="editor.pasteStyle" data-ui-title="editor.pasteStyleTooltip"></button></div>';
     },
 
     /* ---- Text size keys: one step of the Style sizes (normal = 100%) ---- */
