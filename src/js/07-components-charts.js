@@ -262,12 +262,35 @@
      readers and for the Texts drawer: change a number there and the chart is drawn again. */
   const CHART_SIZE = { width: 1100, height: 400, labelSpace: 46, valueSpace: 40 };
 
+  /** A row of the table with only header cells (and more than one of them): the names of the series, not a data row. */
+  function chartHeaderRow(row) { return !row.querySelector('td') && row.querySelectorAll('th').length > 1; }
+  /** The rows of the table: label, the first value (valueText, value) and every value of the row in `values` (one per series). */
   function chartRowsOf(figure) {
-    return Array.from(figure.querySelectorAll('table tr')).map(row => {
+    return Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
       const cells = row.querySelectorAll('th, td');
-      const valueText = cells[1] ? cells[1].textContent.trim() : '0';
-      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText, value: parseChartNumber(valueText), highlight: row.classList.contains('is-highlight') };
+      const values = Array.from(cells).slice(1).map(cell => ({ valueText: cell.textContent.trim(), value: parseChartNumber(cell.textContent) }));
+      if (!values.length) values.push({ valueText: '0', value: 0 });
+      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText: values[0].valueText, value: values[0].value, values, highlight: row.classList.contains('is-highlight') };
     }).filter(row => row.label || row.valueText);
+  }
+  /** The series of a table (one per value column): { name, highlight } from the header row (class is-highlight on a header cell), "Series 2" when there is none. */
+  function chartSeriesOf(figure, rows) {
+    const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
+    const cells = head ? Array.from(head.querySelectorAll('th')) : [];
+    const count = Math.max(1, ...rows.map(row => row.values.length));
+    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight') }));
+  }
+  /** The text of the editor's Rows field: "label: value" per line (a * before a highlighted row); with several series a header line "| Ours | *Rival" (a * highlights a series) and "label | 12 | 9" per row. */
+  function chartRowsText(figure) {
+    const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
+    if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n');
+    const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow), corner = head ? head.querySelector('th').textContent.trim() : '';
+    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name)).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(value => value.valueText)).join(' | '))).join('\n');
+  }
+  /** The click of the last series when each click adds one (data-reveal-series): the chart's own click plus one per series after the first. */
+  function chartSeriesLastStep(figure) {
+    const cells = Math.max(0, ...Array.from(figure.querySelectorAll('table tr')).map(row => row.cells.length));
+    return revealStepOf(figure) + Math.max(0, cells - 2);
   }
 
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
@@ -446,11 +469,13 @@
 
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
-  function chartUnitOf(figure, rows) { return rows.some(row => /[%$€£¥]/.test(row.valueText)) ? '' : figure.getAttribute('data-unit') || ''; }
+  function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = chartUnitOf(figure, rows);
-    const kind = figure.getAttribute('data-chart');
+    const series = chartSeriesOf(figure, rows);
+    if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
+    const kind = { stacked: 'bar', area: 'line' }[figure.getAttribute('data-chart')] || figure.getAttribute('data-chart');   // (one series: stacked is a bar chart, an area a line)
     if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }
     const isLine = kind === 'line';

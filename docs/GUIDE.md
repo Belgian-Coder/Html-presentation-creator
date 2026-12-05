@@ -274,7 +274,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ## 5. Layouts and effects
 
-**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 76 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
+**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 79 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
 
 ![+ Slide: choose a layout](editor-add-slide.png)
 
@@ -298,7 +298,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
-**Numbers and charts** (16). Numbers. Chart. Odometer. Donut chart. Bar chart race. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart.
+**Numbers and charts** (19). Numbers. Chart. Odometer. Donut chart. Bar chart race. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked.
 
 **Diagrams** (13). Steps, one per click. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
@@ -365,6 +365,8 @@ Tips for single layouts:
 **Charts.** *Insert › Insert a chart* adds a bar or line chart. Bar and line charts draw negative numbers below a zero line. A pie, ring, funnel or waffle cannot show them, so they are left out and *Check my slides* names them. **Chart labels** wrap onto two lines, shrink together down to a floor and end with an ellipsis if still too long (hover for the whole label). For many or long categories choose **Horizontal bars** under *Chart › Type*. The Element tab says when labels are tight.
 
 **Chart look.** Bar and line charts draw dashed gridlines with round numbers at the left edge (left out when a number would meet the first bar). A line has a soft field under it. While presenting, the part under the mouse stays and the others step back, and a small tip names it ("Q4: 92%"); donut slices and line points do the same. **Edit as a grid…** under the chart's *Rows* field (and under the list of a donut, funnel, line, waterfall, bar race or uncertainty chart) opens the rows as cells: arrows, **Enter** and **Tab** move, **Enter** in the last row adds one, cells pasted from Excel fill from the selected cell, **Ctrl+Enter** applies as one undo step.
+
+**Charts with several series.** Give the chart's table a header row (`<thead><tr><th></th><th>Ours</th><th>Rival A</th></tr></thead>`) and one column of numbers per series; in the editor set *Series* in the Element tab (the grid has *Add a series*). Kinds: *Bars* (grouped), *Stacked bars* (totals on top), *Horizontal bars* (one row per test, a bar per product), *Line* (each line draws in one after another and is named at its end, or a legend when the names do not fit) and *Area*. A series whose header has class `is-highlight` (or *Series that stands out*) takes the accent colour and the others step back. *Value labels* (`data-labels="all|last|none"`), a *Target line* (`data-target`, `data-target-label`) and *Show the difference to* (`data-compare`, adds "+12% vs Rival A") suit benchmarks. *Each click adds a series* (`data-reveal-series`) shows one series per Next press. The table stays in the page for screen readers. Layouts: *Benchmark*, *Trends*, *Stacked*.
 
 **Numbers that count up.** *Insert › Insert numbers that count up* adds cards with rolling numbers. Select one to set the number it counts to, where it starts, the counting time, the thousands sign and the way it counts.
 

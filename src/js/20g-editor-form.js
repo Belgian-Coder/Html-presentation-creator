@@ -1,5 +1,5 @@
 //@ Section 20g: editorForm, the form view: the start of the object (cards and fields).
-//@ uses: editor, editorCanvas, editorGrid, chartRowsOf, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core, 18-editor-canvas, 20-editor-find, 18-canvas-buttons, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables-blocks, 20f-editor-touch)
+//@ uses: editor, editorCanvas, editorGrid, chartRowsText, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core, 18-editor-canvas, 20-editor-find, 18-canvas-buttons, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables-blocks, 20f-editor-touch)
 //@ where: editor-only
   /* ===========================================================================
      20g. FORM VIEW (editorForm; css/13 "Form view")
@@ -292,7 +292,7 @@
       const placeOf = group => group.type === 'field' ? group.part.element : group.node;
       scene.querySelectorAll('.image-placeholder, figure.chart').forEach(node => {
         if (node.closest('[hidden], [data-editor-drawing]') || (node.matches('.chart') && editorTables.writtenBy(node))) return;
-        const group = node.matches('.chart') ? { type: 'chart', node, rows: this.chartRowsText(node), path: at(node) } : { type: 'picture', node, path: at(node) };
+        const group = node.matches('.chart') ? { type: 'chart', node, rows: chartRowsText(node), path: at(node) } : { type: 'picture', node, path: at(node) };
         const later = groups.findIndex(other => node.compareDocumentPosition(placeOf(other)) & Node.DOCUMENT_POSITION_FOLLOWING);
         groups.splice(later < 0 ? groups.length : later, 0, group);
       });
@@ -418,7 +418,7 @@
         }
         if (group.type === 'chart') {   // the numbers of a chart: "label: value" per line, or as a grid
           html += '<section class="editor-form-group"><h4 data-ui="editor.sectionChart"></h4><div class="editor-field"><span data-ui="editor.chartRows"></span><textarea rows="5" data-form-chart="' + escapeHtml(group.path) + '">' + escapeHtml(group.rows) +
-            '</textarea>' + editorGrid.buttonHtml({ mode: 'pair', flag: '*', min: 1, max: 12 }).replace('data-action="edit-grid"', 'data-form="grid"') + '</div></section>';   // (no element is selected here: the form opens the window itself)
+            '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(group.node)).replace('data-action="edit-grid"', 'data-form="grid"') + '</div></section>';   // (no element is selected here: the form opens the window itself)
           return;
         }
         html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(group.path) + '">' + group.html + '</section>';

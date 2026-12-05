@@ -204,7 +204,7 @@
       </div>
     </section>
 
-    <!-- TEMPLATE · chart from a table. data-chart="bar", "hbar" (horizontal bars) or "line"; data-unit is added after each value.
+    <!-- TEMPLATE · chart from a table. data-chart="bar", "hbar" (horizontal bars) or "line"; data-unit is added after each value. Several value columns (and a header row) make several series: see the benchmark, trends and stacked layouts.
          Change the rows of the table (or the numbers in the Texts drawer); class="is-highlight" = amber. -->
     <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth" data-title="Template: chart" data-estimate="40">
       <div class="content">
@@ -217,6 +217,63 @@
             <tr><th>2024</th><td>51</td></tr>
             <tr><th>2025</th><td>68</td></tr>
             <tr class="is-highlight"><th>2026</th><td>92</td></tr>
+          </table>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TEMPLATE · benchmark: grouped horizontal bars, one row per test and a bar per product. A header row names the series (class="is-highlight" makes
+         one stand out); data-target draws a reference line, data-compare adds "+12% vs Rival A" to the highlighted series, data-labels="all|last|none". -->
+    <section class="scene" data-name="template-benchmark" data-category="numbers" data-keywords="benchmark compare products tests performance speed rivals competitors bars score" data-title="Template: benchmark" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Benchmark</div>
+        <h2 class="reveal" style="--order:1">Ahead on <span class="highlight">every test</span></h2>
+        <figure class="chart reveal" style="--order:2" data-chart="hbar" data-unit="%" data-target="80" data-target-label="Target" data-compare="Rival A">
+          <figcaption>Score on four tests, higher is better</figcaption>
+          <table>
+            <thead><tr><th>Test</th><th class="is-highlight">Ours</th><th>Rival A</th><th>Rival B</th></tr></thead>
+            <tr><th>Speed</th><td>92</td><td>82</td><td>71</td></tr>
+            <tr><th>Accuracy</th><td>88</td><td>79</td><td>84</td></tr>
+            <tr><th>Reliability</th><td>95</td><td>90</td><td>76</td></tr>
+            <tr><th>Cost efficiency</th><td>84</td><td>70</td><td>78</td></tr>
+          </table>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TEMPLATE · trends: one line per series (header row), drawn one after another with its name at its end; data-reveal-series shows one series per click. -->
+    <section class="scene" data-name="template-trends" data-category="numbers" data-keywords="trends lines graph growth over time series compare users revenue months" data-title="Template: trends" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Trends</div>
+        <h2 class="reveal" style="--order:1">Growing <span class="highlight">faster</span> than the rest</h2>
+        <figure class="chart reveal" style="--order:2" data-chart="line" data-unit="k" data-reveal-series>
+          <figcaption>Monthly active users, in thousands</figcaption>
+          <table>
+            <thead><tr><th></th><th class="is-highlight">Ours</th><th>Rival A</th><th>Rival B</th></tr></thead>
+            <tr><th>Jan</th><td>12</td><td>22</td><td>30</td></tr>
+            <tr><th>Feb</th><td>18</td><td>24</td><td>29</td></tr>
+            <tr><th>Mar</th><td>25</td><td>27</td><td>27</td></tr>
+            <tr><th>Apr</th><td>34</td><td>29</td><td>26</td></tr>
+            <tr><th>May</th><td>46</td><td>31</td><td>24</td></tr>
+            <tr><th>Jun</th><td>61</td><td>33</td><td>22</td></tr>
+          </table>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TEMPLATE · stacked: stacked bars with the total on top; one column of numbers per part (header row). -->
+    <section class="scene" data-name="template-stacked" data-category="numbers" data-keywords="stacked bars parts total quarters revenue breakdown split" data-title="Template: stacked" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Breakdown</div>
+        <h2 class="reveal" style="--order:1">Revenue by <span class="highlight">line of business</span></h2>
+        <figure class="chart reveal" style="--order:2" data-chart="stacked" data-unit="M">
+          <figcaption>Revenue per quarter, in millions</figcaption>
+          <table>
+            <thead><tr><th></th><th>Hardware</th><th>Software</th><th>Services</th></tr></thead>
+            <tr><th>Q1</th><td>12</td><td>8</td><td>5</td></tr>
+            <tr><th>Q2</th><td>14</td><td>10</td><td>6</td></tr>
+            <tr><th>Q3</th><td>15</td><td>13</td><td>8</td></tr>
+            <tr><th>Q4</th><td>17</td><td>17</td><td>10</td></tr>
           </table>
         </figure>
       </div>

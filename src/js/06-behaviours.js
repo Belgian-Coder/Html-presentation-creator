@@ -264,6 +264,7 @@
       if (was !== now) changed.add(element);
       if (now && !was) newlyShown.add(element);
     });
+    chartSeriesStep(scene, at, live ? undefined : true);   // (a chart that shows one series per click)
     if (!live) {
       if (at < total) {
         scene.querySelectorAll(CUE_PARTS).forEach(element => element.classList.add('is-previewing'));

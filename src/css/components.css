@@ -279,3 +279,30 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes chart-fade { from { opacity: 0; } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
+/* several series (round 150): each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
+.chart-series .chart-bar, .chart-series .chart-hbar, .chart-series .chart-dot { fill: var(--sc); }
+.chart-series .chart-line { stroke: var(--sc); }
+.chart-series .chart-area { fill: color-mix(in srgb, var(--sc) 20%, transparent); }
+.chart-series .chart-bar.is-segment { stroke: var(--color-background); stroke-width: 2; }
+.chart-series .chart-value.is-highlight, .chart-series .chart-delta.is-up { fill: var(--color-accent-text, var(--color-accent)); }
+.chart-series .chart-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }   /* (a halo: a target line or a gridline behind a number never cuts it) */
+.chart-value.chart-total { fill: var(--color-text); }
+.chart-seg-label { fill: var(--color-background); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
+.chart-end { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }
+.chart-delta { fill: var(--color-text-muted); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
+.chart-delta.is-start { text-anchor: start; }
+.chart-delta.is-end { text-anchor: end; }
+.chart-delta.is-down { fill: var(--color-rose); }
+.chart-target { stroke: var(--color-text); stroke-width: 2.5; stroke-dasharray: 10 8; opacity: .75; }
+.chart-target-label { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 700; text-anchor: end; paint-order: stroke; stroke: var(--color-background); stroke-width: 8px; stroke-linejoin: round; }
+.chart-key { stroke: none; }
+.scene.is-visible .chart-series :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-series :is(.chart-seg-label, .chart-end, .chart-delta) { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-target-group { animation: chart-fade .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + 1s); }
+/* one series per click: the series waits, hidden and with its animation held; a still copy shows it unless it is not there yet (is-previewing) */
+.chart-series[data-series-step] { transition: opacity var(--duration-medium) var(--ease-out); }
+.chart-series[data-series-step]:not(.is-revealed) { opacity: 0; }
+.chart-series[data-series-step]:not(.is-revealed) * { animation-play-state: paused; }
+.scene.is-visible .chart-series[data-series-step] :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: var(--t, 0s); }
+.still-slide .chart-series[data-series-step]:not(.is-previewing) { opacity: 1 !important; }
+.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .chart-series * { animation-play-state: paused; }
