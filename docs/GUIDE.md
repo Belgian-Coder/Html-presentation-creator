@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 76 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 80 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry in this guide says what a feature is, where to find it, the key (if there is one) and one tip.
 
@@ -292,13 +292,13 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
 
-### The 76 layouts
+### The 80 layouts
 
 **Basics** (8). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide.
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
-**Numbers and charts** (16). Numbers. Chart. Odometer. Donut chart. Bar chart race. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart.
+**Numbers and charts** (20). Numbers. Chart. Odometer. Donut chart. Bar chart race. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Radar chart. Slope chart. Dumbbell chart. Bubble chart.
 
 **Diagrams** (13). Steps, one per click. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
@@ -373,6 +373,14 @@ Tips for single layouts:
 In a table on a slide, **Enter** and **↓ ↑** go to the cell below or above, and cells pasted from Excel fill the table from the selected cell (one undo step).
 
 **Waterfall chart.** A start, signed changes in green and rose, and a total. One bar and a short explanation per click. The printed total is always the sum of the bars. A written total that differs is shown as the sum, and the Element tab and Check my slides say so.
+
+**Radar chart.** 2 to 3 items on 3 to 8 qualities; each shape grows from the centre and the highlighted one is accent. Choose in the Element tab whether a click adds the next item.
+
+**Slope chart.** A line per item from its before value to its after value; rising lines teal, falling rose, the highlighted one accent. Lines draw in one by one.
+
+**Dumbbell chart.** Two dots per row joined by a bar that stretches from one to the other, sorted by the gap, with the gap written at the end.
+
+**Bubble chart.** Items with x, y and size on round axes; bubbles pop in biggest first, and an optional quadrant line splits the chart. Write each row as `Name: x, y, size`.
 
 **Small multiples.** 4 to 6 mini charts on one scale. A click lights up the same period in all. Write numbers by period (`12, , 26` leaves a blank, `Jan: 12; Mar: 26` keys them by month). While presenting only the lit period's value shows.
 

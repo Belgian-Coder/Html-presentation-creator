@@ -8,6 +8,7 @@ css/effects-diagrams.css
 css/effects-text-compare.css
 css/effects-text-compare-2.css
 css/effects-audience-analysis.css
+css/effects-charts-3.css
 css/effects-audience-analysis-2.css
 css/slides.css
 css/controls.css
@@ -58,8 +59,10 @@ js/07-fx-compare-media.js
 js/07-fx-audience.js
 js/07-fx-special.js
 js/07-fx-analysis.js
+js/07-fx-charts-3.js
 js/07-fx-what-if.js
 js/07-effect-settings.js
+js/07-effect-settings-charts-3.js
 js/07-cover-title.js
 js/08-navigation.js
 js/09-controls-bar.js
