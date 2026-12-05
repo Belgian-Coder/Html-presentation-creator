@@ -4760,11 +4760,11 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .status-position { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-text); font-weight: 600; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }
 /* Undo, its history and Redo: one segmented group */
-.editor .editor-bar-group:has(> [data-action="undo"]) { gap: 0; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > button { border-radius: 0; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > button + button { border-left-width: 0; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > :first-child { border-radius: 8px 0 0 8px; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > :last-child { border-radius: 0 8px 8px 0; }
+.editor .editor-bar-group.is-history { gap: 0; }
+.editor .editor-bar-group.is-history > button { border-radius: 0; }
+.editor .editor-bar-group.is-history > button + button { border-left-width: 0; }
+.editor .editor-bar-group.is-history > :first-child { border-radius: 8px 0 0 8px; }
+.editor .editor-bar-group.is-history > :last-child { border-radius: 0 8px 8px 0; }
 .editor .editor-history-button .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
@@ -5808,7 +5808,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-quickbar.is-gliding { transition: opacity var(--motion-quick), left var(--motion-slow) var(--ease-out), top var(--motion-slow) var(--ease-out); }
 .editor-quickbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-quickbar[hidden] { display: none; }
-.editor:has(.editor-dialog:not([hidden])) :is(.editor-quickbar, .editor-textbar), .editor:has(.editor-textbar:not([hidden])) .editor-quickbar { display: none; }   /* (a dialog is open: the bars of the selection wait behind it) */
+.editor.has-dialog :is(.editor-quickbar, .editor-textbar), .editor.has-textbar .editor-quickbar { display: none; }   /* (a dialog is open: the bars of the selection wait behind it) */
 .editor-quickbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: .82rem; border: 0; background: none; border-radius: 14px; transition: var(--state-transition); }
 .editor-quickbar button.is-icon { width: 30px; padding: 0; }
 .editor-quickbar .ic { width: 16px; height: 16px; }
@@ -6259,7 +6259,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-textbar[hidden] { display: none; }
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
-.deck:has(.editor-menu:not([hidden])) > .toast { visibility: hidden; }
+.deck.has-menu > .toast { visibility: hidden; }
 .editor .editor-textbar button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
 .editor .editor-textbar button .ic { width: 15px; height: 15px; }
 .editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
@@ -6647,7 +6647,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the compact top bar: ▤ Slides · (menus) · Undo Redo · + Insert … ▶ Save ⋯ · ⚙ Properties */
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 4px; padding: 4px 6px; }
-.editor.is-compact .editor-bar-group:not(:has(> [data-action="undo"])) { gap: 4px; }
+.editor.is-compact .editor-bar-group:not(.is-history) { gap: 4px; }
 .editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
 .editor.hides-menubar .editor-menubar { display: none; }
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
@@ -36826,7 +36826,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button class="editor-compact-button editor-compact-slides" data-action="touch-slides" aria-pressed="false" data-ui-title="editor.touchSlidesTooltip"><span aria-hidden="true">' + uiIcon('panel') + '</span><span class="editor-compact-label" data-ui="editor.touchSlides"></span></button>' +   // tablets and phones (20f)
           '<b class="editor-title" data-ui="editor.title"></b>' +
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
-          '<span class="editor-bar-group">' +
+          '<span class="editor-bar-group is-history">' +
             '<button data-action="undo" data-ui-title="editor.undoTooltip">' + uiIcon('undo') + '<span class="bar-label" data-ui="editor.undo"></span></button>' +
             '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">' + uiIcon('chevron', 'is-down') + '</button>' +
             '<button data-action="redo" data-ui-title="editor.redoTooltip">' + uiIcon('redo') + '<span class="bar-label" data-ui="editor.redo"></span></button>' +
@@ -36914,6 +36914,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
       deck.appendChild(element);
+      // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
+      new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
       applyInterfaceTexts(element);
       modalWindow.wire(element.querySelector('.editor-dialog'));
       element.addEventListener('click', event => {
@@ -37606,6 +37608,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
+      this.element.classList.add('has-dialog');
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
       dialog.querySelector('.editor-template-grid').scrollTop = 0;
@@ -37624,6 +37627,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = this.element.querySelector('.editor-dialog');
       const grid = dialog.querySelector('.editor-template-grid');
       if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
+      this.element.classList.remove('has-dialog');
       modalWindow.hide(dialog);
       const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes)
       grid.whenClosed = null;
@@ -55351,6 +55355,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!range || selection.isCollapsed || !host || !editorCanvas.scene || !editorCanvas.scene.contains(host) || editorTools.playStep >= 0) { this.hideTextBar(); return; }
       this.showTextBar(range);
     },
+    /** Hides or shows the text bar; the editor's has-textbar class (it hides the selection bar) changes with it, at once: a :has() would cost a style pass over the editor on every key. */
+    setTextBarHidden(bar, hidden) { bar.hidden = hidden; editor.element.classList.toggle('has-textbar', !hidden); },
     showTextBar(range) {
       let bar = editor.element.querySelector('.editor-textbar');
       if (!bar) {
@@ -55389,8 +55395,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = range.getBoundingClientRect();
       const area = editor.element.querySelector('.editor-canvas-scroll');
       const view = area && area.getBoundingClientRect();
-      if (view && (box.bottom < view.top || box.top > view.bottom || box.right < view.left || box.left > view.right)) { bar.hidden = true; return; }   // the words scrolled out of sight
-      bar.hidden = false;
+      if (view && (box.bottom < view.top || box.top > view.bottom || box.right < view.left || box.left > view.right)) { this.setTextBarHidden(bar, true); return; }   // the words scrolled out of sight
+      this.setTextBarHidden(bar, false);
       bar.style.maxWidth = view ? Math.max(200, view.width - 16) + 'px' : '';   // (a narrow slide area: two rows, never over the slide list)
       const top = box.top - bar.offsetHeight - 10 >= 8 ? box.top - bar.offsetHeight - 10 : box.bottom + 10;   // above the words (no room: under them)
       // within the slide's area (not over the slide list or the panel), unless that area is narrower than the bar
@@ -55408,7 +55414,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     hideTextBar() {
       const bar = editor.element && editor.element.querySelector('.editor-textbar');
-      if (bar && !bar.hidden) { this.closeLinkField(false); bar.hidden = true; bar.querySelector('.editor-textbar-colours').hidden = true; this.placeBar(); }   // (the selection bar shows again: placed now, off the words)
+      if (bar && !bar.hidden) { this.closeLinkField(false); this.setTextBarHidden(bar, true); bar.querySelector('.editor-textbar-colours').hidden = true; this.placeBar(); }   // (the selection bar shows again: placed now, off the words)
     },
     /** 🔗: the address field in the bar (the selected words are kept to put the link on). */
     openLinkField() {
