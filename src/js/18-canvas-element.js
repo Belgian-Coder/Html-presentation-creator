@@ -111,10 +111,10 @@
         if (!element.getAttribute('style')) element.removeAttribute('style');
       });
     },
-    /** A change by a key that you press several times in a row (arrows): one undo step for the whole run. */
-    changeByKeys(label, changeFunction) {
+    /** A change by a key that you press several times in a row (arrows): one undo step for the whole run (`runKey`: what the run belongs to; the selected element if not given). */
+    changeByKeys(label, changeFunction, runKey) {
       const last = editor.history[editor.history.length - 1];
-      const target = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (this.selected ? this.pathOf(this.selected).join('/') : '');   // the same element on the same slide
+      const target = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (runKey || (this.selected ? this.pathOf(this.selected).join('/') : ''));   // the same element on the same slide
       const sameRun = last && last.label === ui(label) && Date.now() - (this.lastKeyChangeAt || 0) < CONFIG.editor.keyRunMs && !editor.future.length && this.lastKeyTarget === target;
       this.lastKeyChangeAt = Date.now();
       this.lastKeyTarget = target;

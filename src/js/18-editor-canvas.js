@@ -204,6 +204,7 @@
       canvas.addEventListener('keydown', event => {   // Enter finishes the text; Shift+Enter makes a new line
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
+        if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
         if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
           event.preventDefault();
@@ -266,7 +267,8 @@
       const stageElement = this.stageElement;
       // a Shift+click group survives a redraw of the same slide (e.g. after "Place freely"): kept by its paths
       const sameSlide = this.scene && modelScene && this.scene.getAttribute('data-name') === modelScene.getAttribute('data-name');
-      const groupPaths = sameSlide ? editorTools.group.filter(item => this.scene.contains(item)).map(item => this.pathOf(item)) : [];
+      const groupPaths = this.groupPathsToRestore || (sameSlide ? editorTools.group.filter(item => this.scene.contains(item)).map(item => this.pathOf(item)) : []);   // (Undo hands back its own)
+      this.groupPathsToRestore = null;
       stageElement.innerHTML = '';
       this.scene = null;
       editorTools.leavePlaying();   // a redraw shows the still slide again

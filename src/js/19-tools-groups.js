@@ -423,7 +423,7 @@
       const fromPointer = Date.now() - (this.pointerDownAt || 0) < 2000;   // on Windows the menu event comes at the button's release
       const typing = fromPointer ? this.focusBeforePointer : document.activeElement;
       this.pointerDownAt = 0;
-      if (typing && typing.isContentEditable && typing.contains(event.target)) return;   // in the text you type: spelling suggestions, paste text
+      if (typing && typing.isContentEditable && typing.contains(event.target) && !typing.closest('table.data-table')) return;   // in the text you type: spelling suggestions, paste text (a table cell: the row and column menu)
       event.preventDefault();
       if (this.playStep >= 0) { this.stopPlaying(); return; }
       if (editorCanvas.isEmptySpot(event.target)) { this.openAddHereMenu(event, fromPointer); return; }
@@ -435,6 +435,9 @@
       const menu = this.contextMenu();
       menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
+        (this.group.length > 1 ? item('group-make', 'editor.groupMake') + editorCommands.menuRowHtml(['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']]) + '<hr>' : '') +
+        (block.closest('[data-group]') ? item('group-break', 'cmd.ungroup') + '<hr>' : '') +
+        (block.closest('table.data-table') ? item('table-add-row', 'editor.tableAddRow') + item('table-add-column', 'editor.tableAddColumn') + item('table-remove-row', 'editor.tableRemoveRow') + item('table-remove-column', 'editor.tableRemoveColumn') + '<hr>' : '') +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
         item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
@@ -467,7 +470,7 @@
         press the button; nothing reaches the slide. True when the menu was open. */
     onMenuKey(event) {
       if (!this.menu || this.menu.hidden) return false;
-      const items = Array.from(this.menu.querySelectorAll('button:not([disabled])'));
+      const items = Array.from(this.menu.querySelectorAll('button:not([disabled])')).filter(button => !button.closest('[hidden]'));   // (not the rows of a folded submenu)
       const index = items.indexOf(document.activeElement);
       if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
         event.preventDefault();
@@ -528,6 +531,9 @@
         'copy-style': () => editorLayers.copyStyle(), 'paste-style': () => editorLayers.pasteStyle(),
         'duplicate-slide': () => editor.duplicateSlide(), 'delete-slide': () => editor.deleteSlide(),
         'skip-slide': () => { editor.edit(() => editor.selected.toggleAttribute('data-skip'), { node: editor.selected }); editor.renderAll(); },
+        'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
+        'table-add-row': () => editorCanvas.editTable('add-row'), 'table-add-column': () => editorCanvas.editTable('add-column'),
+        'table-remove-row': () => editorCanvas.editTable('remove-row'), 'table-remove-column': () => editorCanvas.editTable('remove-column'),
         lock: () => { if (element) editorLayers.toggle(element, 'data-editor-locked'); },   // unlock: in the Layers tab (a locked element takes no clicks)
       };
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);

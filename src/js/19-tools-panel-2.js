@@ -300,14 +300,8 @@
         'copy-to-cancel': () => { this.copyToOpen = false; this.copyToTicked = new Set(); editor.renderPanel(); },
         'copy-to-run': () => this.copyToSlides(),
         'layer-forward': () => this.layerStep(1), 'layer-back': () => this.layerStep(-1),
-        'to-front': () => {
-          if (editorLayers.refuses([element])) return;
-          const box = element.getBoundingClientRect();
-          const over = Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(other => other !== element && !other.contains(element) && !element.contains(other) && (parseInt(other.style.zIndex, 10) || 0) >= (parseInt(element.style.zIndex, 10) || 0) && (r => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top)(other.getBoundingClientRect()));
-          editorCanvas.change(() => { element.style.zIndex = this.highestLayer() + 1; });
-          if (!over) showToast(ui('editor.frontAlready'));
-        },
-        'to-back': () => { if (!editorLayers.refuses([element])) editorCanvas.change(() => { element.style.zIndex = -1; }); },   // behind the slide's own content (the slide isolates its layers, css/05)
+        'to-front': () => this.layerExtreme(true),
+        'to-back': () => this.layerExtreme(false),   // behind the slide's own content (the slide isolates its layers, css/05)
         'background-colour-off': () => editor.edit(() => { scene.style.backgroundColor = ''; if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene }),
         'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
         'background-image-off': () => editor.edit(() => {
@@ -353,19 +347,38 @@
       const element = editorCanvas.selected;
       if (!element) return;
       if (!editorCanvas.isFree(element)) { showToast(ui('cmd.needsFree')); return; }
-      if (editorLayers.refuses([element])) return;
+      const targets = this.layerTargets();
+      if (editorLayers.refuses(targets)) return;
       const z = item => { const value = getComputedStyle(item).zIndex; return value === 'auto' ? 0 : parseInt(value, 10) || 0; }, behind = z(element) < 0;   // (a free element is 1 by its CSS)
       const siblings = Array.from(element.parentElement.children).filter(item => editorCanvas.isFree(item) && (z(item) < 0) === behind);
       const order = siblings.slice().sort((a, b) => z(a) - z(b) || siblings.indexOf(a) - siblings.indexOf(b));   // as they are stacked now
-      const index = order.indexOf(element), next = index + direction;
-      if (next < 0 || next >= order.length) { showToast(ui(direction > 0 ? 'editor.layerFrontAlready' : 'editor.layerBackAlready')); return; }
       const values = order.map(z);   // the numbers they have, lowest first
-      [order[index], order[next]] = [order[next], order[index]];
+      let moved = false;
+      for (let i = direction > 0 ? order.length - 2 : 1; i >= 0 && i < order.length; i -= direction) {   // the chosen ones each pass the next other one (the front-most first when going forward)
+        const to = i + direction;
+        if (targets.includes(order[i]) && to >= 0 && to < order.length && !targets.includes(order[to])) { [order[i], order[to]] = [order[to], order[i]]; moved = true; }
+      }
+      if (!moved) { showToast(ui(direction > 0 ? 'editor.layerFrontAlready' : 'editor.layerBackAlready')); return; }
       if (behind) { for (let i = values.length - 2; i >= 0; i--) if (values[i] >= values[i + 1]) values[i] = values[i + 1] - 1; }   // all different, staying under 0
       else { for (let i = 1; i < values.length; i++) if (values[i] <= values[i - 1]) values[i] = values[i - 1] + 1; }
       editor.nextLabel = ui(direction > 0 ? 'cmd.layerForward' : 'cmd.layerBack');
       editorCanvas.change(() => order.forEach((item, rank) => { item.style.zIndex = values[rank]; }));
       editor.nextLabel = null;
+    },
+    /** What the layer commands act on: the several chosen elements (placed freely, in one change), or the one selected. */
+    layerTargets() {
+      const chosen = editorTools.group.filter(item => editorCanvas.isFree(item));
+      return chosen.length > 1 ? chosen : [editorCanvas.selected];
+    },
+    /** To the front / back: all chosen elements go above / below the rest and keep their order among themselves. */
+    layerExtreme(front) {
+      const targets = this.layerTargets();
+      if (!targets[0] || editorLayers.refuses(targets)) return;
+      const z = item => parseInt(item.style.zIndex, 10) || 0, base = this.highestLayer();
+      const ranked = targets.slice().sort((a, b) => z(a) - z(b));
+      const over = front && ranked.some(item => Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(other => !targets.includes(other) && !other.contains(item) && !item.contains(other) && z(other) >= z(item) && (box => (r => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top)(other.getBoundingClientRect()))(item.getBoundingClientRect())));
+      editorCanvas.change(() => ranked.forEach((item, rank) => { item.style.zIndex = front ? base + 1 + rank : rank - ranked.length; }));
+      if (front && !over) showToast(ui('editor.frontAlready'));
     },
     highestLayer() {
       return Array.from(editorCanvas.scene.querySelectorAll('.is-free')).reduce((highest, item) => Math.max(highest, parseInt(item.style.zIndex, 10) || 1), 1);

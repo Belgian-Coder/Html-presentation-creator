@@ -100,6 +100,8 @@
           if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
         }
       }
+      const frame = block && block.matches('img, video') && block.parentElement.matches('.image-frame, .video-frame') ? block.parentElement : null;
+      if (frame && frame !== this.selected && this.canFreeResize(frame)) block = frame;   // a picture in the layout: the first click takes its frame (corners show), the next one the picture
       // in a group (Ctrl+G): the first click takes the whole group, the next one what lies in it (nested: one level per click)
       const groups = [];
       for (let node = block && block.parentElement; node && node !== this.scene; node = node.parentElement) if (node.hasAttribute('data-group')) groups.unshift(node);

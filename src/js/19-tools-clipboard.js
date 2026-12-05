@@ -184,6 +184,9 @@
       editor.element.addEventListener('click', event => {
         const entry = event.target.closest('.editor-menu button[data-menu]');
         if (entry) { this.runMenu(entry.dataset.menu); return; }
+        const head = event.target.closest('.is-context .menu-sub-head'), command = event.target.closest('.is-context [data-command]');   // (the Align submenu of the right-click menu)
+        if (head) { editorCommands.toggleSubmenu(head); return; }
+        if (command) { this.closeMenu(); editorCommands.runCommand(command.dataset.command); return; }
         if (!event.target.closest('.editor-menu, [data-action="bar-more"]')) this.closeMenu();   // ⋯ in the selection bar opens it (section 20c)
       });
       editor.element.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-menu')) this.closeMenu(); }, true);

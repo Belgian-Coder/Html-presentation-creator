@@ -48,6 +48,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes tick-pop { 0% { scale: .6; } 60% { scale: 1.2; } 100% { scale: 1; } }
 .scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
 .big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
+/* a sub-point (editor: Tab in a point; data-level="2"): smaller, indented, its own round marker */
+.big-list li[data-level="2"] { margin-left: 56px; font-size: 2.2rem !important; font-weight: 600; }   /* (!important: the size rules for the count of points and for the picture layout are more specific) */
+.big-list li[data-level="2"]::before, .big-list[data-bullets] li[data-level="2"]::before { content: ""; width: 9px; min-width: 0; height: 9px; border-radius: 50%; background: none; border: 2px solid var(--color-accent); transform: translateY(-2px); }
+.big-list[data-bullets="number"] li[data-level="2"] { counter-increment: none; }
+:where(.scene) :is(ul, ol):not(.big-list) > li[data-level="2"] { margin-left: 1.6em; font-size: .9em; list-style-type: circle; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

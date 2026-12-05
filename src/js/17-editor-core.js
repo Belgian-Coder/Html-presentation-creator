@@ -270,6 +270,7 @@
         blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
         selectedName: this.selected ? this.selected.getAttribute('data-name') : null,
         selectedPath: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null,   // the element selected at that moment
+        groupPaths: editorTools.group.filter(item => editorCanvas.scene && editorCanvas.scene.contains(item)).map(item => editorCanvas.pathOf(item)),   // the others of a Shift+click selection
         // the theme of this browser (theme gallery): taken back by Undo only for a step that changed it (themeChange)
         themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
       };
@@ -296,7 +297,7 @@
       this.select(scenesNow.find(scene => scene.getAttribute('data-name') === snapshot.selectedName) || scenesNow[0], true);   // (drawn once at the end of restore, with the element and tab it keeps)
       // undo keeps the element you were working on, and the Animations, Layers, Code or All slides tab when it was open
       // (e.g. after dragging a timeline bar, or changing the talk length in Check my slides)
-      if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; }
+      if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; editorCanvas.groupPathsToRestore = snapshot.groupPaths; }
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
       if (['animations', 'layers', 'code', 'deck', 'comments'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();

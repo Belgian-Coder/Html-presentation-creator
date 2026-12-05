@@ -343,6 +343,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes tick-pop { 0% { scale: .6; } 60% { scale: 1.2; } 100% { scale: 1; } }
 .scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
 .big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
+/* a sub-point (editor: Tab in a point; data-level="2"): smaller, indented, its own round marker */
+.big-list li[data-level="2"] { margin-left: 56px; font-size: 2.2rem !important; font-weight: 600; }   /* (!important: the size rules for the count of points and for the picture layout are more specific) */
+.big-list li[data-level="2"]::before, .big-list[data-bullets] li[data-level="2"]::before { content: ""; width: 9px; min-width: 0; height: 9px; border-radius: 50%; background: none; border: 2px solid var(--color-accent); transform: translateY(-2px); }
+.big-list[data-bullets="number"] li[data-level="2"] { counter-increment: none; }
+:where(.scene) :is(ul, ol):not(.big-list) > li[data-level="2"] { margin-left: 1.6em; font-size: .9em; list-style-type: circle; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -11116,6 +11121,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pinTooltip": "Keep it open (pin) / let it hide at the edge",
   "editor.statusSlide": "Slide {number} / {count}",
   "editor.historyNewPoint": "New point",
+  "editor.historyIndentPoint": "Indent point",
+  "editor.historyOutdentPoint": "Outdent point",
   "editor.arrowsLayoutHint": "This part sits in the layout: Ctrl+↑/↓ changes its order. Place freely (Element tab) lets the arrows move it.",
   "menu.file": "File",
   "menu.subCopy": "Save a copy",
@@ -35910,6 +35917,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
         selectedName: this.selected ? this.selected.getAttribute('data-name') : null,
         selectedPath: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null,   // the element selected at that moment
+        groupPaths: editorTools.group.filter(item => editorCanvas.scene && editorCanvas.scene.contains(item)).map(item => editorCanvas.pathOf(item)),   // the others of a Shift+click selection
         // the theme of this browser (theme gallery): taken back by Undo only for a step that changed it (themeChange)
         themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
       };
@@ -35936,7 +35944,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.select(scenesNow.find(scene => scene.getAttribute('data-name') === snapshot.selectedName) || scenesNow[0], true);   // (drawn once at the end of restore, with the element and tab it keeps)
       // undo keeps the element you were working on, and the Animations, Layers, Code or All slides tab when it was open
       // (e.g. after dragging a timeline bar, or changing the talk length in Check my slides)
-      if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; }
+      if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; editorCanvas.groupPathsToRestore = snapshot.groupPaths; }
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
       if (['animations', 'layers', 'code', 'deck', 'comments'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();
@@ -37068,9 +37076,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const caption = button && (button.querySelector(':scope > span') || button);
       const text = caption ? caption.textContent.replace(/[▶■↑↓]/g, '').replace(/\s+/g, ' ').trim() : '';
       this.nextLabel = button ? (historyLabel(text.length >= 3 ? text : String(button.getAttribute('title') || text).replace(/\s*\(.*?\)\s*$/, '')) || null) : null;
-      // (no button: a key or a command: its name in the menus, e.g. "Delete", "Duplicate", never just "Change")
-      if (!this.nextLabel) { const command = editorCommands.commandById(action); if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, '')); }
-      try { this.runActionNamed(action, button); } finally { this.nextLabel = null; }
+      try { this.withCommandLabel(action, () => this.runActionNamed(action, button)); } finally { this.nextLabel = null; }
+    },
+    /** Runs `work` with the undo step named after the command `id` (its name in the menus: "Delete", "Duplicate", never just "Change"), unless a caller already named it. */
+    withCommandLabel(id, work) {
+      const command = !this.nextLabel && editorCommands.commandById(id);
+      if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, ''));
+      try { work(); } finally { if (command) this.nextLabel = null; }
     },
     runActionNamed(action, button) {
       const actions = {
@@ -42641,6 +42653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       canvas.addEventListener('keydown', event => {   // Enter finishes the text; Shift+Enter makes a new line
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
+        if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
         if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
           event.preventDefault();
@@ -42703,7 +42716,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const stageElement = this.stageElement;
       // a Shift+click group survives a redraw of the same slide (e.g. after "Place freely"): kept by its paths
       const sameSlide = this.scene && modelScene && this.scene.getAttribute('data-name') === modelScene.getAttribute('data-name');
-      const groupPaths = sameSlide ? editorTools.group.filter(item => this.scene.contains(item)).map(item => this.pathOf(item)) : [];
+      const groupPaths = this.groupPathsToRestore || (sameSlide ? editorTools.group.filter(item => this.scene.contains(item)).map(item => this.pathOf(item)) : []);   // (Undo hands back its own)
+      this.groupPathsToRestore = null;
       stageElement.innerHTML = '';
       this.scene = null;
       editorTools.leavePlaying();   // a redraw shows the still slide again
@@ -43053,6 +43067,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.freshPoint = copy;
       text.focus();
     },
+    /** Tab in a point of a simple list: it becomes a sub-point of the one above (data-level="2"); Shift+Tab brings it back. One undo step, the cursor stays in it. True when the key was used. */
+    indentPoint(event) {
+      const point = event.target.closest('li');
+      if (!point || !point.matches('.big-list > li, ul:not([class]) > li, ol:not([class]) > li') || point.closest('table')) return false;
+      const sub = point.getAttribute('data-level') === '2';
+      if (event.shiftKey ? !sub : !point.previousElementSibling && !sub) return false;   // (nothing to take out, or no point above: Tab goes on to the next element)
+      event.preventDefault();
+      if (!event.shiftKey && sub) return true;
+      this.finishTyping();
+      const path = this.pathOf(point), fresh = this.freshPoint === point;
+      this.freshPoint = null;   // (the redraw below takes the focus away from the new point: that must not drop it)
+      this.selectElement(point);
+      editor.nextLabel = ui(sub ? 'editor.historyOutdentPoint' : 'editor.historyIndentPoint');
+      try { this.change(() => { if (sub) point.removeAttribute('data-level'); else point.setAttribute('data-level', '2'); }, { rerender: true }); } finally { editor.nextLabel = null; }
+      const again = this.elementAtPath(path), text = again && (again.matches('[contenteditable="true"]') ? again : again.querySelector('[contenteditable="true"]'));
+      if (fresh) this.freshPoint = again;
+      if (text) { text.focus(); getSelection().selectAllChildren(text); getSelection().collapseToEnd(); }
+      return true;
+    },
     /** A fresh point left empty goes. When the last undo step is the one that made it, that step goes too (Ctrl+Z would show an empty point). */
     dropFreshPoint(point) {
       const last = editor.history[editor.history.length - 1], madeIt = last && last.label === ui('editor.historyNewPoint');
@@ -43192,6 +43225,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
         }
       }
+      const frame = block && block.matches('img, video') && block.parentElement.matches('.image-frame, .video-frame') ? block.parentElement : null;
+      if (frame && frame !== this.selected && this.canFreeResize(frame)) block = frame;   // a picture in the layout: the first click takes its frame (corners show), the next one the picture
       // in a group (Ctrl+G): the first click takes the whole group, the next one what lies in it (nested: one level per click)
       const groups = [];
       for (let node = block && block.parentElement; node && node !== this.scene; node = node.parentElement) if (node.hasAttribute('data-group')) groups.unshift(node);
@@ -44024,10 +44059,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!element.getAttribute('style')) element.removeAttribute('style');
       });
     },
-    /** A change by a key that you press several times in a row (arrows): one undo step for the whole run. */
-    changeByKeys(label, changeFunction) {
+    /** A change by a key that you press several times in a row (arrows): one undo step for the whole run (`runKey`: what the run belongs to; the selected element if not given). */
+    changeByKeys(label, changeFunction, runKey) {
       const last = editor.history[editor.history.length - 1];
-      const target = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (this.selected ? this.pathOf(this.selected).join('/') : '');   // the same element on the same slide
+      const target = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (runKey || (this.selected ? this.pathOf(this.selected).join('/') : ''));   // the same element on the same slide
       const sameRun = last && last.label === ui(label) && Date.now() - (this.lastKeyChangeAt || 0) < CONFIG.editor.keyRunMs && !editor.future.length && this.lastKeyTarget === target;
       this.lastKeyChangeAt = Date.now();
       this.lastKeyTarget = target;
@@ -44792,7 +44827,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const range = selection.getRangeAt(0);
       const host = (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest('[contenteditable="true"]');
       if (!host || !this.scene.contains(host)) { showToast(ui('editor.selectWordsFirst')); return; }
-      if (!this.typingRecorded) { editor.record(); this.typingRecorded = true; }
+      if (!this.typingRecorded) {
+        const named = kind === 'size' && !editor.nextLabel;   // (the step says "Text bigger", not "Change")
+        if (named) editor.nextLabel = ui(value > 1 ? 'editor.historyBigger' : 'editor.historySmaller');
+        editor.record();
+        if (named) editor.nextLabel = null;
+        this.typingRecorded = true;
+      }
       if (kind === null) {
         // the bold or accent the words sit in is taken away (with its whole run), then the words themselves
         const start = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
@@ -45075,6 +45116,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const columns = rows[0] ? rows[0].cells.length : 0;
       if (what === 'remove-row' && (bodyRows.length < 2 || rowIndex < 1)) { showToast(ui('editor.tableKeepRow')); return; }
       if (what === 'remove-column' && columns < 2) { showToast(ui('editor.tableKeepColumn')); return; }
+      editor.nextLabel = ui({ 'add-row': 'editor.tableAddRow', 'add-column': 'editor.tableAddColumn', 'remove-row': 'editor.tableRemoveRow', 'remove-column': 'editor.tableRemoveColumn' }[what]);
       this.change(() => {
         let next = null;   // the cell selected afterwards
         if (what === 'add-row') {
@@ -45115,6 +45157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         this.selected = next || table;
       }, { rerender: true });
+      editor.nextLabel = null;
     },
     /** A copy of an element that is a new one: no selection mark, ids, layer marks, comments or review ids, and no glide
         name the slide already has (one per slide). Used by Duplicate, Repeat, group Duplicate and Paste. */
@@ -46449,9 +46492,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = Array.from(cell.closest('table').rows), row = rows[rows.indexOf(cell.parentElement) + step];
       return row && row.cells[cell.cellIndex] || null;
     },
-    /** Keys in a cell of a slide's table: Enter and ↓ (at the end of the text) go to the cell below, ↑ (at the start) to the cell above, Shift+Enter is a new line; true when the key was used. */
+    /** Keys in a cell of a slide's table: Tab / Shift+Tab the next / previous cell (Tab in the last one adds a row), Enter and ↓ (at the end of the text) go to the cell below, ↑ (at the start) to the cell above, Shift+Enter is a new line; true when the key was used. */
     onTableKey(event) {
       const cell = event.target.closest('table.data-table :is(td, th)');
+      if (cell && event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) { this.tabInTable(event, cell); return true; }
       if (!cell || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || !['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) return false;
       const range = getSelection().rangeCount ? getSelection().getRangeAt(0) : null, rest = document.createRange();
       rest.selectNodeContents(cell);
@@ -46464,6 +46508,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       next.focus();
       getSelection().selectAllChildren(next);
       return true;
+    },
+    /** Tab / Shift+Tab in a cell: on to the next / previous cell in reading order; Tab in the last cell adds a row (one undo step) and goes to its first cell. */
+    tabInTable(event, cell) {
+      event.preventDefault();
+      const cells = Array.from(cell.closest('table').querySelectorAll('td, th')), at = cells.indexOf(cell) + (event.shiftKey ? -1 : 1);
+      let next = cells[at];
+      if (!next && !event.shiftKey) { editorCanvas.editTable('add-row'); next = editorCanvas.selected && editorCanvas.selected.closest('tr') && editorCanvas.selected.closest('tr').cells[0]; }
+      if (!next) return;
+      next.focus();
+      getSelection().selectAllChildren(next);
     },
     /** Cells pasted from Excel (text with tabs) into a cell of a slide's table fill the table from that cell, in one undo step; what falls outside the table is said. True when used. */
     pasteIntoTable(event) {
@@ -49813,14 +49867,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'copy-to-cancel': () => { this.copyToOpen = false; this.copyToTicked = new Set(); editor.renderPanel(); },
         'copy-to-run': () => this.copyToSlides(),
         'layer-forward': () => this.layerStep(1), 'layer-back': () => this.layerStep(-1),
-        'to-front': () => {
-          if (editorLayers.refuses([element])) return;
-          const box = element.getBoundingClientRect();
-          const over = Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(other => other !== element && !other.contains(element) && !element.contains(other) && (parseInt(other.style.zIndex, 10) || 0) >= (parseInt(element.style.zIndex, 10) || 0) && (r => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top)(other.getBoundingClientRect()));
-          editorCanvas.change(() => { element.style.zIndex = this.highestLayer() + 1; });
-          if (!over) showToast(ui('editor.frontAlready'));
-        },
-        'to-back': () => { if (!editorLayers.refuses([element])) editorCanvas.change(() => { element.style.zIndex = -1; }); },   // behind the slide's own content (the slide isolates its layers, css/05)
+        'to-front': () => this.layerExtreme(true),
+        'to-back': () => this.layerExtreme(false),   // behind the slide's own content (the slide isolates its layers, css/05)
         'background-colour-off': () => editor.edit(() => { scene.style.backgroundColor = ''; if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene }),
         'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
         'background-image-off': () => editor.edit(() => {
@@ -49866,19 +49914,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = editorCanvas.selected;
       if (!element) return;
       if (!editorCanvas.isFree(element)) { showToast(ui('cmd.needsFree')); return; }
-      if (editorLayers.refuses([element])) return;
+      const targets = this.layerTargets();
+      if (editorLayers.refuses(targets)) return;
       const z = item => { const value = getComputedStyle(item).zIndex; return value === 'auto' ? 0 : parseInt(value, 10) || 0; }, behind = z(element) < 0;   // (a free element is 1 by its CSS)
       const siblings = Array.from(element.parentElement.children).filter(item => editorCanvas.isFree(item) && (z(item) < 0) === behind);
       const order = siblings.slice().sort((a, b) => z(a) - z(b) || siblings.indexOf(a) - siblings.indexOf(b));   // as they are stacked now
-      const index = order.indexOf(element), next = index + direction;
-      if (next < 0 || next >= order.length) { showToast(ui(direction > 0 ? 'editor.layerFrontAlready' : 'editor.layerBackAlready')); return; }
       const values = order.map(z);   // the numbers they have, lowest first
-      [order[index], order[next]] = [order[next], order[index]];
+      let moved = false;
+      for (let i = direction > 0 ? order.length - 2 : 1; i >= 0 && i < order.length; i -= direction) {   // the chosen ones each pass the next other one (the front-most first when going forward)
+        const to = i + direction;
+        if (targets.includes(order[i]) && to >= 0 && to < order.length && !targets.includes(order[to])) { [order[i], order[to]] = [order[to], order[i]]; moved = true; }
+      }
+      if (!moved) { showToast(ui(direction > 0 ? 'editor.layerFrontAlready' : 'editor.layerBackAlready')); return; }
       if (behind) { for (let i = values.length - 2; i >= 0; i--) if (values[i] >= values[i + 1]) values[i] = values[i + 1] - 1; }   // all different, staying under 0
       else { for (let i = 1; i < values.length; i++) if (values[i] <= values[i - 1]) values[i] = values[i - 1] + 1; }
       editor.nextLabel = ui(direction > 0 ? 'cmd.layerForward' : 'cmd.layerBack');
       editorCanvas.change(() => order.forEach((item, rank) => { item.style.zIndex = values[rank]; }));
       editor.nextLabel = null;
+    },
+    /** What the layer commands act on: the several chosen elements (placed freely, in one change), or the one selected. */
+    layerTargets() {
+      const chosen = editorTools.group.filter(item => editorCanvas.isFree(item));
+      return chosen.length > 1 ? chosen : [editorCanvas.selected];
+    },
+    /** To the front / back: all chosen elements go above / below the rest and keep their order among themselves. */
+    layerExtreme(front) {
+      const targets = this.layerTargets();
+      if (!targets[0] || editorLayers.refuses(targets)) return;
+      const z = item => parseInt(item.style.zIndex, 10) || 0, base = this.highestLayer();
+      const ranked = targets.slice().sort((a, b) => z(a) - z(b));
+      const over = front && ranked.some(item => Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(other => !targets.includes(other) && !other.contains(item) && !item.contains(other) && z(other) >= z(item) && (box => (r => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top)(other.getBoundingClientRect()))(item.getBoundingClientRect())));
+      editorCanvas.change(() => ranked.forEach((item, rank) => { item.style.zIndex = front ? base + 1 + rank : rank - ranked.length; }));
+      if (front && !over) showToast(ui('editor.frontAlready'));
     },
     highestLayer() {
       return Array.from(editorCanvas.scene.querySelectorAll('.is-free')).reduce((highest, item) => Math.max(highest, parseInt(item.style.zIndex, 10) || 1), 1);
@@ -50131,6 +50198,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.element.addEventListener('click', event => {
         const entry = event.target.closest('.editor-menu button[data-menu]');
         if (entry) { this.runMenu(entry.dataset.menu); return; }
+        const head = event.target.closest('.is-context .menu-sub-head'), command = event.target.closest('.is-context [data-command]');   // (the Align submenu of the right-click menu)
+        if (head) { editorCommands.toggleSubmenu(head); return; }
+        if (command) { this.closeMenu(); editorCommands.runCommand(command.dataset.command); return; }
         if (!event.target.closest('.editor-menu, [data-action="bar-more"]')) this.closeMenu();   // ⋯ in the selection bar opens it (section 20c)
       });
       editor.element.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-menu')) this.closeMenu(); }, true);
@@ -50680,10 +50750,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const layout = editorCanvas.groupLayoutMembers();   // items in the layout: placed freely where they are first, so all move
       const moving = () => this.group.filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item));   // a locked one stays
       if ((!moving().length && !layout.length)) return;
-      editorCanvas.change(() => {
+      editorCanvas.changeByKeys('editor.historyNudge', () => {
         if (layout.length) editorCanvas.freeTogether(layout);
         moving().forEach(item => this.shift(item, dx, dy));
-      });
+      }, this.group.map(item => editorCanvas.pathOf(item).join('/')).join(','));   // (one run for the same chosen elements)
       if (layout.length) showToast(ui('editor.groupFreedToMove'));
     },
     /** Ctrl+D (or Duplicate) with several selected: each gets a copy right after itself; the copies are the new group. */
@@ -51122,7 +51192,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const fromPointer = Date.now() - (this.pointerDownAt || 0) < 2000;   // on Windows the menu event comes at the button's release
       const typing = fromPointer ? this.focusBeforePointer : document.activeElement;
       this.pointerDownAt = 0;
-      if (typing && typing.isContentEditable && typing.contains(event.target)) return;   // in the text you type: spelling suggestions, paste text
+      if (typing && typing.isContentEditable && typing.contains(event.target) && !typing.closest('table.data-table')) return;   // in the text you type: spelling suggestions, paste text (a table cell: the row and column menu)
       event.preventDefault();
       if (this.playStep >= 0) { this.stopPlaying(); return; }
       if (editorCanvas.isEmptySpot(event.target)) { this.openAddHereMenu(event, fromPointer); return; }
@@ -51134,6 +51204,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const menu = this.contextMenu();
       menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
+        (this.group.length > 1 ? item('group-make', 'editor.groupMake') + editorCommands.menuRowHtml(['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']]) + '<hr>' : '') +
+        (block.closest('[data-group]') ? item('group-break', 'cmd.ungroup') + '<hr>' : '') +
+        (block.closest('table.data-table') ? item('table-add-row', 'editor.tableAddRow') + item('table-add-column', 'editor.tableAddColumn') + item('table-remove-row', 'editor.tableRemoveRow') + item('table-remove-column', 'editor.tableRemoveColumn') + '<hr>' : '') +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
         item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
@@ -51166,7 +51239,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         press the button; nothing reaches the slide. True when the menu was open. */
     onMenuKey(event) {
       if (!this.menu || this.menu.hidden) return false;
-      const items = Array.from(this.menu.querySelectorAll('button:not([disabled])'));
+      const items = Array.from(this.menu.querySelectorAll('button:not([disabled])')).filter(button => !button.closest('[hidden]'));   // (not the rows of a folded submenu)
       const index = items.indexOf(document.activeElement);
       if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
         event.preventDefault();
@@ -51227,6 +51300,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'copy-style': () => editorLayers.copyStyle(), 'paste-style': () => editorLayers.pasteStyle(),
         'duplicate-slide': () => editor.duplicateSlide(), 'delete-slide': () => editor.deleteSlide(),
         'skip-slide': () => { editor.edit(() => editor.selected.toggleAttribute('data-skip'), { node: editor.selected }); editor.renderAll(); },
+        'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
+        'table-add-row': () => editorCanvas.editTable('add-row'), 'table-add-column': () => editorCanvas.editTable('add-column'),
+        'table-remove-row': () => editorCanvas.editTable('remove-row'), 'table-remove-column': () => editorCanvas.editTable('remove-column'),
         lock: () => { if (element) editorLayers.toggle(element, 'data-editor-locked'); },   // unlock: in the Layers tab (a locked element takes no clicks)
       };
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);
@@ -51470,7 +51546,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (key === 'o' && !withModifier && !event.altKey && !event.shiftKey) { event.preventDefault(); this.openOverview(); return true; }
       if (withModifier && !event.altKey && (event.code === 'BracketRight' || event.code === 'BracketLeft') && editorCanvas.selected && editorCanvas.isFree(editorCanvas.selected)) {
         event.preventDefault();   // with Shift: to the front / back; without: one layer (section 19)
-        editorTools.runAction(event.code === 'BracketRight' ? (event.shiftKey ? 'to-front' : 'layer-forward') : (event.shiftKey ? 'to-back' : 'layer-back'));
+        editor.runAction(event.code === 'BracketRight' ? (event.shiftKey ? 'to-front' : 'layer-forward') : (event.shiftKey ? 'to-back' : 'layer-back'));
         return true;
       }
       if (event.key === ' ' && !withModifier && !event.altKey && this.canPan()) {
@@ -52106,6 +52182,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** On the slide: placed on the slide itself, or in its layout column (.content, no box of its own). */
     lineUpOnSlide(element) { return element.parentElement === editorCanvas.scene || element.parentElement.matches('.content'); },
     lineUp(edge) {
+      if (editorTools.group.length > 1) { editorTools.alignGroup(edge); return; }   // several: line up with each other
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.isFree(element) || this.refuses([element])) return;
       const box = editorCanvas.boxInStage(element);
@@ -55668,12 +55745,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorTools.playStep >= 0 && !/^(zoom-|grid$|snap$|play-slide$|record$|tab-|history$|shortcuts$|go-|find$|pin-|fullscreen$|timeline$|animate-quick$|morph-pair$)/.test(id)) editorTools.stopPlaying();
       const reason = this.blockedReason(command[4]);   // (a key for a command that needs a selection: says what it needs, as the greyed menu row does)
       if (reason) { showToast(reason); return; }
-      runSafely('editor command: ' + id, () => {
+      editor.withCommandLabel(id, () => runSafely('editor command: ' + id, () => {
         if (typeof run === 'function') run();
         else if (run.insert) editorCanvas.insertBlock(run.insert);
         else if (run.menu) editorTools.runMenu(run.menu);
         else editor.runAction(run.action, editor.element.querySelector('[data-action="' + run.action + '"]'));
-      });
+      }));
       if (/^tab-|^record$/.test(id)) this.openDock('right');   // a tab of the panel: show the panel
     },
     focusMenubar() {
@@ -55751,12 +55828,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return false;
     },
 
+    /** True when words of a slide text are selected (the text bar shows for them). */
+    wordsSelected() {
+      const selection = window.getSelection();
+      const anchor = selection && selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
+      return !!selection && !selection.isCollapsed && !!anchor && !!anchor.closest('[contenteditable="true"]') && !!editorCanvas.scene && editorCanvas.scene.contains(anchor);
+    },
     /** Insert › Link…: on the selected words, the link box of the text bar; else the selected element's Link (on a click
         while presenting) in the Element tab; nothing selected: how. */
     insertLink() {
-      const selection = window.getSelection();
-      const anchor = selection && selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
-      if (selection && !selection.isCollapsed && anchor && anchor.closest('[contenteditable="true"]') && editorCanvas.scene && editorCanvas.scene.contains(anchor)) { this.openLinkField(); return; }
+      if (this.wordsSelected()) { this.openLinkField(); return; }
       if (editorCanvas.selected) { this.revealSetting('element', { attribute: 'data-element-field', value: 'linkUrl', nth: 0 }); return; }
       showToast(ui('cmd.linkHow'));
     },
@@ -55931,6 +56012,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.preventDefault();
         this.runCommand('find-replace');
         return true;
+      }
+      if (typing && (event.ctrlKey || event.metaKey) && !event.altKey && this.wordsSelected()) {   // words selected: Ctrl+K puts a link on them, Ctrl+Shift+> / < make them bigger / smaller (as in Word)
+        const step = event.shiftKey && (event.code === 'Period' ? 1 : event.code === 'Comma' ? -1 : 0);
+        if (!event.shiftKey && key === 'k') { event.preventDefault(); this.openLinkField(); return true; }
+        if (step) { event.preventDefault(); this.runAction(step > 0 ? 'text-bigger' : 'text-smaller'); return true; }
       }
       if (((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key === 'k') || (!typing && event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey)) {
         event.preventDefault();
