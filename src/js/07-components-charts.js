@@ -1,5 +1,5 @@
 //@ Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip.
-//@ uses: escapeHtml, root, parseWrittenNumber, documentDecimalMark, chartCompact, formatChartNumber, chartAmount, chartTargetSvg (from 03-helpers, 02-state, 05-sync, 07-fx-analysis, 07-components-charts-2)
+//@ uses: escapeHtml, root, parseWrittenNumber, documentDecimalMark, chartCompact, formatChartNumber, chartAmount, chartTargetSvg, chartTargetText, writtenDecimalSign, numberLanguage, percentText (from 03-helpers, 02-state, 05-sync, 07-fx-analysis, 07-components-charts-2)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS
@@ -298,12 +298,12 @@
   }
 
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
-      A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
+      Which sign is the decimal one is decided as the effects decide it (writtenDecimalSign): "1.200" is 1200 in a Dutch deck, 1.2 in an English one. */
   function parseChartNumber(text) {
     const scale = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[(String(text).trim().match(/\d\s*(k|K|M|bn)\s*[$€£¥]?$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
     let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
-    const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
-    clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
+    const decimal = writtenDecimalSign(clean);
+    clean = clean.replace(decimal === ',' ? /\./g : decimal === '.' ? /,/g : /[.,]/g, '').replace(',', '.');
     return (parseFloat(clean) || 0) * scale;
   }
 
@@ -420,24 +420,47 @@
   function chartGroupFor(values) { chartGroupFrom = 5; chartGroupAdd(values); }
   /** Also counts more numbers of the chart (its axis top, the totals of stacked bars): `values` as { value, text }; from five digits in any of them the marks start at four. */
   function chartGroupAdd(values) {
+    if (values.some(item => chartTypedGroup(item.text))) chartGroupFrom = 4;
     if (values.some(item => { const counted = chartUnitScale(chartUnits(item.text).post), size = Math.abs(item.value) / (counted ? counted.divide : 1); return Number.isFinite(size) && Math.floor(size).toString().length >= 5; })) chartGroupFrom = 4;
   }
-  /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); text it does not understand, and a lone mark before three digits ("1.200"), stays as typed. */
+  /** Whether a written number uses a thousands mark ("1.200" in a Dutch deck, "12,500" in an English one): then the chart's numbers all get them from four digits. */
+  function chartTypedGroup(text) {
+    const body = (/\d[\d.,]*\d/.exec(String(text || '')) || [''])[0];
+    return /[.,]\d{3}/.test(body) && /[.,]/.test(body.replace(writtenDecimalSign(body) || '\u0000', ''));
+  }
+  /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays "1.200"), and text it does not understand stays as typed. */
   function chartNiceText(text) {
     const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
     if (!match) return text;
     const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
-    if (mark && fraction.length === 3 && whole.length <= 3 && !/^0+$/.test(whole)) return text;   
-    const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
-    return (minus ? '\u2212' : '') + before + (whole.length >= chartGroupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
+    const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', thousands = !!mark && !writtenDecimalSign(whole + mark + fraction);
+    const digits = thousands ? whole + fraction : whole, kept = thousands || /^0{2,}$/.test(fraction) ? '' : fraction;
+    return (minus ? '\u2212' : '') + before + (digits.length >= (thousands ? 4 : chartGroupFrom) ? digits.replace(/\B(?=(\d{3})+$)/g, group) : digits) + (kept ? decimal + kept : '') + suffix + after;
   }
   /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
-  function chartNumberText(value) {
+  function chartNumberText(value, groupFrom = chartGroupFrom) {
     const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',';
-    return (whole.length >= chartGroupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+    return (whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
   }
   /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
   function chartLocal(text) { return String(text).replace('.', documentDecimalMark()); }
+  /** The words for thousands, millions and billions after a shortened number in the language of the slides: k M B in English, "1,5 mln." and "1,5 mld." in Dutch, "1,5 M" and "1,5 Md" in French; another language as Intl writes it (else k M B). */
+  function chartCompactWords(lang = numberLanguage()) {
+    const known = { en: ['k', 'M', 'B'], nl: ['k', '\u00a0mln.', '\u00a0mld.'], fr: ['\u00a0k', '\u00a0M', '\u00a0Md'] }[lang];
+    if (known) return known;
+    if (!chartCompactWords.cache) chartCompactWords.cache = {};
+    if (!chartCompactWords.cache[lang]) {
+      chartCompactWords.cache[lang] = [1500, 1.5e6, 1.5e9].map((value, k) => {
+        try { const word = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).formatToParts(value).filter(part => part.type === 'compact' || part.type === 'literal').map(part => part.value).join(''); return /\S/.test(word) ? word.replace(/\s/g, '\u00a0') : ['k', 'M', 'B'][k]; } catch (error) { return ['k', 'M', 'B'][k]; }
+      });
+    }
+    return chartCompactWords.cache[lang];
+  }
+  /** A long number shortened as the slides' language writes it, with the deck's decimal mark (12345 is "12.3k" in English, "12,3k" in Dutch, 2500000 "2,5 mln."); `step` as chartCompact. */
+  function chartCompactLocal(value, step) {
+    const words = chartCompactWords();
+    return chartLocal(chartCompact(value, step)).replace(/(k|M|bn)$/, found => words[{ k: 0, M: 1, bn: 2 }[found]]);
+  }
   /** The unit a number is already counted in: "k€", "M€", "mln" give { divide }, the size a written value was multiplied by when it was read (1000 for k€, 1 for mln); a plain "k", "M", "bn" or any other unit gives null. */
   function chartUnitScale(post) {
     const money = /^\s?(k|K|M|bn)\s*[$\u20ac\u00a3\u00a5]$/.exec(post);
@@ -511,7 +534,7 @@
       const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
       const last = i > 0 && i === rows.length - 1 && i % colours.length === 0;   // (the last slice touches the first: never the same colour)
       const fill = row.highlight ? 'var(--color-accent)' : colours[last ? 2 : i % colours.length];
-      const shown = chartShown(row, unit), percent = Math.round(share * 100) + ' %';
+      const shown = chartShown(row, unit), percent = percentText(Math.round(share * 100));
       if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
       const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
       svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
@@ -528,7 +551,7 @@
   function chartOneTarget(figure, unit) {
     const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
     if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
-    return { value, text: (label ? label + ' ' : '') + chartAmount(value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
+    return { value, text: chartTargetText(label, value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
   }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
@@ -540,33 +563,34 @@
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }
     const isLine = kind === 'line';
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
-    const labelSet = chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
-    const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const plotHeight = baseHeight - labelSpace - valueSpace;
     const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
     const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
     chartGroupAdd([{ value: high, text: rows[0].valueText }]);
-    const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
+    const step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0;
+    const tickTexts = ticks.list.map(value => chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step }));   // (the cells' own sign stays: "€ 1.2k", "40%"; k€ and mln are not shortened again, k€ steps up to M€)
+    const tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))), firstColumn = width / Math.max(1, rows.length);
+    const fits = tickWidth <= firstColumn / 2 - (isLine ? 16 : Math.min(140, firstColumn * .6) / 2) - 8;
+    const plotLeft = fits ? 0 : Math.ceil(tickWidth) + 12;   // (numbers that would not fit before the first column get a margin of their own: the plot starts right of it)
+    const columnWidth = (width - plotLeft) / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6), xOf = i => plotLeft + columnWidth * (i + .5);
+    const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));   // (the labels' lines and size; more lines make the picture taller)
+    const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    const countedIn = chartUnitScale(unit) || chartUnitScale(chartUnits(rows[0].valueText).post);   // (k€ or mln: the numbers are already counted in it, so the axis never shortens them again)
-    const scaleUnit = /^(k|K|M|bn|%)$/.test(unit), tickTexts = ticks.list.map(value => countedIn ? chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }) : scaleUnit ? chartAmount(value, '', unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }) : chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
-    const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
-    const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => 'x1="0" x2="' + width + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
-    if (showTicks) svg += ticks.list.map((value, i) => '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
+    svg += ticks.list.map((value, i) => '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
     if (isLine) {
-      const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value));
-      svg += '<path class="chart-area" d="M ' + columnWidth / 2 + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + columnWidth * (rows.length - .5) + ',' + zeroY + ' Z"/>';
+      const points = rows.map((row, i) => xOf(i) + ',' + yOf(row.value));
+      svg += '<path class="chart-area" d="M ' + xOf(0) + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + xOf(rows.length - 1) + ',' + zeroY + ' Z"/>';
       svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
     if (goal) { const ty = yOf(goal.value), at = chartTargetSvg({ targetText: goal.text }, 'x1="0" x2="' + width + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + (ty - 12).toFixed(1) + '" style="text-anchor:start"'); svg += at.line + at.label; }
     const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
     const anchors = [], avoid = [];
     rows.forEach((row, i) => {
-      const centerX = columnWidth * (i + .5);
+      const centerX = xOf(i);
       const top = yOf(row.value);
       const highlight = row.highlight ? ' is-highlight' : '';
       if (isLine) {

@@ -41,10 +41,10 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +47 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, ui, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, deckLanguages
-- js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, isReply, +18 more
+- js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, isReply, +21 more
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, zoomOnStep, +4 more
-- js/07-components-charts.js: qrEncoder, qrShortLink, followQrLink, drawQrCode, CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartRowsText, chartSeriesLastStep, parseChartNumber, effectNumber, pollVotes, pollFigures, +29 more
-- js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, chartStepNow, chartMultiSetup, chartSeriesOpen, +9 more
+- js/07-components-charts.js: qrEncoder, qrShortLink, followQrLink, drawQrCode, CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartRowsText, chartSeriesLastStep, parseChartNumber, effectNumber, pollVotes, pollFigures, +32 more
+- js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, chartStepNow, +11 more
 - js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, chartNotesPlace, +10 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, narrationMix, mediaCaptions, agenda, slideMorph, +1 more
