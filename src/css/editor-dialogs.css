@@ -91,6 +91,18 @@
 .editor.is-touch .data-grid input { min-height: 44px; }
 .editor.is-touch .data-grid td.data-flag input { width: 44px; height: 44px; }
 .editor.is-touch .data-grid .data-rownum { width: 9em; }
+/* ==== Grid tools (19c-grid-tools): fill handle, sort menu, sparkline per row, Total row ==== */
+.is-grid-window { position: relative; }
+.is-grid-window .data-grid td { position: relative; }
+.grid-fill { position: absolute; right: -4px; bottom: -4px; z-index: 2; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid var(--color-background); background: var(--color-accent); cursor: crosshair; touch-action: none; }   /* (drag it down to fill, as in Excel) */
+.editor.is-touch .grid-fill { width: 18px; height: 18px; right: -9px; bottom: -9px; border-radius: 50%; }
+.data-grid th .grid-sort { min-width: 0; margin-left: 4px; padding: 2px 3px; vertical-align: -2px; }
+.grid-sort-menu { position: absolute; z-index: 5; display: flex; flex-direction: column; min-width: 11em; padding: 4px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface, var(--color-background)); box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+.grid-sort-menu button { padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.grid-sort-menu button:hover, .grid-sort-menu button:focus-visible { background: color-mix(in srgb, var(--color-accent) 16%, transparent); outline: none; }
+.grid-spark { display: block; width: 38px; height: 14px; margin: 0 auto 3px; overflow: visible; fill: none; stroke: var(--color-accent-text, var(--color-accent)); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.grid-total th, .grid-total td { padding: 6px 8px; border-top: 2px solid var(--color-line); color: var(--color-text-muted); font-style: italic; font-variant-numeric: tabular-nums; }   /* (shown, never saved: greyed) */
+.grid-total th { font-size: .82rem; font-weight: 600; text-align: center; }
 .data-paste summary { cursor: pointer; font-weight: 600; }
 .data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
 .block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
