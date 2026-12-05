@@ -98,6 +98,12 @@
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
 
+  /** The presentation's title on a viewer's screen: the page title, or "Presentation" in the slides' language when the page has none of its own. */
+  function shownTitle() {
+    const title = String(DEFAULT_TITLE || '').trim();
+    return !title || title === 'Presentation' ? ui('deck.untitled') : title;
+  }
+
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
   function applyInterfaceTexts(container) {
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };

@@ -348,7 +348,7 @@
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', ui('narrated.button'));
       box.innerHTML = '<h2></h2><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
-      box.querySelector('h2').textContent = DEFAULT_TITLE;
+      box.querySelector('h2').textContent = shownTitle();
       box.querySelector('p').textContent = ui('narrated.startNote');
       const button = box.querySelector('button'), label = button.querySelector('span');
       label.textContent = ui('narrated.start');

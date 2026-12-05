@@ -3492,6 +3492,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .review-bar button[aria-expanded="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: var(--review-panel-right, 10px); z-index: 46; width: var(--review-panel-width, min(340px, calc(100% - 20px))); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font: .9rem/1.4 var(--font-body); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
 .review-panel[hidden] { display: none; }
+.deck.has-review-room > .stage { left: calc(50% - var(--review-room, 0px) / 2); }   /* (a wide screen: the slide moves left, the comment window sits beside it; js 22b makeRoom) */
 .review-panel.is-sheet { top: auto; bottom: 0; right: 0; width: 100%; max-height: min(42%, 380px); border-radius: 16px 16px 0 0; --ui-shift: 8px; }   /* (no room beside or under the slide: a sheet at the bottom) */
 .review-panel div:has(> .review-add) { position: sticky; bottom: 0; z-index: 1; padding-block: 6px; background: inherit; }   /* (a phone: Add stays in view while the window scrolls) */
 .review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -3508,7 +3509,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgb(0 0 0 / .45); transition: var(--state-transition); }
 .review-pin:hover { scale: 1.15; }
-.review-pin.is-corner { width: 22px; height: 22px; margin: -18px 0 0 -4px; font-size: .7rem; }   /* (at an element's top right corner: beside the words, not over them) */
+.review-pin.is-corner { width: 22px; height: 22px; margin: -18px 0 0 -4px; font-size: .7rem; }   /* (just after an element's last word, or a picture's top right corner: beside the words, not over them) */
 /* round 26B: the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
 .review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
@@ -10273,6 +10274,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.motion": "Animations on / off (only when Windows reduces motion)",
   "keys.wheel": "Spotlight or zoom size",
   "keys.mouseWheel": "mouse wheel",
+  "key.space": "Space",
+  "key.esc": "Esc",
+  "key.pageDown": "PgDn",
+  "key.pageUp": "PgUp",
+  "key.enter": "Enter",
+  "key.home": "Home",
+  "key.end": "End",
+  "key.tab": "Tab",
+  "key.delete": "Del",
+  "deck.untitled": "Presentation",
   "slides.title": "Slides",
   "slides.hint": "hover here, or G to keep open · click a slide to go there",
   "slides.backupHeading": "Backup slides",
@@ -10383,6 +10394,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "theme.defaultName": "My theme",
   "theme.importedName": "Imported theme",
   "theme.importedSuffix": "(imported)",
+  "theme.nameDark": "Dark",
+  "theme.nameLight": "Light",
+  "theme.nameHighContrast": "High contrast",
+  "theme.nameEditorial": "Editorial",
+  "theme.nameSwiss": "Swiss",
+  "theme.nameBoardroom": "Boardroom",
+  "theme.nameStudio": "Studio",
+  "theme.nameForest": "Forest",
+  "theme.nameNocturne": "Nocturne",
+  "theme.nameLaunch": "Launch",
   "color.background": "Background",
   "color.surface": "Cards and panels",
   "color.line": "Lines and borders",
@@ -14704,7 +14725,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.themeLabel": "Thema",
 "settings.coloursHeading": "Losse kleuren",
 "settings.navLabel": "Onderdelen van de instellingen",
-"settings.navLook": "Uitzicht",
+"settings.navLook": "Weergave",
 "settings.navTime": "Tijd",
 "settings.navPresent": "Presenteren",
 "settings.navAccess": "Lezen en toegankelijkheid",
@@ -14793,7 +14814,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lesson.rightGeneric": "Dat is het juiste antwoord.",
 "lesson.rightAnswerIs": "Het juiste antwoord: {answer}",
 "lesson.continue": "Verder",
-"lesson.progress": "{seen} van {total} dia's gezien",
+"lesson.progress": "Dia's gezien: {seen} van {total}",
 "lesson.progressLabel": "Voortgang van de les",
 "lesson.startOver": "Opnieuw beginnen",
 "lesson.startOverSure": "Druk nog eens om opnieuw te beginnen",
@@ -14807,7 +14828,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.searchPlaceholder": "Zoeken",
 "transcript.close": "Het transcript sluiten",
 "transcript.hint": "Klik op een regel om erheen te springen.",
-"transcript.matches": "{count} regels gevonden",
+"transcript.matches": "Gevonden regels: {count}",
 "transcript.noMatches": "Geen enkele regel past.",
 "transcript.empty": "Deze presentatie heeft geen transcript.",
 "transcript.slide": "Dia {number}: {title}",
@@ -15084,7 +15105,81 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "chart.captionRadar": "Radargrafiek van {items} op {count} eigenschappen.",
 "chart.captionSlope": "Hellingsgrafiek van {items}, van {from} tot {to}.",
 "chart.captionDumbbell": "Haltergrafiek van {items}, {a} tegenover {b}.",
-"chart.captionBubble": "Bellengrafiek van {items}, {y} tegenover {x}."
+"chart.captionBubble": "Bellengrafiek van {items}, {y} tegenover {x}.",
+"theme.customNotSaved": "Eigen kleuren (niet bewaard)",
+"theme.thisBrowserSuffix": "(deze browser)",
+"theme.defaultName": "Mijn thema",
+"theme.importedName": "Geïmporteerd thema",
+"theme.importedSuffix": "(geïmporteerd)",
+"theme.nameDark": "Donker",
+"theme.nameLight": "Licht",
+"theme.nameHighContrast": "Hoog contrast",
+"theme.nameEditorial": "Redactioneel",
+"theme.nameSwiss": "Zwitsers",
+"theme.nameBoardroom": "Directiekamer",
+"theme.nameStudio": "Studio",
+"theme.nameForest": "Bos",
+"theme.nameNocturne": "Nocturne",
+"theme.nameLaunch": "Lancering",
+"color.background": "Achtergrond",
+"color.surface": "Kaarten en panelen",
+"color.line": "Lijnen en randen",
+"color.text": "Tekst",
+"color.textMuted": "Gedempte tekst",
+"color.accent": "Accent",
+"color.teal": "Tweede kleur",
+"color.rose": "Waarschuwingskleur",
+"color.violet": "Derde kleur",
+"color.presenterBackground": "Achtergrond van de presentatorweergave",
+"source.thisBrowser": "Deze browser heeft voor deze presentatie eigen instellingen: {what}. Die gaan voor op de waarden in het bestand. De knoppen Herstellen en Ongedaan maken gaan terug naar het bestand.",
+"source.editor": "Deel van je werk: Opslaan schrijft het in het bestand, Ctrl+Z neemt het terug.",
+"source.file": "Het thema, de tijden en de teksten uit het bestand worden gebruikt.",
+"source.and": " en ",
+"source.colours": "thema of kleuren",
+"source.slideTimes": "{count} diatijden",
+"source.spotlight": "spotlightinstellingen",
+"source.texts": "{count} gewijzigde teksten",
+"theme.pickerLabel": "Kleurkiezer",
+"theme.pickerArea": "Verzadiging en helderheid: gebruik de pijltoetsen",
+"theme.pickerHue": "Tint",
+"theme.pickerHex": "Hex-kleur",
+"theme.pickerTheme": "Kleuren van dit thema",
+"theme.chipLabel": "{name}: {hex}. Kleur wijzigen",
+"theme.gradeAAA": "AAA",
+"theme.gradeAA": "AA",
+"theme.gradeLarge": "AA groot",
+"theme.gradeLow": "Laag",
+"theme.contrastTitle": "Contrast {ratio} op 1 tegenover {against}",
+"theme.paletteHeading": "Een palet voorstellen",
+"theme.paletteNote": "Kies één accentkleur. Elk palet houdt de tekst goed leesbaar.",
+"theme.paletteStart": "Accent",
+"theme.paletteMode": "Donkere of lichte pagina",
+"theme.paletteDark": "Donker",
+"theme.paletteLight": "Licht",
+"harmony.analogous": "Buren",
+"harmony.complementary": "Tegenpolen",
+"harmony.triadic": "Drieklank",
+"harmony.split": "Gesplitst",
+"harmony.square": "Vierkant",
+"theme.fontsHeading": "Lettertypen",
+"theme.fontsNote": "Een lettertype voor titels met een voor tekst. Wijs er een aan om het op de dia's te zien.",
+"theme.fontSample": "Dia's die vlot lezen",
+"theme.miniTitle": "Een duidelijke titel",
+"theme.miniText": "Tekst op de achtergrond",
+"theme.miniMuted": "Gedempte notitie",
+"theme.miniButton": "Accent",
+"review.openUnsent": "Opmerkingen ({count}, niet verstuurd: {unsent})",
+"review.openSent": "Opmerkingen ({count}, verstuurd)",
+"key.space": "Spatie",
+"key.esc": "Esc",
+"key.pageDown": "PgDn",
+"key.pageUp": "PgUp",
+"key.enter": "Enter",
+"key.home": "Home",
+"key.end": "End",
+"key.tab": "Tab",
+"key.delete": "Del",
+"deck.untitled": "Presentatie"
 },
 "fr": {
 "ui.language": "fr",
@@ -15108,7 +15203,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "chapters.took": "a pris {time}",
 "keys.title": "Touches",
 "keys.hint": "survolez ici, ou ? pour garder ouvert",
-"keys.lastKey": "Dernière touche :",
+"keys.lastKey": "Dernière touche :",
 "keys.next": "Suivante (aussi le bouton Suivant d'une télécommande)",
 "keys.back": "Retour (aussi le bouton Retour d'une télécommande)",
 "keys.blank": "Écran noir",
@@ -15116,13 +15211,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.zoom": "Zoom",
 "keys.bigger": "Projecteur ou zoom plus grand",
 "keys.smaller": "Projecteur ou zoom plus petit",
-"keys.exitPresenter": "Arrêter le projecteur ou le zoom ; puis quitter cette vue",
+"keys.exitPresenter": "Arrêter le projecteur ou le zoom ; puis quitter cette vue",
 "keys.chapters": "Chapitres",
 "keys.keyList": "Cette liste de touches",
 "keys.slideGrid": "Toutes les diapositives en images",
 "keys.texts": "Modifier les textes",
 "keys.settings": "Réglages, impression et PDF",
-"keys.presenter": "Mode présentateur (à nouveau : rouvrir la fenêtre du public)",
+"keys.presenter": "Mode présentateur (à nouveau : rouvrir la fenêtre du public)",
 "keys.startShow": "Plein écran",
 "keys.fullscreen": "Plein écran activé / désactivé",
 "keys.first": "Première diapositive",
@@ -15143,17 +15238,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.animationsOffAtStart": "Les animations sont désactivées dans les réglages de Windows. Appuyez sur M pour les activer pour cette présentation.",
 "toast.printNeedsFile": "L'impression et le PDF fonctionnent dans le fichier HTML téléchargé (Chrome ou Edge), pas dans une page web.",
 "toast.printNotAllowed": "L'impression n'est pas autorisée ici. Ouvrez le fichier HTML téléchargé dans Chrome ou Edge.",
-"toast.importNotRecognized": "Échec de l'import : {file} n'est ni un plan de temps, ni un fichier de temps réels, ni un thème, ni un fichier de textes de cette présentation.",
-"toast.imported": "Importé : {what}.",
-"toast.importFailed": "Échec de l'import : {file} n'a pas pu être lu ({error}).",
+"toast.importNotRecognized": "Échec de l'import : {file} n'est ni un plan de temps, ni un fichier de temps réels, ni un thème, ni un fichier de textes de cette présentation.",
+"toast.imported": "Importé : {what}.",
+"toast.importFailed": "Échec de l'import : {file} n'a pas pu être lu ({error}).",
 "toast.themeDeleted": "Thème « {name} » supprimé.",
 "toast.themeNameNeeded": "Saisissez d'abord un nom pour le thème.",
 "toast.themeNameBuiltIn": "« {name} » est un thème intégré. Choisissez un autre nom.",
 "toast.themeSaved": "Thème « {name} » enregistré dans ce navigateur.",
 "toast.themeUpdated": "Thème « {name} » mis à jour dans ce navigateur.",
-"toast.saveCopyFailed": "Impossible d'enregistrer la copie. (Message du navigateur : {error})",
-"confirm.importThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Importer ce thème quand même ?",
-"confirm.switchThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Passer à « {name} » quand même ?",
+"toast.saveCopyFailed": "Impossible d'enregistrer la copie. (Message du navigateur : {error})",
+"confirm.importThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Importer ce thème quand même ?",
+"confirm.switchThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Passer à « {name} » quand même ?",
 "settings.title": "Réglages",
 "settings.close": "Fermer (Esc)",
 "settings.themeHeading": "Thème et couleurs",
@@ -15181,17 +15276,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.total": "Total {time}",
 "settings.realizedNow": "maintenant {time}",
 "settings.realizedTook": "a pris {time}",
-"settings.realizedSoFar": "Réel jusqu'ici : {actual} sur {slides} diapositives (prévu pour celles-ci : {planned}). La diapositive à l'écran compte encore.",
-"settings.realizedExplained": "Le chronomètre du mode présentateur mesure les temps réels : appuyez sur P et présentez, puis exportez-les ici. Exportez avant de fermer la fenêtre : ils ne sont pas enregistrés.",
+"settings.realizedSoFar": "Réel jusqu'ici : {actual} sur {slides} diapositives (prévu pour celles-ci : {planned}). La diapositive à l'écran compte encore.",
+"settings.realizedExplained": "Le chronomètre du mode présentateur mesure les temps réels : appuyez sur P et présentez, puis exportez-les ici. Exportez avant de fermer la fenêtre : ils ne sont pas enregistrés.",
 "settings.exportHeading": "Exporter et importer",
 "settings.exportPlan": "Exporter le plan de temps",
 "settings.exportReportCsv": "Exporter les temps réels (Excel CSV)",
 "settings.exportReportJson": "Exporter les temps réels (JSON)",
 "settings.exportTheme": "Exporter le thème",
 "settings.import": "Importer un fichier…",
-"settings.importNote": "L'import accepte un plan de temps, un fichier de temps réels (JSON ; les temps réels des diapositives terminées d'au moins 5 s deviennent le nouveau plan), un thème ou un fichier de textes. Le fichier Excel a des colonnes en secondes pour vos calculs.",
+"settings.importNote": "L'import accepte un plan de temps, un fichier de temps réels (JSON ; les temps réels des diapositives terminées d'au moins 5 s deviennent le nouveau plan), un thème ou un fichier de textes. Le fichier Excel a des colonnes en secondes pour vos calculs.",
 "settings.spotlightHeading": "Projecteur",
-"settings.spotlightNote": "L active et désactive le projecteur. Pendant qu'il est visible, la molette ou les touches + et − agrandissent ou réduisent le cercle ; la taille ci-dessous est celle du départ. Enregistré dans ce navigateur.",
+"settings.spotlightNote": "L active et désactive le projecteur. Pendant qu'il est visible, la molette ou les touches + et − agrandissent ou réduisent le cercle ; la taille ci-dessous est celle du départ. Enregistré dans ce navigateur.",
 "settings.spotlightSize": "Taille du cercle",
 "settings.spotlightSizeHint": "La taille du cercle quand il apparaît.",
 "settings.spotlightDimHint": "À quel point le reste de la diapositive s'assombrit.",
@@ -15200,9 +15295,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightFollow": "Suivre la souris",
 "settings.resetSpotlight": "Rétablir le projecteur",
 "settings.printHeading": "Impression, document et PDF",
-"settings.printNote": "Chaque diapositive dans son état final, avec le thème actuel. Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un PDF. Astuce : le thème clair consomme beaucoup moins d'encre.",
-"settings.printSlides": "Imprimer ou enregistrer en PDF : diapositives",
-"settings.printHandout": "Imprimer ou enregistrer en PDF : document avec notes",
+"settings.printNote": "Chaque diapositive dans son état final, avec le thème actuel. Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un PDF. Astuce : le thème clair consomme beaucoup moins d'encre.",
+"settings.printSlides": "Imprimer ou enregistrer en PDF : diapositives",
+"settings.printHandout": "Imprimer ou enregistrer en PDF : document avec notes",
 "settings.fileHeading": "Fichier de la présentation",
 "settings.fileNote": "Enregistrez une copie de cette présentation avec le thème actuel, tous les thèmes, le plan de temps et les textes modifiés écrits dans le fichier même. Utilisez cette copie sur n'importe quel ordinateur.",
 "settings.saveCopy": "Enregistrer une copie avec ces réglages",
@@ -15213,28 +15308,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "components.qrTooLong": "Ce lien est trop long pour un code QR (213 caractères au plus).",
 "components.qrLabel": "Code QR pour {link}",
 "components.breakMinutes": "{minutes} min",
-"toast.boothStarted": "Mode stand : la présentation défile toute seule. Appuyez sur une touche ou cliquez pour arrêter.",
+"toast.boothStarted": "Mode stand : la présentation défile toute seule. Appuyez sur une touche ou cliquez pour arrêter.",
 "toast.boothStopped": "Mode stand arrêté.",
 "toast.captionsUnsupported": "Les sous-titres en direct demandent Chrome ou Edge.",
-"toast.captionsNoMicrophone": "Sous-titres en direct arrêtés : le navigateur ne peut pas utiliser le micro. Autorisez-le dans la barre d'adresse, puis réactivez les sous-titres.",
-"toast.captionsNoInternet": "Sous-titres en direct arrêtés : la reconnaissance vocale a besoin d'internet.",
+"toast.captionsNoMicrophone": "Sous-titres en direct arrêtés : le navigateur ne peut pas utiliser le micro. Autorisez-le dans la barre d'adresse, puis réactivez les sous-titres.",
+"toast.captionsNoInternet": "Sous-titres en direct arrêtés : la reconnaissance vocale a besoin d'internet.",
 "settings.boothHeading": "Mode stand",
-"settings.boothNote": "La présentation défile toute seule et recommence après la dernière diapositive, pour un écran sur un stand. Les clics dans une diapositive viennent toutes les 4 s. Toute touche, tout clic ou toucher l'arrête. Aussi : ouvrez le fichier avec ?booth=20 à la fin de l'adresse.",
+"settings.boothNote": "La présentation défile toute seule et recommence après la dernière diapositive, pour un écran sur un stand. Les clics dans une diapositive viennent toutes les 4 s. Toute touche, tout clic ou toucher l'arrête. Aussi : ouvrez le fichier avec ?booth=20 à la fin de l'adresse.",
 "settings.boothSeconds": "Secondes par diapositive",
 "settings.boothSecondsHint": "Combien de temps chaque diapositive reste avant la suivante.",
 "settings.startBooth": "Lancer le mode stand",
 "settings.captionsHeading": "Sous-titres en direct (facultatif)",
-"settings.captionsNote": "Ce que vous dites apparaît en sous-titres au bas des diapositives, aussi sur le projecteur. Cela utilise la reconnaissance vocale du navigateur : Chrome et Edge envoient pour cela le son de votre micro à Google ou Microsoft, il faut donc internet. Désactivé tant que vous ne l'activez pas ; s'arrête quand vous fermez la fenêtre.",
+"settings.captionsNote": "Ce que vous dites apparaît en sous-titres au bas des diapositives, aussi sur le projecteur. Cela utilise la reconnaissance vocale du navigateur : Chrome et Edge envoient pour cela le son de votre micro à Google ou Microsoft, il faut donc internet. Désactivé tant que vous ne l'activez pas ; s'arrête quand vous fermez la fenêtre.",
 "settings.captionsOn": "Afficher les sous-titres en direct",
 "settings.captionsHint": "Vos paroles apparaissent en sous-titres au bas des diapositives.",
 "settings.captionsLanguage": "Langue que vous parlez",
 "settings.captionsUnsupported": "Ce navigateur n'a pas de reconnaissance vocale. Utilisez Chrome ou Edge.",
-"toast.captionsLanguage": "Sous-titres en direct arrêtés : cette langue n'est pas disponible ici pour la reconnaissance vocale.",
-"toast.captionsStopped": "Sous-titres en direct arrêtés : la reconnaissance vocale s'arrête sans cesse. Vérifiez le micro et la connexion internet.",
+"toast.captionsLanguage": "Sous-titres en direct arrêtés : cette langue n'est pas disponible ici pour la reconnaissance vocale.",
+"toast.captionsStopped": "Sous-titres en direct arrêtés : la reconnaissance vocale s'arrête sans cesse. Vérifiez le micro et la connexion internet.",
 "controls.editor": "Modifier cette présentation (E)",
-"keys.editor": "Éditeur : créer et modifier des diapositives",
+"keys.editor": "Éditeur : créer et modifier des diapositives",
 "lesson.extraHelp": "Aide supplémentaire",
-"transcript.extraSlide": "Aide supplémentaire : {title}",
+"transcript.extraSlide": "Aide supplémentaire : {title}",
 "sr.slide": "{title}. Diapositive {number} sur {total}.",
 "sr.backupSlide": "{title}. Diapositive de réserve {number} sur {total}.",
 "sr.clicksOne": "1 clic.",
@@ -15245,17 +15340,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lesson.chooseAnswer": "Choisissez une réponse pour continuer.",
 "lesson.chooseOrSkip": "Choisissez une réponse pour continuer, ou appuyez de nouveau sur Suivante dans les 4 secondes pour passer cette question.",
 "lesson.answers": "Réponses",
-"lesson.right": "Correct !",
+"lesson.right": "Correct !",
 "lesson.wrong": "Pas tout à fait.",
 "lesson.rightGeneric": "C'est la bonne réponse.",
-"lesson.rightAnswerIs": "La bonne réponse : {answer}",
+"lesson.rightAnswerIs": "La bonne réponse : {answer}",
 "lesson.continue": "Continuer",
-"lesson.progress": "{seen} diapositives vues sur {total}",
+"lesson.progress": "Diapositives vues : {seen} sur {total}",
 "lesson.progressLabel": "Progression de la leçon",
 "lesson.startOver": "Recommencer",
 "lesson.startOverSure": "Appuyez encore pour recommencer",
 "lesson.startedOver": "Recommencé.",
-"lesson.resumeQuestion": "Reprendre là où vous en étiez ? Vous étiez à la diapositive {slide} sur {total}.",
+"lesson.resumeQuestion": "Reprendre là où vous en étiez ? Vous étiez à la diapositive {slide} sur {total}.",
 "lesson.resume": "Reprendre là où vous en étiez",
 "transcript.button": "Transcription",
 "transcript.tooltip": "Lire et chercher ce qui est dit, diapositive par diapositive (T)",
@@ -15264,10 +15359,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.searchPlaceholder": "Chercher",
 "transcript.close": "Fermer la transcription",
 "transcript.hint": "Cliquez sur une ligne pour y aller.",
-"transcript.matches": "{count} lignes trouvées",
+"transcript.matches": "Lignes trouvées : {count}",
 "transcript.noMatches": "Aucune ligne ne correspond.",
 "transcript.empty": "Cette présentation n'a pas de transcription.",
-"transcript.slide": "Diapositive {number} : {title}",
+"transcript.slide": "Diapositive {number} : {title}",
 "review.pick": "Choisir un élément",
 "review.pickHint": "Tab ou les flèches passent d'une partie de la diapositive à l'autre. Entrée attache le commentaire à la partie active. Esc arrête.",
 "review.pickEmpty": "Cette diapositive n'a pas de partie où l'attacher. Le commentaire vaut pour toute la diapositive.",
@@ -15278,13 +15373,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.calmSystem": "Activé car votre système demande moins d'animations.",
 "toast.themeUndo": "Annuler",
 "narrated.button": "Lecture commentée",
-"narrated.tooltip": "Lire le commentaire de chaque diapositive ; les clics et changements de diapositive suivent l'enregistrement",
+"narrated.tooltip": "Lire le commentaire de chaque diapositive ; les clics et changements de diapositive suivent l'enregistrement",
 "narrated.heading": "Présentation commentée",
-"narrated.note": "Lit le commentaire de chaque diapositive, montre ses étapes aux moments enregistrés et continue à la fin du commentaire. Espace ou ⏸ met en pause ; Esc ou cet interrupteur l'arrête.",
+"narrated.note": "Lit le commentaire de chaque diapositive, montre ses étapes aux moments enregistrés et continue à la fin du commentaire. Espace ou ⏸ met en pause ; Esc ou cet interrupteur l'arrête.",
 "narrated.start": "Démarrer",
 "narrated.startNote": "Cette présentation se déroule toute seule, avec un commentaire. Activez le son, puis appuyez sur Démarrer.",
 "narrated.playing": "Lecture commentée. Espace met en pause, Esc arrête.",
-"narrated.playingTouch": "Lecture commentée. Touchez ⏸ pour mettre en pause ; Réglages › Lecture commentée l'arrête.",
+"narrated.playingTouch": "Lecture commentée. Touchez ⏸ pour mettre en pause ; Réglages › Lecture commentée l'arrête.",
 "narrated.paused": "En pause. Appuyez sur Espace pour continuer.",
 "narrated.pausedTouch": "En pause. Touchez ▶ pour continuer.",
 "narrated.done": "Fin de la présentation commentée.",
@@ -15296,14 +15391,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.openTooltip": "Ajouter un commentaire sur cette diapositive, ou voir vos commentaires",
 "review.download": "Télécharger mes commentaires",
 "review.downloadTooltip": "Enregistre vos commentaires dans un petit fichier à renvoyer à l'auteur",
-"review.panelTitle": "Diapositive {number} : vos commentaires",
+"review.panelTitle": "Diapositive {number} : vos commentaires",
 "review.nameLabel": "Votre nom",
 "review.nameHint": "Demandé une seule fois. Il accompagne chaque commentaire.",
 "review.nameOk": "Continuer",
 "review.reviewer": "Vous êtes {name}.",
 "review.changeName": "Changer de nom",
 "review.commentLabel": "Votre commentaire",
-"review.commentPlaceholder": "p. ex. Ce chiffre est-il juste ?",
+"review.commentPlaceholder": "p. ex. Ce chiffre est-il juste ?",
 "review.pinHint": "Cliquez sur la diapositive pour attacher le commentaire à un endroit. Sans clic, il vaut pour toute la diapositive.",
 "review.pinSet": "Attaché à l'endroit cliqué. Cliquez à nouveau pour le déplacer.",
 "review.add": "Ajouter le commentaire",
@@ -15312,7 +15407,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.thisSlide": "Sur cette diapositive",
 "review.none": "Pas encore de commentaire sur cette diapositive.",
 "review.wholeSlide": "toute la diapositive",
-"review.pinLabel": "Commentaire {number} : {text}",
+"review.pinLabel": "Commentaire {number} : {text}",
 "review.added": "Commentaire ajouté.",
 "review.noName": "Saisissez d'abord votre nom.",
 "review.empty": "Saisissez d'abord un commentaire.",
@@ -15328,7 +15423,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.button": "Vue lecture…",
 "readview.tooltip": "Ouvrir une fenêtre avec la diapositive en grand texte continu. Elle suit votre diapositive et vos clics, et montre les sous-titres en direct.",
 "readview.settingsHeading": "Vue lecture et notes",
-"readview.settingsNote": "Lisez les diapositives en grand texte dans une fenêtre à part. Elle suit cette présentation ; mettez-la en pause pour lire à votre rythme.",
+"readview.settingsNote": "Lisez les diapositives en grand texte dans une fenêtre à part. Elle suit cette présentation ; mettez-la en pause pour lire à votre rythme.",
 "readview.open": "Ouvrir la vue lecture",
 "readview.openNotes": "Mes notes…",
 "readview.needsFile": "La vue lecture a besoin du fichier HTML téléchargé. Ouvrez-le dans Chrome ou Edge.",
@@ -15340,7 +15435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.waiting": "En attente de la fenêtre du présentateur…",
 "readview.noPresenter": "La fenêtre suivie est fermée. Vous lisez seul.",
 "readview.alone": "Pas liée à une présentation. Utilisez Précédente et Suivante pour lire.",
-"readview.paused": "En pause : vous restez sur cette diapositive. La présentation est à la diapositive {live}.",
+"readview.paused": "En pause : vous restez sur cette diapositive. La présentation est à la diapositive {live}.",
 "readview.pausedAnnounce": "En pause. Vous restez sur cette diapositive.",
 "readview.liveAnnounce": "De retour en direct. La page suit la présentation.",
 "readview.pause": "Arrêter de suivre",
@@ -15354,7 +15449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.themeLight": "Clair",
 "readview.themeDark": "Sombre",
 "readview.themeContrast": "Contraste élevé",
-"readview.language": "Langue : {name}",
+"readview.language": "Langue : {name}",
 "readview.moreComes": "La suite apparaît au prochain clic.",
 "readview.captions": "Sous-titres en direct",
 "readview.empty": "Cette diapositive n'a pas de texte à lire.",
@@ -15362,9 +15457,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.bookmarked": "Avec signet",
 "readview.notebook": "Mes notes",
 "notebook.title": "Mes notes",
-"notebook.note": "Vos signets et notes restent dans ce navigateur. Ils sont privés : personne d'autre ne les voit.",
+"notebook.note": "Vos signets et notes restent dans ce navigateur. Ils sont privés : personne d'autre ne les voit.",
 "notebook.notSaved": "Ce navigateur ne garde pas de données pour cette page. Vos notes durent jusqu'à sa fermeture. Téléchargez-les pour les garder.",
-"notebook.thisSlide": "Cette diapositive : {title}",
+"notebook.thisSlide": "Cette diapositive : {title}",
 "notebook.noteLabel": "Votre note sur cette diapositive",
 "notebook.notePlaceholder": "Saisissez une note…",
 "notebook.bookmark": "Mettre un signet sur cette diapositive",
@@ -15380,13 +15475,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.downloadHtml": "Télécharger en page web",
 "notebook.exportNone": "Il n'y a encore rien à télécharger.",
 "notebook.exported": "{file} enregistré.",
-"notebook.bookmarkAdded": "Signet : {title}",
-"notebook.bookmarkRemoved": "Signet retiré : {title}",
+"notebook.bookmarkAdded": "Signet : {title}",
+"notebook.bookmarkRemoved": "Signet retiré : {title}",
 "notebook.docTitle": "Mes notes sur {title}",
 "notebook.docMade": "Créé le {date}. {count} éléments.",
 "notebook.docBookmark": "Avec signet",
 "notebook.docLink": "Ouvrir la diapositive",
-"keys.notebook": "Mes notes : une note privée sur cette diapositive (copie à consulter et vue lecture)",
+"keys.notebook": "Mes notes : une note privée sur cette diapositive (copie à consulter et vue lecture)",
 "keys.bookmark": "Signet sur cette diapositive (copie à consulter et vue lecture)",
 "fx.whatif.reset": "Rétablir",
 "fx.whatif.resetTip": "Retour à la valeur de base",
@@ -15396,7 +15491,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.whatif.baseMark": "Valeur de base",
 "fx.whatif.chartTitle": "{measure} selon {input}",
 "reading.baseline": "Valeur de base",
-"reading.whatif": "{input} peut aller de {from} à {to} par pas de {step}, en partant de {base} ; les autres nombres suivent.",
+"reading.whatif": "{input} peut aller de {from} à {to} par pas de {step}, en partant de {base} ; les autres nombres suivent.",
 "reading.colGroup": "Groupe",
 "reading.colEstimate": "Estimation",
 "reading.colLow": "Bas",
@@ -15410,36 +15505,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lang.note": "Affiche les textes, titres et notes de l'orateur dans cette langue. Le mode présentateur et la fenêtre du public suivent. Un texte sans traduction reste dans la langue d'origine.",
 "lang.choose": "Langue",
 "lang.original": "{name} (original)",
-"lang.unknown": "Cette présentation n'a pas de langue « {code} » : l'original est affiché.",
-"keys.hold": "Écran d'attente pour le public ; à nouveau : retour à la diapositive",
-"chart.negativeNotShown": "négatif : non affiché",
+"lang.unknown": "Cette présentation n'a pas de langue « {code} » : l'original est affiché.",
+"keys.hold": "Écran d'attente pour le public ; à nouveau : retour à la diapositive",
+"chart.negativeNotShown": "négatif : non affiché",
 "route.heading": "Version de la présentation",
-"route.note": "Présentez une version plus courte ou différente (créée dans l'éditeur : Toutes les diapositives › Versions). Suivante et Retour, le compteur, les temps, le mode présentateur et l'impression la suivent ; les autres diapositives restent dans les listes.",
+"route.note": "Présentez une version plus courte ou différente (créée dans l'éditeur : Toutes les diapositives › Versions). Suivante et Retour, le compteur, les temps, le mode présentateur et l'impression la suivent ; les autres diapositives restent dans les listes.",
 "route.label": "Version",
-"controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
-"touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
+"controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
+"touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
 "touch.zoomHint": "Touchez deux fois pour réajuster la diapositive",
 "audience.waiting": "En attente de la fenêtre du présentateur… (B affiche les diapositives ici)",
 "keys.search": "Chercher une diapositive sans que le public la voie (aussi Ctrl+F)",
 "settings.projectorHeading": "Test du projecteur",
-"settings.projectorNote": "Voyez vos diapositives comme les montre un projecteur délavé, avec une note de taille et de contraste par diapositive et les bords qu'un projecteur peut couper. Simple aperçu : rien n'est modifié ni enregistré.",
+"settings.projectorNote": "Voyez vos diapositives comme les montre un projecteur délavé, avec une note de taille et de contraste par diapositive et les bords qu'un projecteur peut couper. Simple aperçu : rien n'est modifié ni enregistré.",
 "settings.projectorCheck": "Ouvrir le test du projecteur",
-"toast.safeMode": "Mode sans échec : les scripts propres à cette présentation sont désactivés (?safe=1).",
+"toast.safeMode": "Mode sans échec : les scripts propres à cette présentation sont désactivés (?safe=1).",
 "toast.popupBlockedTab": "Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour ce fichier, puis réessayez.",
-"controls.pen": "Dessiner sur la diapositive (D ; H : surligneur, X : effacer, Esc : arrêter)",
-"keys.pen": "Stylo : dessiner sur la diapositive (à nouveau : arrêter)",
+"controls.pen": "Dessiner sur la diapositive (D ; H : surligneur, X : effacer, Esc : arrêter)",
+"keys.pen": "Stylo : dessiner sur la diapositive (à nouveau : arrêter)",
 "keys.highlighter": "Surligneur",
 "keys.wipeInk": "Effacer le dessin de cette diapositive",
-"toast.penOn": "Stylo : dessinez sur la diapositive (Esc arrête, X efface)",
+"toast.penOn": "Stylo : dessinez sur la diapositive (Esc arrête, X efface)",
 "toast.inkWipeAction": "Effacer",
-"toast.highlighterOn": "Surligneur : soulignez l'essentiel (Esc arrête, X efface)",
+"toast.highlighterOn": "Surligneur : soulignez l'essentiel (Esc arrête, X efface)",
 "toast.inkOff": "Dessin désactivé",
 "toast.inkWiped": "Le dessin de cette diapositive est effacé",
-"toast.soundBlocked": "Le navigateur a retenu le son : cliquez une fois dans cette fenêtre, puis affichez à nouveau la diapositive.",
+"toast.soundBlocked": "Le navigateur a retenu le son : cliquez une fois dans cette fenêtre, puis affichez à nouveau la diapositive.",
 "controls.captions": "Sous-titres de la vidéo ou du son (C)",
 "controls.narrated": "Lire ou mettre en pause le commentaire (Espace)",
-"keys.mediaPlay": "Mettre en pause ou lire la vidéo de la diapositive (sur une diapositive avec vidéo ; là, K n'ouvre pas cette liste : utilisez ?)",
-"keys.mediaCaptions": "Sous-titres d'une vidéo ou d'un son (sur une diapositive qui en a ; là, C n'ouvre pas les chapitres : utilisez Shift+C)",
+"keys.mediaPlay": "Mettre en pause ou lire la vidéo de la diapositive (sur une diapositive avec vidéo ; là, K n'ouvre pas cette liste : utilisez ?)",
+"keys.mediaCaptions": "Sous-titres d'une vidéo ou d'un son (sur une diapositive qui en a ; là, C n'ouvre pas les chapitres : utilisez Shift+C)",
 "keys.chaptersShift": "Chapitres, aussi sur une diapositive où C donne les sous-titres",
 "reading.transcript": "Transcription",
 "settings.printCues": "Imprimer une conduite…",
@@ -15447,7 +15542,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.cueThumbs": "Avec petites images",
 "settings.cueThumbsHint": "Ajoute une petite image de chaque diapositive à la conduite imprimée.",
 "settings.clickerHeading": "Télécommande",
-"settings.clickerNote": "Appuyez une fois sur chaque bouton de votre télécommande, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l'utilisent.",
+"settings.clickerNote": "Appuyez une fois sur chaque bouton de votre télécommande, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l'utilisent.",
 "settings.clickerSetup": "Configurer une télécommande",
 "settings.clickerTest": "Tester les boutons",
 "settings.clickerReset": "Rétablir les valeurs par défaut",
@@ -15460,25 +15555,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "clicker.press": "Appuyez sur le bouton {action} de votre télécommande ({number} sur {count}).",
 "clicker.got": "{action} est {key}.",
 "clicker.done": "Terminé. Utilisez Tester les boutons pour les vérifier.",
-"clicker.testing": "Appuyez sur un bouton : vous voyez quelle commande il déclenche. Rien d'autre ne se passe entre-temps.",
-"clicker.testResult": "{key} : {action}",
-"clicker.testNothing": "{key} : aucune commande",
+"clicker.testing": "Appuyez sur un bouton : vous voyez quelle commande il déclenche. Rien d'autre ne se passe entre-temps.",
+"clicker.testResult": "{key} : {action}",
+"clicker.testNothing": "{key} : aucune commande",
 "clicker.taken": "{key} fait déjà « {action} ». Appuyez sur un autre bouton.",
 "clicker.noModifiers": "Les télécommandes n'utilisent pas les touches avec Ctrl, Alt ou Cmd. Appuyez sur le bouton seul.",
 "clicker.resetDone": "Retour aux touches standard.",
 "clicker.fromSetup": "selon la configuration (les touches standard marchent aussi)",
 "clicker.default": "touches standard",
-"clicker.notSaved": "(Ce navigateur n'a pas permis d'enregistrer : cela vaut jusqu'à la fermeture de cette page.)",
-"reading.notIncluded": "Absent de cette version : {list}.",
+"clicker.notSaved": "(Ce navigateur n'a pas permis d'enregistrer : cela vaut jusqu'à la fermeture de cette page.)",
+"reading.notIncluded": "Absent de cette version : {list}.",
 "reading.gap_embedded": "contenu intégré (un cadre ou un canevas)",
 "reading.gap_media": "vidéos et sons (lus seulement dans la présentation)",
 "reading.gap_drawing": "un dessin sans description",
 "reading.gap_picture": "une image absente du fichier",
 "reading.gap_effect": "un effet animé sans mots",
-"reading.backgroundOf": "Image de fond : {description}",
+"reading.backgroundOf": "Image de fond : {description}",
 "reading.backgroundNone": "Image de fond (sans description)",
-"reading.drawing": "Dessin : {description}",
-"reading.drawingWords": "Mots du dessin : {words}",
+"reading.drawing": "Dessin : {description}",
+"reading.drawingWords": "Mots du dessin : {words}",
 "reading.winner": "le plus de votes",
 "reading.contents": "Sommaire",
 "reading.slide": "Diapositive {number}",
@@ -15487,16 +15582,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.made": "Version à lire, créée le {date}. {count} diapositives.",
 "reading.notes": "Notes de l'orateur",
 "reading.noDescription": "Sans description",
-"reading.pictureMissing": "Image (non incluse) : {description}",
-"reading.video": "Vidéo : {name}",
-"reading.sound": "Son : {name}",
+"reading.pictureMissing": "Image (non incluse) : {description}",
+"reading.video": "Vidéo : {name}",
+"reading.sound": "Son : {name}",
 "reading.qr": "Code QR vers",
-"reading.effectLabel": "{name} :",
-"reading.effectWith": "{name} avec :",
-"reading.wordCloud": "{name}, les plus grands mots d'abord :",
-"reading.barRace": "Course de barres : une colonne par période, la dernière est la fin.",
+"reading.effectLabel": "{name} :",
+"reading.effectWith": "{name} avec :",
+"reading.wordCloud": "{name}, les plus grands mots d'abord :",
+"reading.barRace": "Course de barres : une colonne par période, la dernière est la fin.",
 "reading.poll": "Sondage",
-"reading.heatmap": "{name} : une ligne par semaine, de 0 (rien) à 4 (le plus)",
+"reading.heatmap": "{name} : une ligne par semaine, de 0 (rien) à 4 (le plus)",
 "reading.highlighted": "mis en évidence",
 "reading.colItem": "Élément",
 "reading.colValue": "Valeur",
@@ -15509,10 +15604,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.colX": "X",
 "reading.colY": "Y",
 "reading.quadrant": "Lignes de quadrant à x = {x} et y = {y}.",
-"reading.chartTarget": "Objectif : {value}.",
-"reading.chartCompare": "{name} comparé à {other} : {changes}.",
-"reading.chartStory": "Un graphique narratif : chaque colonne ({names}) est un état, montré clic après clic.",
-"reading.chartNote": "Note sur {where} : {text}.",
+"reading.chartTarget": "Objectif : {value}.",
+"reading.chartCompare": "{name} comparé à {other} : {changes}.",
+"reading.chartStory": "Un graphique narratif : chaque colonne ({names}) est un état, montré clic après clic.",
+"reading.chartNote": "Note sur {where} : {text}.",
 "reading.colShare": "Part",
 "reading.colNote": "Note",
 "reading.colStage": "Étape",
@@ -15541,7 +15636,81 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "chart.captionRadar": "Graphique radar de {items} sur {count} critères.",
 "chart.captionSlope": "Graphique de pente de {items}, de {from} à {to}.",
 "chart.captionDumbbell": "Graphique en haltères de {items}, {a} face à {b}.",
-"chart.captionBubble": "Graphique à bulles de {items}, {y} selon {x}."
+"chart.captionBubble": "Graphique à bulles de {items}, {y} selon {x}.",
+"theme.customNotSaved": "Personnalisé (non enregistré)",
+"theme.thisBrowserSuffix": "(ce navigateur)",
+"theme.defaultName": "Mon thème",
+"theme.importedName": "Thème importé",
+"theme.importedSuffix": "(importé)",
+"theme.nameDark": "Sombre",
+"theme.nameLight": "Clair",
+"theme.nameHighContrast": "Contraste élevé",
+"theme.nameEditorial": "Éditorial",
+"theme.nameSwiss": "Suisse",
+"theme.nameBoardroom": "Conseil",
+"theme.nameStudio": "Studio",
+"theme.nameForest": "Forêt",
+"theme.nameNocturne": "Nocturne",
+"theme.nameLaunch": "Lancement",
+"color.background": "Arrière-plan",
+"color.surface": "Cartes et panneaux",
+"color.line": "Lignes et bordures",
+"color.text": "Texte",
+"color.textMuted": "Texte atténué",
+"color.accent": "Accent",
+"color.teal": "Deuxième couleur",
+"color.rose": "Couleur d'alerte",
+"color.violet": "Troisième couleur",
+"color.presenterBackground": "Arrière-plan du mode présentateur",
+"source.thisBrowser": "Ce navigateur garde ses propres réglages pour cette présentation : {what}. Ils priment sur les valeurs du fichier. Les boutons Rétablir et Annuler reviennent au fichier.",
+"source.editor": "Fait partie de votre travail : Enregistrer l'écrit dans le fichier, Ctrl+Z l'annule.",
+"source.file": "Le thème, les temps et les textes du fichier sont utilisés.",
+"source.and": " et ",
+"source.colours": "thème ou couleurs",
+"source.slideTimes": "{count} temps de diapositive",
+"source.spotlight": "réglages du projecteur",
+"source.texts": "{count} textes modifiés",
+"theme.pickerLabel": "Sélecteur de couleur",
+"theme.pickerArea": "Saturation et luminosité : utilisez les flèches",
+"theme.pickerHue": "Teinte",
+"theme.pickerHex": "Couleur hexadécimale",
+"theme.pickerTheme": "Couleurs de ce thème",
+"theme.chipLabel": "{name} : {hex}. Changer la couleur",
+"theme.gradeAAA": "AAA",
+"theme.gradeAA": "AA",
+"theme.gradeLarge": "AA grand texte",
+"theme.gradeLow": "Faible",
+"theme.contrastTitle": "Contraste de {ratio} pour 1 face à {against}",
+"theme.paletteHeading": "Suggérer une palette",
+"theme.paletteNote": "Choisissez une couleur d'accent. Chaque palette garde le texte facile à lire.",
+"theme.paletteStart": "Accent",
+"theme.paletteMode": "Page sombre ou claire",
+"theme.paletteDark": "Sombre",
+"theme.paletteLight": "Claire",
+"harmony.analogous": "Voisines",
+"harmony.complementary": "Opposées",
+"harmony.triadic": "Triade",
+"harmony.split": "Divisée",
+"harmony.square": "Carré",
+"theme.fontsHeading": "Polices",
+"theme.fontsNote": "Une police de titre avec une police de texte. Pointez-en une pour la voir sur les diapositives.",
+"theme.fontSample": "Des diapositives faciles à lire",
+"theme.miniTitle": "Un titre clair",
+"theme.miniText": "Texte sur l'arrière-plan",
+"theme.miniMuted": "Note atténuée",
+"theme.miniButton": "Accent",
+"review.openUnsent": "Commentaires ({count}, non envoyés : {unsent})",
+"review.openSent": "Commentaires ({count}, envoyés)",
+"key.space": "Espace",
+"key.esc": "Échap",
+"key.pageDown": "Pg suiv",
+"key.pageUp": "Pg préc",
+"key.enter": "Entrée",
+"key.home": "Origine",
+"key.end": "Fin",
+"key.tab": "Tab",
+"key.delete": "Suppr",
+"deck.untitled": "Présentation"
 }
 }
 </script>
@@ -16628,6 +16797,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!interfaceTexts.adapt && matchMedia('(hover: none) and (pointer: coarse)').matches) text = text.replace(SHORTCUT_HINT, '');   // ("Close (Esc)" → "Close" on a phone)
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
+  }
+
+  /** The presentation's title on a viewer's screen: the page title, or "Presentation" in the slides' language when the page has none of its own. */
+  function shownTitle() {
+    const title = String(DEFAULT_TITLE || '').trim();
+    return !title || title === 'Presentation' ? ui('deck.untitled') : title;
   }
 
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
@@ -27412,11 +27587,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
   };
-  const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
+  const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
+  const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
+  /** The name of a key on a keycap: an arrow or sign, a word in the interface language (Space, Enter, Home), or the key itself. */
+  function keyLabel(key) {
+    if (KEY_NAMES[key]) return KEY_NAMES[key];
+    if (KEY_WORDS[key]) return ui(KEY_WORDS[key]);
+    if (key.startsWith('code:')) return key.slice(5);
+    return key.length === 1 ? key.toUpperCase() : key;
+  }
   /** One row of a key list (the presenter's Keys drawer, the viewer's list): what the action does, its keys as keycaps. */
   function keyRowHtml(action) {
     // "l" and "L" show as one key; letters in capitals
-    const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key.replace(/^code:/, ''))))];
+    const keys = [...new Set(KEYS[action].map(keyLabel))];
     return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
@@ -27429,7 +27612,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const clicker = {
     ACTIONS: ['next', 'back', 'blank'],
     STORE: 'html-presentation.clicker',
-    SPECIAL_NAMES: { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫' },
     defaults: {},     // the key lists as written in KEYS, to start again from
     learned: {},      // action -> its keys from the set-up
     mode: '',         // '' (not listening), 'learn' or 'test'
@@ -27475,7 +27657,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The key of a press, as kept: its name, or its code when the remote sends no name. */
     nameOf(event) { return event.key && event.key !== 'Unidentified' && event.key !== 'Dead' ? event.key : 'code:' + event.code; },
     /** A key as people read it ("PgDn", "Space", "KeyX"). */
-    labelOf(key) { return this.SPECIAL_NAMES[key] || (key.startsWith('code:') ? key.slice(5) : (key.length === 1 ? key.toUpperCase() : key)); },
+    labelOf(key) { return key === '-' ? '-' : keyLabel(key); },
     /** What a press does: the interface texts of the commands that use it ("Next", "Black screen", "Spotlight"), or []. */
     commandsOf(event) {
       return Object.keys(KEYS).filter(action => isKey(event, action)).map(action => (this.ACTIONS.includes(action) ? ui('clicker.name.' + action) : ui('keys.' + action)));
@@ -33317,9 +33499,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A theme as a gallery tile (Settings and the editor's themes pane) over its name. attrs: the tile's own attributes, already escaped. */
     tileHtml(name, current, attrs) {
-      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name, demo: this.demoHtml(this.colorsOf(name) || {}) });
+      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: this.labelOf(name) + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name, demo: this.demoHtml(this.colorsOf(name) || {}) });
     },
     isBuiltIn(name) { return hasOwn(this.builtIn.themes, name); },
+    NAME_KEYS: { Dark: 'theme.nameDark', Light: 'theme.nameLight', 'High contrast': 'theme.nameHighContrast', Editorial: 'theme.nameEditorial', Swiss: 'theme.nameSwiss', Boardroom: 'theme.nameBoardroom', Studio: 'theme.nameStudio', Forest: 'theme.nameForest', Nocturne: 'theme.nameNocturne', Launch: 'theme.nameLaunch' },
+    /** A theme's name as shown: a built-in name in the interface language (Dark: Donker, Sombre), any other as written. */
+    labelOf(name) { return hasOwn(this.NAME_KEYS, name) && this.isBuiltIn(name) ? ui(this.NAME_KEYS[name]) : name; },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
     colorsOf(name) {
       const themes = this.all();
@@ -34182,7 +34367,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = colorSettings.activeThemeName();
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
-      byId('themeCurrent').textContent = ui('settings.themeLabel') + ': ' + (custom ? ui('theme.customNotSaved') : active);
+      byId('themeCurrent').textContent = ui('settings.themeLabel') + ': ' + (custom ? ui('theme.customNotSaved') : themeLibrary.labelOf(active));
       const deletable = !custom && themeLibrary.isInBrowser(active);
       byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)
     },
@@ -35678,7 +35863,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', ui('narrated.button'));
       box.innerHTML = '<h2></h2><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
-      box.querySelector('h2').textContent = DEFAULT_TITLE;
+      box.querySelector('h2').textContent = shownTitle();
       box.querySelector('p').textContent = ui('narrated.startNote');
       const button = box.querySelector('button'), label = button.querySelector('span');
       label.textContent = ui('narrated.start');
@@ -37055,7 +37240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
       stage.inert = true; stage.setAttribute('aria-hidden', 'true');   // (the live slide under the page: not read, not reached with Tab)
-      document.title = DEFAULT_TITLE + ' · ' + ui('readview.windowTitle');
+      document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
       this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -37084,7 +37269,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.appendChild(box);
       applyInterfaceTexts(box);
       markInterface(box.querySelector('.rv-bar'));
-      box.querySelector('.rv-deck').textContent = DEFAULT_TITLE;
+      box.querySelector('.rv-deck').textContent = shownTitle();
       const select = box.querySelector('.rv-theme');
       this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
       select.value = this.theme;
@@ -64826,8 +65011,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function fitStageToWindow() {
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room, round 32A)
+    const room = container === deck && deck.classList.contains('has-review-room') ? parseFloat(deck.style.getPropertyValue('--review-room')) || 0 : 0;   // (a review copy's comment window beside the slide)
     const height = container === deck ? window.innerHeight : container.clientHeight;
-    stage.style.setProperty('--stage-scale', sharedStageScale || Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
+    stage.style.setProperty('--stage-scale', sharedStageScale || Math.min((width - room) / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
     if (presenter.panel && presenter.panel.dataset.previewFor) scalePreview();
     if (hasPresenterView()) slidesDrawer.rescale();
   }
@@ -65016,6 +65202,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
+      this.makeRoom(!this.panel.hidden);
       const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
@@ -65030,6 +65217,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       set('--review-panel-right', side);
       set('--review-panel-width', width);
     },
+    ROOM: 360,   // (the window's width and its two gaps: what the slide gives up on a wide screen)
+    /** A wide screen (900 px and more) where the slide fills the width: the slide gets smaller and moves left, so the window sits
+        beside it instead of over it (as the transcript does). Gives the room back when the window closes. */
+    makeRoom(open) {
+      const width = deck.clientWidth, height = deck.clientHeight;
+      const natural = Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height) * CONFIG.stage.width;
+      const want = open && width >= 900 && (width - natural) / 2 < this.ROOM;
+      if (want === deck.classList.contains('has-review-room')) return;
+      deck.classList.toggle('has-review-room', want);
+      if (want) deck.style.setProperty('--review-room', this.ROOM + 'px'); else deck.style.removeProperty('--review-room');
+      fitStageToWindow();
+    },
     show() {
       this.panel.hidden = false;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
@@ -65041,6 +65240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hide() {
       this.stopPicking();
       this.panel.hidden = true;
+      this.makeRoom(false);
       this.placing = null;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'false');
       this.refresh();
@@ -65166,14 +65366,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
     },
-    /** The pins of this slide: a small marker at the top right corner of the element a comment names (beside its words, not over
-        them), else at the spot that was clicked. */
+    /** Where an element's words end on screen: the last line box of its last text, or null (a picture, no words). */
+    textEnd(element) {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let last = null;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node.nodeValue.trim()) last = node;
+      if (!last) return null;
+      const range = document.createRange();
+      range.selectNodeContents(last);
+      const rects = Array.from(range.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0);
+      return rects.length ? rects[rects.length - 1] : null;
+    },
+    /** The pins of this slide: a small marker just after the last word of the element a comment names (beside its words, not over
+        them; a picture: its top right corner), else at the spot that was clicked. */
     drawPins(here) {
       if (!this.pins) return;
       const scene = currentScene(), box = stage.getBoundingClientRect();
       const percent = (value, size) => Math.min(100, Math.max(0, Math.round(value / size * 1000) / 10));
       const spot = (target, x, y) => {
-        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, rect = element && element.getBoundingClientRect();
+        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, rect = element && (this.textEnd(element) || element.getBoundingClientRect());
         return rect && rect.width ? { x: percent(rect.right - box.left, box.width), y: percent(rect.top - box.top, box.height), corner: true } : { x: Number(x), y: Number(y), corner: false };
       };
       const style = at => 'left:' + at.x + '%;top:' + at.y + '%';

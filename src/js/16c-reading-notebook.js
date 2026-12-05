@@ -381,7 +381,7 @@
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
       stage.inert = true; stage.setAttribute('aria-hidden', 'true');   // (the live slide under the page: not read, not reached with Tab)
-      document.title = DEFAULT_TITLE + ' · ' + ui('readview.windowTitle');
+      document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
       this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -410,7 +410,7 @@
       deck.appendChild(box);
       applyInterfaceTexts(box);
       markInterface(box.querySelector('.rv-bar'));
-      box.querySelector('.rv-deck').textContent = DEFAULT_TITLE;
+      box.querySelector('.rv-deck').textContent = shownTitle();
       const select = box.querySelector('.rv-theme');
       this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
       select.value = this.theme;
