@@ -123,9 +123,7 @@
     },
     /** The pasted picture becomes a new image block (one undo step "Paste"). */
     pasteImageData(file, dataUrl) {
-      const probe = new Image();   // (decoded first: its size is known when it is fitted on the slide)
-      probe.src = dataUrl;
-      probe.decode().catch(() => {}).then(() => this.pasteChange(() => {
+      editorCanvas.decodePicture(dataUrl).then(shown => shown && this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-pasted');
         writeAssetsOf(editor.model, assets);

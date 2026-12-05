@@ -287,11 +287,27 @@
     readFile(file, onDataUrl, replay) {
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const reader = new FileReader();
-      reader.onload = () => editor.whenModelFree().then(free => {   // (not while a save writes)
+      const take = () => editor.whenModelFree().then(free => {   // (not while a save writes)
         if (free) onDataUrl(reader.result);
         else editorHeldImports.hold(replay, file.name, reader.result);   // the page reloads: kept for after it
       });
+      // a picture this browser cannot show (an iPhone HEIC, a damaged PNG) is refused with a message: the placeholder or old picture stays
+      reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => { if (shown) take(); }); else take(); };
+      reader.onerror = () => showToast(ui('editor.pictureCannotShow'));
       reader.readAsDataURL(file);
+    },
+    /** True for a file that is a picture by its type or its name (also a HEIC the browser gives no type). */
+    isPictureFile(file) {
+      return /^image\//i.test(file.type || '') || /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tiff?)$/i.test(file.name || '');
+    },
+    /** Decodes a picture once: true when this browser can show it; false (and a message) when it cannot. */
+    decodePicture(dataUrl) {
+      const probe = new Image();
+      probe.src = dataUrl;
+      return probe.decode().then(() => probe.naturalWidth > 0, () => false).then(shown => {
+        if (!shown) showToast(ui('editor.pictureCannotShow'));
+        return shown;
+      });
     },
     /** A file held over a Save's reload ({ kind, slide, fileName, dataUrl, ... }, editorHeldImports) goes where it was meant, one undo
         step. False when that place is gone (the slide, the picture or the file's name changed): the person picks it again. */
@@ -368,10 +384,8 @@
         A picture is decoded first, so its frame can fit the slide inside the same step; one over largePictureBytes offers Make smaller…. */
     useReplacementMedia(media, file, dataUrl, captions) {
       if (!media.matches('img')) { this.applyReplacement(media, file, dataUrl, captions); return; }
-      const probe = new Image();
-      probe.src = dataUrl;
-      probe.decode().catch(() => {}).then(() => {
-        if (!media.isConnected) return;
+      this.decodePicture(dataUrl).then(shown => {
+        if (!shown || !media.isConnected) return;
         this.applyReplacement(media, file, dataUrl, captions);
         mediaShrink.offerFor(dataUrl);
       });

@@ -95,13 +95,20 @@
     if (hasEditor()) setTimeout(() => whenIdle(() => { editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); }))); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
-  /** After Save and the reload: the element and the panel tab you were on come back, and "Saved" shows for a moment. */
+  /** After Save and the reload: the element and the panel tab you were on come back. */
   function restoreEditorPlace(reopen) {
     if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
     if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
     editor.renderAll();
+  }
+  /** The one confirmation of a save that went well: the Saved pill names the file (and a screen reader hears it). */
+  function savedPill() {
     editor.savedPulse();
-    announce(ui('editor.savedPulse'), true);   // (the pill is hidden from screen readers: they hear it here)
+    const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
+    if (!pulse) return;
+    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
+    pulse.removeAttribute('aria-hidden');
+    pulse.setAttribute('role', 'status');
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
@@ -133,7 +140,9 @@
       await editorDrafts.remove(reopen.draftKey);
     }
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
-    showToast([ui('editor.saved', { file: currentFileName() }), editorHeldImports.afterReload(true)].filter(Boolean).join(' '));   // (a file chosen while it saved goes in now)
+    savedPill();
+    const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
+    if (held) showToast(held);
   }
 
   init();

@@ -414,7 +414,7 @@
   /** A gallery previews for real: the pointer (or the keyboard) on a tile with data-preview calls start(tile); what start
       returns puts things back when the pointer leaves or another tile is reached. Gives the function that ends a preview now. */
   function watchGalleryPreview(list, start) {
-    let hovered = null, putBack = null;
+    let hovered = null, putBack = null, restAt = null, moved = false;   // (a list opened under a resting pointer previews nothing until the pointer moves over 4 px)
     const stop = () => {
       hovered = null;
       const end = putBack;
@@ -429,7 +429,16 @@
       hovered = tile;
       runSafely('gallery preview', () => { putBack = start(tile) || null; });
     };
-    list.addEventListener('pointerover', over);
+    const pointer = event => {
+      if (!moved && event.pointerType === 'mouse') {
+        if (!restAt) { restAt = { x: event.clientX, y: event.clientY }; return; }
+        if (Math.hypot(event.clientX - restAt.x, event.clientY - restAt.y) <= 4) return;
+      }
+      moved = true;
+      over(event);
+    };
+    list.addEventListener('pointerover', pointer);
+    list.addEventListener('pointermove', event => { if (!moved) pointer(event); });
     list.addEventListener('focusin', over);
     list.addEventListener('pointerleave', () => { if (!glide.active) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
     return stop;
