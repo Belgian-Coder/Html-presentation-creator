@@ -18,7 +18,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - **Cue visibility** (what the audience sees after each click): `cueAccess.hidden` and `applyCueState` (06-behaviours.js), `stepsOf` (03-helpers.js). The style sheet reads `data-cue-early` (set by `cueAccess.markEarly`) for items shown before their click; the effects are listed only in `SHOWN_BEFORE_CLICK` (03-helpers.js). Users: `readingText.read` (reading view), `productionCues.of` (cue sheets), the presenter view. Test: `python test.py --full` (cue_parity).
 - **Ctrl+S, Cancel and reload** (the save that must not overlap another): `editor.saveNow` (17-editor-save.js) runs its work in `saveTransaction` (17-editor-save-transaction.js): one save at a time in this tab, in the order asked, the file lock held until a cancelled write is over; `editor.reloadAfterSave` (17-editor-save.js) reopens the page. Test: `tests/save-transaction.test.mjs`.
 - **Cue sheet rows** (printout and show pack): `cueRowsOf` and `cueTableHtml` (10-timer-routes-stills.js); sources `cueSheet.rows` (live) and `editorShowPack.cueSheet` (model). Test: `tests/shared-helpers.test.mjs`.
-- **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-notebook.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-export.js).
+- **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-text.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-export.js).
 - **Add an effect**: `effects.push({ name, selector, build, enter, step })` in a `07-fx-*.js` part (the list `effects` is in 07-components-motion.js); its look in `css/effects-*.css`; its words for the reading version in `readingVersion.effectHtml`; a layout for it (next line). Test: `python test.py`, `theme_check.mjs` when colours change.
 - **Add a layout**: one `<section class="scene" data-name="template-NAME" data-category="..." data-keywords="...">` in `templates/layouts.html`, its CSS in `css/slides.css`. The + Slide window (`layoutFinder`, 17-editor-layouts.js) finds it by itself. Test: `python test.py`.
 - **Add an interface text**: `ui('some.key')` in JS or `data-ui="some.key"` in markup; the English text goes into `data/ui-texts.html` (one JSON entry, next to related keys). `ui` is in 04-texts.js. Test: `python test.py --quick`.
@@ -131,8 +131,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-lesson-paths.js, 476 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 359 lines: Section 16: narratedTranscript and liveCaptions
 - js/16b-custom-code.js, 126 lines: Section 16b: customCode (your own JavaScript through hooks)
-- js/16c-reading-notebook.js, 442 lines: Section 16c: reading view (readingText, the start of readingView)
-- js/16c-reading-notebook-2.js, 379 lines: Section 16c: readingView settings, pause following and audienceNotebook, second half of 16c-reading-notebook
+- js/16c-reading-text.js, 345 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
+- js/16c-reading-view.js, 266 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
+- js/16c-notebook.js, 219 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/17-editor-storage.js [editor], 164 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 85 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over
 - js/17-editor-versions.js [editor], 399 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)

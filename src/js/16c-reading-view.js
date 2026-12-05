@@ -1,0 +1,266 @@
+//@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
+//@ uses: CONFIG, byId, deck, stage, scenes, DECK_ID, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook (from 01-config, 02-state, 03-helpers, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-components-motion, 08-navigation, 09-controls-input, 10-timer-routes-stills, 13-settings-panel, 16c-reading-text, 16c-notebook)
+//@ where: shared
+  /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
+  const readingView = {
+    KEY: DECK_ID + '-deck.readingView',
+    SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
+    THEMES: ['light', 'dark', 'contrast'],
+    box: null,
+    following: true,       // false while this viewer has paused
+    pinned: -1,            // the slide shown while paused
+    scaleAt: 2,            // index in SCALES (large by default)
+    theme: '',
+    renderedKey: '',
+    pageHtml: '',          // what the page shows now (the same words: the nodes stay)
+    drawTimer: 0,
+    captionTimer: 0,
+    hadPeer: false,
+    statusText: '',
+    popup: null,           // a viewer's copy without the presenter view: the window it opened
+
+    /** At start-up: the buttons of the Settings section, and the page itself in a reading window. */
+    init() {
+      const open = byId('btnReadingView'), notes = byId('btnOpenNotes');
+      if (open) open.addEventListener('click', () => { settingsPanel.close(); this.openWindow(); });
+      if (notes) {
+        notes.hidden = !audienceNotebook.available();
+        notes.addEventListener('click', () => { settingsPanel.close(); audienceNotebook.open(false); });
+      }
+      if (sync.view === 'reading') this.setUp();
+    },
+    /** Settings › Open the reading view (and the presenter's More item): a window that follows this one; one at a time, a second press brings it forward. */
+    openWindow() {
+      if (!/^(https?|file):$/.test(location.protocol)) { showToast(ui('readview.needsFile')); return null; }
+      if (hasPresenterView()) return !!openExtraReading();   // (a copy with the presenter view: an extra window of the presenter, section 12c)
+      if (this.popup && !this.popup.closed) { try { this.popup.focus(); } catch (e) { /* not allowed */ } return true; }
+      const url = new URL(location.href);
+      url.searchParams.set('view', 'reading');
+      url.searchParams.set('audience', '1');
+      url.searchParams.set('lang', deckLanguages.code || deckLanguages.originalCode);
+      url.searchParams.set('t', Date.now());
+      url.hash = location.hash;
+      const win = window.open(url.href, 'presentation-reading', 'popup,width=1100,height=800');
+      if (!win) { showToast(ui('readview.popupBlocked')); return null; }
+      this.popup = sync.audienceWindow = win;   // (the window sync sends it every slide, click and caption; it says hello when it is ready)
+      showToast(ui('readview.opened'));
+      return true;
+    },
+
+    /** The reading window: its bar, its page and its captions; it reads the language, size and colours this viewer chose. */
+    setUp() {
+      deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
+      stage.inert = true; stage.setAttribute('aria-hidden', 'true');   // (the live slide under the page: not read, not reached with Tab)
+      document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
+      const prefs = storage.read(this.KEY) || {};
+      this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
+      this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const box = this.box = document.createElement('div');
+      box.className = 'reading-view';
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', ui('readview.title'));
+      box.innerHTML =
+        '<header class="rv-bar">' +
+          '<div class="rv-names"><h1 class="rv-deck"></h1><span class="rv-lang"></span></div>' +
+          '<div class="rv-row">' +
+            '<button type="button" class="rv-pause" data-ui="readview.pause"></button>' +
+            '<button type="button" class="rv-live" data-ui="readview.live" hidden></button>' +
+            '<button type="button" class="rv-previous" data-ui="readview.previous" hidden></button>' +
+            '<button type="button" class="rv-next" data-ui="readview.next" hidden></button>' +
+            '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
+            '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
+            '<button type="button" class="rv-mark" aria-pressed="false"></button>' +
+            '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
+          '</div>' +
+          '<p class="rv-state" role="status"></p>' +
+          '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
+        '</header>' +
+        '<main class="rv-page" tabindex="-1"></main>' +
+        '<div class="rv-captions" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
+      deck.appendChild(box);
+      applyInterfaceTexts(box);
+      markInterface(box.querySelector('.rv-bar'));
+      box.querySelector('.rv-deck').textContent = shownTitle();
+      const select = box.querySelector('.rv-theme');
+      this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
+      select.value = this.theme;
+      select.addEventListener('change', () => { this.theme = select.value; this.apply(); this.save(); });
+      box.querySelector('.rv-pause').addEventListener('click', () => this.pause());
+      box.querySelector('.rv-live').addEventListener('click', () => this.backToLive());
+      box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
+      box.querySelector('.rv-next').addEventListener('click', () => this.move(1));
+      box.querySelector('.rv-smaller').addEventListener('click', () => this.resize(-1));
+      box.querySelector('.rv-bigger').addEventListener('click', () => this.resize(1));
+      box.querySelector('.rv-mark').addEventListener('click', () => audienceNotebook.toggleBookmark());
+      box.querySelector('.rv-notes').addEventListener('click', () => audienceNotebook.open(false));
+      this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
+      this.apply();
+      this.update();
+      setInterval(() => this.updateStatus(), 1500);
+    },
+    /** Size and colours of the page. */
+    apply() {
+      if (!this.box) return;
+      this.box.classList.remove('is-light', 'is-dark', 'is-contrast');
+      this.box.classList.add('is-' + this.theme);
+      this.box.style.setProperty('--rv-scale', String(this.SCALES[this.scaleAt]));
+      this.box.querySelector('.rv-size').textContent = ui('readview.size', { percent: Math.round(this.SCALES[this.scaleAt] * 100) });
+      this.box.querySelector('.rv-smaller').disabled = this.scaleAt === 0;
+      this.box.querySelector('.rv-bigger').disabled = this.scaleAt === this.SCALES.length - 1;
+    },
+    save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme }); },
+    resize(direction) { this.scaleAt = clamp(this.scaleAt + direction, 0, this.SCALES.length - 1); this.apply(); this.save(); },
+    cycleTheme() {
+      this.theme = this.THEMES[(this.THEMES.indexOf(this.theme) + 1) % this.THEMES.length];
+      this.box.querySelector('.rv-theme').value = this.theme;
+      this.apply();
+      this.save();
+    },
+
+    /** The slide this window shows now. */
+    shownIndex() { return this.following ? state.currentIndex : this.limited(this.pinned); },
+    /** True when this window is tied to a talk (a presenting window is or was behind it): it then never shows more than the audience has seen. */
+    linked() { return !!peerWindow() || this.hadPeer; },
+    /** A slide number held back to the live slide while tied to a talk (a pause only goes back, never ahead). */
+    limited(index) { return this.linked() && state.currentIndex >= 0 ? Math.min(index, state.currentIndex) : index; },
+    /** True when the page shows the live slide: following, or paused on the slide the talk is on (then its clicks are the live ones). */
+    onLive(index) { return (this.following || this.linked()) && index === state.currentIndex; },
+    /** The slide and click the viewer is on (a note or a bookmark belongs to it): { name, step }. */
+    spot() {
+      const index = this.shownIndex();
+      return index >= 0 && scenes[index] ? { name: scenes[index].dataset.name, step: this.onLive(index) ? state.step : 0 } : null;
+    },
+    /** Pause following: this viewer stays on the slide that is on screen while the talk goes on. */
+    pause() {
+      if (!this.following || state.currentIndex < 0) return;
+      this.following = false;
+      this.pinned = state.currentIndex;
+      this.update();
+      announce(ui('readview.pausedAnnounce'), true);
+      this.focusPage();
+    },
+    /** Back to live: the page follows the talk again. */
+    backToLive() {
+      if (this.following) return;
+      this.following = true;
+      this.update();
+      announce(ui('readview.liveAnnounce'), true);
+      this.focusPage();
+    },
+    /** Paused: one slide on (direction 1) or back (-1), slides left out passed over. */
+    move(direction) {
+      if (this.following) return;
+      let index = this.limited(this.pinned) + direction;
+      while (index >= 0 && index < scenes.length && isSkipped(scenes[index])) index += direction;
+      if (index < 0 || index >= scenes.length || index !== this.limited(index)) return;   // (tied to a talk: not ahead of the live slide)
+      this.show(index);
+    },
+    /** Shows one slide of its own (the notebook's jump, Previous and Next): the viewer is paused there. */
+    show(index) {
+      this.following = false;
+      this.pinned = this.limited(clamp(index, 0, scenes.length - 1));
+      this.update();
+      this.focusPage();
+    },
+    focusPage() { if (this.box) this.box.querySelector('.rv-page').focus({ preventScroll: true }); },
+
+    /** The talk moved (slide, click, language): draws the page again, a moment later so the slide's own marks are in place. */
+    update() {
+      if (!this.box || state.currentIndex < 0) return;
+      stage.querySelectorAll('video, audio').forEach(media => { media.muted = true; });   // (this window reads: the slide's own sound stays in the talk's window)
+      if (this.pinned < 0) this.pinned = state.currentIndex;
+      const key = [this.shownIndex(), this.onLive(this.shownIndex()) ? state.step : 'p', deckLanguages.code].join(':');
+      this.updateStatus();
+      if (key === this.renderedKey) return;
+      this.renderedKey = key;
+      clearTimeout(this.drawTimer);
+      this.drawTimer = setTimeout(() => this.draw(), 30);
+    },
+    /** The page: the slide's title and its text (following: what the clicks so far show; paused: all of it).
+        The nodes stay when the words are the same. */
+    draw() {
+      const index = this.shownIndex(), scene = scenes[index];
+      if (!this.box || !scene) return;
+      const live = this.onLive(index);
+      let source = scene;
+      if (!live) { source = scene.cloneNode(true); applyCueState(source, undefined, { live: false, effects: false }); }   // (another slide: its end state, all its clicks shown, no cue marks; applyCueState makes it)
+      const reading = readingText.read(source, live);
+      const page = this.box.querySelector('.rv-page');
+      const changed = page.getAttribute('data-slide') !== scene.dataset.name;
+      const title = reading.title || ui('reading.slide', { number: index + 1 });
+      const more = live && !!scene.querySelector('[data-cue-hidden]');   // (click items not shown yet)
+      page.setAttribute('data-slide', scene.dataset.name);
+      page.setAttribute('lang', document.documentElement.lang || 'en');
+      const html = '<figure class="rv-slide still-slide" aria-hidden="true"></figure><p class="rv-count">' + escapeHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + escapeHtml(title) + '</h2>\n' +
+        (reading.html.trim() ? reading.html : '<p class="rv-empty">' + escapeHtml(ui('readview.empty')) + '</p>') +
+        (more ? '<p class="rv-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+      page.classList.toggle('is-new-slide', changed);
+      if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
+      this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
+      if (changed) page.scrollTop = this.box.scrollTop = 0;   // (on a phone the whole view scrolls)
+      this.refreshMarks();
+    },
+    /** The slide's picture beside its words (a still copy, scaled into its box; the words stay the page's own). */
+    drawPicture(figure, index) {
+      const picture = document.createElement('div');
+      picture.className = 'rv-slide-stage';
+      picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
+      figure.appendChild(picture);
+    },
+    /** The bookmark button says whether the slide on the page is bookmarked. */
+    refreshMarks() {
+      if (!this.box) return;
+      const marked = audienceNotebook.isMarked(this.spot());
+      const button = this.box.querySelector('.rv-mark');
+      button.setAttribute('aria-pressed', String(marked));
+      button.textContent = ui(marked ? 'readview.bookmarked' : 'readview.bookmark');
+    },
+    /** The line under the bar: following, waiting, paused (and where the talk is), or no window behind this one. */
+    updateStatus() {
+      if (!this.box) return;
+      const peer = !!peerWindow();
+      if (peer) this.hadPeer = true;
+      let text;
+      if (!peer) text = ui(this.hadPeer ? 'readview.noPresenter' : 'readview.alone');
+      else if (!this.following) text = ui('readview.paused', { live: state.currentIndex >= 0 ? slideCounterText(state.currentIndex) : '' });
+      else text = ui(sync.snapshotApplied ? 'readview.following' : 'readview.waiting');
+      const alone = !peer && !this.hadPeer;
+      if (this.statusText !== text) { this.statusText = text; this.box.querySelector('.rv-state').textContent = text; }
+      this.box.querySelector('.rv-pause').hidden = !this.following || alone;
+      this.box.querySelector('.rv-live').hidden = this.following || alone;
+      this.box.querySelector('.rv-previous').hidden = this.following && !alone;
+      this.box.querySelector('.rv-next').hidden = this.following && !alone;
+      const language = deckLanguages.code ? (deckLanguages.list().find(entry => entry.code === deckLanguages.code) || {}).name || deckLanguages.code : deckLanguages.originalName();
+      const label = ui('readview.language', { name: language });
+      const lang = this.box.querySelector('.rv-lang');
+      if (lang.textContent !== label) lang.textContent = label;
+    },
+    /** Live captions (the presenter's microphone, or a narration): in big type at the foot of the window. */
+    caption(text, hold) {
+      if (!this.box) return;
+      const bar = this.box.querySelector('.rv-captions');
+      bar.textContent = String(text || '');
+      bar.classList.toggle('is-shown', !!text);
+      clearTimeout(this.captionTimer);
+      if (text && !hold) this.captionTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);
+    },
+    /** The window's own keys: P pause or back to live, ← → (paused) one slide, + − text size, T colours, N notes, R bookmark. True when the key was used. */
+    onKey(event) {
+      if (!this.box || event.ctrlKey || event.altKey || event.metaKey) return false;
+      if (event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"], .notebook')) return false;
+      const key = event.key;
+      let used = true;
+      if (key === 'p' || key === 'P') { if (!event.repeat) { if (this.following) this.pause(); else this.backToLive(); } }
+      else if (key === 'ArrowRight' || key === 'PageDown') this.move(1);
+      else if (key === 'ArrowLeft' || key === 'PageUp') this.move(-1);
+      else if (key === '+' || key === '=') this.resize(1);
+      else if (key === '-' || key === '_') this.resize(-1);
+      else if (key === 't' || key === 'T') this.cycleTheme();
+      else if (isKey(event, 'notebook')) { if (!event.repeat) audienceNotebook.open(true); }
+      else if (isKey(event, 'bookmark')) { if (!event.repeat) audienceNotebook.toggleBookmark(); }
+      else used = false;
+      if (used) event.preventDefault();
+      return used;
+    },
+  };
+
