@@ -113,10 +113,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-speakers-cues.js, 161 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 139 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 51 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
-- js/10b-presenter-view.js [presenter], 446 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
-- js/10b-presenter-view-2.js [presenter], 324 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
-- js/10b-presenter-more.js [presenter], 344 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
-- js/11-presenter-drawers.js [presenter], 147 lines: Section 11: the four drawers of the presenter view
+- js/10b-presenter-view.js [presenter], 456 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
+- js/10b-presenter-view-2.js [presenter], 342 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
+- js/10b-presenter-more.js [presenter], 348 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
+- js/11-presenter-drawers.js [presenter], 151 lines: Section 11: the four drawers of the presenter view
 - js/11b-private-preview.js [presenter], 315 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 489 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
 - js/12b-hold-log.js [presenter], 254 lines: Section 12b: hold screen and event log

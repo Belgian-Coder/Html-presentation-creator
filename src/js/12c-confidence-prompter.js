@@ -95,8 +95,8 @@
       this.put('elapsed', formatDuration(elapsed), text => { box.querySelector('.conf-elapsed b').textContent = text; });
       const hasPlan = !!(this.data && this.data.hasPlan && this.data.leftMs !== null);
       const left = hasPlan ? this.now(this.data.leftMs, -1) : 0;
-      const over = hasPlan && left <= -1000;
-      this.put('left', hasPlan ? (over ? '+' + formatDuration(-left) : formatDuration(Math.max(0, Math.ceil(left / 1000) * 1000))) + '|' + over + '|' + (left < 60000) : '', value => {
+      const countdown = countdownText(left), over = hasPlan && countdown.over;
+      this.put('left', hasPlan ? countdown.text + '|' + over + '|' + (left < 60000) : '', value => {
         const part = box.querySelector('.conf-left');
         part.hidden = !value;
         if (!value) return;

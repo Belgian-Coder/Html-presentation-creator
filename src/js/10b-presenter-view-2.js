@@ -1,13 +1,49 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
 //@ uses: deck, presenter, DEFAULT_TITLE, ui, narratedPlay, prompter, stage, editor, soloScreen, qaPreview (from 02-state, 10-timer, 04-texts, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview)
 //@ where: presenter-only
+  /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
     deck.classList.add('is-presenter');
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
     const panel = presenter.panel = document.createElement('div');
     panel.className = 'presenter-view';
-    // the texts come from the interface texts (data-ui, see section 4)
-    panel.innerHTML =
+    panel.innerHTML = presenterPanelHtml();
+    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
+    deck.insertBefore(panel, deck.querySelector('.controls'));
+    panel.querySelector('.presenter-main').appendChild(stage);
+    qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
+    applyPresenterTexts();
+
+    fillChapterList(panel);
+    panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
+    reorderChapterList();
+    textEditor.build(panel.querySelector('.texts-editor'));
+
+    presenterTimer.init();
+    presenterTimer.render();
+    wirePresenterTools(panel);
+    checkRow.setUp(panel);
+    imageSwaps.setUpDropping(panel);
+    slidesDrawer.setUp(panel);
+    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
+    rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
+
+    presenter.refreshTimer = setInterval(() => {
+      panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
+      panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
+      audienceConnection.ping();
+      updatePresenterView();
+    }, CONFIG.presenter.refreshMs);
+    presenterLog.add('view', 'open');   // (round 23A)
+    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
+    fitStageToWindow();
+    updatePresenterView();
+  }
+
+  /** The presenter view's markup: the slide, the side column (timer, tools, More list, rows, next cue, notes), the phone buttons
+      and the four drawers. The texts come from the interface texts (data-ui, see section 4). */
+  function presenterPanelHtml() {
+    return (
       '<div class="presenter-main"></div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
@@ -108,13 +144,12 @@
         '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="texts.title"></div>' +
         '<div class="texts-editor"></div>' +
-      '</aside>';
-    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
-    deck.insertBefore(panel, deck.querySelector('.controls'));
-    panel.querySelector('.presenter-main').appendChild(stage);
-    qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
-    applyPresenterTexts();
+      '</aside>'
+    );
+  }
 
+  /** Fills the presenter view's chapter list: a button per slide (backup slides under their own heading), arrow keys along it. */
+  function fillChapterList(panel) {
     const chapterList = panel.querySelector('.presenter-chapters');
     scenes.forEach((scene, index) => {
       if (index === mainSlideCount) {   // backup slides get their own heading
@@ -142,12 +177,10 @@
       event.stopPropagation();
       if (at >= 0) rows[event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
     });
-    panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
-    reorderChapterList();
-    textEditor.build(panel.querySelector('.texts-editor'));
+  }
 
-    presenterTimer.init();
-    presenterTimer.render();
+  /** Wires the presenter view's buttons (tools, More list, rows, notes size, phone Back and Next) and sets up the boxes that own a part of it. */
+  function wirePresenterTools(panel) {
     const onToolClick = (selector, action) => panel.querySelector(selector).addEventListener('click', event => {
       focusReturn.note(event.currentTarget);
       event.currentTarget.blur();
@@ -201,22 +234,6 @@
     presenterMore.setUp(panel);
     if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
-    checkRow.setUp(panel);
-    imageSwaps.setUpDropping(panel);
-    slidesDrawer.setUp(panel);
-    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
-    rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
-
-    presenter.refreshTimer = setInterval(() => {
-      panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
-      panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
-      audienceConnection.ping();
-      updatePresenterView();
-    }, CONFIG.presenter.refreshMs);
-    presenterLog.add('view', 'open');   // (round 23A)
-    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
-    fitStageToWindow();
-    updatePresenterView();
   }
 
   /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
@@ -251,7 +268,6 @@
     panel.dataset.previewFor = '';   // the preview and notes are drawn again on the next refresh
   }
 
-  /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   /** A talk version chosen (section 10 talkRoutes): the chapter list shows its slides first, in its order and numbered
       along it, then the ones it leaves out under their own heading (faint), then the backup slides; the route picker
       follows, and the Slides drawer and the next-slide preview are drawn again. */
@@ -283,12 +299,14 @@
     panel.dataset.previewFor = '';   // (the next slide may be another one now)
   }
 
+  /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   function retitleChapterList() {
     chapterListButtons().forEach((button, index) => {
       button.querySelector('.chapter-title').textContent = titleOf(scenes[index]);
     });
   }
 
+  /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */
   function hidePresenterView() {
     if (!presenter.panel) return;
     presenterLog.add('view', 'close');   // (round 23A)

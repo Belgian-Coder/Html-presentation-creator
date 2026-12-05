@@ -30100,6 +30100,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const saved = storage.read(CONFIG.storageKeys.cueSheet) || {};
       return { start: typeof saved.start === 'string' && this.startSeconds(saved.start) !== null ? saved.start : '', thumbs: saved.thumbs === true };
     },
+    /** Remembers the cue sheet's start time and thumbnails in this browser. */
     save(options) { storage.write(CONFIG.storageKeys.cueSheet, { start: options.start || '', thumbs: !!options.thumbs }); },
     /** The slides of the cue sheet in the order of the talk being presented (no backup slides, none marked Skip), each with
         its click cues, notes (HTML), planned seconds and the seconds from the start until it is done. */
@@ -30230,6 +30231,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.scrollTop = Math.max(0, first.offsetTop - 8);
       }
     },
+    /** The notes' text size kept in this browser (1: normal). */
     scale() {
       const saved = storage.read(CONFIG.storageKeys.notesScale);
       return Number.isFinite(saved) ? clamp(saved, CONFIG.notes.minScale, CONFIG.notes.maxScale) : 1;
@@ -30240,6 +30242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       storage.write(CONFIG.storageKeys.notesScale, Math.round(scale * 100) / 100);
       this.applySize();
     },
+    /** Applies the notes' text size and brings the current line into view again. */
     applySize() {
       if (!presenter.panel) return;
       presenter.panel.style.setProperty('--notes-scale', this.scale());
@@ -30257,19 +30260,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return paceTracker.plannedTotalMs() - presenterTimer.elapsedMs();
   }
 
+  /** The countdown as words: { text: "07:42" left, or "+00:12" over time, over: true past zero }. The first second past zero still reads "00:00" left. */
+  function countdownText(leftMs) {
+    const over = leftMs <= -1000;
+    return { text: over ? '+' + formatDuration(-leftMs) : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)), over };
+  }
+
+  /** The countdown next to the timer and the timer card's bar of the plan spent. */
   function updateCountdown(panel) {
     const leftMs = plannedTimeLeftMs();
     const countdown = panel.querySelector('.presenter-countdown');
-    const isOverTime = leftMs <= -1000;   // the first second past zero still reads "00:00 left"
-    countdown.innerHTML = isOverTime
-      ? '+' + formatDuration(-leftMs) + '<small>' + escapeHtml(ui('countdown.over')) + '</small>'
-      : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)) + '<small>' + escapeHtml(ui('countdown.left')) + '</small>';
+    const { text, over: isOverTime } = countdownText(leftMs);
+    countdown.innerHTML = text + '<small>' + escapeHtml(ui(isOverTime ? 'countdown.over' : 'countdown.left')) + '</small>';
     countdown.classList.toggle('is-over-time', isOverTime);
     const planned = paceTracker.plannedTotalMs();   // (the bar of the timer card: the share of the plan that is spent)
     panel.querySelector('.presenter-top').style.setProperty('--time-progress', presenterTimer.waitingForFirstAdvance || !planned ? 0 : clamp(presenterTimer.elapsedMs() / planned, 0, 1));
   }
 
-
+  /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   function scaleNextSlidePreview() {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
@@ -30284,6 +30292,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (presenter.panel) runSafely('presenter view', refreshPresenterPanel);
   }
 
+  /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
   function refreshPresenterPanel() {
     const panel = presenter.panel;
     const index = state.currentIndex;
@@ -30339,6 +30348,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenterLog.render();   // (round 23A)
   }
 
+  /** The buttons of the presenter view's chapter list, one per slide ([] without the view). */
   function chapterListButtons() {
     return presenter.panel ? Array.from(presenter.panel.querySelectorAll('.presenter-chapters button')) : [];
   }
@@ -30422,13 +30432,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(hover: none)').matches && long < 1100;
   }
 
+  /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
     deck.classList.add('is-presenter');
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
     const panel = presenter.panel = document.createElement('div');
     panel.className = 'presenter-view';
-    // the texts come from the interface texts (data-ui, see section 4)
-    panel.innerHTML =
+    panel.innerHTML = presenterPanelHtml();
+    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
+    deck.insertBefore(panel, deck.querySelector('.controls'));
+    panel.querySelector('.presenter-main').appendChild(stage);
+    qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
+    applyPresenterTexts();
+
+    fillChapterList(panel);
+    panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
+    reorderChapterList();
+    textEditor.build(panel.querySelector('.texts-editor'));
+
+    presenterTimer.init();
+    presenterTimer.render();
+    wirePresenterTools(panel);
+    checkRow.setUp(panel);
+    imageSwaps.setUpDropping(panel);
+    slidesDrawer.setUp(panel);
+    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
+    rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
+
+    presenter.refreshTimer = setInterval(() => {
+      panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
+      panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
+      audienceConnection.ping();
+      updatePresenterView();
+    }, CONFIG.presenter.refreshMs);
+    presenterLog.add('view', 'open');   // (round 23A)
+    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
+    fitStageToWindow();
+    updatePresenterView();
+  }
+
+  /** The presenter view's markup: the slide, the side column (timer, tools, More list, rows, next cue, notes), the phone buttons
+      and the four drawers. The texts come from the interface texts (data-ui, see section 4). */
+  function presenterPanelHtml() {
+    return (
       '<div class="presenter-main"></div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
@@ -30529,13 +30575,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="texts.title"></div>' +
         '<div class="texts-editor"></div>' +
-      '</aside>';
-    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
-    deck.insertBefore(panel, deck.querySelector('.controls'));
-    panel.querySelector('.presenter-main').appendChild(stage);
-    qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
-    applyPresenterTexts();
+      '</aside>'
+    );
+  }
 
+  /** Fills the presenter view's chapter list: a button per slide (backup slides under their own heading), arrow keys along it. */
+  function fillChapterList(panel) {
     const chapterList = panel.querySelector('.presenter-chapters');
     scenes.forEach((scene, index) => {
       if (index === mainSlideCount) {   // backup slides get their own heading
@@ -30563,12 +30608,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       event.stopPropagation();
       if (at >= 0) rows[event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
     });
-    panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
-    reorderChapterList();
-    textEditor.build(panel.querySelector('.texts-editor'));
+  }
 
-    presenterTimer.init();
-    presenterTimer.render();
+  /** Wires the presenter view's buttons (tools, More list, rows, notes size, phone Back and Next) and sets up the boxes that own a part of it. */
+  function wirePresenterTools(panel) {
     const onToolClick = (selector, action) => panel.querySelector(selector).addEventListener('click', event => {
       focusReturn.note(event.currentTarget);
       event.currentTarget.blur();
@@ -30622,22 +30665,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenterMore.setUp(panel);
     if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
-    checkRow.setUp(panel);
-    imageSwaps.setUpDropping(panel);
-    slidesDrawer.setUp(panel);
-    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
-    rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
-
-    presenter.refreshTimer = setInterval(() => {
-      panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
-      panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
-      audienceConnection.ping();
-      updatePresenterView();
-    }, CONFIG.presenter.refreshMs);
-    presenterLog.add('view', 'open');   // (round 23A)
-    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
-    fitStageToWindow();
-    updatePresenterView();
   }
 
   /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
@@ -30672,7 +30699,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.dataset.previewFor = '';   // the preview and notes are drawn again on the next refresh
   }
 
-  /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   /** A talk version chosen (section 10 talkRoutes): the chapter list shows its slides first, in its order and numbered
       along it, then the ones it leaves out under their own heading (faint), then the backup slides; the route picker
       follows, and the Slides drawer and the next-slide preview are drawn again. */
@@ -30704,12 +30730,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.dataset.previewFor = '';   // (the next slide may be another one now)
   }
 
+  /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   function retitleChapterList() {
     chapterListButtons().forEach((button, index) => {
       button.querySelector('.chapter-title').textContent = titleOf(scenes[index]);
     });
   }
 
+  /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */
   function hidePresenterView() {
     if (!presenter.panel) return;
     presenterLog.add('view', 'close');   // (round 23A)
@@ -30752,7 +30780,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.applyPreview(panel);
       this.lastHtml = '';
     },
+    /** True when the presenter chose the smaller slide on a phone (kept in this browser). */
     isSmall() { return storage.read(CONFIG.storageKeys.previewSmall) === true; },
+    /** Switches between the smaller and the normal slide. */
     togglePreview() {
       storage.write(CONFIG.storageKeys.previewSmall, !this.isSmall());
       this.applyPreview(presenter.panel);
@@ -30809,7 +30839,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   const presenterMore = {
+    /** The More list (null without the presenter view). */
     list() { return presenter.panel ? presenter.panel.querySelector('.presenter-more-panel') : null; },
+    /** True while the More list is open. */
     isOpen() { const list = this.list(); return !!list && !list.hidden; },
     /** Opens or closes the list (and says so on the button). */
     set(open) {
@@ -31106,6 +31138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         drawer.classList.toggle('is-open', opens);
         if (opens && onOpen) onOpen();
       },
+      /** Closes this drawer. */
       close() {
         const drawer = this.element();
         if (drawer) drawer.classList.remove('is-open');
@@ -31140,6 +31173,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     box.textContent = modifiers.concat(event.key === ' ' ? 'Space' : event.key).join('+');
   }
 
+  /** The rows of the Keys drawer: every action with its keys, and the mouse wheel. */
   function keyListHtml() {
     const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action));
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
@@ -31157,6 +31191,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => slidesDrawer.render()), {
     isDrawn: false,
 
+    /** A new presenter view: the drawer's columns, and its pictures drawn when the pointer comes near. */
     setUp(panel) {
       this.isDrawn = false;
       const drawer = panel.querySelector('.slides-drawer');
@@ -31219,6 +31254,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         picture.firstChild.style.transform = 'scale(' + picture.clientWidth / CONFIG.stage.width + ')';
       });
     },
+    /** Marks the picture of the slide on show. */
     markCurrent() {
       if (!presenter.panel || !this.isDrawn) return;
       presenter.panel.querySelectorAll('.slide-card').forEach(card => {
@@ -32793,8 +32829,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.put('elapsed', formatDuration(elapsed), text => { box.querySelector('.conf-elapsed b').textContent = text; });
       const hasPlan = !!(this.data && this.data.hasPlan && this.data.leftMs !== null);
       const left = hasPlan ? this.now(this.data.leftMs, -1) : 0;
-      const over = hasPlan && left <= -1000;
-      this.put('left', hasPlan ? (over ? '+' + formatDuration(-left) : formatDuration(Math.max(0, Math.ceil(left / 1000) * 1000))) + '|' + over + '|' + (left < 60000) : '', value => {
+      const countdown = countdownText(left), over = hasPlan && countdown.over;
+      this.put('left', hasPlan ? countdown.text + '|' + over + '|' + (left < 60000) : '', value => {
         const part = box.querySelector('.conf-left');
         part.hidden = !value;
         if (!value) return;

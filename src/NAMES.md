@@ -73,8 +73,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
 - js/10-stills-print.js: slideNumberText, stillDeckBox, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides
 - js/10-presenter-bridges.js: updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, holdAudience, applyAudienceHold, audienceIsHeld, holdForSnapshot, heldForResume, +18 more
-- js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet, nextPreviewCache, renderNextSlidePreview, notesView, plannedTimeLeftMs, updateCountdown, +10 more
-- js/10b-presenter-view-2.js: buildPresenterPanel, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView, moveAudienceToProjector
+- js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet, nextPreviewCache, renderNextSlidePreview, notesView, plannedTimeLeftMs, countdownText, +11 more
+- js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView, moveAudienceToProjector
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, timeRecovery, presenterView
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, chapterDrawer, keysDrawer, KEY_HELP, showLastKey, keyListHtml, textsDrawer, slidesDrawer
 - js/11b-private-preview.js: foldForSearch, qaPreview

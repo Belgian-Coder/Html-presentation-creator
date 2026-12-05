@@ -10,7 +10,9 @@
       this.applyPreview(panel);
       this.lastHtml = '';
     },
+    /** True when the presenter chose the smaller slide on a phone (kept in this browser). */
     isSmall() { return storage.read(CONFIG.storageKeys.previewSmall) === true; },
+    /** Switches between the smaller and the normal slide. */
     togglePreview() {
       storage.write(CONFIG.storageKeys.previewSmall, !this.isSmall());
       this.applyPreview(presenter.panel);
@@ -67,7 +69,9 @@
   };
 
   const presenterMore = {
+    /** The More list (null without the presenter view). */
     list() { return presenter.panel ? presenter.panel.querySelector('.presenter-more-panel') : null; },
+    /** True while the More list is open. */
     isOpen() { const list = this.list(); return !!list && !list.hidden; },
     /** Opens or closes the list (and says so on the button). */
     set(open) {
