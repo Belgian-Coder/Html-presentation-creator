@@ -1,9 +1,9 @@
 // Numbers on charts: scaled units (k€, M€, mln), the deck's decimal mark, small negatives, 100% stacks, equal label wrapping.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { CHART_NUMBER_NAMES, load, plain } from './helpers.mjs';
 
-const make = mark => load(['chartCompactLocal', 'chartCompactWords', 'numberLanguage', 'chartExactStep', 'chartTargetText', 'percentText', 'writtenDecimalSign', 'chartTypedGroup', 'chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually', 'chartGroupMark'], { Math, chartGroupFrom: 5, documentDecimalMark: () => mark });
+const make = mark => load([...CHART_NUMBER_NAMES, 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually'], { Math, chartGroupFrom: 5, documentDecimalMark: () => mark });
 const en = make('.'), nl = make(',');
 
 test('scaled units are not shortened again', () => {

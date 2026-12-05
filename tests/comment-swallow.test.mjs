@@ -2,15 +2,12 @@
 // happened three times (rounds 64, 117 and in FORMATS); --quick never noticed. Fast: text only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-const dir = new URL('../src/js/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+import { jsParts } from './helpers.mjs';
 
 test('no code hidden behind a line comment', () => {
   const found = [];
-  for (const file of readdirSync(dir).filter(name => name.endsWith('.js'))) {
-    readFileSync(join(dir, file), 'utf8').split('\n').forEach((line, i) => {
+  for (const { name: file, text } of jsParts) {
+    text.split('\n').forEach((line, i) => {
       const at = line.indexOf('   // ');
       if (at < 0) return;
       const comment = line.slice(at);

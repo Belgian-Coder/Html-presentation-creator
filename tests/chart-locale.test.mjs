@@ -1,10 +1,9 @@
 // Chart numbers by language (round 156): one rule for a lone mark before three digits, compact words, percent spacing, targets and totals.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './helpers.mjs';
+import { CHART_NUMBER_NAMES, load } from './helpers.mjs';
 
-const NAMES = ['documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartGroupMark', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
-  'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartDeltaOf', 'chartPointsText', 'chartGroupFor', 'chartGroupAdd'];
+const NAMES = [...CHART_NUMBER_NAMES, 'documentDecimalMark', 'parseChartNumber', 'chartNiceText', 'chartDeltaOf', 'chartPointsText', 'chartGroupFor', 'chartGroupAdd'];
 /** The chart helpers of a deck in `lang`, with `decimal` set on #deck (data-decimal) or not. */
 const deck = (lang, decimal) => load(NAMES, {
   Math, chartGroupFrom: 5, ui: (key, values) => key + ' ' + (values && values.n),

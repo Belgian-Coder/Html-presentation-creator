@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const JS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js');
-const files = readdirSync(JS).filter(name => name.endsWith('.js')).map(name => readFileSync(join(JS, name), 'utf8'));
+/** The parts of the main script: [{ name, text }] of every src/js/*.js (by file name). */
+export const jsParts = readdirSync(JS).filter(name => name.endsWith('.js')).sort().map(name => ({ name, text: readFileSync(join(JS, name), 'utf8') }));
+const files = jsParts.map(part => part.text);
+
+/** The chart number helpers that every chart test loads (a test adds the helpers it needs on top). */
+export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'numberLanguage', 'percentText', 'chartTypedGroup', 'chartGroupMark', 'chartNumberText', 'formatChartNumber',
+  'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText'];
 
 /** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation). */
 export function sourceOf(name) {

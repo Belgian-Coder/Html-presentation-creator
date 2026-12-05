@@ -4,10 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load } from './helpers.mjs';
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const isDarkColor = hex => { const v = parseInt(hex.slice(1), 16); return (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255 < 0.5; };
-const { hexToHsv, hsvToHex, hexContrast, paletteFrom, HARMONIES, FONT_PAIRINGS, fontPairingTokens } =
-  load(['hexToRgb', 'rgbToHex', 'hexToHsv', 'hsvToHex', 'wcagContrast', 'hexContrast', 'readableOn', 'paletteFrom', 'HARMONIES', 'FONT_PAIRINGS', 'fontPairingTokens'], { clamp, isDarkColor });
+const { isDarkColor, hexToHsv, hsvToHex, hexContrast, paletteFrom, HARMONIES, FONT_PAIRINGS, fontPairingTokens } =
+  load(['clamp', 'isDarkColor', 'hexToRgb', 'rgbToHex', 'hexToHsv', 'hsvToHex', 'wcagContrast', 'hexContrast', 'readableOn', 'paletteFrom', 'HARMONIES', 'FONT_PAIRINGS', 'fontPairingTokens']);
 
 test('hex and HSV go both ways', () => {
   for (const hex of ['#0b1a20', '#f4b63f', '#ffffff', '#000000', '#a99cf4', '#e3120b']) assert.equal(hsvToHex(...hexToHsv(hex)), hex);

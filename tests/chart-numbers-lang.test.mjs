@@ -4,11 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load } from './helpers.mjs';
+import { CHART_NUMBER_NAMES, load } from './helpers.mjs';
 
-const NAMES = ['documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartGroupMark', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
-  'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartCompactDiv', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartShown',
-  'chartAxisWord', 'chartZeroTicks', 'chartGroupFor', 'chartGroupAdd', 'chartStackDecimals', 'chartStackTotals'];
+const NAMES = [...CHART_NUMBER_NAMES, 'documentDecimalMark', 'parseChartNumber', 'chartNiceText', 'chartCompactDiv', 'chartShown', 'chartAxisWord', 'chartZeroTicks', 'chartGroupFor', 'chartGroupAdd', 'chartStackDecimals', 'chartStackTotals'];
 /** The chart helpers of a deck in `lang`. */
 const deck = lang => load(NAMES, {
   Math, chartGroupFrom: 5, ui: key => key,
