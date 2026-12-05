@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, exports), new presentation, PDF, cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-core)
-//@ uses: editor, showToast, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 17-editor-routes, 17-editor-storage)
+//@ uses: editor, showToast, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 17-editor-routes, 17-editor-storage, 19-tools-style)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -157,12 +157,18 @@
       const run = async () => {
         if (this.reloading) return;   // (the save before is reopening the page)
         this.blockEdits(true);
+        // a first Check my slides still measuring in steps stops: Save comes first (the page reloads after it; otherwise it goes on below)
+        const checking = !!editorTools.checkRun && editorTools.checkOpen && !editorTools.checkedOnce;
+        if (checking) editorTools.checkRun = null;
         try {
           await work();
         } catch (error) {
           showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, { label: ui('cmd.saveAs'), run: () => editor.saveAs() });   // (Save as: another way out, and the message stays)
         } finally {
-          if (!this.reloading) this.blockEdits(false);
+          if (!this.reloading) {
+            this.blockEdits(false);
+            if (checking && editorTools.checkOpen && !editorTools.checkedOnce) runSafely('check', () => this.renderPanel());
+          }
         }
       };
       this.saveQueue = (this.saveQueue || Promise.resolve()).then(run);
@@ -239,14 +245,18 @@
       });
       grid.append(note, buttons);
     },
-    /** The save window, then Save into the chosen file. Another name: asked first. The same name is not enough (another
+    /** The save window, then Save into the chosen file. Another name: a new, empty file gets the work as a separate
+        presentation; one with something in it is replaced only when you say so. The same name is not enough (another
         folder, another copy): its content decides. This file: saved. A new, empty file: a separate copy there, this page's
-        file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so. */
+        file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so
+        (askToReplace, in the editor: no browser question). */
     async pickAndSave(save) {
       const handle = await this.pickFile(currentFileName());
       if (!handle) return;
       if (handle.name !== currentFileName()) {
-        if (askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) await this.saveInto(handle, save);
+        const file = await this.readHandle(handle);
+        if (!file || file.size) { this.askToReplace(handle, ui('editor.otherFileName', { file: handle.name, current: currentFileName() })); return; }   // (its content would be lost, or cannot be read)
+        await this.saveInto(handle, save);
         return;
       }
       const intoFile = async inSave => {
@@ -254,10 +264,32 @@
         if (!file || !file.size) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
         const identical = await this.isThisPage(file);   // (the same text: nothing to lose, the system already asked to replace it)
-        if (!identical && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
+        if (!identical) { this.askToReplace(handle, ui('editor.pickedOtherContent', { file: handle.name })); return; }
         await this.saveInto(handle, inSave);
       };
       await (save ? intoFile(save) : saveTransaction(intoFile, true));
+    },
+    /** The chosen file holds something else than this page (`question` says what): nothing is written until you choose Replace it with my work (a save of its own) or Cancel. */
+    askToReplace(handle, question) {
+      const dialog = this.openDialog(ui('editor.fileChangedTitle'), { icon: 'alert' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const note = document.createElement('p');
+      note.className = 'editor-note';
+      note.style.gridColumn = '1 / -1';
+      note.textContent = question;
+      const buttons = document.createElement('div');
+      buttons.className = 'editor-buttons';
+      buttons.style.gridColumn = '1 / -1';
+      [['cancel', 'editor.cancel', () => {}], ['overwrite', 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))]].forEach(([choice, key, action]) => {
+        const button = document.createElement('button');
+        button.dataset.fileChoice = choice;
+        button.classList.toggle('is-primary', choice === 'cancel');   // (the safe choice: nothing is replaced)
+        button.textContent = ui(key);
+        button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });
+        buttons.appendChild(button);
+      });
+      grid.append(note, buttons);
     },
     /** Whether Save may write into `handle` without asking: it was written in this session, or this page is the file
         that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
