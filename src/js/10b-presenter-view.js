@@ -200,18 +200,29 @@
     },
   };
 
-  /** The small preview of slide `index`; -1 shows "End of the presentation" (or "Last backup slide"). */
-  function renderNextSlidePreview(index) {
+  /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
+  const nextPreviewCache = new Map();
+
+  /** The small preview of slide `index` at click `step` (0: the slide as it opens); -1 shows "End of the presentation" (or "Last backup slide"). */
+  function renderNextSlidePreview(index, step) {
     const box = presenter.panel.querySelector('.presenter-preview');
     box.innerHTML = '';
+    const label = presenter.panel.querySelector('.presenter-next-text .presenter-label > span[data-ui]');
+    const labelKey = step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so
+    if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
       const text = isBackupSlide(state.currentIndex) ? ui('presenter.lastBackupSlide') : ui('presenter.endOfPresentation');
       box.innerHTML = '<div class="presenter-preview-end">' + escapeHtml(text) + '</div>';
       return;
     }
-    const previewStage = document.createElement('div');
-    previewStage.className = 'presenter-preview-stage';
-    previewStage.appendChild(makeStillCopy(index));
+    const key = index + ':' + (step || 0);
+    let previewStage = nextPreviewCache.get(key);
+    if (!previewStage) {
+      previewStage = document.createElement('div');
+      previewStage.className = 'presenter-preview-stage';
+      previewStage.appendChild(step > 0 ? makeStillCopy(index, step) : makeStillCopy(index));
+      nextPreviewCache.set(key, previewStage);
+    }
     box.appendChild(previewStage);
     scalePreview();
   }
@@ -313,9 +324,16 @@
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
       panel.dataset.previewFor = index;
-      renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index));   // the end of an agenda chapter shows the agenda
+      panel.dataset.previewStep = '';
+      nextPreviewCache.clear();
       notesView.show(index);
       scrollChapterListTo(index);
+    }
+    const nextStep = state.step < stepsOf(scenes[index]) ? state.step + 1 : 0;   // the Next picture: the next click while the slide has one, else the next slide
+    if (panel.dataset.previewStep !== String(nextStep)) {
+      panel.dataset.previewStep = nextStep;
+      if (nextStep) renderNextSlidePreview(index, nextStep);
+      else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
     panel.querySelector('.presenter-phone-count').textContent = slideCounterText(index);   // (the phone layout's Back / Next bar, round 30B)
@@ -402,13 +420,13 @@
       sync.helloReceived = false;
       sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', 'popup,width=1280,height=720');
       audienceConnection.onOpened();
-      if (!sync.audienceWindow) {
-        showToast(ui('toast.popupBlocked'));
-        return;
+      if (!sync.audienceWindow) {   // blocked (no click of the person, e.g. P in the preview tab): the presenter view opens anyway, a button opens the window with a real click
+        showToast(ui('toast.popupBlocked'), null, { label: ui('presenter.openAudienceButton'), run: () => showPresenterView(true) });
+      } else {
+        setTimeout(() => {
+          if (!sync.helloReceived) showToast(ui('toast.audienceDidNotConnect'));
+        }, CONFIG.presenter.connectTimeoutMs);
       }
-      setTimeout(() => {
-        if (!sync.helloReceived) showToast(ui('toast.audienceDidNotConnect'));
-      }, CONFIG.presenter.connectTimeoutMs);
     }
     if (presenter.panel) { updatePresenterView(); return; }
     buildPresenterPanel();

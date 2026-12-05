@@ -321,7 +321,7 @@
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click, round 34B)
     openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
-    closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
+    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first (round 26B)
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     close: hidePresenterView,

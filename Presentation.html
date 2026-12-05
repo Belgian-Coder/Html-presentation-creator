@@ -4779,8 +4779,8 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .print-pages { display: none; }
 .print-page { break-after: page; break-inside: avoid; font-family: var(--font-body); color: #111; }
 .print-page:last-child { break-after: auto; }
-.print-pages:not(.is-handout) > .print-page { height: var(--print-page-height, 190.2mm); overflow: hidden; display: flex; align-items: center; }
-.print-pages:not(.is-handout) .print-slide { border-radius: 0; outline: none; }   /* (a slide page: the slide in the middle of the page) */
+.print-pages:not(.is-handout) > .print-page { height: var(--print-page-height, 190.2mm); overflow: hidden; display: flex; align-items: center; background: var(--color-background); }   /* (the slide's own background to the page edge: no white strip) */
+.print-pages:not(.is-handout) .print-slide { width: 100%; border-radius: 0; outline: none; }   /* (a slide page: the slide in the middle of the page) */
 .print-pages.is-handout .print-page { break-after: auto; margin-bottom: 8mm; }   /* (the handout: two slides a page when their notes are short; a page never splits) */
 .print-heading { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: .3mm solid #111; font-family: var(--font-display); font-size: 14pt; font-weight: 700; line-height: 1.2; color: #111; }
 .print-heading b { flex: none; padding: .4mm 2.4mm; border-radius: 1.4mm; background: #111; color: #fff; font-family: var(--font-mono); font-size: 9pt; }
@@ -10197,6 +10197,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.settingsTooltip": "Settings, export, print and PDF",
   "presenter.exitButton": "Exit (Esc)",
   "presenter.nextLabel": "Next",
+  "presenter.nextClickLabel": "Next click",
   "presenter.clicksOne": "The next click goes to the next slide",
   "presenter.clicksMany": "{clicks} clicks left before the next slide",
   "presenter.lastSlide": "Last slide",
@@ -10332,7 +10333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.presenterNeedsFile": "Presenter view opens from the presentation file itself (a file or web page in Chrome or Edge). Open that file and press P.",
   "toast.presenterInPreview": "This is a preview tab. The presenter view opens in the presentation's own tab.",
   "toast.presenterInPreviewButton": "Present with presenter view",
-  "toast.popupBlocked": "The browser blocked the audience window. Allow pop-ups for this file, then press P again.",
+  "toast.popupBlocked": "The browser blocked the audience window. Press Open audience window, or allow pop-ups for this file.",
   "toast.audienceDidNotConnect": "The audience window did not connect. Open the downloaded file directly in Chrome or Edge and press P.",
   "toast.oneScreenOnly": "Only one screen found. Connect the projector, then try again.",
   "toast.audienceNotOpen": "The audience window is not open. Press P first.",
@@ -27498,7 +27499,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'exitPresenter')) {
       if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
       else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
-      else if (closePresenterMore()) { /* Esc first closes the More list of the presenter toolbar */ }
+      else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
       else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
       else if (presenter.panel) closePresenterView();
       else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
@@ -29243,7 +29244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const pages = document.createElement('div');
     pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
     pages.style.setProperty('--print-width', widthMm + 'mm');
-    pages.style.setProperty('--print-scale', widthMm * pixelsPerMm / CONFIG.stage.width);
+    pages.style.setProperty('--print-scale', (widthMm * pixelsPerMm + (withNotes ? 0 : 1)) / CONFIG.stage.width);   // (a slide page: 1 px wider, so rounding never leaves a strip of page at the right; the slide clips it)
     const logo = stage.querySelector('.logo');
     talkRoutes.printOrder().forEach(index => {   // (a route: its slides in its order, then the backup slides)
       const scene = scenes[index];
@@ -29538,18 +29539,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** The small preview of slide `index`; -1 shows "End of the presentation" (or "Last backup slide"). */
-  function renderNextSlidePreview(index) {
+  /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
+  const nextPreviewCache = new Map();
+
+  /** The small preview of slide `index` at click `step` (0: the slide as it opens); -1 shows "End of the presentation" (or "Last backup slide"). */
+  function renderNextSlidePreview(index, step) {
     const box = presenter.panel.querySelector('.presenter-preview');
     box.innerHTML = '';
+    const label = presenter.panel.querySelector('.presenter-next-text .presenter-label > span[data-ui]');
+    const labelKey = step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so
+    if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
       const text = isBackupSlide(state.currentIndex) ? ui('presenter.lastBackupSlide') : ui('presenter.endOfPresentation');
       box.innerHTML = '<div class="presenter-preview-end">' + escapeHtml(text) + '</div>';
       return;
     }
-    const previewStage = document.createElement('div');
-    previewStage.className = 'presenter-preview-stage';
-    previewStage.appendChild(makeStillCopy(index));
+    const key = index + ':' + (step || 0);
+    let previewStage = nextPreviewCache.get(key);
+    if (!previewStage) {
+      previewStage = document.createElement('div');
+      previewStage.className = 'presenter-preview-stage';
+      previewStage.appendChild(step > 0 ? makeStillCopy(index, step) : makeStillCopy(index));
+      nextPreviewCache.set(key, previewStage);
+    }
     box.appendChild(previewStage);
     scalePreview();
   }
@@ -29651,9 +29663,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
       panel.dataset.previewFor = index;
-      renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index));   // the end of an agenda chapter shows the agenda
+      panel.dataset.previewStep = '';
+      nextPreviewCache.clear();
       notesView.show(index);
       scrollChapterListTo(index);
+    }
+    const nextStep = state.step < stepsOf(scenes[index]) ? state.step + 1 : 0;   // the Next picture: the next click while the slide has one, else the next slide
+    if (panel.dataset.previewStep !== String(nextStep)) {
+      panel.dataset.previewStep = nextStep;
+      if (nextStep) renderNextSlidePreview(index, nextStep);
+      else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
     panel.querySelector('.presenter-phone-count').textContent = slideCounterText(index);   // (the phone layout's Back / Next bar, round 30B)
@@ -29740,13 +29759,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       sync.helloReceived = false;
       sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', 'popup,width=1280,height=720');
       audienceConnection.onOpened();
-      if (!sync.audienceWindow) {
-        showToast(ui('toast.popupBlocked'));
-        return;
+      if (!sync.audienceWindow) {   // blocked (no click of the person, e.g. P in the preview tab): the presenter view opens anyway, a button opens the window with a real click
+        showToast(ui('toast.popupBlocked'), null, { label: ui('presenter.openAudienceButton'), run: () => showPresenterView(true) });
+      } else {
+        setTimeout(() => {
+          if (!sync.helloReceived) showToast(ui('toast.audienceDidNotConnect'));
+        }, CONFIG.presenter.connectTimeoutMs);
       }
-      setTimeout(() => {
-        if (!sync.helloReceived) showToast(ui('toast.audienceDidNotConnect'));
-      }, CONFIG.presenter.connectTimeoutMs);
     }
     if (presenter.panel) { updatePresenterView(); return; }
     buildPresenterPanel();
@@ -30402,7 +30421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click, round 34B)
     openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
-    closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
+    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first (round 26B)
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     close: hidePresenterView,
@@ -30450,6 +30469,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (drawer) drawer.classList.remove('is-open');
       },
     };
+  }
+
+  /** Esc: closes the drawer its key keeps open; true when one was open. */
+  function closeOpenDrawer() {
+    const open = presenter.panel && presenter.panel.querySelector('.presenter-drawer.is-open');
+    if (open) open.classList.remove('is-open');
+    return !!open;
   }
 
   /* ---- Chapters (right, upper half): the list is built in buildPresenterPanel ---- */

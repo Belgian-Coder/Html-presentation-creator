@@ -84,7 +84,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 Press **P**. Use it with a projector: set Windows to **Extend** these displays (Windows key + P) first.
 
-1. A second window opens. This is what the audience sees.
+1. A second window opens. This is what the audience sees. If the browser blocks it, the presenter view opens anyway: press **Open audience window** in the message.
 2. Drag it to the projector, or click **Move to projector** (*More* list). Click in it and press **F**.
 3. Present from the first window. The audience window follows every click.
 
@@ -96,7 +96,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Countdown | The planned time left. Past zero it turns rose (*+00:40 over*) |
 | Clock | The time of day |
 | Pace line | Ahead (teal), on schedule, behind (amber), far behind (rose) |
-| Next | What the next click does, with a small preview. *waits for your click* means an effect rests until you click |
+| Next | What the next click does, with a small picture of it: the slide after that click (*Next click*), or the next slide after the last click. *waits for your click* means an effect rests until you click |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
 | Notes | Your speaker notes. **A−** and **A+** change the size |
 | Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
