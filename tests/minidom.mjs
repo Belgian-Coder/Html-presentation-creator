@@ -1,5 +1,6 @@
 // A tiny DOM for the unit tests: parses a small HTML text and supports what the copy policy and the asset walk use
-// (attributes, children, template content, #id / .class / tag / [attribute] selectors, outerHTML). Not a general DOM.
+// (attributes, children, template content, #id / .class / tag / [attribute] / [attribute="value"] selectors, outerHTML,
+// closest / parentElement / contains for the review places). Not a general DOM.
 /** A text node (data is its text, as in the browser). */
 class Txt {
   constructor(text) { this.text = text; }
@@ -24,6 +25,10 @@ class El {
   set textContent(text) { this.children = []; this.append(new Txt(String(text))); }
   get firstChild() { return this.children[0] || null; }
   get childNodes() { return this.children; }
+  get nodeType() { return 1; }
+  get parentElement() { return this.parent && !this.parent.tag.startsWith('#') ? this.parent : null; }
+  closest(selectors) { for (let node = this; node && !node.tag.startsWith('#'); node = node.parent) if (selectors.split(',').some(selector => node.matches(selector))) return node; return null; }
+  contains(node) { for (; node; node = node.parent) if (node === this) return true; return false; }
   cloneNode() {   // (always deep)
     const copy = new El(this.tag, this.doc);
     this.attrs.forEach((value, name) => copy.attrs.set(name, value));
@@ -38,10 +43,12 @@ class El {
   }
   all() { return this.children.filter(child => child.tag).flatMap(child => [child, ...child.all()]); }
   matches(selector) {
-    const [, tag, id, cls, attr] = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)\])?$/.exec(selector.trim());
-    return (!tag || this.tag === tag) && (!id || this.getAttribute('id') === id) && (!cls || (this.getAttribute('class') || '').split(' ').includes(cls)) && (!attr || this.hasAttribute(attr));
+    const [, tag, id, cls, attr, value] = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(selector.trim());
+    return (!tag || this.tag === tag) && (!id || this.getAttribute('id') === id) && (!cls || (this.getAttribute('class') || '').split(' ').includes(cls)) &&
+      (!attr || (value === undefined ? this.hasAttribute(attr) : this.getAttribute(attr) === value));
   }
   querySelectorAll(selectors) { const list = selectors.split(','); return this.all().filter(element => list.some(selector => element.matches(selector))); }
+  querySelector(selectors) { return this.querySelectorAll(selectors)[0] || null; }
   getElementById(id) { return this.all().find(element => element.getAttribute('id') === id) || null; }
 }
 
