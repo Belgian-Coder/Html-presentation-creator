@@ -113,8 +113,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-routes.js [editor], 636 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-core.js [editor], 442 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts
 - js/17-editor-save.js [editor], 582 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, exports), new presentation, PDF, cue sheet
-- js/17-editor-slides.js [editor], 733 lines: Section 17: editor methods for slides (select, insert, change layout, move), the screen and the slide list
-- js/17-editor-panel.js [editor], 864 lines: Section 17: editor methods to add a slide, the right panel (Slide and Presentation tabs) and editor keys. Closes `editor`
+- js/17-editor-slides.js [editor], 735 lines: Section 17: editor methods for slides (select, insert, change layout, move), the screen and the slide list
+- js/17-editor-panel.js [editor], 866 lines: Section 17: editor methods to add a slide, the right panel (Slide and Presentation tabs) and editor keys. Closes `editor`
 - js/17-editor-layouts.js [editor], 461 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
 - js/17-editor-outline-pictures.js [editor], 699 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-export.js [editor], 550 lines: Section 17: exportScope, editorShowPack, readingVersion (shared copies)
@@ -149,7 +149,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20b-editor-motion.js [editor], 585 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, timeline
 - js/20b-motion-path.js [editor], 786 lines: Section 20b: editorMotion methods for Record, the easing window, motion path, draw a path, morph pairing
 - js/20c-editor-commands.js [editor], 598 lines: Section 20c: COMMANDS table, COMMAND_WORDS, editorTour (guided tour), editorA11y
-- js/20c-commands-menus.js [editor], 547 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
+- js/20c-commands-menus.js [editor], 549 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 623 lines: Section 20c: editorCommands methods for find an action, selection bar, number labels, empty slide. Closes `editorCommands`
 - js/20d-editor-timeline.js [editor], 918 lines: Section 20d: editorTimeline, the animation panel along the bottom
 - js/20e-editor-code.js [editor], 741 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)

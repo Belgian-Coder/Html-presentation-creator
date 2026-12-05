@@ -129,11 +129,11 @@
 .status-position { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-text); font-weight: 600; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }
 /* Undo, its history and Redo: one segmented group */
-.editor .editor-bar-group:has(> [data-action="undo"]) { gap: 0; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > button { border-radius: 0; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > button + button { border-left-width: 0; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > :first-child { border-radius: 8px 0 0 8px; }
-.editor .editor-bar-group:has(> [data-action="undo"]) > :last-child { border-radius: 0 8px 8px 0; }
+.editor .editor-bar-group.is-history { gap: 0; }
+.editor .editor-bar-group.is-history > button { border-radius: 0; }
+.editor .editor-bar-group.is-history > button + button { border-left-width: 0; }
+.editor .editor-bar-group.is-history > :first-child { border-radius: 8px 0 0 8px; }
+.editor .editor-bar-group.is-history > :last-child { border-radius: 0 8px 8px 0; }
 .editor .editor-history-button .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }

@@ -74,6 +74,8 @@
       if (!range || selection.isCollapsed || !host || !editorCanvas.scene || !editorCanvas.scene.contains(host) || editorTools.playStep >= 0) { this.hideTextBar(); return; }
       this.showTextBar(range);
     },
+    /** Hides or shows the text bar; the editor's has-textbar class (it hides the selection bar) changes with it, at once: a :has() would cost a style pass over the editor on every key. */
+    setTextBarHidden(bar, hidden) { bar.hidden = hidden; editor.element.classList.toggle('has-textbar', !hidden); },
     showTextBar(range) {
       let bar = editor.element.querySelector('.editor-textbar');
       if (!bar) {
@@ -112,8 +114,8 @@
       const box = range.getBoundingClientRect();
       const area = editor.element.querySelector('.editor-canvas-scroll');
       const view = area && area.getBoundingClientRect();
-      if (view && (box.bottom < view.top || box.top > view.bottom || box.right < view.left || box.left > view.right)) { bar.hidden = true; return; }   // the words scrolled out of sight
-      bar.hidden = false;
+      if (view && (box.bottom < view.top || box.top > view.bottom || box.right < view.left || box.left > view.right)) { this.setTextBarHidden(bar, true); return; }   // the words scrolled out of sight
+      this.setTextBarHidden(bar, false);
       bar.style.maxWidth = view ? Math.max(200, view.width - 16) + 'px' : '';   // (a narrow slide area: two rows, never over the slide list)
       const top = box.top - bar.offsetHeight - 10 >= 8 ? box.top - bar.offsetHeight - 10 : box.bottom + 10;   // above the words (no room: under them)
       // within the slide's area (not over the slide list or the panel), unless that area is narrower than the bar
@@ -131,7 +133,7 @@
     },
     hideTextBar() {
       const bar = editor.element && editor.element.querySelector('.editor-textbar');
-      if (bar && !bar.hidden) { this.closeLinkField(false); bar.hidden = true; bar.querySelector('.editor-textbar-colours').hidden = true; this.placeBar(); }   // (the selection bar shows again: placed now, off the words)
+      if (bar && !bar.hidden) { this.closeLinkField(false); this.setTextBarHidden(bar, true); bar.querySelector('.editor-textbar-colours').hidden = true; this.placeBar(); }   // (the selection bar shows again: placed now, off the words)
     },
     /** 🔗: the address field in the bar (the selected words are kept to put the link on). */
     openLinkField() {

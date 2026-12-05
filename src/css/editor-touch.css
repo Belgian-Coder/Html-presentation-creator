@@ -55,7 +55,7 @@
 /* the compact top bar: ▤ Slides · (menus) · Undo Redo · + Insert … ▶ Save ⋯ · ⚙ Properties */
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 4px; padding: 4px 6px; }
-.editor.is-compact .editor-bar-group:not(:has(> [data-action="undo"])) { gap: 4px; }
+.editor.is-compact .editor-bar-group:not(.is-history) { gap: 4px; }
 .editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
 .editor.hides-menubar .editor-menubar { display: none; }
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */

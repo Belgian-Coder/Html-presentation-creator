@@ -301,6 +301,7 @@
       dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
+      this.element.classList.add('has-dialog');
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
       dialog.querySelector('.editor-template-grid').scrollTop = 0;
@@ -319,6 +320,7 @@
       const dialog = this.element.querySelector('.editor-dialog');
       const grid = dialog.querySelector('.editor-template-grid');
       if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
+      this.element.classList.remove('has-dialog');
       modalWindow.hide(dialog);
       const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes)
       grid.whenClosed = null;
