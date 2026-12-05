@@ -1,5 +1,5 @@
-//@ Section 19c: the spreadsheet tools of the grid window (fill down and the fill handle, sort by a column, a sparkline per row, the Total row).
-//@ uses: editorGrid, ui, escapeHtml, uiIcon, dataSeries, dataNameLists, dataSortOrder, dataPlainNumber, dataSparkPoints, dataTotal (from 19c-grid, 03-helpers, 19c-grid-data)
+//@ Section 19c: the spreadsheet tools of the grid window (fill down and the fill handle, sort by a column, a sparkline per row, the Total row; row, column and series tools; Paste, import and export).
+//@ uses: editorGrid, ui, escapeHtml, uiIcon, askToConfirm, downloadFile, clamp, dataParse, dataDecode, dataTsv, dataCsv, dataFileName, documentDecimalMark, dataSeries, dataNameLists, dataSortOrder, dataPlainNumber, dataSparkPoints, dataTotal (from 19c-grid, 03-helpers, 19c-grid-data, 05-sync)
 //@ where: editor-only
   /* ===========================================================================
      19c. GRID TOOLS (round 158)
@@ -182,5 +182,182 @@
       const button = state.box.querySelector('[data-grid-act="total"]');
       if (button) button.focus();
       this.say(state, ui(editorGrid.totalOn ? 'grid.totalShown' : 'grid.totalHidden'));
+    },
+
+    /* ---- Row, column and series tools; Paste, import and export ---- */
+    /** "1 row", "3 rows" (and the columns and cells): the count with its word. */
+    rowsOf(count) { return ui(count === 1 ? 'grid.rowOne' : 'grid.rowMany', { count }); },
+    colsOf(count) { return ui(count === 1 ? 'grid.columnOne' : 'grid.columnMany', { count }); },
+    /** Everything replaced by `text` (the corner cell, the Paste button, a file); asks first when the grid holds something. */
+    replaceAll(state, text, table) {
+      const parsed = dataParse(text, table);
+      if (!parsed.rows.length) { this.say(state, ui('data.pasteEmpty')); return; }
+      if (state.rows.some(row => row.cells.some(Boolean)) && !askToConfirm(ui('grid.confirmReplace'))) return;
+      this.fill(state, parsed, { row: 0, column: 0 }, true);
+    },
+    /** The Paste button: the clipboard's text replaces all (the browser may ask first); where it cannot be read, the corner takes Ctrl+V. */
+    pasteButton(state) {
+      const fail = () => { const corner = state.box.querySelector('.data-corner'); if (corner) corner.focus(); this.say(state, ui('grid.pasteKeys')); };
+      try { navigator.clipboard.readText().then(text => this.replaceAll(state, text), fail); } catch (e) { fail(); }
+    },
+    /** A CSV or text file chosen or dropped on the grid replaces all. */
+    importFile(state, file) {
+      file.arrayBuffer().then(bytes => this.replaceAll(state, dataDecode(bytes)), () => this.say(state, ui('grid.fileFailed')));
+    },
+    /** A chart of one series becomes a chart with series: a first row holds the names, the rows keep their label and value. */
+    toSeries(state) {
+      state.spec = Object.assign({}, state.spec, { mode: 'pipes', series: true, flag: '', min: 2, max: 13, heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7] });
+      state.rows.forEach(row => { row.cells.length = 2; });
+      state.rows.unshift({ flag: false, cells: ['', ui('chart.seriesName', { n: 1 })] });
+      state.columns = 2;
+      state.heads = [this.headOf(state.spec, 0), 'B'];
+    },
+    /** A chart of several series that is given two columns becomes a chart of one series again (no empty "Series 2"). */
+    toSingle(state) {
+      state.spec = Object.assign(this.pairSpec(), { story: false });
+      state.columns = 2;
+      state.heads = [this.headOf(state.spec, 0), this.headOf(state.spec, 1)];
+    },
+    /** More series columns: the header cell of a new one is named, the cells of the rows start empty. */
+    growColumns(state, columns) {
+      state.rows.forEach((row, at) => { for (let c = state.columns; c < columns; c++) row.cells[c] = at === 0 ? ui('chart.seriesName', { n: c }) : ''; });
+      state.heads = Array.from({ length: columns }, (x, at) => state.heads[at] || String.fromCharCode(65 + at));
+      state.columns = columns;
+    },
+
+    /* ---- What goes out ---- */
+    /** Export CSV: a file named after the slide and the list ("benchmark-rows.csv"), with a mark Excel reads as UTF-8. */
+    exportFile(state) {
+      const slide = editor.selected ? editor.selected.getAttribute('data-name') : '';
+      const comma = documentDecimalMark() === ',';   // (a country with a decimal comma: Excel opens a file with ; between cells and a comma in its numbers)
+      const rows = this.matrix(state).map(row => row.map(cell => (comma && /^-?\d+\.\d+%?$/.test(cell) ? cell.replace('.', ',') : cell)));
+      downloadFile(dataFileName([slide, state.name], 'csv'), '﻿' + dataCsv(rows, comma ? ';' : ','), 'text/csv;charset=utf-8');
+      this.say(state, ui('grid.exported'));
+    },
+    /** Copy all: the grid as tab text, ready to paste into Excel or Sheets (and back here). */
+    copyAll(state) {
+      const rows = this.matrix(state), text = dataTsv(rows), done = () => this.say(state, ui('grid.copied', { rows: this.rowsOf(rows.length), columns: this.colsOf(rows[0].length) }));
+      const old = () => {   // (no clipboard permission: the old way, a hidden text box)
+        const area = Object.assign(document.createElement('textarea'), { value: text });
+        state.box.appendChild(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        if (ok) done(); else this.say(state, ui('operator.copyFailed'));
+      };
+      try { navigator.clipboard.writeText(text).then(done, old); } catch (e) { old(); }
+    },
+    /** Clear: every cell empty (asks first; the list keeps its place in the slide until something is typed). */
+    clear(state) {
+      if (!askToConfirm(ui('grid.confirmClear'))) return;
+      this.snap(state);
+      state.rows.forEach((row, at) => { if (!(state.spec.series && !at)) { row.cells = row.cells.map(() => ''); row.flag = false; row.notes = null; } });
+      this.render(state, { row: Math.min(1, state.rows.length - 1), column: 0 });
+      this.say(state, ui('grid.cleared'));
+      this.later(state);
+    },
+
+    /* ---- Rows and series ---- */
+    /** A new empty row at the end (when the field allows one more), its cell in `column` (else the first) ready to type in. */
+    addRow(state, focus, column) {
+      if (state.rows.length >= (state.spec.max || 99)) { this.say(state, ui('grid.tooMany', { max: state.spec.max })); return; }
+      this.snap(state);
+      state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
+      this.render(state, focus ? { row: state.rows.length - 1, column: column || 0 } : null);
+      this.say(state, ui('grid.rowAdded', { n: state.rows.length - (state.spec.series ? 1 : 0) }));
+    },
+    /** An empty row put in at place `at` (not above the names of a table of series); the typing goes to its cell in `column`. */
+    insertRow(state, at, column) {
+      if (state.rows.length >= (state.spec.max || 99)) { this.say(state, ui('grid.tooMany', { max: state.spec.max })); return; }
+      at = Math.max(at, state.spec.series ? 1 : 0);
+      this.snap(state);
+      state.rows.splice(at, 0, { flag: false, cells: new Array(state.columns).fill('') });
+      this.render(state, { row: at, column: column || 0 });
+      this.say(state, ui('grid.rowInserted', { n: at + (state.spec.series ? 0 : 1) }));
+      this.later(state);
+    },
+    /** An empty series put in at column `at` of a table of series (up to 7); the typing goes to its name. */
+    insertColumn(state, at, row) {
+      if (state.columns >= 8) { this.say(state, ui('grid.seriesMax')); return; }
+      this.snap(state);
+      const name = this.freeSeriesName(state);
+      state.rows.forEach((each, r) => { each.cells.splice(at, 0, r ? '' : name); if (each.notes) each.notes.splice(at, 0, null); });
+      if (state.spec.colours && state.spec.colours.length >= at - 1) state.spec.colours.splice(at - 1, 0, null);
+      state.columns++;
+      state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0]));
+      this.render(state, { row: row || 0, column: at });
+      this.say(state, ui('grid.seriesAdded', { name }));
+      this.later(state);
+    },
+    /** "Series 3": the first such name no series has yet. */
+    freeSeriesName(state) {
+      const taken = state.rows[0].cells.map(cell => this.bare(cell));
+      let n = 1;
+      while (taken.includes(ui('chart.seriesName', { n }))) n++;
+      return ui('chart.seriesName', { n });
+    },
+    /** Row `at` taken out; the typing stays in `column`. */
+    removeRow(state, at, column) {
+      if (state.spec.series && !at) return;   // (the series names are no row)
+      this.snap(state);
+      state.rows.splice(at, 1);
+      if (!state.rows.length) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });   // (a grid keeps one row to type in)
+      this.render(state, { row: Math.min(at, state.rows.length - 1), column: column || 0 });
+      this.later(state);
+    },
+    /** Row `at` one place up or down (not past the first row; the names of a table of series stay on top); the typing stays in `column`. */
+    moveRow(state, at, step, column) {
+      const to = at + step, first = state.spec.series ? 1 : 0;
+      if (at < first || to < first || to >= state.rows.length) return;
+      this.snap(state);
+      state.rows.splice(to, 0, state.rows.splice(at, 1)[0]);
+      this.render(state, { row: to, column: column || 0 });
+      this.say(state, ui('grid.moved', { from: at + 1, to: to + 1 }));
+      this.later(state);
+    },
+    /** True when a series can be added: a chart with series under 7 of them, or a chart of one series (it gets a second). */
+    canAddSeries(state) { return !!state.spec.chart && (state.spec.series ? state.columns < 8 : state.spec.mode === 'pair'); },
+    /** A series column more or less: the header cell of a new one is named, the cells of the rows start empty; a chart of one series becomes one with series first.
+        The typing goes to the new series in `row` (Tab past the last column), else to its name. */
+    changeSeries(state, step, row) {
+      let shift = 0;
+      if (step > 0 && !state.spec.series) {
+        if (!this.canAddSeries(state)) return;
+        this.snap(state);
+        this.toSeries(state);
+        shift = 1;   // (the names row comes on top)
+        if (this.tabRun && this.tabRun.home === state.box) this.tabRun.row++;
+      }
+      const columns = clamp(state.columns + step, 3, 8);
+      if (columns === state.columns) { if (step > 0) this.say(state, ui('grid.seriesMax')); return; }
+      if (!shift) this.snap(state);
+      if (step > 0) this.growColumns(state, columns);
+      else { if (state.spec.colours) state.spec.colours.length = Math.min(state.spec.colours.length, columns - 1); state.rows.forEach(each => { each.cells.length = columns; if (each.notes) each.notes.length = Math.min(each.notes.length, columns); }); state.heads.length = columns; state.columns = columns; }
+      this.render(state, { row: typeof row === 'number' ? Math.min(row + shift, state.rows.length - 1) : 0, column: columns - 1 });
+      this.say(state, step > 0 ? ui('grid.seriesAdded', { name: this.bare(state.rows[0].cells[columns - 1]) }) : ui('grid.seriesRemoved'));
+      this.later(state);
+    },
+    /** Series column `column` one place left or right; the typing stays in `row`. */
+    moveColumn(state, column, step, row) {
+      const to = column + step;
+      if (column < 1 || to < 1 || to >= state.columns) return;
+      this.snap(state);
+      const colours = state.spec.colours;
+      if (colours && colours.length) colours.splice(to - 1, 0, colours.splice(column - 1, 1)[0]);   // (the colour chip moves with its column)
+      state.rows.forEach(each => { each.cells.splice(to, 0, each.cells.splice(column, 1)[0]); if (each.notes) each.notes.splice(to, 0, each.notes.splice(column, 1)[0]); });   // (a callout moves with its value)
+      this.render(state, { row: row || 0, column: to });
+      this.say(state, ui('grid.movedColumn', { from: column, to }));
+      this.later(state);
+    },
+    /** Series column `column` taken out (two series stay); the typing stays in `row`. */
+    removeColumn(state, column, row) {
+      if (state.columns <= 3 || column < 1) return;
+      this.snap(state);
+      state.rows.forEach(each => { each.cells.splice(column, 1); if (each.notes) each.notes.splice(column, 1); });
+      if (state.spec.colours && state.spec.colours.length) state.spec.colours.splice(column - 1, 1);
+      state.heads.pop();
+      state.columns--;
+      this.render(state, { row: row || 0, column: Math.min(column, state.columns - 1) });
+      this.later(state);
     },
   });
