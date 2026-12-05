@@ -175,7 +175,7 @@
 .layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
 .editor .editor-template-tabs button[data-tab][hidden] { display: none; }   /* (Favourites, Recent with no layouts: also on touch screens) */
 .layout-find-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.layout-find-row .layout-find { flex: 0 1 420px; min-width: 0; font-size: var(--fs-base); padding: 8px 12px; border-radius: var(--r-pill); }
+.layout-find-row .layout-find { flex: 0 1 420px; min-width: 0; font-size: var(--fs-base); padding: 8px 12px; border-radius: var(--r-md); }
 .layout-find-count { color: var(--color-text-muted); font-size: var(--fs-md); white-space: nowrap; }
 .layout-find-none { display: grid; justify-items: center; gap: 12px; padding: 40px 16px; text-align: center; color: var(--color-text-muted); animation: ui-in var(--motion-base) ease both; }
 .layout-find-none p { margin: 0; }

@@ -145,6 +145,7 @@
 .is-starters .starter-tile:is(:hover, :focus-visible)::before { translate: 10px -9px; rotate: 1.5deg; }
 .is-starters .starter-tile:is(:hover, :focus-visible)::after { translate: 19px -16px; rotate: 3deg; }
 .is-starters .starter-tile.is-blank { border-style: dashed; }
+.editor-template-grid.is-starters .starter-tile.is-blank:is(:hover, :focus, :focus-visible) { border-style: solid; border-color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); box-shadow: var(--shadow-pop); }   /* (Blank, focused when the window opens: a calm lift, no accent glow) */
 .is-starters .starter-name { font-weight: 700; font-size: var(--fs-base); }
 .is-starters .starter-tile .editor-starter-info { font-size: var(--fs-sm); color: var(--color-text-muted); opacity: 1; }
 /* ==== Find and replace bar (js 20 editorFind): floats over the top right of the slide area; the matches are lit on the slide ==== */
@@ -291,12 +292,13 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (prefers-reduced-motion: reduce) { .editor-saved-pulse { animation: saved-pulse-plain 1.6s linear forwards; } @keyframes saved-pulse-plain { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
 
 /* ==== New presentation (js 17 openNewDialog): the theme strip over the starters, and the how-to-start window ==== */
-.starter-themes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 4px 6px; }
-.starter-themes-label { font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }
+.starter-themes { grid-column: 1 / -1; display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); align-items: center; gap: 8px; padding: 2px 4px 6px; }
+.starter-themes-label { grid-row: span 2; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }   /* (beside both rows: five themes a row, none alone on a line) */
 .editor .starter-themes .starter-swatch { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; padding: 3px 10px 3px 3px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); cursor: pointer; }
 .editor .starter-themes .starter-swatch::before { content: ""; flex: none; width: 30px; height: 20px; border-radius: var(--r-sm); background: linear-gradient(135deg, var(--sw-back) 0 62%, var(--sw-accent) 62% 100%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
 .editor .starter-themes .starter-swatch::after { content: attr(data-theme); white-space: nowrap; }   /* (the theme's name shows beside its colours: 17 New presentation) */
 .editor .starter-themes .starter-swatch:hover { border-color: var(--color-text-muted); }
-.editor .starter-themes .starter-swatch[aria-pressed="true"] { border-color: var(--color-accent); outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.editor .starter-themes .starter-swatch:is([aria-checked="true"], [aria-pressed="true"]) { border-color: var(--color-text); outline: none; }
+.editor .starter-themes .starter-swatch:focus-visible { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 2px; }   /* (the keyboard's place among the themes keeps its ring) */
 .reading-box .new-file-note { font-size: var(--fs-md); }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */

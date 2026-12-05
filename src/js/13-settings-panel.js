@@ -27,7 +27,10 @@
       this.element.hidden = false;
       byId('settingsSections').scrollTop = 0;
       this.renderNav();   // (after the panel is shown: the cards have a place)
-      byId('btnCloseSettings').focus();
+      const close = byId('btnCloseSettings');
+      close.classList.add('is-first-focus');   // (the focus the panel opens with: a quiet ring until the keyboard moves on)
+      close.addEventListener('blur', () => close.classList.remove('is-first-focus'), { once: true });
+      close.focus();
     },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
         key closed it and goes on to the slides). */
