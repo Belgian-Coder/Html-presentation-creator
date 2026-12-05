@@ -1,6 +1,6 @@
 //@ Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline.
 //@ inside: const editorTimeline = { ... } (from 20d-editor-timeline; the object ends here)
-//@ uses: editor, editorCanvas, escapeHtml, editorMotion, showToast, clamp, editorTools, CONFIG (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 19-tools-animations, 01-config)
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, showToast, clamp, editorTools, CONFIG (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 03c-interface, 19-tools-animations-2, 01-config)
 //@ where: editor-only
     /** Right-click on a segment, a ◆ or a bar of an animation of its own: the easings for those segments. */
     onContextMenu(event) {

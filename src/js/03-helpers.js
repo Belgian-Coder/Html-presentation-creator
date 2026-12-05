@@ -1,5 +1,5 @@
 //@ Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast).
-//@ uses: state, root, editor, deck, presenter, scenes, DECK_ID, presenterView, showToast (from 02-state, 17-editor-core, 10-timer-rehearsals, 10b-presenter-more, 01-config, 03c-interface)
+//@ uses: state, root, editor, deck, presenter, scenes, DECK_ID, presenterView, showToast (from 02-state, 17-editor-core, 10-timer, 10b-presenter-more, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      3. SMALL HELPERS
@@ -108,6 +108,43 @@
   function formatMinutesSeconds(seconds) {
     const rounded = Math.round(seconds);
     return Math.floor(rounded / 60) + ':' + String(rounded % 60).padStart(2, '0');
+  }
+
+  /** "07:42" */
+  function formatDuration(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
+  }
+
+  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
+  function formatClockTime(date, withSeconds) {
+    const two = number => String(number).padStart(2, '0');
+    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
+  }
+
+  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
+  function formatDay(date) {
+    const two = number => String(number).padStart(2, '0');
+    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
+  }
+
+  /** A new element in `parent`, with a class and a text. */
+  function addNode(parent, tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
+  /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
+  function fileSlug(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  /** The djb2 hash of `text` as an unsigned number; `stride` reads only every stride-th character (quicker for a long text). */
+  function djb2(text, stride = 1) {
+    let hash = 5381;
+    for (let at = 0; at < text.length; at += stride) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
+    return hash;
   }
 
   /** "1:30" or "90" -> 90 seconds; anything else -> null. */

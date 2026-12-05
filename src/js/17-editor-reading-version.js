@@ -1,5 +1,5 @@
 //@ Section 17: readingVersion, File › Save a reading version… (one long accessible page of the talk: texts, tables, pictures, notes).
-//@ uses: editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui (from 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-notebook, 02-state, 03-helpers, 07-fx-analysis)
+//@ uses: editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui (from 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
 //@ where: editor-only
   /** File › Save a reading version…: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
   const readingVersion = {

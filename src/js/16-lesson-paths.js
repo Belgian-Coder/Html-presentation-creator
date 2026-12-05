@@ -1,5 +1,5 @@
 //@ Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress).
-//@ uses: scenes, narratedPlay, state, currentScene, deck, narratedTranscript, hasOwn, stepsOf (from 02-state, 16-booth-captions, 03-helpers, 16-transcript-captions, 08-navigation, 17-editor-core)
+//@ uses: scenes, narratedPlay, state, currentScene, deck, narratedTranscript, hasOwn, stepsOf, CONFIG, djb2 (from 02-state, 16-booth-captions, 03-helpers, 16-transcript-captions, 01-config)
 //@ where: shared
      with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
      are backup or Skip slides, so the normal run never meets them. A slide with no data-rejoin is a piece of extra help by itself
@@ -139,9 +139,7 @@
       const quiz = this.quizOf(scene);
       if (!quiz) return '';
       const text = quiz.cards.map(card => this.answerText(card)).join('|') + '#' + quiz.rightIndex;
-      let hash = 5381;
-      for (let at = 0; at < text.length; at++) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
-      return hash.toString(36);
+      return djb2(text).toString(36);
     },
 
     /** The answers of a quiz slide: { cards, right, rightIndex } (the right one holds .quiz-correct, else it is the one with a click); null for another slide. */
@@ -182,7 +180,7 @@
       const scene = currentScene();
       if (state.step < this.answerStep(scene)) return false;   // (the answers still appear one by one)
       const now = performance.now();
-      if (automatic || (this.nextScene === scene && now - this.nextAt < 4000)) {
+      if (automatic || (this.nextScene === scene && now - this.nextAt < CONFIG.lesson.skipPressMs)) {
         this.progress.skipped[scene.dataset.name] = true;
         this.save();
         this.nextAt = 0;

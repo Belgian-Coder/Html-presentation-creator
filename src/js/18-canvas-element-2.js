@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for keyframe editor and the Element tab, second half of 18-canvas-element.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element)
-//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast (from 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations)
+//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast (from 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations-2, 03c-interface)
 //@ where: editor-only
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);

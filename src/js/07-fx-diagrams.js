@@ -1,5 +1,5 @@
 //@ Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation.
-//@ uses: effects, parseWrittenNumber, clamp, percentText, isCalmMotion, chartSvg, seededRandom (from 07-effects-registry, 05-sync, 03-helpers, 07-chart-helpers)
+//@ uses: effects, parseWrittenNumber, clamp, percentText, isCalmMotion, chartSvg, seededRandom (from 07-effects-registry, 05b-numbers, 03-helpers, 05-sync, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-funnel: the conversion badges between the stages (computed from the numbers), shown with the stage below ---- */
   effects.push({

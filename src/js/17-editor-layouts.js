@@ -1,5 +1,5 @@
 //@ Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide).
-//@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles (from 17-editor-core, 02-state, 03-helpers, 07-components-motion, 01-config, 07-cover-title)
+//@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles, countOnClick (from 17-editor-core, 02-state, 03-helpers, 07-effects-registry, 01-config, 07-cover-title, 06-behaviours)
 //@ where: editor-only
   /** What can have the keyboard in the panel (to find it again after a redraw: renderPanel). */
   const PANEL_FOCUSABLE = 'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])';
@@ -189,9 +189,7 @@
     show(step) {
       const copy = this.copy;
       const { newlyShown } = applyCueState(copy, step, { live: true });   // (its effects had their enter in play())
-      newlyShown.forEach(element => {
-        if (!element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => animateCountUps(element, false, true));
-      });
+      newlyShown.forEach(element => countOnClick(element, true, false));
     },
     /** The next click every 1.4 s; after the last one a hold of 2 s, then from the start. */
     advance() {

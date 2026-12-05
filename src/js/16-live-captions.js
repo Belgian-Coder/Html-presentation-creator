@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions).
-//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view)
+//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view)
 //@ where: shared
   /* ---- Live captions ---- */
   const liveCaptions = {
@@ -50,7 +50,7 @@
       let quickEnds = 0, startedAt = performance.now();
       recognition.onend = () => {
         if (!this.on) return;
-        quickEnds = performance.now() - startedAt < 1500 ? quickEnds + 1 : 0;
+        quickEnds = performance.now() - startedAt < CONFIG.captions.quickEndMs ? quickEnds + 1 : 0;
         if (quickEnds >= CONFIG.captions.maxQuickRestarts) { this.stop(); showToast(ui('toast.captionsStopped')); return; }
         startedAt = performance.now();
         try { recognition.start(); } catch (e) { /* already started */ }

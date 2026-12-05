@@ -173,14 +173,6 @@
     },
   };
 
-  /** A new element in `parent`, with a class and a text. */
-  function addNode(parent, tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    parent.appendChild(node);
-    return node;
-  }
   /** Next clicks left before the next slide. */
   function clicksLeft() {
     return Math.max(0, stepsOf(currentScene()) - state.step) + 1;

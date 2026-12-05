@@ -1,5 +1,5 @@
 //@ Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block.
-//@ uses: clamp, parseWrittenNumber, documentDecimalMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, formatChartNumber, chartPart (from 03-helpers, 05-sync, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry)
+//@ uses: clamp, parseWrittenNumber, documentDecimalMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, formatChartNumber, chartPart (from 03-helpers, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry)
 //@ where: shared
   /* ---- Layouts what-if and uncertainty chart (round 33A): a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are

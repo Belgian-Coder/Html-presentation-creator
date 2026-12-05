@@ -1,5 +1,5 @@
 //@ Section 19: style and shape tables, and the start of `editorTools`: Animations tab and Play the slide.
-//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, duotone, revealStepOf, playStepOf (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-settings, 07-components-media)
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, duotone, revealStepOf, playStepOf (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-themes, 07-components-media)
 //@ where: editor-only
   /* ===========================================================================
      19. EDITOR TOOLS: animations overview, style, shapes, clipboard, shortcuts

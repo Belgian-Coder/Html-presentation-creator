@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for Element tab buttons, files, insert a block; editorEffects (Effect fields), first half.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element-2)
-//@ uses: editor, escapeHtml, showToast, editorTools, editorLayers, clamp, agenda, editorCanvas, mediaInventory, mediaShrink (from 17-editor-core, 03-helpers, 19-tools-animations, 20-editor-extras, 07-components-media, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink)
+//@ uses: editor, escapeHtml, showToast, editorTools, editorLayers, clamp, agenda, editorCanvas, mediaInventory, mediaShrink (from 17-editor-core, 03-helpers, 03c-interface, 19-tools-animations-2, 20-editor-extras, 07-components-media, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink)
 //@ where: editor-only
     /* ---- Buttons of the Element tab ---- */
     /** Click `next` and every later click move one up (what shows on them, played media and note lines): room for a new click. */

@@ -1,5 +1,5 @@
 //@ Section 14: the Texts drawer, change wording without touching the HTML.
-//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 07-components-motion, 10-timer-rehearsals, 12c-extra-windows, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images)
+//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps, stopCountUp (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 05c-count-ups, 12c-extra-windows, 10-presenter-bridges, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images)
 //@ where: shared
   /* ===========================================================================
      14. TEXTS: CHANGE THE WORDING WITHOUT TOUCHING THE HTML
@@ -77,7 +77,7 @@
       const decimals = (value.split('.')[1] || '').length;
       item.element.setAttribute('data-to', value);
       if (decimals || item.element.hasAttribute('data-decimals')) item.element.setAttribute('data-decimals', decimals);
-      item.element.countUpRun = (item.element.countUpRun || 0) + 1;   // a count that is still running stops (section 5)
+      stopCountUp(item.element);   // a count that is still running stops (section 5)
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
       const oldValue = item.element.getAttribute(item.attribute);

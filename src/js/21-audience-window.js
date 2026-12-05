@@ -1,5 +1,5 @@
 //@ Section 21: the audience window (?audience=1).
-//@ uses: deck, CONFIG, sync, stage, peerWindow, sendToPeer, presenter, DEFAULT_TITLE (from 02-state, 01-config, 05-sync, 10-timer-rehearsals, 09-controls-input, 10-timer-routes-stills)
+//@ uses: deck, CONFIG, sync, stage, peerWindow, sendToPeer, presenter, DEFAULT_TITLE (from 02-state, 01-config, 05-sync, 10-timer)
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)

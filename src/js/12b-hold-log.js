@@ -1,5 +1,5 @@
 //@ Section 12b: hold screen and event log.
-//@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav (from 05-sync, 10-timer, 03-helpers, 04-texts, 10-presenter-bridges, 10b-presenter-more, 02-state, 10-stills-print)
+//@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav (from 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges, 10b-presenter-more)
 //@ where: presenter-only
   /* ===========================================================================
      12b. HOLD SCREEN AND EVENT LOG (round 23A)

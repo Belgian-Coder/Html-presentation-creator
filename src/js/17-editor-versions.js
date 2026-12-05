@@ -1,5 +1,5 @@
 //@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
-//@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas (from 17-editor-core, 02-state, 03-helpers, 18-editor-canvas, 13-settings, 15-images)
+//@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay (from 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas)
 //@ where: editor-only
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
@@ -133,15 +133,13 @@
       const date = new Date(at), today = new Date();
       const day = value => value.getFullYear() * 10000 + value.getMonth() * 100 + value.getDate();
       const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-      const pad = number => String(number).padStart(2, '0');
-      const dateText = date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
-      const dayText = day(date) === day(today) ? ui('editor.versionsToday') : day(date) === day(yesterday) ? ui('editor.versionsYesterday') : dateText;
+      const dayText = day(date) === day(today) ? ui('editor.versionsToday') : day(date) === day(yesterday) ? ui('editor.versionsYesterday') : formatDay(date);
       return dayText + ' ' + formatClockTime(date);
     },
     /** The file name of a downloaded version: "Presentation-2026-11-27-1432.html". */
     downloadName(at) {
       const date = new Date(at), pad = number => String(number).padStart(2, '0');
-      return currentFileName().replace(/\.html?$/i, '') + '-' + date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
+      return currentFileName().replace(/\.html?$/i, '') + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
     },
     /** The text of one kept version, or null. */
     async load(meta) {

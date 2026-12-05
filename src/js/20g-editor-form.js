@@ -1,5 +1,5 @@
 //@ Section 20g: editorForm, the form view: the start of the object (cards and fields).
-//@ uses: editor, editorCanvas, editorGrid, chartRowsText, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core, 18-editor-canvas, 20-editor-find, 18-canvas-buttons, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables, 20f-editor-touch)
+//@ uses: editor, editorCanvas, editorGrid, chartRowsText, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core, 18-editor-canvas, 19c-grid, 07-components-charts, 20-editor-find, 18-canvas-buttons-2, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables, 20f-editor-touch)
 //@ where: editor-only
   /* ===========================================================================
      20g. FORM VIEW (editorForm; css/13 "Form view")

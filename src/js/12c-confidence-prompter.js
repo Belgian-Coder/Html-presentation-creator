@@ -1,5 +1,5 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
-//@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state (from 04-texts, 10-timer, 02-state, 05-sync, 13-settings, 03-helpers, 10-stills-print, 10-timer-rehearsal-audio)
+//@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
 //@ where: presenter-only
   /* ---- The confidence monitor (view 'confidence') ---- */
   const confidenceMonitor = {

@@ -1,5 +1,5 @@
 //@ Section 16: boothMode and narratedPlay (play a narrated copy).
-//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext (from 16-lesson-paths, 01-config, 02-state, 03-helpers, 05-sync, 10-timer-rehearsal-audio)
+//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation)
 //@ where: shared
   /* ===========================================================================
      16. BOOTH MODE AND LIVE CAPTIONS

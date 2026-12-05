@@ -1,5 +1,5 @@
 //@ Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts.
-//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, effectLabel, duotone, revealStepOf, playStepOf, ELEMENT_ICONS, SHAPES (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-settings, 07-components-media, 19-tools-animations)
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, effectLabel, duotone, revealStepOf, playStepOf, ELEMENT_ICONS, SHAPES, countOnClick (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-themes, 07-components-media, 19-tools-animations, 06-behaviours)
 //@ where: editor-only
   const editorTools = {
     clipboard: null,      // the last copied element(s): { html, files, label } (the label ends in a unique "#id")
@@ -316,7 +316,7 @@
       if (!scene || this.playStep < 0) return;
       this.playStep++;
       const { newlyShown } = applyCueState(scene, this.playStep, { access: false, effects: false });   // (the canvas runs no effects and keeps no cue marks; Dim the rest on this click is part of it)
-      newlyShown.forEach(element => { if (!element.matches(SHOWN_BEFORE_CLICK)) runSafely('count-up', () => animateCountUps(element, false, true)); });   // its numbers count on this click
+      newlyShown.forEach(element => countOnClick(element, true, false));   // its numbers count on this click
       runSafely('confetti', () => celebrateOnStep(scene, newlyShown));   // 🎉 also in ▶ Play, as when presenting (section 6)
       runSafely('video', () => updateVideos(scene, this.playStep));
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)

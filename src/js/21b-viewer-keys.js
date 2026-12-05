@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: deck, sync, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer-rehearsals, 01-config, 03-helpers, 09-controls-input, 16c-reading-notebook, 09-controls-modal)
+//@ uses: deck, sync, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER

@@ -1,6 +1,6 @@
 //@ Section 20b: editorMotion methods for Record, the easing window, motion path.
 //@ inside: const editorMotion = { ... } (from 20b-editor-motion)
-//@ uses: editor, editorCanvas, showToast, editorTools, state, scenes, editorLayers, escapeHtml (from 17-editor-core, 18-editor-canvas, 03-helpers, 19-tools-animations, 02-state, 20-editor-extras)
+//@ uses: editor, editorCanvas, showToast, editorTools, state, scenes, editorLayers, escapeHtml (from 17-editor-core, 18-editor-canvas, 03c-interface, 19-tools-animations-2, 02-state, 20-editor-extras, 03-helpers)
 //@ where: editor-only
     /* ======== RECORD ======== */
 

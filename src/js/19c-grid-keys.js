@@ -1,5 +1,5 @@
 //@ Section 19c: the keys and events of the grid window (typing, arrows, Tab, Enter, ranges, Delete, Insert, copy, paste, drop of a file).
-//@ uses: editorGrid, ui, dataParse, dataNumber, dataUnitText, dataTsv, documentDecimalMark (from 19c-grid, 03-helpers, 19c-grid-data, 05-sync)
+//@ uses: editorGrid, ui, dataParse, dataNumber, dataUnitText, dataTsv, documentDecimalMark (from 19c-grid, 04-texts, 19c-grid-data, 05b-numbers)
 //@ where: editor-only
   /* ---- The keys and events of the grid window ---- */
   Object.assign(editorGrid, {

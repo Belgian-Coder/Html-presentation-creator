@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, isHexColor (from 17-editor-core, 03-helpers, 18-editor-canvas, 19-tools-style, 17-editor-routes, 20f-editor-touch, 10b-presenter-view, 07-cover-title)
+//@ uses: editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, isHexColor, CONFIG, fileSlug (from 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config)
 //@ where: editor-only
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
@@ -116,7 +116,7 @@
         const source = templates && templates.content.querySelector('section[data-name="template-' + spec.layout + '"]');
         if (!source) { console.error('Starter ' + id + ': no layout named ' + spec.layout); return; }
         const scene = doc.importNode(source, true);
-        let name = String(spec.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slide';
+        let name = fileSlug(spec.title) || 'slide';
         for (let n = 2; used.has(name); n++) name = name.replace(/-\d+$/, '') + '-' + n;
         used.add(name);
         scene.setAttribute('data-name', name);
@@ -238,7 +238,7 @@
     openPreviewTab(hash) {
       const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
     },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */

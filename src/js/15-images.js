@@ -1,5 +1,5 @@
 //@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
-//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast (from 02-state, 03-helpers, 10-timer-rehearsals, 05-sync, 14-texts, 10-timer-rehearsal-audio)
+//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2 (from 02-state, 03-helpers, 10-timer, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE
@@ -52,7 +52,7 @@
     const same = Object.keys(assets).find(key => assets[key] === dataUrl);   // (the same picture twice: one entry)
     if (same) return same;
     const extension = ((dataUrl.match(/^data:[a-z]+\/([a-z0-9.+-]+)/i) || [])[1] || 'bin').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
-    const base = 'img/' + String(nameHint || 'edited').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const base = 'img/' + fileSlug(nameHint || 'edited');
     let name = base + '.' + extension;
     for (let n = 2; hasOwn(assets, name) && assets[name] !== dataUrl; n++) name = base + '-' + n + '.' + extension;
     assets[name] = dataUrl;
@@ -117,9 +117,7 @@
 
   /** A short fingerprint of an image source (its length and a hash), to notice that the HTML changed. */
   function fingerprintOf(text) {
-    let hash = 5381;
-    for (let i = 0; i < text.length; i += 7) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;   // every 7th character is enough here
-    return text.length + ':' + hash.toString(36);
+    return text.length + ':' + djb2(text, 7).toString(36);   // (every 7th character is enough here)
   }
 
   const imageSwaps = {

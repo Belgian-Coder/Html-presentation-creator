@@ -1,5 +1,5 @@
 //@ Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar.
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20f-editor-touch, 19-tools-animations)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface)
 //@ where: editor-only
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }

@@ -1,5 +1,5 @@
 //@ Section 19c: editorBlocks (reusable blocks).
-//@ uses: editor, editorCanvas, editorInsert, uiIcon, emptyState, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 02-state, 19-tools-animations, 15-images)
+//@ uses: editor, editorCanvas, editorInsert, uiIcon, emptyState, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 17-editor-core, 18-editor-canvas, 20-insert-gallery, 03b-icons, 20-editor-gallery, 03-helpers, 03c-interface, 20-editor-extras, 02-state, 19-tools-animations-2, 15-images)
 //@ where: editor-only
   /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
      The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.

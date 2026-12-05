@@ -1,5 +1,5 @@
 //@ Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide.
-//@ uses: editorBlocks, emptyState, editorGallery, editorLayers, editorCanvas, editorTools, editorIcons, editorTouch, editor, galleryTileHtml, uiIcon, escapeHtml, ui, CONFIG, INSERT_GROUPS, SHAPE_GROUPS, SHAPES, PLACEHOLDER_IMAGE (from 20-editor-gallery, 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 19b-icon-library, 20f-editor-touch, 03-helpers, 04-texts, 01-config)
+//@ uses: editorBlocks, emptyState, editorGallery, editorLayers, editorCanvas, editorTools, editorIcons, editorTouch, editor, galleryTileHtml, uiIcon, escapeHtml, ui, CONFIG, INSERT_GROUPS, SHAPE_GROUPS, SHAPES, PLACEHOLDER_IMAGE (from 19c-blocks, 20-editor-gallery, 20-editor-extras, 18-editor-canvas, 19-tools-animations-2, 19b-icon-library, 20f-editor-touch, 17-editor-core, 03c-interface, 03b-icons, 03-helpers, 04-texts, 01-config, 19-tools-animations)
 //@ where: editor-only
   /* ===========================================================================
      + INSERT GALLERY: opened by + Insert (the bar) as the gallery pane (editorGallery.open). Three tabs:

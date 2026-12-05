@@ -1,5 +1,5 @@
 //@ Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare).
-//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core, 03-helpers, 02-state, 10-timer-rehearsals, 10-timer-routes-stills)
+//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
 //@ where: editor-only
   /* ---- Speakers of the chapters in the editor (round 27B; section 10 `speakers` says what the file means) ----
      The Slide tab's Speaker field: the chapter of the open slide (slides in a row with the same title) goes to a speaker,

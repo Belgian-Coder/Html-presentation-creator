@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 10b-presenter-view)
+//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -175,7 +175,7 @@
   let toneContext = null;   // the one sound context of playTone
   /** A short sine tone: it rises to `peak` in `attackSeconds` (0: at once) and fades out by `seconds`. False when this browser cannot play sound. */
   function playTone(frequency, seconds, peak, attackSeconds = 0) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context = audioContextClass();
     if (!Context) return false;
     try {
       const context = toneContext || (toneContext = new Context());

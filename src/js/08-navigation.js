@@ -1,5 +1,5 @@
 //@ Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk.
-//@ uses: editorIsOpen, sync, deck, isBackupSlide, ui, titleOf, mainSlideCount, slideNumberText, scenes, talkLength (from 03-helpers, 05-sync, 02-state, 04-texts, 10-stills-print, 10-talk-routes, 06-behaviours, 07-components-charts-3)
+//@ uses: editorIsOpen, sync, deck, isBackupSlide, ui, titleOf, mainSlideCount, slideNumberText, scenes, talkLength, CONFIG (from 03-helpers, 05-sync, 02-state, 04-texts, 10-stills-print, 10-talk-routes, 01-config)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION
@@ -68,9 +68,6 @@
 
   /** Transitions that open the new slide with a clip (css/04): its clip is laid out first, so it opens gliding. */
   const CLIP_TRANSITIONS = ['uncover', 'wipe', 'circle', 'split'];
-  /** How much longer a gliding transition runs at a slide's data-transition-speed (fast, slow) than CONFIG.pushMs. */
-  const PUSH_SPEED_FACTORS = { fast: .5, slow: 1.85 };
-
   /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
       or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap). */
   function pickTransition(index) {
@@ -86,7 +83,7 @@
       transition = 'fade';
     }
     if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
-    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (PUSH_SPEED_FACTORS[scenes[index].dataset.transitionSpeed] || 1);
+    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (CONFIG.pushSpeedFactor[scenes[index].dataset.transitionSpeed] || 1);
     return transition;
   }
 

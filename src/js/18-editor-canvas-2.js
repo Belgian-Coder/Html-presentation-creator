@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas.
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas)
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core, 19-tools-animations, 03-helpers, 02-state, 01-config, 17-editor-languages)
+//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras)
 //@ where: editor-only
     /** Scrolls the zoomed canvas (only the canvas, never the slide inside it) so the selection is in view. */
     scrollToSelection() {

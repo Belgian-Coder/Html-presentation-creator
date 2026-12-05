@@ -1,5 +1,5 @@
 //@ Section 17: editorNarration, editorLesson (narration and branching lessons).
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, releaseMicrophone, listenToLevel, soundPeaks, uiIcon, titleOf (from 17-editor-core, 03-helpers, 16-lesson-paths, 02-state, 18-editor-canvas, 07-components-media)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, releaseMicrophone, listenToLevel, soundPeaks, uiIcon, titleOf (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons)
 //@ where: editor-only
   /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press

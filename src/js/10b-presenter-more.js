@@ -1,5 +1,5 @@
 //@ Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView.
-//@ uses: storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log)
+//@ uses: storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log, 09-controls-modal, 02-state)
 //@ where: presenter-only
   /* ---- Phone presenter extras (round 32A) ----
      The smaller slide preview (a toggle next to A- A+, remembered) and, while an audience output is connected (the audience window or an
@@ -174,6 +174,14 @@
     },
   };
 
+  /** The smallest set of `candidates` ({seconds}) that wins back `needSeconds` (the later chapters first when it is level), in candidate order; all of them when even that is not enough. */
+  function chaptersToCut(candidates, needSeconds) {
+    const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it
+    candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
+    const enough = Array.from(best.keys()).filter(sum => sum >= needSeconds).sort((a, b) => a - b)[0];
+    return (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
+  }
+
   /* ---- Live time recovery (round 27B) ----
      While presenting with a time plan, when the talk runs late the presenter view suggests (privately: the audience sees nothing)
      which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
@@ -247,11 +255,9 @@
       const candidates = this.ahead().filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
       if (!candidates.length) return null;
       const need = Math.ceil(late / 1000);
-      const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it (the later chapters come first when it is level)
-      candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
-      const enough = Array.from(best.keys()).filter(sum => sum >= need).sort((a, b) => a - b)[0];
-      const cut = (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
-      return { late, chapters: cut, seconds: cut.reduce((sum, chapter) => sum + chapter.seconds, 0), enough: enough !== undefined };
+      const cut = chaptersToCut(candidates, need);
+      const seconds = cut.reduce((sum, chapter) => sum + chapter.seconds, 0);
+      return { late, chapters: cut, seconds, enough: seconds >= need };
     },
     /** '"Deep dive" (3:00), "History" (2:00)' */
     describe(chapters) { return chapters.map(chapter => '“' + chapter.title + '” (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },

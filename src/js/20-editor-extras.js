@@ -1,5 +1,5 @@
 //@ Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names.
-//@ uses: editor, editorCanvas, escapeHtml, editorTools, showToast, runSafely, editorCommands, DECK_ID (from 17-editor-core, 18-editor-canvas, 03-helpers, 19-tools-animations, 20c-commands-menus, 02-state)
+//@ uses: editor, editorCanvas, escapeHtml, editorTools, showToast, runSafely, editorCommands, DECK_ID (from 17-editor-core, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 02-state)
 //@ where: editor-only
   /* ===========================================================================
      20. EDITOR EXTRAS: layers, style and appearance tools, canvas helpers,

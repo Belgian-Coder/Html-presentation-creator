@@ -1,5 +1,5 @@
 //@ Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block.
-//@ uses: effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText (from 07-effects-registry, 05-sync, 07-chart-helpers, 03-helpers)
+//@ uses: effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText (from 07-effects-registry, 05b-numbers, 07-chart-helpers, 03-helpers)
 //@ where: shared
   /* ==== EFFECTS START (one block per effect; see the list above) ==== */
   /* ---- fx-odometer: one big number whose digits roll like a slot machine and land left to right ---- */

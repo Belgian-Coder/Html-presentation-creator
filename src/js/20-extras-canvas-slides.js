@@ -1,6 +1,6 @@
 //@ Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list.
 //@ inside: const editorLayers = { ... } (from 20-extras-style-appearance; the object ends here)
-//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState (from 17-editor-core, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations, 01-config, 06-behaviours)
+//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState (from 17-editor-core, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours)
 //@ where: editor-only
     showView() {
       const stage = editor.element && editor.element.querySelector('.editor-stage');

@@ -1,5 +1,5 @@
 //@ Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts.
-//@ uses: CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03-helpers, 15-images)
+//@ uses: CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code)
 //@ where: editor-only
   /** The editor's Rehearsals… (Slide menu): the Rehearsals view (section 10 rehearsals) in the editor's window, where
       "Use my average times as the plan" writes each slide's planned time (one undo step). */

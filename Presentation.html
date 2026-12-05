@@ -15952,6 +15952,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)
+    pushSpeedFactor: { fast: .5, slow: 1.85 },        // a gliding transition at a slide's data-transition-speed (fast, slow) runs this many times pushMs
     controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
@@ -16024,6 +16025,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
+      previewUrlMs: 60000,                            // a preview tab's blob address lives this long
     },
     captions: {                                       // optional live captions (Settings)
       languages: [{ code: 'en-US', label: 'English' }, { code: 'nl-BE', label: 'Nederlands' }, { code: 'fr-BE', label: 'Français' }],
@@ -16031,13 +16033,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       keepWords: 40,
       hideAfterMs: 4000,                              // the bar hides after this much silence
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
+      quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
     },
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
       wellBehindMs: 60000,                            // more behind than this turns the status rose
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
+      maxPlanSeconds: 36000,                          // an imported time plan entry must be shorter than this (10 hours)
     },
+    lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
     speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
     recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
@@ -16074,6 +16079,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       language: 'language',                           // the language of the slides chosen in Settings (round 25A)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
+      readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
+      notebook: 'notebook',                           // the audience notebook's notes and bookmarks (round 34A)
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
@@ -16295,6 +16302,43 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function formatMinutesSeconds(seconds) {
     const rounded = Math.round(seconds);
     return Math.floor(rounded / 60) + ':' + String(rounded % 60).padStart(2, '0');
+  }
+
+  /** "07:42" */
+  function formatDuration(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
+  }
+
+  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
+  function formatClockTime(date, withSeconds) {
+    const two = number => String(number).padStart(2, '0');
+    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
+  }
+
+  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
+  function formatDay(date) {
+    const two = number => String(number).padStart(2, '0');
+    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
+  }
+
+  /** A new element in `parent`, with a class and a text. */
+  function addNode(parent, tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
+  /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
+  function fileSlug(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  /** The djb2 hash of `text` as an unsigned number; `stride` reads only every stride-th character (quicker for a long text). */
+  function djb2(text, stride = 1) {
+    let hash = 5381;
+    for (let at = 0; at < text.length; at += stride) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
+    return hash;
   }
 
   /** "1:30" or "90" -> 90 seconds; anything else -> null. */
@@ -26859,9 +26903,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Transitions that open the new slide with a clip (css/04): its clip is laid out first, so it opens gliding. */
   const CLIP_TRANSITIONS = ['uncover', 'wipe', 'circle', 'split'];
-  /** How much longer a gliding transition runs at a slide's data-transition-speed (fast, slow) than CONFIG.pushMs. */
-  const PUSH_SPEED_FACTORS = { fast: .5, slow: 1.85 };
-
   /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
       or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap). */
   function pickTransition(index) {
@@ -26877,7 +26918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       transition = 'fade';
     }
     if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
-    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (PUSH_SPEED_FACTORS[scenes[index].dataset.transitionSpeed] || 1);
+    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (CONFIG.pushSpeedFactor[scenes[index].dataset.transitionSpeed] || 1);
     return transition;
   }
 
@@ -28590,14 +28631,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** A new element in `parent`, with a class and a text. */
-  function addNode(parent, tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    parent.appendChild(node);
-    return node;
-  }
   /** Next clicks left before the next slide. */
   function clicksLeft() {
     return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
@@ -29530,24 +29563,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   window.addEventListener('pagehide', () => { rehearsalAudio.leaving = true; try { rehearsals.onPresenterClose(); } finally { rehearsalAudio.leaving = false; } });   // (a run being recorded is kept when the page is left; its voice is what was stored so far, marked partial)
-
-  /** "07:42" */
-  function formatDuration(ms) {
-    const totalSeconds = Math.floor(ms / 1000);
-    return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
-  }
-
-  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
-  function formatClockTime(date, withSeconds) {
-    const two = number => String(number).padStart(2, '0');
-    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
-  }
-
-  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
-  function formatDay(date) {
-    const two = number => String(number).padStart(2, '0');
-    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
-  }
 
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
@@ -31078,6 +31093,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** The smallest set of `candidates` ({seconds}) that wins back `needSeconds` (the later chapters first when it is level), in candidate order; all of them when even that is not enough. */
+  function chaptersToCut(candidates, needSeconds) {
+    const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it
+    candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
+    const enough = Array.from(best.keys()).filter(sum => sum >= needSeconds).sort((a, b) => a - b)[0];
+    return (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
+  }
+
   /* ---- Live time recovery (round 27B) ----
      While presenting with a time plan, when the talk runs late the presenter view suggests (privately: the audience sees nothing)
      which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
@@ -31151,11 +31174,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const candidates = this.ahead().filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
       if (!candidates.length) return null;
       const need = Math.ceil(late / 1000);
-      const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it (the later chapters come first when it is level)
-      candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
-      const enough = Array.from(best.keys()).filter(sum => sum >= need).sort((a, b) => a - b)[0];
-      const cut = (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
-      return { late, chapters: cut, seconds: cut.reduce((sum, chapter) => sum + chapter.seconds, 0), enough: enough !== undefined };
+      const cut = chaptersToCut(candidates, need);
+      const seconds = cut.reduce((sum, chapter) => sum + chapter.seconds, 0);
+      return { late, chapters: cut, seconds, enough: seconds >= need };
     },
     /** '"Deep dive" (3:00), "History" (2:00)' */
     describe(chapters) { return chapters.map(chapter => '“' + chapter.title + '” (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },
@@ -31884,7 +31905,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   let toneContext = null;   // the one sound context of playTone
   /** A short sine tone: it rises to `peak` in `attackSeconds` (0: at once) and fades out by `seconds`. False when this browser cannot play sound. */
   function playTone(frequency, seconds, peak, attackSeconds = 0) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context = audioContextClass();
     if (!Context) return false;
     try {
       const context = toneContext || (toneContext = new Context());
@@ -34232,7 +34253,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scenes.forEach((scene, index) => {
       if (!hasOwn(secondsByName, scene.dataset.name)) return;
       const seconds = Number(secondsByName[scene.dataset.name]);
-      if (Number.isFinite(seconds) && seconds >= 0 && seconds < 36000) {
+      if (Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) {
         timePlan.set(index, Math.round(seconds));
         matched++;
       }
@@ -34654,7 +34675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       onClick('btnExportTheme', () => {
         const theme = buildThemeExport();
-        const slug = theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'theme';
+        const slug = fileSlug(theme.name) || 'theme';
         downloadJson('theme-' + slug, theme);
       });
       const fileInput = byId('importFile');
@@ -35284,7 +35305,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const decimals = (value.split('.')[1] || '').length;
       item.element.setAttribute('data-to', value);
       if (decimals || item.element.hasAttribute('data-decimals')) item.element.setAttribute('data-decimals', decimals);
-      item.element.countUpRun = (item.element.countUpRun || 0) + 1;   // a count that is still running stops (section 5)
+      stopCountUp(item.element);   // a count that is still running stops (section 5)
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
       const oldValue = item.element.getAttribute(item.attribute);
@@ -35729,7 +35750,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const same = Object.keys(assets).find(key => assets[key] === dataUrl);   // (the same picture twice: one entry)
     if (same) return same;
     const extension = ((dataUrl.match(/^data:[a-z]+\/([a-z0-9.+-]+)/i) || [])[1] || 'bin').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
-    const base = 'img/' + String(nameHint || 'edited').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const base = 'img/' + fileSlug(nameHint || 'edited');
     let name = base + '.' + extension;
     for (let n = 2; hasOwn(assets, name) && assets[name] !== dataUrl; n++) name = base + '-' + n + '.' + extension;
     assets[name] = dataUrl;
@@ -35794,9 +35815,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A short fingerprint of an image source (its length and a hash), to notice that the HTML changed. */
   function fingerprintOf(text) {
-    let hash = 5381;
-    for (let i = 0; i < text.length; i += 7) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;   // every 7th character is enough here
-    return text.length + ':' + hash.toString(36);
+    return text.length + ':' + djb2(text, 7).toString(36);   // (every 7th character is enough here)
   }
 
   const imageSwaps = {
@@ -36522,9 +36541,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const quiz = this.quizOf(scene);
       if (!quiz) return '';
       const text = quiz.cards.map(card => this.answerText(card)).join('|') + '#' + quiz.rightIndex;
-      let hash = 5381;
-      for (let at = 0; at < text.length; at++) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
-      return hash.toString(36);
+      return djb2(text).toString(36);
     },
 
     /** The answers of a quiz slide: { cards, right, rightIndex } (the right one holds .quiz-correct, else it is the one with a click); null for another slide. */
@@ -36565,7 +36582,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (state.step < this.answerStep(scene)) return false;   // (the answers still appear one by one)
       const now = performance.now();
-      if (automatic || (this.nextScene === scene && now - this.nextAt < 4000)) {
+      if (automatic || (this.nextScene === scene && now - this.nextAt < CONFIG.lesson.skipPressMs)) {
         this.progress.skipped[scene.dataset.name] = true;
         this.save();
         this.nextAt = 0;
@@ -37177,7 +37194,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let quickEnds = 0, startedAt = performance.now();
       recognition.onend = () => {
         if (!this.on) return;
-        quickEnds = performance.now() - startedAt < 1500 ? quickEnds + 1 : 0;
+        quickEnds = performance.now() - startedAt < CONFIG.captions.quickEndMs ? quickEnds + 1 : 0;
         if (quickEnds >= CONFIG.captions.maxQuickRestarts) { this.stop(); showToast(ui('toast.captionsStopped')); return; }
         startedAt = performance.now();
         try { recognition.start(); } catch (e) { /* already started */ }
@@ -37684,7 +37701,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
   const readingView = {
-    KEY: DECK_ID + '-deck.readingView',
+    KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
     THEMES: ['light', 'dark', 'contrast'],
     box: null,
@@ -37954,7 +37971,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The audience notebook (round 34A): bookmarks and private notes of a viewer, kept in this browser for this deck id. */
   const audienceNotebook = {
-    KEY: DECK_ID + '-deck.notebook',
+    KEY: CONFIG.storageKeys.notebook,
     dialog: null,
     spotOpen: null,      // the slide and click the window's note field belongs to
     saveTimer: 0,
@@ -38154,7 +38171,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.flushNote();
       const list = this.items();
       if (!list.length) { showToast(ui('notebook.exportNone')); return; }
-      const slug = String(DEFAULT_TITLE).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'presentation';
+      const slug = fileSlug(DEFAULT_TITLE).slice(0, 40) || 'presentation';
       const fileName = slug + '-notes.' + kind;
       downloadFile(fileName, kind === 'md' ? this.markdown(list) : this.html(list), kind === 'md' ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8');
       showToast(ui('notebook.exported', { file: fileName }));
@@ -38404,6 +38421,67 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (result.error) throw result.error;
     return result.value;
   }
+
+  /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
+      and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
+      editor is already open, and never this page's own draft (typed in the first seconds). */
+  function offerEarlierDrafts() {
+    setTimeout(() => whenIdle(() => {
+      editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
+        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
+      })));
+    }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
+  }
+
+  /** After Save and the reload: the element and the panel tab you were on come back. */
+  function restoreEditorPlace(reopen) {
+    if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
+    if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
+    editor.renderAll();
+  }
+  /** The one confirmation of a save that went well: the Saved pill names the file (and a screen reader hears it). */
+  function savedPill() {
+    editor.savedPulse();
+    const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
+    if (!pulse) return;
+    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
+    pulse.removeAttribute('aria-hidden');
+    pulse.setAttribute('role', 'status');
+  }
+
+  /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
+      copies of the settings are cleared (they are in the file now) and so is the draft. Otherwise nothing is
+      cleared and a message says where the save went wrong. */
+  async function finishSaveAfterReload(reopen) {
+    if (!hasEditor()) return;
+    if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
+      // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
+      // as a draft of this page (it asks to bring it back), so nothing seems lost
+      editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
+      await editor.open(reopen.slide);
+      restoreEditorPlace(reopen);
+      showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
+      return;
+    }
+    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
+    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
+      CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
+    editorLanguages.chosen = reopen.language || null;
+    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
+    restoreEditorPlace(reopen);
+    await imageSwaps.clearStore();
+    if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
+      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
+      const left = await editorDrafts.get(reopen.draftKey);
+      const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
+      if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
+      await editorDrafts.remove(reopen.draftKey);
+    }
+    whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
+    savedPill();
+    const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
+    if (held) showToast(held);
+  }
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
      (kept in sessionStorage: a Save reloads the page, and the first copy must survive that). Copies are gzip-compressed
@@ -38536,15 +38614,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const date = new Date(at), today = new Date();
       const day = value => value.getFullYear() * 10000 + value.getMonth() * 100 + value.getDate();
       const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-      const pad = number => String(number).padStart(2, '0');
-      const dateText = date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
-      const dayText = day(date) === day(today) ? ui('editor.versionsToday') : day(date) === day(yesterday) ? ui('editor.versionsYesterday') : dateText;
+      const dayText = day(date) === day(today) ? ui('editor.versionsToday') : day(date) === day(yesterday) ? ui('editor.versionsYesterday') : formatDay(date);
       return dayText + ' ' + formatClockTime(date);
     },
     /** The file name of a downloaded version: "Presentation-2026-11-27-1432.html". */
     downloadName(at) {
       const date = new Date(at), pad = number => String(number).padStart(2, '0');
-      return currentFileName().replace(/\.html?$/i, '') + '-' + date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
+      return currentFileName().replace(/\.html?$/i, '') + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
     },
     /** The text of one kept version, or null. */
     async load(meta) {
@@ -40193,7 +40269,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
     handleBound(handle) {
       if (this.fileHandle === handle) return true;
-      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(DECK_ID + '-deck.fileBound') === stamp; } catch (error) { return false; }
+      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(SESSION_KEYS.fileBound) === stamp; } catch (error) { return false; }
     },
     /** A new file with this file's name in another place: the work goes there as a separate presentation (its own deck
         id); this page's file stays as it is and is still the one Save writes to. */
@@ -40266,7 +40342,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
+        sessionStorage.setItem(SESSION_KEYS.reopenEditor, JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
       } catch (e) { /* no session storage */ }
       this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
       await new Promise(resolve => setTimeout(resolve, 120));
@@ -40437,7 +40513,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const source = templates && templates.content.querySelector('section[data-name="template-' + spec.layout + '"]');
         if (!source) { console.error('Starter ' + id + ': no layout named ' + spec.layout); return; }
         const scene = doc.importNode(source, true);
-        let name = String(spec.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slide';
+        let name = fileSlug(spec.title) || 'slide';
         for (let n = 2; used.has(name); n++) name = name.replace(/-\d+$/, '') + '-' + n;
         used.add(name);
         scene.setAttribute('data-name', name);
@@ -40559,7 +40635,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     openPreviewTab(hash) {
       const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
     },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */
@@ -42449,9 +42525,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     show(step) {
       const copy = this.copy;
       const { newlyShown } = applyCueState(copy, step, { live: true });   // (its effects had their enter in play())
-      newlyShown.forEach(element => {
-        if (!element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => animateCountUps(element, false, true));
-      });
+      newlyShown.forEach(element => countOnClick(element, true, false));
     },
     /** The next click every 1.4 s; after the last one a hold of 2 s, then from the start. */
     advance() {
@@ -43475,7 +43549,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return editorRoutes.scenesOf(route).concat(backups ? all.filter(scene => scene.hasAttribute('data-backup')) : []);
     },
     /** "10-minute-version": a file name part from a version's name. */
-    slugOf(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); },
+    slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
     html(withCurrent) {   // withCurrent: a first choice, the selected slide only (round 17B)
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
@@ -43594,13 +43668,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.save(picked, how.value);
       });
     },
-    /** "2026-12-01" of now. */
-    dateText(now) { const pad = number => String(number).padStart(2, '0'); return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()); },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
       const deckName = currentFileName().replace(/\.html?$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'presentation';
       const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
-      return deckName + (version ? '-' + version : '') + '-' + this.dateText(now);
+      return deckName + (version ? '-' + version : '') + '-' + formatDay(now);
     },
 
     /** Makes the files and saves them. */
@@ -43673,7 +43745,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }).join(''),
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
-      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + formatClockTime(now)];
+      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), formatDay(now) + ' ' + formatClockTime(now)];
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
@@ -43713,7 +43785,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mediaChecklist(picked, now) {
       const list = this.mediaOf(picked);
       const groups = [['video', 'editor.pack.mediaVideos'], ['audio', 'editor.pack.mediaSounds'], ['image', 'editor.pack.mediaPictures'], ['captions', 'editor.pack.mediaCaptions'], ['other', 'editor.pack.mediaOthers']];
-      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
+      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
       if (!list.length) lines.push(ui('editor.pack.mediaNone'));
       groups.forEach(([kind, key]) => {
         const some = list.filter(item => item.kind === kind);
@@ -43734,8 +43806,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
         ui('editor.pack.readmeTitle', { title: DEFAULT_TITLE }), '',
-        ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }),
-        saved ? ui('editor.pack.readmeSaved', { stamp: this.dateText(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
+        ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }),
+        saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
         ui('editor.pack.readmeTalk', { version: this.versionName(picked), count: talk, backups: backups ? ui('editor.pack.readmeBackups', { count: backups }) : '' }), '',
         ui('editor.pack.readmeFiles'), ...words.map((key, at) => files[at].name + '\r\n    ' + ui(key)), '',
@@ -45716,9 +45788,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A short code of a text (for a comment that came without an id). */
     codeOf(text) {
-      let code = 5381;
-      for (let at = 0; at < text.length; at++) code = ((code * 33) ^ text.charCodeAt(at)) >>> 0;
-      return code.toString(36);
+      return djb2(text).toString(36);
     },
     /** The element a comment is written on in the editor's slide: the one it names ({ element, placed: true }), else a slide-level
         note on the first heading or element ({ element, placed: false }: the note says so). */
@@ -46503,7 +46573,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
      (editorCanvas.replayImport), one undo step. A file too big for the storage is only named: the person chooses it again. */
   const editorHeldImports = {
-    key() { return DECK_ID + '-editor.heldImports'; },
+    key() { return SESSION_KEYS.heldImports; },
     list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
     /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
     hold(replay, fileName, dataUrl) {
@@ -53520,7 +53590,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!scene || this.playStep < 0) return;
       this.playStep++;
       const { newlyShown } = applyCueState(scene, this.playStep, { access: false, effects: false });   // (the canvas runs no effects and keeps no cue marks; Dim the rest on this click is part of it)
-      newlyShown.forEach(element => { if (!element.matches(SHOWN_BEFORE_CLICK)) runSafely('count-up', () => animateCountUps(element, false, true)); });   // its numbers count on this click
+      newlyShown.forEach(element => countOnClick(element, true, false));   // its numbers count on this click
       runSafely('confetti', () => celebrateOnStep(scene, newlyShown));   // 🎉 also in ▶ Play, as when presenting (section 6)
       runSafely('video', () => updateVideos(scene, this.playStep));
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)
@@ -64201,7 +64271,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and
      what stays private, and one Save. A card has variants (the choice row); each variant names the command that does the work (an id of
      COMMANDS, or a function for a choice that goes in as an option) and the serialize options of the copy it makes. The lists of what is
-     in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-settings): no rule is copied here.
+     in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-copy-policy): no rule is copied here.
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
     // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs?, language?, more?, go? }
@@ -66594,7 +66664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments }. */
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
-      const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      const slug = text => fileSlug(text || '').slice(0, 40);
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
       const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
@@ -66706,67 +66776,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     root.classList.remove('is-reopening');
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
-  }
-
-  /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
-      and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
-      editor is already open, and never this page's own draft (typed in the first seconds). */
-  function offerEarlierDrafts() {
-    setTimeout(() => whenIdle(() => {
-      editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
-        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
-      })));
-    }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
-  }
-
-  /** After Save and the reload: the element and the panel tab you were on come back. */
-  function restoreEditorPlace(reopen) {
-    if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
-    if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
-    editor.renderAll();
-  }
-  /** The one confirmation of a save that went well: the Saved pill names the file (and a screen reader hears it). */
-  function savedPill() {
-    editor.savedPulse();
-    const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
-    if (!pulse) return;
-    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
-    pulse.removeAttribute('aria-hidden');
-    pulse.setAttribute('role', 'status');
-  }
-
-  /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
-      copies of the settings are cleared (they are in the file now) and so is the draft. Otherwise nothing is
-      cleared and a message says where the save went wrong. */
-  async function finishSaveAfterReload(reopen) {
-    if (!hasEditor()) return;
-    if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
-      // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
-      // as a draft of this page (it asks to bring it back), so nothing seems lost
-      editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
-      await editor.open(reopen.slide);
-      restoreEditorPlace(reopen);
-      showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
-      return;
-    }
-    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
-    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
-      CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
-    editorLanguages.chosen = reopen.language || null;
-    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
-    restoreEditorPlace(reopen);
-    await imageSwaps.clearStore();
-    if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
-      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
-      const left = await editorDrafts.get(reopen.draftKey);
-      const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
-      if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
-      await editorDrafts.remove(reopen.draftKey);
-    }
-    whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
-    savedPill();
-    const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
-    if (held) showToast(held);
   }
 
   init();

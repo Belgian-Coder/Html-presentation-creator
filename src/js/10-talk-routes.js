@@ -1,5 +1,5 @@
 //@ Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order.
-//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter (from 03-helpers, 02-state, 04-texts, 05-sync, 07-components-motion, 10-stills-print, 08-navigation, 09-controls-bar)
+//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
 //@ where: shared
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route

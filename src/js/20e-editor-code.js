@@ -1,5 +1,5 @@
 //@ Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation).
-//@ uses: editor, editorCanvas, escapeHtml, customCode, deck, root, showToast, editorLayers (from 17-editor-core, 18-editor-canvas, 03-helpers, 16b-custom-code, 02-state, 20-editor-extras)
+//@ uses: editor, editorCanvas, escapeHtml, customCode, deck, root, showToast, editorLayers (from 17-editor-core, 18-editor-canvas, 03-helpers, 16b-custom-code, 02-state, 03c-interface, 20-editor-extras)
 //@ where: editor-only
   /* ===========================================================================
      20e. EDITOR CODE: the Code tab (the object editorCode)
