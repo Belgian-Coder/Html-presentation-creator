@@ -150,6 +150,7 @@ js/17-editor-reading-version-2.js
 js/17-editor-captions.js
 js/17-editor-languages.js
 js/17-editor-languages-2.js
+js/17-editor-ai-deck.js
 js/17-editor-links-media.js
 js/17-editor-narration.js
 js/17-editor-shrink.js
