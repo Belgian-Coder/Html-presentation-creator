@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click.
-//@ uses: chartTicks, chartAxisStart, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, chartCompactLocal, chartNumberText, chartGroupFrom, percentText, revealStepOf, stepsOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
+//@ uses: chartTicks, chartAxisStart, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, chartCompactLocal, chartNumberText, chartGroupFrom, percentText, chartAxisWord, chartZeroTicks, chartCompactDiv, revealStepOf, stepsOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
 //@ where: shared
   /* ---- Charts with several series (round 150) ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -17,20 +17,26 @@
     return { pre: (/^[^\d\-+\u2212.]*/.exec(text) || [''])[0], post: (/[^\d.,]*$/.exec(text) || [''])[0] };
   }
   /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands
-      (in the words of the slides' language: "1,5 mln."), `group` the digits from which thousands marks start (else the chart being drawn decides). A unit with a space before it (" k€") counts as the unit itself. */
+      (in the words of the slides' language: "1,5 mln."), `group` the digits from which thousands marks start (else the chart being drawn decides), `top` (with `compact`) an axis top whose word every number takes
+      ("0,8 mln." under "3 mln."). A unit with a space before it (" k€") counts as the unit itself and keeps the space when it steps up ("1 M€"); a data-unit of "%" is written as the language writes it ("25 %" in French). */
   function chartAmount(value, token, unit, options = {}) {
     const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit), bare = String(unit || '').trim(), group = options.group || undefined;
     const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
     const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number, group), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
-    const stepUp = options.compact && (counted ? size / counted.divide >= 1e3 : byUnit && size >= 1e3) ? /^\s?(k|K|M)\s*([$\u20ac\u00a3\u00a5])$/.exec(counted ? units.post : unit) : null;
-    if (stepUp) { const real = counted ? size : size * (counted || byUnit).divide, step = options.step ? options.step * (counted ? 1 : byUnit.divide) : 0; return sign + units.pre + chartLocal(chartCompact(real, step)) + stepUp[2]; }   // (1,500 k€ on an axis becomes 1.5M€: the scale steps up, never "1,500k€")
+    const reach = Math.max(size, Math.abs(options.top || 0));   // (the size that decides the word: the number, or the axis top it follows)
+    const stepUp = options.compact && (counted ? reach / counted.divide >= 1e3 : byUnit && reach >= 1e3) ? /^(\s?)(k|K|M)\s*([$\u20ac\u00a3\u00a5])$/.exec(counted ? units.post : unit) : null;
+    if (stepUp) {   // (1,500 k€ on an axis becomes 1.5M€: the scale steps up, never "1,500k€"; " k€" keeps its space: "1 M€")
+      const times = counted ? 1 : byUnit.divide, real = size * times, step = options.step ? options.step * times : 0, div = options.top ? chartCompactDiv(Math.abs(options.top) * times) : 0;
+      return sign + units.pre + chartLocal(chartCompact(real, step, div)).replace(/(k|M|bn)$/, found => (stepUp[1] ? '\u00a0' : '') + found) + stepUp[3];
+    }
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
     if (byUnit) return sign + units.pre + chartNumberText(size, group) + (bare.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post.trim()), post = scaled ? '' : [units.post, unit].find(text => text && text.trim().length <= (options.post || 99)) || '';
     const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post.trim()] : 0;
-    if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
-    if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + post;   // (a percent is never shortened: "1,500%", never "1.5k%")
-    return sign + units.pre + (scaled || options.compact ? chartCompactLocal(size, options.step) : written(size)) + post;
+    if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0, '', options.top ? chartCompactDiv(Math.abs(options.top) * factor) : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
+    const ending = post === '%' && !units.post.trim() ? percentText('') : post;   // (data-unit="%": the language's percent, "25 %" in French)
+    if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + ending;   // (a percent is never shortened: "1,500%", never "1.5k%")
+    return sign + units.pre + (scaled || options.compact ? chartCompactLocal(size, options.step, ending) : written(size) + ending);
   }
   /** A step fine enough to write `value` shortened without rounding it (2450 gives 10: "2.45k"; 2000 gives 1000: "2k"). */
   function chartExactStep(value) {
@@ -161,10 +167,11 @@
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
+    const axisText = (i, s) => chartAxisWord(rows[i].values[s], setup.unit, high);   // (a value counted in k under an axis in millions says millions too)
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
-    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
+    const tickTexts = chartZeroTicks(list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), list), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
-    const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
+    const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + axisText(n - 1, s) : ''));
     const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
     const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
     const endRoom0 = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;   // (the names at the line ends take their room first; the axis numbers get what is left)
@@ -178,7 +185,7 @@
     // bars: a group of bars side by side
     const slot = columnWidth * .8, barWidth = Math.min(72, (slot - (count - 1) * 6) / count), cluster = count * barWidth + (count - 1) * 6;
     const barX = (i, s) => columnWidth * (i + .5) - cluster / 2 + s * (barWidth + 6);
-    const texts = rows.flatMap((row, i) => series.map((x, s) => setup.text(i, s)));
+    const texts = rows.flatMap((row, i) => series.map((x, s) => axisText(i, s)));
     const fit = Math.floor(24 * (barWidth + 6) / Math.max(1, ...texts.map(text => chartTextWidth(text, 24, figure))));
     const valueSize = clamp(fit, 14, 24);
     const wanted = setup.labels === 'all' || (setup.labels === '' && !isLine);
@@ -201,15 +208,15 @@
           if (i === 0) lines.push([]);
           lines[lines.length - 1].push(x.toFixed(1) + ',' + y.toFixed(1));
           mark += '<circle class="chart-dot" style="--t:' + along + '"' + setup.tip(i, s) + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="8"/>';
-          anchors.push({ i, s, x, y, box: setup.labels === 'all' ? chartLabelBox(figure, setup.text(i, s), valueSize, x, y - 16, 'above') : null });
-          if (setup.labels === 'all' || (!direct && setup.labels !== 'none' && i === n - 1)) word += label(setup.text(i, s), [x.toFixed(1), (y - 16).toFixed(1)], (+along.slice(0, -1) + .25).toFixed(2) + 's');
+          anchors.push({ i, s, x, y, box: setup.labels === 'all' ? chartLabelBox(figure, axisText(i, s), valueSize, x, y - 16, 'above') : null });
+          if (setup.labels === 'all' || (!direct && setup.labels !== 'none' && i === n - 1)) word += label(axisText(i, s), [x.toFixed(1), (y - 16).toFixed(1)], (+along.slice(0, -1) + .25).toFixed(2) + 's');
           return;
         }
         const t = (i * stagger).toFixed(2) + 's';
         avoid.push({ x: barX(i, s), y: Math.min(y, zeroY), w: barWidth, h: Math.abs(zeroY - y) });
         mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
-        anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
-        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(setup.text(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .4).toFixed(2) + 's');
+        anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, axisText(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
+        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .4).toFixed(2) + 's');
         const delta = s === chartDeltaSeries(setup) && setup.delta(i);
         if (delta) {
           const at = [barX(i, setup.lead) + barWidth / 2, yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)];

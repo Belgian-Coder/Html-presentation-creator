@@ -1,5 +1,5 @@
 //@ Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click.
-//@ uses: chartTicks, chartGridSvg, chartShow, chartTextWidth, chartLabelLayout, chartLabelSvg, chartRowLabels, chartLabelBox, chartNotesDraw, chartAmount, chartSpread, chartLegendSvg, chartSeriesLayers, chartTargetSvg, chartCrowded, escapeHtml, clamp, CHART_SIZE, CHART_LABEL, chartGroupAdd, chartGroupFrom, percentText (from 07-components-charts, 07-components-charts-2, 07-components-charts-3, 03-helpers)
+//@ uses: chartTicks, chartGridSvg, chartShow, chartTextWidth, chartLabelLayout, chartLabelSvg, chartRowLabels, chartLabelBox, chartNotesDraw, chartAmount, chartSpread, chartLegendSvg, chartSeriesLayers, chartTargetSvg, chartCrowded, escapeHtml, clamp, CHART_SIZE, CHART_LABEL, chartGroupAdd, chartGroupFrom, percentText, chartZeroTicks (from 07-components-charts, 07-components-charts-2, 07-components-charts-3, 03-helpers)
 //@ where: shared
   /* ---- Stacked bars (round 152) ----
      data-chart="stacked" (upright), "hstacked" or "hbar" with data-stack (in rows, a benchmark): one bar per row, one section per value column. A section's colour is on
@@ -51,6 +51,14 @@
     const room = (sceneBox.bottom - box.top - taken - sceneBox.height * .07) / scale;
     return room > 120 ? Math.floor(room) : 0;
   }
+  /** The most decimals the data of `setup` has: a total never shows more, so whole data gives whole totals. */
+  function chartStackDecimals(setup) { return Math.max(0, ...setup.rows.flatMap((row, i) => setup.series.map((x, s) => ((/[.,](\d{1,2})\D*$/.exec(setup.token(i, s)) || [])[1] || '').length))); }
+  /** The sum of each stacked bar of `setup` as the end of the bar writes it (the reading view's Total column): one text a row. */
+  function chartStackTotals(setup) {
+    const sums = setup.rows.map((row, i) => setup.series.reduce((sum, x, s) => sum + setup.value(i, s), 0)), decimals = chartStackDecimals(setup);
+    chartGroupAdd(sums.map((value, i) => ({ value, text: setup.token(i, 0) })));
+    return sums.map((value, i) => chartAmount(value, setup.token(i, 0), setup.unit, { decimals, group: chartGroupFrom }));
+  }
   /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
   function drawStackedBars(figure, setup, horizontal) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
@@ -58,10 +66,11 @@
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
     if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.token(0, 0) }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
-    const tickText = value => (setup.percent ? percentText(value) : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
+    const tickTexts = chartZeroTicks(ticks.list.map(value => (setup.percent ? percentText(value) : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }))), ticks.list);
+    const tickText = value => tickTexts[ticks.list.indexOf(value)];
     const textOf = (i, s) => (setup.percent ? percentText(Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from)) : setup.text(i, s));
     const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.max(0, setup.value(i, k)) : setup.value(i, k)), 0);
-    const decimals = Math.max(0, ...rows.flatMap((row, i) => series.map((x, s) => ((/[.,](\d{1,2})\D*$/.exec(setup.token(i, s)) || [])[1] || '').length)));   // (the most decimals the data has: a total never shows more, so whole data gives whole totals)
+    const decimals = chartStackDecimals(setup);
     if (setup.totals && !setup.percent) chartGroupAdd(rows.map((row, i) => ({ value: cumulative(i, count - 1), text: setup.token(i, 0) })));   // (a total of five digits: the cells' thousands marks start at four digits too, so cells and totals look alike)
     const group = chartGroupFrom, totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit, { decimals, group });
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)

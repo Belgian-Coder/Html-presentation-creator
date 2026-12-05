@@ -14021,6 +14021,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "reading.colOfFirst": "Of the first stage",
   "reading.colOfPrevious": "Of the stage before",
   "reading.total": "Total",
+  "reading.funnel": "Funnel",
+  "reading.waterfall": "Waterfall",
+  "reading.donut": "Donut",
   "reading.colAnswer": "Answer",
   "reading.colVotes": "Votes",
   "reading.colRank": "Rank",
@@ -15062,6 +15065,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.colOfFirst": "Van de eerste fase",
 "reading.colOfPrevious": "Van de fase ervoor",
 "reading.total": "Totaal",
+"reading.funnel": "Trechter",
+"reading.waterfall": "Watervaldiagram",
+"reading.donut": "Donut",
 "reading.colAnswer": "Antwoord",
 "reading.colVotes": "Stemmen",
 "reading.colRank": "Plaats",
@@ -15519,6 +15525,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.colOfFirst": "De la première étape",
 "reading.colOfPrevious": "De l'étape précédente",
 "reading.total": "Total",
+"reading.funnel": "Entonnoir",
+"reading.waterfall": "Cascade",
+"reading.donut": "Anneau",
 "reading.colAnswer": "Réponse",
 "reading.colVotes": "Votes",
 "reading.colRank": "Rang",
@@ -18105,7 +18114,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     figure.insertAdjacentHTML('beforeend', svg);
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
-  function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + unit; }
+  function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
+  /** A value label in the word of its axis: a number counted in k, k€ or M (in its cell or by data-unit) under an axis that steps up to a bigger word (`top`, the axis' highest number) is written in that word, two decimals at most ("1,2 mln." under "1 mln.", never "1.200k"); else chartShown. */
+  function chartAxisWord(row, unit, top) {
+    const post = chartUnits(row.valueText).post, scaled = chartUnitScale(post) || /^\s?(k|K|M|bn)$/.test(post) || (!post.trim() && (chartUnitScale(unit) || /^\s?(k|K|M|bn)$/.test(unit || '')));
+    if (!scaled || !(top > 0)) return chartShown(row, unit);
+    const words = text => chartUnits(text).post.trim(), axis = chartAmount(top, row.valueText, unit, { compact: true }), plain = chartAmount(top, row.valueText, unit, {});
+    return words(axis) === words(plain) ? chartShown(row, unit) : chartAmount(row.value, row.valueText, unit, { compact: true, top });
+  }
+  /** Axis numbers with a bare "0" when the number above it is written in a bigger word ("0" under "1M€", never "0k€"); `list` the values of `texts`. */
+  function chartZeroTicks(texts, list) {
+    const zero = list.indexOf(0), next = texts[zero + 1], word = text => chartUnits(text).post.trim();
+    return zero < 0 || next === undefined || word(texts[zero]) === word(next) ? texts : texts.map((text, i) => (i === zero ? '0' : text));
+  }
   let chartGroupFrom = 5;   // (the digits from which a number gets thousands marks: 5, or 4 in a chart that has a number of five digits, so "9.710" and "10.205" match)
   /** Sets the thousands marks of the chart being drawn from its numbers (`values`: { value, text }): from four digits when any number has five or more (a unit such as k€ counts the number as written), else from five. */
   function chartGroupFor(values) { chartGroupFrom = 5; chartGroupAdd(values); }
@@ -18116,21 +18137,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** Whether a written number uses a thousands mark ("1.200" in a Dutch deck, "12,500" in an English one): then the chart's numbers all get them from four digits. */
   function chartTypedGroup(text) {
-    const body = (/\d[\d.,]*\d/.exec(String(text || '')) || [''])[0];
-    return /[.,]\d{3}/.test(body) && /[.,]/.test(body.replace(writtenDecimalSign(body) || '\u0000', ''));
+    const body = (/\d[\d.,\s\u00a0\u202f]*\d/.exec(String(text || '')) || [''])[0];
+    if (/\d[\s\u00a0\u202f]\d{3}(?!\d)/.test(body)) return true;   // (a space as thousands mark, as French writes "1 150,5")
+    const digits = body.replace(/[\s\u00a0\u202f][\s\S]*$/, '');
+    return /[.,]\d{3}/.test(digits) && /[.,]/.test(digits.replace(writtenDecimalSign(digits) || '\u0000', ''));
   }
   /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays "1.200"), and text it does not understand stays as typed. */
   function chartNiceText(text) {
     const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
     if (!match) return text;
     const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
-    const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', thousands = !!mark && !writtenDecimalSign(whole + mark + fraction);
+    const decimal = documentDecimalMark(), group = chartGroupMark(), thousands = !!mark && !writtenDecimalSign(whole + mark + fraction);
     const digits = thousands ? whole + fraction : whole, kept = thousands || /^0{2,}$/.test(fraction) ? '' : fraction;
     return (minus ? '\u2212' : '') + before + (digits.length >= (thousands ? 4 : chartGroupFrom) ? digits.replace(/\B(?=(\d{3})+$)/g, group) : digits) + (kept ? decimal + kept : '') + suffix + after;
   }
+  /** The deck's thousands mark: the language's own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
+  function chartGroupMark() {
+    const decimal = documentDecimalMark(), lang = numberLanguage();
+    if (chartGroupMark.key !== lang + decimal) {
+      let mark = '';
+      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch (error) { /* an unknown language: by the decimal mark */ }
+      chartGroupMark.key = lang + decimal;
+      chartGroupMark.mark = /^\s$/.test(mark) ? '\u202f' : mark.length === 1 && mark !== decimal && /[.,']/.test(mark) ? mark : decimal === ',' ? '.' : ',';
+    }
+    return chartGroupMark.mark;
+  }
   /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
   function chartNumberText(value, groupFrom = chartGroupFrom) {
-    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',';
+    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = chartGroupMark();
     return (whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
   }
   /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
@@ -18147,11 +18181,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     return chartCompactWords.cache[lang];
   }
-  /** A long number shortened as the slides' language writes it, with the deck's decimal mark (12345 is "12.3k" in English, "12,3k" in Dutch, 2500000 "2,5 mln."); `step` as chartCompact. */
-  function chartCompactLocal(value, step) {
-    const words = chartCompactWords();
-    return chartLocal(chartCompact(value, step)).replace(/(k|M|bn)$/, found => words[{ k: 0, M: 1, bn: 2 }[found]]);
+  /** A long number shortened as the slides' language writes it, with the deck's decimal mark (12345 is "12.3k" in English, "12,3k" in Dutch, 2500000 "2,5 mln."); `step` and `div` as chartCompact;
+      `after` (a unit such as "€") follows it, after a no-break space when the word ends in a point ("5 mln. €", never "5 mln.€"). */
+  function chartCompactLocal(value, step, after = '', div = 0) {
+    const words = chartCompactWords(), text = chartLocal(chartCompact(value, step, div)).replace(/(k|M|bn)$/, found => words[{ k: 0, M: 1, bn: 2 }[found]]);
+    return text + (after && /\.$/.test(text) && !/^\s/.test(after) ? '\u00a0' : '') + after;
   }
+  /** The fixed word size (1e3, 1e6, 1e9) for a number `real` (an axis top) in chartCompact. */
+  function chartCompactDiv(real) { const size = Math.abs(real); return size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3; }
   /** The unit a number is already counted in: "k€", "M€", "mln" give { divide }, the size a written value was multiplied by when it was read (1000 for k€, 1 for mln); a plain "k", "M", "bn" or any other unit gives null. */
   function chartUnitScale(post) {
     const money = /^\s?(k|K|M|bn)\s*[$\u20ac\u00a3\u00a5]$/.exec(post);
@@ -18260,7 +18297,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { low, high } = ticks;
     chartGroupAdd([{ value: high, text: rows[0].valueText }]);
     const step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0;
-    const tickTexts = ticks.list.map(value => chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step }));   // (the cells' own sign stays: "€ 1.2k", "40%"; k€ and mln are not shortened again, k€ steps up to M€)
+    const valueTexts = rows.map(row => chartAxisWord(row, unit, high));   // (a value counted in k under an axis in millions says millions too)
+    const tickTexts = chartZeroTicks(ticks.list.map(value => chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step })), ticks.list);   // (the cells' own sign stays: "€ 1.2k", "40%"; k€ and mln are not shortened again, k€ steps up to M€)
     const tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))), firstColumn = width / Math.max(1, rows.length);
     const fits = tickWidth <= firstColumn / 2 - (isLine ? 16 : Math.min(140, firstColumn * .6) / 2) - 8;
     const plotLeft = fits ? 0 : Math.ceil(tickWidth) + 12;   // (numbers that would not fit before the first column get a margin of their own: the plot starts right of it)
@@ -18278,7 +18316,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
     if (goal) { const ty = yOf(goal.value), at = chartTargetSvg({ targetText: goal.text }, 'x1="0" x2="' + width + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + (ty - 12).toFixed(1) + '" style="text-anchor:start"'); svg += at.line + at.label; }
-    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
+    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...valueTexts.map(text => chartTextWidth(text, 30, figure))))));   // (the values shrink to their column too)
     const anchors = [], avoid = [];
     rows.forEach((row, i) => {
       const centerX = xOf(i);
@@ -18289,10 +18327,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } else {
         svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
       }
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(chartShown(row, unit)) + '</text>';
+      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(valueTexts[i]) + '</text>';
       svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
       if (!isLine) avoid.push({ x: centerX - barWidth / 2, y: Math.min(top, zeroY), w: barWidth, h: Math.abs(zeroY - top) });
-      anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, chartShown(row, unit), valueSize, centerX, top - 12, 'above') });
+      anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, valueTexts[i], valueSize, centerX, top - 12, 'above') });
     });
     chartShow(figure, svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, -1, avoid);
@@ -18339,20 +18377,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { pre: (/^[^\d\-+\u2212.]*/.exec(text) || [''])[0], post: (/[^\d.,]*$/.exec(text) || [''])[0] };
   }
   /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands
-      (in the words of the slides' language: "1,5 mln."), `group` the digits from which thousands marks start (else the chart being drawn decides). A unit with a space before it (" k€") counts as the unit itself. */
+      (in the words of the slides' language: "1,5 mln."), `group` the digits from which thousands marks start (else the chart being drawn decides), `top` (with `compact`) an axis top whose word every number takes
+      ("0,8 mln." under "3 mln."). A unit with a space before it (" k€") counts as the unit itself and keeps the space when it steps up ("1 M€"); a data-unit of "%" is written as the language writes it ("25 %" in French). */
   function chartAmount(value, token, unit, options = {}) {
     const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit), bare = String(unit || '').trim(), group = options.group || undefined;
     const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
     const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number, group), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
-    const stepUp = options.compact && (counted ? size / counted.divide >= 1e3 : byUnit && size >= 1e3) ? /^\s?(k|K|M)\s*([$\u20ac\u00a3\u00a5])$/.exec(counted ? units.post : unit) : null;
-    if (stepUp) { const real = counted ? size : size * (counted || byUnit).divide, step = options.step ? options.step * (counted ? 1 : byUnit.divide) : 0; return sign + units.pre + chartLocal(chartCompact(real, step)) + stepUp[2]; }   // (1,500 k€ on an axis becomes 1.5M€: the scale steps up, never "1,500k€")
+    const reach = Math.max(size, Math.abs(options.top || 0));   // (the size that decides the word: the number, or the axis top it follows)
+    const stepUp = options.compact && (counted ? reach / counted.divide >= 1e3 : byUnit && reach >= 1e3) ? /^(\s?)(k|K|M)\s*([$\u20ac\u00a3\u00a5])$/.exec(counted ? units.post : unit) : null;
+    if (stepUp) {   // (1,500 k€ on an axis becomes 1.5M€: the scale steps up, never "1,500k€"; " k€" keeps its space: "1 M€")
+      const times = counted ? 1 : byUnit.divide, real = size * times, step = options.step ? options.step * times : 0, div = options.top ? chartCompactDiv(Math.abs(options.top) * times) : 0;
+      return sign + units.pre + chartLocal(chartCompact(real, step, div)).replace(/(k|M|bn)$/, found => (stepUp[1] ? '\u00a0' : '') + found) + stepUp[3];
+    }
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
     if (byUnit) return sign + units.pre + chartNumberText(size, group) + (bare.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post.trim()), post = scaled ? '' : [units.post, unit].find(text => text && text.trim().length <= (options.post || 99)) || '';
     const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post.trim()] : 0;
-    if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
-    if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + post;   // (a percent is never shortened: "1,500%", never "1.5k%")
-    return sign + units.pre + (scaled || options.compact ? chartCompactLocal(size, options.step) : written(size)) + post;
+    if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0, '', options.top ? chartCompactDiv(Math.abs(options.top) * factor) : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
+    const ending = post === '%' && !units.post.trim() ? percentText('') : post;   // (data-unit="%": the language's percent, "25 %" in French)
+    if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + ending;   // (a percent is never shortened: "1,500%", never "1.5k%")
+    return sign + units.pre + (scaled || options.compact ? chartCompactLocal(size, options.step, ending) : written(size) + ending);
   }
   /** A step fine enough to write `value` shortened without rounding it (2450 gives 10: "2.45k"; 2000 gives 1000: "2k"). */
   function chartExactStep(value) {
@@ -18483,10 +18527,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
+    const axisText = (i, s) => chartAxisWord(rows[i].values[s], setup.unit, high);   // (a value counted in k under an axis in millions says millions too)
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
-    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
+    const tickTexts = chartZeroTicks(list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), list), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
-    const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
+    const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + axisText(n - 1, s) : ''));
     const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
     const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
     const endRoom0 = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;   // (the names at the line ends take their room first; the axis numbers get what is left)
@@ -18500,7 +18545,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // bars: a group of bars side by side
     const slot = columnWidth * .8, barWidth = Math.min(72, (slot - (count - 1) * 6) / count), cluster = count * barWidth + (count - 1) * 6;
     const barX = (i, s) => columnWidth * (i + .5) - cluster / 2 + s * (barWidth + 6);
-    const texts = rows.flatMap((row, i) => series.map((x, s) => setup.text(i, s)));
+    const texts = rows.flatMap((row, i) => series.map((x, s) => axisText(i, s)));
     const fit = Math.floor(24 * (barWidth + 6) / Math.max(1, ...texts.map(text => chartTextWidth(text, 24, figure))));
     const valueSize = clamp(fit, 14, 24);
     const wanted = setup.labels === 'all' || (setup.labels === '' && !isLine);
@@ -18523,15 +18568,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (i === 0) lines.push([]);
           lines[lines.length - 1].push(x.toFixed(1) + ',' + y.toFixed(1));
           mark += '<circle class="chart-dot" style="--t:' + along + '"' + setup.tip(i, s) + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="8"/>';
-          anchors.push({ i, s, x, y, box: setup.labels === 'all' ? chartLabelBox(figure, setup.text(i, s), valueSize, x, y - 16, 'above') : null });
-          if (setup.labels === 'all' || (!direct && setup.labels !== 'none' && i === n - 1)) word += label(setup.text(i, s), [x.toFixed(1), (y - 16).toFixed(1)], (+along.slice(0, -1) + .25).toFixed(2) + 's');
+          anchors.push({ i, s, x, y, box: setup.labels === 'all' ? chartLabelBox(figure, axisText(i, s), valueSize, x, y - 16, 'above') : null });
+          if (setup.labels === 'all' || (!direct && setup.labels !== 'none' && i === n - 1)) word += label(axisText(i, s), [x.toFixed(1), (y - 16).toFixed(1)], (+along.slice(0, -1) + .25).toFixed(2) + 's');
           return;
         }
         const t = (i * stagger).toFixed(2) + 's';
         avoid.push({ x: barX(i, s), y: Math.min(y, zeroY), w: barWidth, h: Math.abs(zeroY - y) });
         mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
-        anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
-        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(setup.text(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .4).toFixed(2) + 's');
+        anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, axisText(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
+        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .4).toFixed(2) + 's');
         const delta = s === chartDeltaSeries(setup) && setup.delta(i);
         if (delta) {
           const at = [barX(i, setup.lead) + barWidth / 2, yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)];
@@ -18958,6 +19003,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const room = (sceneBox.bottom - box.top - taken - sceneBox.height * .07) / scale;
     return room > 120 ? Math.floor(room) : 0;
   }
+  /** The most decimals the data of `setup` has: a total never shows more, so whole data gives whole totals. */
+  function chartStackDecimals(setup) { return Math.max(0, ...setup.rows.flatMap((row, i) => setup.series.map((x, s) => ((/[.,](\d{1,2})\D*$/.exec(setup.token(i, s)) || [])[1] || '').length))); }
+  /** The sum of each stacked bar of `setup` as the end of the bar writes it (the reading view's Total column): one text a row. */
+  function chartStackTotals(setup) {
+    const sums = setup.rows.map((row, i) => setup.series.reduce((sum, x, s) => sum + setup.value(i, s), 0)), decimals = chartStackDecimals(setup);
+    chartGroupAdd(sums.map((value, i) => ({ value, text: setup.token(i, 0) })));
+    return sums.map((value, i) => chartAmount(value, setup.token(i, 0), setup.unit, { decimals, group: chartGroupFrom }));
+  }
   /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
   function drawStackedBars(figure, setup, horizontal) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
@@ -18965,10 +19018,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
     if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.token(0, 0) }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
-    const tickText = value => (setup.percent ? percentText(value) : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
+    const tickTexts = chartZeroTicks(ticks.list.map(value => (setup.percent ? percentText(value) : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }))), ticks.list);
+    const tickText = value => tickTexts[ticks.list.indexOf(value)];
     const textOf = (i, s) => (setup.percent ? percentText(Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from)) : setup.text(i, s));
     const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.max(0, setup.value(i, k)) : setup.value(i, k)), 0);
-    const decimals = Math.max(0, ...rows.flatMap((row, i) => series.map((x, s) => ((/[.,](\d{1,2})\D*$/.exec(setup.token(i, s)) || [])[1] || '').length)));   // (the most decimals the data has: a total never shows more, so whole data gives whole totals)
+    const decimals = chartStackDecimals(setup);
     if (setup.totals && !setup.percent) chartGroupAdd(rows.map((row, i) => ({ value: cumulative(i, count - 1), text: setup.token(i, 0) })));   // (a total of five digits: the cells' thousands marks start at four digits too, so cells and totals look alike)
     const group = chartGroupFrom, totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit, { decimals, group });
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
@@ -20394,7 +20448,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const fx = this.state(el);
       const like = fx.like || { mark: '.', group: '' };
       const digits = String(Math.floor(Math.abs(value))).length;   // (thousands marks by the chart rule: from five digits, from four when a number of the ring has five)
-      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? like.group || (like.mark === ',' ? '.' : ',') : '' });
+      const group = like.group === '\u202f' ? '\u00a0' : like.group;   // (a space typed as thousands mark: a full no-break space, a narrow one nearly vanishes in the big total)
+      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? group || (like.mark === ',' ? '.' : ',') : '' });
     },
     /** One circle of the ring (a full circle of length 100, so a dash is a percentage). */
     circle(className) {
@@ -23881,9 +23936,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A number as people write it, at most two decimals. */
   function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
-  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M). */
-  function chartCompact(value, step) {
+  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M); `div` (1e3, 1e6, 1e9) fixes the word, two decimals at most without a step (800000 with 1e6 gives 0.8M). */
+  function chartCompact(value, step, div) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (div) return sign + String(Number((size / div).toFixed(step > 0 ? Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9))) : 2))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
     if (step > 0 && size >= 1e3) {
       const div = size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3, decimals = Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9)));
       return sign + String(Number((size / div).toFixed(decimals))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
@@ -23948,19 +24004,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** Draws the bars and the dashed links between them from the list (the end state), and colours the numbers.
         A total line whose written number is not what the bars add up to shows the sum instead (a run-time number beside the written one,
-        which is hidden: the written text itself is never changed); the Element tab and Check my slides say it. */
+        which is hidden: the written text itself is never changed); the Element tab and Check my slides say it. A number typed with a hyphen
+        ("-1 180") shows a real minus the same way ("−1 180"). */
     build(el) {
-      const rows = waterfallRows(el);
+      const rows = waterfallRows(el), grouped = rows.some(row => parseWrittenNumber(chartText(row.item.querySelector('span'))).group);
       rows.forEach(row => row.item.classList.remove('is-total-fixed'));
-      const wrong = rows.find(row => row.kind === 'total' && row.differs);
-      if (wrong) {
-        const written = wrong.item.querySelector('span'), shown = document.createElement('span');
+      rows.forEach(row => {
+        const written = row.item.querySelector('span:not(.fx-waterfall-sum)'), wrong = row.kind === 'total' && row.differs;
+        const hyphen = written && /^\s*[-\u2010\u2011\u2013\uFE63\uFF0D]\s?(?=\d)/.test(written.textContent);
+        if (!written || (!wrong && !hyphen)) return;
+        const shown = document.createElement('span');
         shown.className = 'fx-waterfall-sum';
         shown.setAttribute('data-fx-runtime', '');
-        shown.textContent = formatChartNumber(wrong.to);
-        if (written) written.after(shown);
-        wrong.item.classList.add('is-total-fixed');
-      }
+        shown.textContent = wrong ? (row.to < 0 ? '\u2212' : '') + chartNumberText(Math.abs(row.to), grouped ? 4 : 5) : written.textContent.replace(/^(\s*)[-\u2010\u2011\u2013\uFE63\uFF0D]/, '$1\u2212');
+        written.after(shown);
+        row.item.classList.add('is-total-fixed');
+      });
       if (rows.length < 2) return;
       let low = 0, high = 0;
       rows.forEach(row => { low = Math.min(low, row.from, row.to); high = Math.max(high, row.from, row.to); });
@@ -36945,11 +37004,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A cell's number with a real minus sign (U+2212) in place of a hyphen before a digit. */
     minusText(value) { return String(value == null ? '' : value).replace(/(^|[\s(])[-\u2010\u2011\u2013](?=\s?[\d.,])/g, '$1\u2212'); },
-    /** The donut and the funnel in the reading view (the reading version of the editor uses the same): null for any other element. */
+    /** The donut, the funnel and the waterfall in the reading view (the reading version of the editor uses the same): null for any other element. */
     numbersEffectHtml(element) {
-      if (element.matches('.fx-donut')) return this.donutHtml(element, effectTitle({ name: 'donut' }));
-      if (element.matches('.fx-funnel')) return this.funnelHtml(element, effectTitle({ name: 'funnel' }));
+      if (element.matches('.fx-donut')) return this.donutHtml(element, ui('reading.donut'));
+      if (element.matches('.fx-funnel')) return this.funnelHtml(element, ui('reading.funnel'));
+      if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, ui('reading.waterfall'));
       return null;
+    },
+    /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */
+    waterfallHtml(element, name) {
+      const list = waterfallRows(element), grouped = list.some(row => parseWrittenNumber(chartText(row.item.querySelector('span'))).group);
+      const number = value => (value < 0 ? '\u2212' : '') + chartNumberText(Math.abs(value), grouped ? 4 : 5);
+      const rows = list.map(row => {
+        const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em')), change = row.to - row.from;
+        return [label, row.kind === 'start' || row.kind === 'total' ? number(row.to) : (change >= 0 ? '+' : '\u2212') + number(Math.abs(change)), number(row.to), note];
+      });
+      return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
     },
     /** A donut: each part with its number and share, then the total the ring shows in its middle. */
     donutHtml(element, name) {
@@ -36960,7 +37030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const decimals = Math.max(0, ...parsed.map(number => number.decimals));
       const totalText = formatWrittenNumber(total, { decimals, mark: like.mark, group: String(Math.floor(total)).length >= 5 ? like.group || (like.mark === ',' ? '.' : ',') : '' });
       const rows = items.map((item, index) => [item.label, item.written, parsed[index].value < 0 ? ui('chart.negativeNotShown') : this.shareText(parsed[index].value, total)]);
-      return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.concat([[ui('reading.total'), totalText, total ? '100%' : '']]));
+      return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.concat([[ui('reading.total'), totalText, total ? percentText(100) : '']]));
     },
     /** A funnel: each stage with its number, its share of the stage before (the badge on the slide) and of the first stage. */
     funnelHtml(element, name) {
@@ -36970,8 +37040,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfPrevious'), ui('reading.colOfFirst')],
         rows.map((row, index) => row.concat([index ? this.shareText(values[index], values[index - 1]) : '', this.shareText(values[index], values[0])])));
     },
-    /** "42 %" of the total, one decimal at most. */
-    shareText(value, total) { return total ? (Math.round(value / total * 1000) / 10) + '%' : ''; },
+    /** The share of the total, one decimal at most, as the slides' language writes it ("56.5%", "56,5%" in Dutch, "56,5 %" in French). */
+    shareText(value, total) { return total ? percentText(String(Math.round(value / total * 1000) / 10).replace('.', documentDecimalMark())) : ''; },
     /** One number with its label (waffle, gauge, odometer): a table of one row. */
     oneValueHtml(name, label, value) {
       if (!value) return '';
@@ -36986,14 +37056,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
-      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []);
       const setup = many ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words)
+      const totals = many && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
+      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total')] : []);
       if (many && setup.target !== null) notes.push(chartTargetWords(figure, setup));
       if (many && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
       if (many && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
       chartNotesOf(rows).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => chartShown(value, unit)) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []))) +
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => chartShown(value, unit)) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [totals[rows.indexOf(row)]] : []))) +
         notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');
     },
     /** Poll bars: answer, votes and share. */
@@ -37001,7 +37072,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
       const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
       return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
-        rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], figures.percents[index] + '%']));
+        rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], percentText(String(figures.percents[index]).replace('.', documentDecimalMark()))]));
     },
   };
 
@@ -43249,14 +43320,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const head = [ui('reading.colItem')].concat(Array.from({ length: width }, (value, at) => labels[at] || String(at + 1)));
         return this.dataTableHtml(name, head, panels.map(panel => [panel.title].concat(Array.from({ length: width }, (value, at) => panel.tokens[at] || ''))));
       },
-      waterfall(element, name) {   // (every bar with its change and the running total; the one computed total, as the chart shows it)
-        const rows = waterfallRows(element).map(row => {
-          const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em'));
-          const change = row.kind === 'start' || row.kind === 'total' ? formatChartNumber(row.to) : (row.to - row.from >= 0 ? '+' : '−') + formatChartNumber(Math.abs(row.to - row.from));
-          return [label, change, formatChartNumber(row.to), note];
-        });
-        return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
-      },
+      waterfall(element, name) { return this.waterfallHtml(element, name); },   // (every bar with its change and the running total; the one computed total, as the chart shows it)
       'what-if'(element, name) {   // (the baseline and each preset: the slider's number and every measure; the slider itself is a way to see more)
         const { parts, input, measures } = whatIfChecks(element), slider = parts.model.slider;
         if (!slider) return '';
