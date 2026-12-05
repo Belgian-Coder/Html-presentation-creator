@@ -62,7 +62,8 @@
       state.dragging = true;
       handle.setPointerCapture(event.pointerId);
       const move = moved => {
-        const under = document.elementFromPoint(moved.clientX, moved.clientY), input = under && under.closest && under.closest('input[data-r][data-c]');
+        const under = document.elementFromPoint(moved.clientX, moved.clientY), row = under && under.closest && under.closest('tr');
+        const input = row && (under.closest('input[data-r][data-c]') || row.querySelector('input[data-r][data-c]'));
         if (!input || !state.box.contains(input)) return;
         to = Math.max(base.r1, Number(input.dataset.r));
         this.pick(state, Object.assign({}, base, { r1: to }));
