@@ -218,6 +218,7 @@
       read: el => Math.max(1, Math.ceil(heatmapDigits(el).length / 7)),
       write: (el, weeks) => el.setAttribute('data-levels', (heatmapDigits(el) + '0'.repeat(weeks * 7)).slice(0, weeks * 7)) },
     { key: 'levels', label: 'fx.set.levels', note: 'fx.set.levelsNote', type: 'list', min: 1, max: 53,
+      grid: () => ({ mode: 'pipes', digits: true, headTexts: Array.from({ length: 7 }, (x, day) => new Date(2024, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' })), numbers: [0, 1, 2, 3, 4, 5, 6] }),   // (a week a row, a day a column: 0 to 4)
       read: el => heatmapDigits(el).match(/.{1,7}/g) || [],
       write: (el, lines) => el.setAttribute('data-levels', lines.map(line => {   // a short line is one week: filled up with 0
         const digits = line.replace(/[^0-4]/g, '');
@@ -558,6 +559,7 @@
 
   effectSettings('multiples', [
     { key: 'panels', label: 'fx.set.panels', note: 'fx.set.panelsNote', type: 'list', min: 2, max: 6,
+      grid: el => Object.assign(editorGrid.valuesSpec(multiplesLabels(el), 2, 6), { flag: '', periods: multiplesLabels(el) }),   // (a panel a row, a period a column)
       read: el => multiplesPanels(el).map(panel => panel.title + (/[:|]/.test(panel.title) ? ' | ' : ': ') + chartText(panel.item.querySelector('span'))),
       write(el, lines) {
         fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {

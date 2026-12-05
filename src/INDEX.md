@@ -47,7 +47,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/print.css, 74 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 266 lines: Section 13, editor start: editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
 - css/editor-core-2.css [editor], 211 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
-- css/editor-dialogs.css [editor], 274 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
+- css/editor-dialogs.css [editor], 275 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
 - css/editor-dialogs-2.css [editor], 284 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, second half of editor-dialogs
 - css/editor-panels.css [editor], 396 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker
 - css/editor-panels-2.css [editor], 463 lines: Section 13: quick animations, record, motion paths, text styles, morph, Slide / All slides / Layers tab cards, overview, animation panel, Code tab, check rows, transitions picker (second half of editor-panels)
@@ -63,7 +63,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4389 lines, 260 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4396 lines, 260 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -92,7 +92,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-analysis.js, 677 lines: Effects: waterfall, small multiples, sankey, decision tree (shared chart helpers first)
 - js/07-fx-charts-3.js, 260 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
 - js/07-fx-what-if.js, 580 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
-- js/07-effect-settings.js [editor], 747 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
+- js/07-effect-settings.js [editor], 749 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-charts-3.js [editor], 86 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
 - js/07-cover-title.js, 128 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
 - js/08-navigation.js, 365 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
@@ -144,17 +144,17 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-shrink.js [editor], 212 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
 - js/18-editor-canvas.js [editor], 323 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
 - js/18-editor-canvas-2.js [editor], 362 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
-- js/18-canvas-select.js [editor], 448 lines: Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides)
+- js/18-canvas-select.js [editor], 455 lines: Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides)
 - js/18-canvas-select-2.js [editor], 383 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout), second half of 18-canvas-select
 - js/18-canvas-element.js [editor], 365 lines: Section 18: editorCanvas methods for your own guides, the Element tab and element changes, first half
-- js/18-canvas-element-2.js [editor], 425 lines: Section 18: editorCanvas methods for keyframe editor and the Element tab, second half of 18-canvas-element
+- js/18-canvas-element-2.js [editor], 442 lines: Section 18: editorCanvas methods for keyframe editor and the Element tab, second half of 18-canvas-element
 - js/18-canvas-buttons.js [editor], 468 lines: Section 18: editorCanvas methods for Element tab buttons, files, insert a block; editorEffects (Effect fields), first half
-- js/18-canvas-buttons-2.js [editor], 464 lines: Section 18: editorCanvas methods for tables and inserting blocks; editorEffects (Effect fields). Closes `editorCanvas`, second half of 18-canvas-buttons
+- js/18-canvas-buttons-2.js [editor], 469 lines: Section 18: editorCanvas methods for tables and inserting blocks; editorEffects (Effect fields). Closes `editorCanvas`, second half of 18-canvas-buttons
 - js/18-canvas-controls.js [editor], 187 lines: Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups
 - js/19c-tables-blocks.js [editor], 678 lines: Section 19c: DATA_KINDS and editorTables (data tables)
-- js/19c-grid-data.js [editor], 81 lines: Section 19c: the text side of the data grid (read pasted cells from Excel, CSV and TSV, numbers with local marks and units, a header row, text back out as TSV and CSV)
-- js/19c-grid.js [editor], 176 lines: Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table)
-- js/19c-grid-window.js [editor], 398 lines: Section 19c: the "Edit as a grid" window of editorGrid (cells, paste from Excel and CSV, import and export, row and column tools, ranges, checks, live preview)
+- js/19c-grid-data.js [editor], 98 lines: Section 19c: the text side of the data grid (read pasted cells from Excel, CSV and TSV, numbers with local marks and units, a header row, text back out as TSV and CSV)
+- js/19c-grid.js [editor], 188 lines: Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table)
+- js/19c-grid-window.js [editor], 476 lines: Section 19c: the "Edit as a grid" window of editorGrid (cells, paste from Excel and CSV, import and export, row and column tools, ranges, checks, live preview)
 - js/19c-blocks.js [editor], 456 lines: Section 19c: editorBlocks (reusable blocks)
 - js/19b-icon-library.js [editor], 386 lines: Section 19b: icon library window (Insert > Icon from the library)
 - js/19-tools-animations.js [editor], 586 lines: Section 19: style and shape tables, and the start of `editorTools`: Animations tab and Play the slide
@@ -165,7 +165,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-panel-2.js [editor], 451 lines: Section 19: editorTools methods for changes from the panel, buttons, layers, templates and inserted blocks, second half of 19-tools-panel
 - js/19-tools-clipboard.js [editor], 377 lines: Section 19: editorTools methods for clipboard and keys
 - js/19-tools-clipboard-2.js [editor], 385 lines: Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard
-- js/19-tools-groups.js [editor], 546 lines: Section 19: editorTools methods for groups, stagger, zoom, timeline drag, right-click menu, find and replace. Closes `editorTools`
+- js/19-tools-groups.js [editor], 548 lines: Section 19: editorTools methods for groups, stagger, zoom, timeline drag, right-click menu, find and replace. Closes `editorTools`
 - js/20-editor-extras.js [editor], 490 lines: Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names
 - js/20-extras-style-appearance.js [editor], 362 lines: Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing
 - js/20-extras-canvas-slides.js [editor], 473 lines: Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list

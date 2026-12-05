@@ -5345,6 +5345,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .grid-status { margin: 0; min-height: 1.2em; font-size: .85em; color: var(--color-text-muted); }
 .editor.is-touch .data-tools button, .editor.is-touch .data-grid th button { min-width: 44px; min-height: 44px; }
 .editor.is-touch .data-grid input { min-height: 44px; }
+.editor.is-touch .data-grid td.data-flag input { width: 44px; height: 44px; }
 .editor.is-touch .data-grid .data-rownum { width: 9em; }
 .data-paste summary { cursor: pointer; font-weight: 600; }
 .data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
@@ -11150,11 +11151,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.pasteKeys": "Your browser keeps the clipboard private: press Ctrl+V now to paste everything here.",
   "grid.confirmReplace": "Replace everything in this grid with the pasted data?",
   "grid.confirmClear": "Empty every cell of this grid?",
-  "grid.pasted": "Pasted {rows} rows × {columns} columns.",
+  "grid.pasted": "Pasted {rows} × {columns}.",
+  "grid.rowOne": "1 row",
+  "grid.rowMany": "{count} rows",
+  "grid.columnOne": "1 column",
+  "grid.columnMany": "{count} columns",
+  "grid.seriesNames": "Series names",
   "grid.usedHeader": "The first row looked like column names, so it was left out.",
-  "grid.cutRows": "{count} rows did not fit (up to {max} rows).",
-  "grid.cutColumns": "{count} columns did not fit.",
-  "grid.copied": "Copied {rows} rows × {columns} columns.",
+  "grid.cutRows": "{count} did not fit (up to {max}).",
+  "grid.cutColumns": "{count} did not fit.",
+  "grid.copied": "Copied {rows} × {columns}.",
   "grid.exported": "The CSV file was saved.",
   "grid.cleared": "All cells are empty.",
   "grid.fileFailed": "That file could not be read.",
@@ -11167,6 +11173,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.colDelete": "Delete series",
   "grid.notNumber": "\"{text}\" is not a number.",
   "grid.badCells": "{count} cells are not numbers; they are left out of the chart.",
+  "grid.badCellOne": "1 cell is not a number; it is left out of the chart.",
   "grid.from": "From",
   "grid.to": "To",
   "grid.size": "Size",
@@ -14181,6 +14188,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.menuFixed": "Back into the layout",
   "editor.menuFront": "To the front",
   "editor.menuBack": "To the back",
+  "editor.menuEditData": "Edit data…",
   "editor.menuAnimations": "Animations of this slide…",
   "editor.sectionFind": "Find and replace (all slides)",
   "editor.find": "Find",
@@ -24230,6 +24238,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       read: el => Math.max(1, Math.ceil(heatmapDigits(el).length / 7)),
       write: (el, weeks) => el.setAttribute('data-levels', (heatmapDigits(el) + '0'.repeat(weeks * 7)).slice(0, weeks * 7)) },
     { key: 'levels', label: 'fx.set.levels', note: 'fx.set.levelsNote', type: 'list', min: 1, max: 53,
+      grid: () => ({ mode: 'pipes', digits: true, headTexts: Array.from({ length: 7 }, (x, day) => new Date(2024, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' })), numbers: [0, 1, 2, 3, 4, 5, 6] }),   // (a week a row, a day a column: 0 to 4)
       read: el => heatmapDigits(el).match(/.{1,7}/g) || [],
       write: (el, lines) => el.setAttribute('data-levels', lines.map(line => {   // a short line is one week: filled up with 0
         const digits = line.replace(/[^0-4]/g, '');
@@ -24570,6 +24579,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('multiples', [
     { key: 'panels', label: 'fx.set.panels', note: 'fx.set.panelsNote', type: 'list', min: 2, max: 6,
+      grid: el => Object.assign(editorGrid.valuesSpec(multiplesLabels(el), 2, 6), { flag: '', periods: multiplesLabels(el) }),   // (a panel a row, a period a column)
       read: el => multiplesPanels(el).map(panel => panel.title + (/[:|]/.test(panel.title) ? ' | ' : ': ') + chartText(panel.item.querySelector('span'))),
       write(el, lines) {
         fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
@@ -44888,6 +44898,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
     },
+    /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
+    dataOf(target) {
+      const plain = target.closest('.count-up, .chart');
+      if (plain) return plain;
+      const found = editorEffects.hasGrid(target) && editorEffects.find(target);
+      return found ? found.element : null;
+    },
     /** The numbers of a chart, a counting number or a table: its fields in the Element tab, ready to type (a chart: its grid). A double-click, or the touch bar's Numbers button. */
     openNumbers(block) {
       if (block !== this.selected) this.selectElement(block);
@@ -44896,8 +44913,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCommands.openDock('right');
       if (block.matches('table')) return;
       const field = editor.element.querySelector('.editor-panel-body [data-element-field="' + (block.matches('.chart') ? 'chartRows' : 'countUp') + '"]');
-      const grid = block.matches('.chart') && field && field.closest('.editor-field') && field.closest('.editor-field').querySelector('.editor-grid-open');
-      if (grid) { grid.click(); return; }   // (a chart: its numbers in the grid, not the raw rows)
+      const grid = (field ? field.closest('.editor-field') : editor.element.querySelector('.editor-panel-body')).querySelector('.editor-grid-open');
+      if (grid) { grid.click(); return; }   // (a chart or an effect with a list: its numbers in the grid, not the raw rows)
       if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
     },
     /** A double-click on an empty spot of the slide: a text box there, ready to type in. */
@@ -44957,7 +44974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       // a number that counts up or a chart: its value (its rows) in the Element tab, ready to type (as a double-click on a
       // chart in PowerPoint opens its data)
-      const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && event.target.closest('.count-up, .chart');   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
+      const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && this.dataOf(event.target);   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
       if (data) {
         event.preventDefault();
         this.openNumbers(data.matches('.chart') ? data : (data.closest('.stat') || data));
@@ -46211,6 +46228,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const colours = new Map(chartSeriesOf(figure, chartRowsOf(figure)).filter(item => item.colour).map(item => [item.name, item.colour]));   // (a section keeps its colour when its name stays)
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
+      const old = Array.from(table.rows).map(row => Array.from(row.cells).map(each => (each.hasAttribute('data-note') ? each : null)));   // (callouts with their translations: they stay with their cell)
       table.innerHTML = '';
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       const cell = (tag, value, highlight) => { const node = document.createElement(tag); node.textContent = value; if (highlight) node.className = 'is-highlight'; return node; };
@@ -46220,6 +46238,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (part.note && part.step) node.setAttribute('data-note-step', String(part.step));
         return node;
       };
+      const keepTranslations = () => Array.from(table.rows).forEach((row, r) => Array.from(row.cells).forEach((each, c) => {   // (the translations of a callout that has not changed: same row, same column)
+        const before = old[r] && old[r][c];
+        if (before && each.getAttribute('data-note') === before.getAttribute('data-note')) before.getAttributeNames().filter(name => name.startsWith('data-tr-')).forEach(name => each.setAttribute(name, before.getAttribute(name)));
+      }));
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
         head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
@@ -46230,18 +46252,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           row.append(cell('th', parts[0]), ...heads.slice(1).map((x, s) => valueCell(parts[s + 1] || '0')));
           table.appendChild(row);
         });
+        keepTranslations();
         return;
       }
       lines.filter((line, at) => !(at === 0 && line.includes('\t') && (/\p{L}/u.test(line.split('\t')[1] || '') || !/\d/.test(line.split('\t')[1] || '')))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)
-        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?\s*[$€£¥]?)$/) || [null, plain]).slice(1);
+        const [label, value] = this.chartLineSplit(plain);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
-        row.append(cell('th', label.trim()), valueCell(rest.join(':').trim() || '0'));
+        row.append(cell('th', label.trim()), valueCell(value.trim() || '0'));
         table.appendChild(row);
       });
+      keepTranslations();
+    },
+    /** One chart line as [label, value]: cut at the last ": " outside a callout (a time label "09:00: 34" keeps its colon), else at a tab, else before a number at the end ("Q1 34", "09:00 34"), else at the first colon. */
+    chartLineSplit(line) {
+      const note = line.indexOf('['), colon = line.lastIndexOf(': ', note < 0 ? line.length : note);
+      if (colon >= 0) return [line.slice(0, colon), line.slice(colon + 1)];
+      if (line.includes('\t')) return line.split('\t').slice(0, 2);
+      const ending = line.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?\s*[$€£¥]?)$/);
+      if (ending) return [ending[1], ending[2]];
+      const first = line.indexOf(':');
+      return first < 0 ? [line, ''] : [line.slice(0, first), line.slice(first + 1)];
     },
     /** The chart gets `count` series: columns are added (about 80% of the last one) or taken off the end, and the table is written again. */
     setChartSeries(figure, count) {
@@ -47112,6 +47146,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const editorEffects = {
     /** The effect with settings and its element for `element`: itself or the nearest one around it, else a direct child.
         `element` may be on the canvas or on a slide copy of the form view (section 20g): the slide is the section around it. */
+    /** True when the element is an effect with a list that opens as a grid (its numbers: a double-click, the right-click menu and the touch bar's Numbers button open it). */
+    hasGrid(element) {
+      const found = this.find(element);
+      return !!found && found.element.contains(element) && found.effect.settings.some(setting => setting.type === 'list' && setting.grid && !(setting.fromTable && this.linkedTable(found.element)));
+    },
     find(element) {
       const scene = element && element.closest && element.closest('section.scene');
       if (!scene) return null;
@@ -48162,12 +48201,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "2k", "(4)" as { value, text } (text: the plain form "1234.5").
        dataHasHeader(rows) tells whether the first row names the columns; dataTsv and dataCsv write cells out again.
      =========================================================================== */
-  /** The cells of pasted or file text as { rows, mark }: tabs (Excel), else ; (when every line has one) or , (a CSV file; "quoted, text" stays whole). */
-  function dataParse(text) {
+  /** The cells of pasted or file text as { rows, mark }: tabs (Excel), else ; (when every line has one) or , (a CSV file; "quoted, text" stays whole).
+      `table`: the clipboard held an HTML table (Excel, Sheets), so only tabs separate cells and a decimal comma stays in its cell. */
+  function dataParse(text, table) {
     const clean = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
     if (!clean.trim()) return { rows: [], mark: '\t' };
     const lines = clean.split('\n').slice(0, 6);
-    const mark = lines.some(line => line.includes('\t')) ? '\t' : (lines.every(line => line.includes(';')) ? ';' : ',');
+    const mark = table || lines.some(line => line.includes('\t')) ? '\t' : (lines.every(line => line.includes(';')) ? ';' : ',');
     const rows = [];
     let row = [], cell = '', quoted = false;
     for (let at = 0; at < clean.length; at++) {
@@ -48183,21 +48223,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     rows.push(row);
     return { rows, mark };
   }
-  /** A number as written in a spreadsheet: { value, text } (text: digits with a point, the unit kept: "12.5%", "€1234.5"), or null when the cell is no number.
-      `decimalComma`: a comma is the decimal mark (a ; file, a country that writes 1.234,5); else it is decided by the text. */
+  /** The decimal mark of a paste, decided once from all its number cells: a cell with both marks says it (the last one), a lone mark not followed by three digits is a decimal mark, a repeated one is thousands; a tie gives `fallback`. */
+  function dataDecimalMark(cells, fallback) {
+    let comma = 0, point = 0;
+    cells.forEach(cell => {
+      const body = (/\d[\d.,' ]*/.exec(String(cell)) || [''])[0].replace(/[ ']/g, '').replace(/[.,]+$/, '');
+      const lastComma = body.lastIndexOf(','), lastPoint = body.lastIndexOf('.');
+      if (lastComma >= 0 && lastPoint >= 0) { if (lastComma > lastPoint) comma++; else point++; return; }
+      const sign = lastComma >= 0 ? ',' : '.', count = body.split(sign).length - 1;
+      if (!count) return;
+      const decimal = count === 1 && !/^\d{1,3}[.,]\d{3}$/.test(body);
+      if (sign === ',') { if (decimal) comma++; else if (count > 1) point++; } else if (decimal) point++; else if (count > 1) comma++;
+    });
+    return comma > point ? ',' : point > comma ? '.' : fallback;
+  }
+  /** A number as written in a spreadsheet: { value, text } (value: the number, "2M" is 2000000; text: the cell as typed, only a decimal comma, a thousands dot and a minus in brackets are rewritten: "12,5%" is "12.5%", "(4)" is "-4", "2M" and "€1,200" stay), or null when the cell is no number.
+      `decimalComma`: a comma is the decimal mark (the paste's decision, see dataDecimalMark), else a point is. */
   function dataNumber(cell, decimalComma) {
-    const raw = String(cell).replace(/[  ]/g, ' ').trim();
+    const raw = String(cell).replace(/[  ]/g, ' ').trim();
     if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
     const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|[kKmMbB])?\s*([€$£]?)\)?$/.exec(raw);
     if (!match) return null;
     const [, paren, sign1, before, sign2, body, suffix, after] = match;
-    const commas = (body.match(/,/g) || []).length, dots = (body.match(/\./g) || []).length;
-    const lastComma = body.lastIndexOf(','), lastDot = body.lastIndexOf('.');
-    let decimal = '';
-    if (commas && dots) decimal = lastComma > lastDot ? ',' : '.';
-    else if (commas === 1) decimal = (decimalComma || !/^\d{1,3},\d{3}$/.test(body.replace(/[ ']/g, ''))) ? ',' : '';
-    else if (dots === 1) decimal = decimalComma && /^\d{1,3}\.\d{3}$/.test(body.replace(/[ ']/g, '')) ? '' : '.';
     const digits = body.replace(/[ ']/g, '');
+    const commas = (digits.match(/,/g) || []).length, dots = (digits.match(/\./g) || []).length;
+    const threeDigits = /^\d{1,3}[.,]\d{3}$/.test(digits);
+    let decimal = '';
+    if (commas && dots) decimal = digits.lastIndexOf(',') > digits.lastIndexOf('.') ? ',' : '.';
+    else if (commas === 1) decimal = (decimalComma || !threeDigits) ? ',' : '';
+    else if (dots === 1) decimal = decimalComma && threeDigits ? '' : '.';
     const plain = decimal ? digits.split(decimal === ',' ? '.' : ',').join('').replace(decimal, '.') : digits.replace(/[.,]/g, '');
     let value = parseFloat(plain);
     if (!Number.isFinite(value)) return null;
@@ -48205,7 +48259,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (times && suffix !== '%') value *= times;
     const negative = /[-\u2212]/.test(sign1 + sign2) || !!paren;
     if (negative) value = -value;
-    return { value, text: before + (negative ? '-' : '') + String(+Math.abs(value).toPrecision(12)) + (suffix === '%' ? '%' : '') + after };
+    const kept = !suffix || ['%', 'k', 'K', 'M', 'bn'].includes(suffix), shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (a unit the chart reads stays; thousands commas stay)
+    const unit = kept ? suffix || '' : '';
+    return { value, text: before + (negative ? '-' : '') + (kept ? shown : String(+Math.abs(value).toPrecision(12))) + unit + after };
   }
   /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there. */
   function dataHasHeader(rows) {
@@ -48268,13 +48324,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (key === 'Enter' && !shiftKey && atEnd) atEnd(input);
       else if (key === 'Enter') input.blur();   // (the change is written first)
     },
+    /** The text of a paste and whether it came from a spreadsheet (an HTML table comes with it: only tabs separate its cells, a decimal comma stays in its cell). */
+    clip(event) {
+      const data = event.clipboardData || window.clipboardData;
+      return { text: data.getData('text'), table: /<table[\s>]/i.test(data.getData('text/html') || '') };
+    },
+    /** A name without the "*" that marks it as highlighted. */
+    bare(text) { return String(text || '').replace(/^\*\s*/, ''); },
     /** Cells pasted into a cell (several, from Excel or a CSV file): { lines (rows of cells), row, column of the cell pasted into }, and the paste is taken over; null for one value (the cell takes it as usual). */
     pasted(event) {
-      const input = event.target.closest('[data-r][data-c]');
-      const text = (event.clipboardData || window.clipboardData).getData('text');
+      const input = event.target.closest('[data-r][data-c]'), { text, table } = this.clip(event);
       if (!input || !/[\t\n]/.test(text.replace(/\n+$/, ''))) return null;
       event.preventDefault();
-      const lines = dataParse(text).rows;
+      const lines = dataParse(text, table).rows;
       return lines.length ? { lines, row: Number(input.dataset.r), column: Number(input.dataset.c) } : null;
     },
 
@@ -48341,26 +48403,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The shape of a chart's Rows field (`colours`: the colour of each series column, shown as a chip in its header): label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
     chartSpec(figure) {
-      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7], colours: figure.hasAttribute('data-story') ? [] : chartSeriesShown(figure) } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] };
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7], colours: figure.hasAttribute('data-story') ? [] : chartSeriesShown(figure) } : this.pairSpec();
     },
+    /** The shape of a chart with one series: label and value per line, a highlight mark. */
+    pairSpec() { return { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] }; },
     /** One line of the field as { flag, cells }. */
     split(line, spec) {
       const flag = !!spec.flag && line.startsWith(spec.flag), text = flag ? line.slice(spec.flag.length).trim() : line.trim();
       let cells;
-      if (spec.mode === 'pipes') cells = fxParts(text);
-      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(row.values.split(/\s*,\s*|\s+/).filter(Boolean)); }
+      if (spec.digits) cells = text.replace(/[^0-4]/g, '').split('');   // (a heatmap week: one digit per day)
+      else if (spec.mode === 'pipes') cells = fxParts(text);
+      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(spec.periods ? multiplesCells(row.values, spec.periods).tokens : row.values.split(/\s*,\s+|\s+/).filter(Boolean)); }
       else { const parts = fxParts(text), [label, value] = fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")
       return { flag, cells: split.map(part => part.value), notes: split.map(part => (part.note ? { text: part.note, step: part.step } : null)) };
     },
     /** How many cells a row of this shape has (`lengths`: the cells of each line of the field). */
-    columnsOf(spec, lengths) { return spec.mode === 'values' ? Math.max(2, spec.headTexts.length, ...lengths) : spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
+    columnsOf(spec, lengths) { return spec.digits ? 7 : spec.mode === 'values' ? Math.max(2, spec.headTexts.length, ...lengths) : spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
     /** The cells of one row as a line of the field. */
     join(row, spec) {
       const cells = row.cells.map((cell, c) => (spec.notes ? chartCellText({ valueText: cell.trim(), note: ((row.notes || [])[c] || {}).text || '', noteStep: ((row.notes || [])[c] || {}).step || 0 }) : cell.trim()));
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
-      let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
+      if (spec.digits) return cells.some(Boolean) ? row.cells.map(cell => (/[0-4]/.exec(cell) || ['0'])[0]).join('') : '';
+      let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(spec.periods ? '; ' : ', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
       if (row.flag && spec.flag) line = spec.flag + line;
       return cells.some(Boolean) ? line : '';
     },
@@ -48382,7 +48448,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     noteShow(state) {
       const at = state.at, ok = this.noteCell(state, at) && state.rows[at.r], note = ok && (state.rows[at.r].notes || [])[at.c], form = state.form;
       form.querySelectorAll('input, button').forEach(item => { item.disabled = !ok; });
-      form.querySelector('.grid-note-name').textContent = ok ? ui('grid.noteFor', { cell: state.rows[at.r].cells[0] + ' · ' + (state.spec.series ? state.rows[0].cells[at.c] : state.heads[at.c]) }) : ui('grid.noteChoose');
+      form.querySelector('.grid-note-name').textContent = ok ? ui('grid.noteFor', { cell: this.bare(state.rows[at.r].cells[0]) + ' · ' + (state.spec.series ? this.bare(state.rows[0].cells[at.c]) : state.heads[at.c]) }) : ui('grid.noteChoose');
       form.querySelector('[data-note-text]').value = note ? note.text : '';
       form.querySelector('[data-note-step]').value = note && note.step ? String(note.step) : '';
       if (state.spec.story) form.querySelector('[data-note-step]').disabled = true;   // (a story chart's callout comes with its column)
@@ -48398,12 +48464,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.notes = row.notes || [];
         row.notes[state.at.c] = text ? { text, step } : null;
         box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.toggle('has-note', !!text);
+        this.later(state);
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-note-clear]') || !this.noteCell(state, state.at)) return;
         (state.rows[state.at.r].notes || [])[state.at.c] = null;
         box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.remove('has-note');
         this.noteShow(state);
+        this.later(state);
       });
     },
   };
@@ -48412,9 +48480,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        One window for every list field of a chart or effect (the field's `data-grid` shape, see editorGrid above). The cells are the
        field's lines; every edit is written back after a short pause (so the slide behind shows it) and the whole window is ONE undo
        step. Paste (a cell: fills from there and grows; the corner or the Paste button: replaces all), Import and Export CSV, Copy all
-       (tab text: Excel takes it), Clear, row tools (Alt+↑ ↓), series tools (Alt+← →), a range (Shift+arrows, drag) that copies as tab text.
-       state: { spec, rows [{ flag, cells, notes }], columns, heads, field, locate, live, box, before, last, stepped, timer, at, anchor, sel }.
+       (tab text: Excel takes it), Clear, row tools (Alt+↑ ↓), series tools (Alt+← →), a range (Shift+arrows, drag) that copies as tab text. Ctrl+Z and Ctrl+Y inside the window undo and redo its steps (a paste, a clear, a move, typing in one cell).
+       state: { spec, rows [{ flag, cells, notes }], columns, heads, field, locate, live, box, before, last, stepped, timer, at, anchor, sel, undo, redo, typing }.
      =========================================================================== */
+  const GRID_YES = /^(x|y|yes|true|1|\*|✓|✔|ja|oui)$/i;   // (a cell that switches a highlight on)
   Object.assign(editorGrid, {
     /** The name of column `column` of a shape: its own text, or the ui key it names; '' when it has none. */
     headOf(spec, column) {
@@ -48436,7 +48505,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The grid as cells of text: the column names first (a table of series has its names in its first row), a highlight column last ("x"). */
     matrix(state) {
       const { spec } = state, flag = spec.flag ? [ui('grid.highlight')] : [];
-      const body = state.rows.filter(row => row.cells.some(Boolean)).map(row => row.cells.concat(spec.flag ? [row.flag ? 'x' : ''] : []));
+      const body = state.rows.filter(row => row.cells.some(Boolean)).map(row => (spec.series && row === state.rows[0] ? row.cells.map(this.bare) : row.cells).concat(spec.flag ? [row.flag ? 'x' : ''] : []));   // (the names of series are written without their highlight mark)
       return (spec.series ? [] : [state.heads.concat(flag)]).concat(body);
     },
     /** True when the first of `rows` is the names of the columns: numbers below words, or the names this grid has. */
@@ -48457,7 +48526,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'data-box is-grid-window';
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
       const key = field.dataset.fxSetting ? '[data-fx-setting="' + field.dataset.fxSetting + '"]' : field.dataset.elementField ? '[data-element-field="' + field.dataset.elementField + '"]' : '';
-      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, sel: null, live: !!key,
+      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, sel: null, live: !!key, undo: [], redo: [], typing: null,
         locate: () => (key && document.querySelector('textarea' + key)) || field, heads: Array.from({ length: columns }, (x, at) => this.headOf(spec, at) || String.fromCharCode(65 + at)) };
       state.preview = Object.assign(document.createElement('div'), { className: 'grid-preview', innerHTML: '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' });
       state.preview.setAttribute('aria-hidden', 'true');
@@ -48477,7 +48546,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.mark(state, input);
         this.later(state);
       });
-      box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
+      box.addEventListener('beforeinput', event => { if (event.target.matches('[data-c]') && state.typing !== event.target) { this.snap(state); state.typing = event.target; } });   // (typing in one cell is one step)
+      box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
       if (spec.notes) this.noteEvents(state);
       box.addEventListener('focusin', event => {
         const input = event.target.closest('[data-r][data-c]');
@@ -48501,15 +48571,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const rows = this.range(state).map(row => row.map(cell => cell.text));
         event.clipboardData.setData('text/plain', dataTsv(rows));
         event.preventDefault();
-        this.say(state, ui('grid.copied', { rows: rows.length, columns: rows[0].length }));
+        this.say(state, ui('grid.copied', { rows: this.rowsOf(rows.length), columns: this.colsOf(rows[0].length) }));
       });
       box.addEventListener('paste', event => {
-        const text = (event.clipboardData || window.clipboardData).getData('text'), input = event.target.closest('[data-r][data-c]');
+        const { text, table } = this.clip(event), input = event.target.closest('[data-r][data-c]');
         if (input && !/[\t\n]/.test(text.replace(/\n+$/, ''))) return;   // (one value: the cell takes it as usual)
         event.preventDefault();
-        if (!input) { this.replaceAll(state, text); return; }
-        const at = state.sel ? { row: state.sel.r0, column: state.sel.c0 } : { row: Number(input.dataset.r), column: Number(input.dataset.c) };
-        this.fill(state, dataParse(text), at);
+        if (!input) { this.replaceAll(state, text, table); return; }
+        const parsed = dataParse(text, table), at = state.sel ? { row: state.sel.r0, column: state.sel.c0 } : { row: Number(input.dataset.r), column: Number(input.dataset.c) };
+        const whole = !state.sel && !at.row && !at.column && parsed.rows.length > 1 && parsed.rows.some(row => row.length > 1);   // (a whole table in the first cell replaces everything, like the Paste button)
+        this.fill(state, parsed, at, whole);
       });
       box.addEventListener('dragover', event => { if (event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files')) { event.preventDefault(); box.classList.add('is-drop'); } });
       box.addEventListener('dragleave', event => { if (!box.contains(event.relatedTarget)) box.classList.remove('is-drop'); });
@@ -48541,19 +48612,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Keys of the window: Ctrl+Z stays in the cell, Ctrl+Enter closes, Alt+arrows move a row or series, Shift+arrows pick a range, Delete clears a range, F2 selects or ends the text; else the spreadsheet keys. */
     onWindowKey(state, event) {
       const { key } = event, input = event.target.closest('[data-r][data-c]'), ctrl = event.ctrlKey || event.metaKey;
-      if (ctrl && /^[zy]$/i.test(key)) { event.stopPropagation(); return; }   // (Ctrl+Z here is the cell's own typing; the slide's undo waits until the window closes)
+      if (ctrl && /^[zy]$/i.test(key)) {   // (Ctrl+Z here undoes the window's own steps; the slide's undo waits until the window closes)
+        event.stopPropagation();
+        if (input) { event.preventDefault(); this.step(state, key.toLowerCase() === 'z' && !event.shiftKey); }
+        return;
+      }
       if (key === 'Enter' && ctrl) { event.preventDefault(); editor.closeDialog(); return; }
       if (!input) return;
       const row = Number(input.dataset.r), column = Number(input.dataset.c);
       if (event.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) { event.preventDefault(); this.moveRow(state, row, key === 'ArrowUp' ? -1 : 1, column); return; }
       if (event.altKey && (key === 'ArrowLeft' || key === 'ArrowRight') && state.spec.series) { event.preventDefault(); this.moveColumn(state, column, key === 'ArrowLeft' ? -1 : 1, row); return; }
-      if (event.shiftKey && !event.altKey && !ctrl && (key === 'ArrowDown' || key === 'ArrowUp')) {
-        const target = this.near(input, key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0, 0);
-        event.preventDefault();
-        if (target) this.extend(state, target);
-        return;
+      if (event.shiftKey && !event.altKey && !ctrl && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+        const sideways = key === 'ArrowLeft' || key === 'ArrowRight', whole = input.selectionStart === 0 && input.selectionEnd === input.value.length;
+        const atEdge = key === 'ArrowLeft' ? input.selectionEnd === 0 : input.selectionStart === input.value.length;
+        if (!sideways || state.sel || whole || atEdge) {   // (inside the text, Shift+← → still picks letters)
+          const target = this.near(input, key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0, key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0);
+          event.preventDefault();
+          if (target) this.extend(state, target);
+          return;
+        }
       }
-      if ((key === 'Delete' || key === 'Backspace') && state.sel) { event.preventDefault(); this.range(state).flat().forEach(cell => { state.rows[cell.r].cells[cell.c] = ''; }); this.render(state, { row, column }); this.later(state); return; }
+      if ((key === 'Delete' || key === 'Backspace') && state.sel) { event.preventDefault(); this.snap(state); this.range(state).flat().forEach(cell => { state.rows[cell.r].cells[cell.c] = ''; }); this.render(state, { row, column }); this.later(state); return; }
       if (key === 'F2') { event.preventDefault(); if (input.selectionStart === 0 && input.selectionEnd === input.value.length) input.setSelectionRange(input.value.length, input.value.length); else input.select(); return; }
       this.onKey(event, () => { this.addRow(state, true); });
     },
@@ -48589,21 +48668,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fill(state, parsed, at, replace) {
       let matrix = parsed.rows.filter(row => row.some(Boolean));
       if (!matrix.length) { this.say(state, ui('data.pasteEmpty')); return; }
+      this.snap(state);
       let { spec } = state;
-      const comma = parsed.mark === ';', width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
-      const header = count > 1 && this.isHeader(state, matrix);
+      const width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
+      const header = count > 1 && this.isHeader(state, matrix), kept = replace ? this.notesByName(state) : null;
       let { row, column } = at;
-      if (replace) {   // (a table of series takes as many series as the paste has)
+      if (replace) {   // (a table of series takes as many series as the paste has; two columns are one series)
         state.rows = []; row = 0; column = 0;
-        if (spec.series) { state.columns = clamp(width, 3, 8); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
+        if (spec.series && spec.chart && width < 3) { this.toSingle(state); spec = state.spec; }
+        else if (spec.series) { state.columns = clamp(width, 3, 8); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
       }
-      if (spec.chart && !spec.series && column + width > (spec.flag ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
+      const highlight = spec.flag && column + width > 2 && this.isFlagColumn(matrix, 2 - column, header);   // (a third column is the highlight column only when it looks like one)
+      if (spec.chart && !spec.series && column + width > (highlight ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
       if (spec.series && !state.rows.length) state.rows.push({ flag: false, cells: Array.from({ length: state.columns }, (x, c) => (c ? ui('chart.seriesName', { n: c }) : '')) });
       if (spec.series && row === 0 && !header) row = 1;   // (the names stay unless the paste brings its own)
       if (header && !(spec.series && row === 0)) { matrix = matrix.slice(1); notes.push(ui('grid.usedHeader')); }
       const wanted = spec.series ? clamp(column + width, 3, 8) : state.columns;
       if (wanted > state.columns) this.growColumns(state, wanted);
-      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99, flagYes = /^(x|y|yes|true|1|\*|✓|✔|ja|oui)$/i;
+      const numbers = [];
+      matrix.forEach((line, offset) => line.forEach((value, step) => { if (this.isNumber(state, row + offset, column + step)) numbers.push(value); }));
+      const comma = dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
+      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99;
       let cutRows = 0, cutColumns = 0;
       matrix.forEach((line, offset) => {
         const r = row + offset;
@@ -48611,21 +48696,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         while (state.rows.length <= r) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
         line.forEach((value, step) => {
           const c = column + step;
-          if (c === flagAt) { state.rows[r].flag = flagYes.test(value); return; }
+          if (c === flagAt) { state.rows[r].flag = GRID_YES.test(value); return; }
           if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
           const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
           state.rows[r].cells[c] = number ? number.text : value;
         });
       });
-      if (cutRows) notes.push(ui('grid.cutRows', { count: cutRows, max }));
-      if (cutColumns) notes.push(ui('grid.cutColumns', { count: cutColumns }));
+      if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
+      if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
+      if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
-      this.say(state, [ui('grid.pasted', { rows: count, columns: width })].concat(notes).join(' '));
+      this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '));
       this.later(state);
     },
+    /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes". */
+    isFlagColumn(rows, step, header) {
+      if (step < 0) return true;
+      const cells = rows.map(line => line[step] || '');
+      return (header && cells[0].toLowerCase() === ui('grid.highlight').toLowerCase()) || cells.slice(header ? 1 : 0).every(cell => !cell || GRID_YES.test(cell));
+    },
+    /** The callouts of the grid by row label and series (or column): kept when a paste replaces everything. */
+    notesByName(state) {
+      const found = new Map();
+      state.rows.forEach((row, r) => (row.notes || []).forEach((note, c) => { if (note && (r || !state.spec.series)) found.set(this.noteKey(state, r, c), note); }));
+      return found;
+    },
+    /** What names the callout of cell (r, c): its row label and its series name (a one-series chart: the column). */
+    noteKey(state, r, c) { return state.rows[r].cells[0] + '\u0001' + (state.spec.series ? this.bare(state.rows[0].cells[c]) : c); },
+    /** "1 row", "3 rows" (and the columns and cells): the count with its word. */
+    rowsOf(count) { return ui(count === 1 ? 'grid.rowOne' : 'grid.rowMany', { count }); },
+    colsOf(count) { return ui(count === 1 ? 'grid.columnOne' : 'grid.columnMany', { count }); },
     /** Everything replaced by `text` (the corner cell, the Paste button, a file); asks first when the grid holds something. */
-    replaceAll(state, text) {
-      const parsed = dataParse(text);
+    replaceAll(state, text, table) {
+      const parsed = dataParse(text, table);
       if (!parsed.rows.length) { this.say(state, ui('data.pasteEmpty')); return; }
       if (state.rows.some(row => row.cells.some(Boolean)) && !askToConfirm(ui('grid.confirmReplace'))) return;
       this.fill(state, parsed, { row: 0, column: 0 }, true);
@@ -48647,6 +48750,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.columns = 2;
       state.heads = [this.headOf(state.spec, 0), 'B'];
     },
+    /** A chart of several series that is given two columns becomes a chart of one series again (no empty "Series 2"). */
+    toSingle(state) {
+      state.spec = Object.assign(this.pairSpec(), { story: false });
+      state.columns = 2;
+      state.heads = [this.headOf(state.spec, 0), this.headOf(state.spec, 1)];
+    },
     /** More series columns: the header cell of a new one is named, the cells of the rows start empty. */
     growColumns(state, columns) {
       state.rows.forEach((row, at) => { for (let c = state.columns; c < columns; c++) row.cells[c] = at === 0 ? ui('chart.seriesName', { n: c }) : ''; });
@@ -48658,12 +48767,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Export CSV: a file named after the slide and the list ("benchmark-rows.csv"), with a mark Excel reads as UTF-8. */
     exportFile(state) {
       const slide = editor.selected ? editor.selected.getAttribute('data-name') : '';
-      downloadFile(dataFileName([slide, state.name], 'csv'), '﻿' + dataCsv(this.matrix(state)), 'text/csv;charset=utf-8');
+      const comma = documentDecimalMark() === ',';   // (a country with a decimal comma: Excel opens a file with ; between cells and a comma in its numbers)
+      const rows = this.matrix(state).map(row => row.map(cell => (comma && /^-?\d+\.\d+%?$/.test(cell) ? cell.replace('.', ',') : cell)));
+      downloadFile(dataFileName([slide, state.name], 'csv'), '﻿' + dataCsv(rows, comma ? ';' : ','), 'text/csv;charset=utf-8');
       this.say(state, ui('grid.exported'));
     },
     /** Copy all: the grid as tab text, ready to paste into Excel or Sheets (and back here). */
     copyAll(state) {
-      const rows = this.matrix(state), text = dataTsv(rows), done = () => this.say(state, ui('grid.copied', { rows: rows.length, columns: rows[0].length }));
+      const rows = this.matrix(state), text = dataTsv(rows), done = () => this.say(state, ui('grid.copied', { rows: this.rowsOf(rows.length), columns: this.colsOf(rows[0].length) }));
       const old = () => {   // (no clipboard permission: the old way, a hidden text box)
         const area = Object.assign(document.createElement('textarea'), { value: text });
         state.box.appendChild(area);
@@ -48677,6 +48788,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Clear: every cell empty (asks first; the list keeps its place in the slide until something is typed). */
     clear(state) {
       if (!askToConfirm(ui('grid.confirmClear'))) return;
+      this.snap(state);
       state.rows.forEach((row, at) => { if (!(state.spec.series && !at)) { row.cells = row.cells.map(() => ''); row.flag = false; row.notes = null; } });
       this.render(state, { row: Math.min(1, state.rows.length - 1), column: 0 });
       this.say(state, ui('grid.cleared'));
@@ -48687,11 +48799,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A new empty row at the end (when the field allows one more), its first cell ready to type in. */
     addRow(state, focus) {
       if (state.rows.length >= (state.spec.max || 99)) { showToast(ui('grid.tooMany', { max: state.spec.max })); return; }
+      this.snap(state);
       state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
       this.render(state, focus ? { row: state.rows.length - 1, column: 0 } : null);
     },
     /** Row `at` taken out. */
     removeRow(state, at) {
+      if (state.spec.series && !at) return;   // (the series names are no row)
+      this.snap(state);
       state.rows.splice(at, 1);
       this.render(state, { row: Math.min(at, state.rows.length - 1), column: 0 });
       this.later(state);
@@ -48700,6 +48815,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     moveRow(state, at, step, column) {
       const to = at + step, first = state.spec.series ? 1 : 0;
       if (at < first || to < first || to >= state.rows.length) return;
+      this.snap(state);
       state.rows.splice(to, 0, state.rows.splice(at, 1)[0]);
       this.render(state, { row: to, column: column || 0 });
       this.say(state, ui('grid.moved', { from: at + 1, to: to + 1 }));
@@ -48709,8 +48825,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     changeSeries(state, step) {
       const columns = clamp(state.columns + step, 3, 8);
       if (columns === state.columns) return;
+      this.snap(state);
       if (step > 0) this.growColumns(state, columns);
-      else { state.rows.forEach(row => { row.cells.length = columns; }); state.heads.length = columns; state.columns = columns; }
+      else { state.rows.forEach(row => { row.cells.length = columns; if (row.notes) row.notes.length = Math.min(row.notes.length, columns); }); state.heads.length = columns; state.columns = columns; }
       this.render(state, { row: 0, column: columns - 1 });
       this.later(state);
     },
@@ -48718,7 +48835,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     moveColumn(state, column, step, row) {
       const to = column + step;
       if (column < 1 || to < 1 || to >= state.columns) return;
-      state.rows.forEach(each => { each.cells.splice(to, 0, each.cells.splice(column, 1)[0]); });
+      this.snap(state);
+      state.rows.forEach(each => { each.cells.splice(to, 0, each.cells.splice(column, 1)[0]); if (each.notes) each.notes.splice(to, 0, each.notes.splice(column, 1)[0]); });   // (a callout moves with its value)
       this.render(state, { row: row || 0, column: to });
       this.say(state, ui('grid.movedColumn', { from: column, to }));
       this.later(state);
@@ -48726,10 +48844,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Series column `column` taken out (two series stay). */
     removeColumn(state, column) {
       if (state.columns <= 3 || column < 1) return;
-      state.rows.forEach(each => { each.cells.splice(column, 1); });
+      this.snap(state);
+      state.rows.forEach(each => { each.cells.splice(column, 1); if (each.notes) each.notes.splice(column, 1); });
       state.heads.pop();
       state.columns--;
       this.render(state, { row: 0, column: Math.min(column, state.columns - 1) });
+      this.later(state);
+    },
+
+    /* ---- Undo inside the window ---- */
+    /** Keeps the grid as it is before a step, so Ctrl+Z inside the window brings it back. */
+    snap(state) {
+      state.undo.push(this.copyOf(state));
+      if (state.undo.length > 50) state.undo.shift();
+      state.redo = [];
+      state.typing = null;
+    },
+    /** The grid's data as a copy that nothing else changes. */
+    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads })); },
+    /** Ctrl+Z (`back`) or Ctrl+Y: the grid goes to the step before, or forward again. */
+    step(state, back) {
+      const from = back ? state.undo : state.redo;
+      if (!from.length) return;
+      (back ? state.redo : state.undo).push(this.copyOf(state));
+      Object.assign(state, from.pop(), { typing: null });
+      const at = state.at || { r: 0, c: 0 };
+      this.render(state, { row: Math.min(at.r, state.rows.length - 1), column: Math.min(at.c, state.columns - 1) });
       this.later(state);
     },
 
@@ -48740,6 +48880,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (status) status.textContent = text;
       showToast(text);
     },
+    /** What a screen reader says for cell (r, c): its row and its column, "Accuracy, Ours" (a table of series: the names row says "Series names"). */
+    cellName(state, r, c) {
+      if (state.spec.series && !r) return (c ? this.bare(state.rows[0].cells[c]) || state.heads[c] : state.heads[0]) + ', ' + ui('grid.seriesNames');
+      const row = this.bare(state.rows[r].cells[0]) || String(r + 1);
+      return c ? row + ', ' + (state.spec.series ? this.bare(state.rows[0].cells[c]) || state.heads[c] : state.heads[c]) : state.heads[0] + ', ' + row;
+    },
     /** Marks one cell that cannot be read (a red mark with the reason) and updates the count under the grid. */
     mark(state, input) {
       const reason = this.problem(state, Number(input.dataset.r), Number(input.dataset.c));
@@ -48748,7 +48894,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (reason) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
       const bad = state.box.querySelectorAll('.is-bad-number').length, note = state.box.querySelector('.grid-bad');
       note.hidden = !bad;
-      note.textContent = bad ? ui('grid.badCells', { count: bad }) : '';
+      note.textContent = bad ? ui(bad === 1 ? 'grid.badCellOne' : 'grid.badCells', { count: bad }) : '';
     },
     /** After a pause in typing the lines are written to the field, so the slide behind shows them. */
     later(state) {
@@ -48777,15 +48923,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Draws the grid, its tools and the status line; `at`: the cell to put the typing in. */
     render(state, at) {
       const { spec, rows, columns } = state, series = !!spec.series, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
-      const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');
-      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(state.heads[c] + ', ' + (r + 1)) + '"></td>';
-      const head = (name, c) => '<th scope="col">' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') + escapeHtml(name) + (series && c > 0 ? '<span class="data-col-tools">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'arrowUp') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'arrowDown') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : '') + '</th>';
+      const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' tabindex="-1" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');   // (the tools in a header are no Tab stops: Tab goes from cell to cell)
+      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
+      const head = (name, c) => '<th scope="col">' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') + escapeHtml(name) + (series && c > 0 ? '<span class="data-col-tools">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : '') + '</th>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p>' +
         '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + '</div></div>' +
         '<div class="data-grid-wrap"><table class="data-grid" role="grid" aria-label="' + escapeHtml(state.name) + '"><thead><tr><th class="data-corner" tabindex="0" title="' + escapeHtml(ui('grid.cornerTip')) + '" aria-label="' + escapeHtml(ui('grid.cornerTip')) + '"></th>' +
         state.heads.map(head).join('') + (spec.flag ? '<th class="data-flag" scope="col">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
         rows.map((row, r) => '<tr><th class="data-rownum" scope="row"><span class="data-row-tools">' + (series && !r ? '' : button('up', ui('grid.rowUp'), ' data-r="' + r + '"' + (r <= (series ? 1 : 0) ? ' disabled' : ''), 'arrowUp') + button('down', ui('grid.rowDown'), ' data-r="' + r + '"' + (r >= rows.length - 1 ? ' disabled' : ''), 'arrowDown')) +
-          button('delete', ui('data.deleteRow') + ': ' + (row.cells[0] || r + 1), ' data-r="' + r + '"', 'close') + '</span></th>' +
+          (series && !r ? '' : button('delete', ui('data.deleteRow') + ': ' + (this.bare(row.cells[0]) || r + 1), ' data-r="' + r + '"', 'close')) + '</span></th>' +
           state.heads.map((x, c) => cell(r, c)).join('') +
           (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
@@ -53351,7 +53497,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     menuItemHtml(action, label, enabled) {
       const [, name, keys] = /^(.*?) \(((?:Ctrl|Del|Alt)[^)]*)\)$/.exec(ui(label)) || [, ui(label), ''];
       const kind = action.startsWith('here-') ? action.slice(5) : '';
-      const icons = { front: 'toFront', back: 'toBack', animations: 'animations', layers: 'layers', crop: 'image', 'here-textbox': 'type', 'here-label': 'text', 'here-note': 'file', 'here-icon': 'diamond' };
+      const icons = { front: 'toFront', back: 'toBack', animations: 'animations', layers: 'layers', crop: 'image', 'edit-data': 'table', 'here-textbox': 'type', 'here-label': 'text', 'here-note': 'file', 'here-icon': 'diamond' };
       const icon = SHAPES[kind] ? '<svg class="ic is-shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + SHAPES[kind] + '</svg>' : uiIcon(icons[action] || COMMAND_ICONS[action] || 'square');
       return '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + icon + '<span class="menu-label">' + escapeHtml(name) + '</span><kbd>' + escapeHtml(keys) + '</kbd></button>';
     },
@@ -53370,7 +53516,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.group.includes(block)) { this.group = []; this.drawGroup(); if (block !== editorCanvas.selected) editorCanvas.selectElement(block); }
       const free = editorCanvas.isFree(block), locked = editorLayers.isLocked(block);
       const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
-      const menu = this.contextMenu();
+      const menu = this.contextMenu(), dataHost = editorCanvas.dataOf(event.target);
+      this.menuData = dataHost;
       menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         (this.group.length > 1 ? item('group-make', 'editor.groupMake') + editorCommands.menuRowHtml(['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']]) + '<hr>' : '') +
@@ -53379,7 +53526,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
         item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
-        item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
+        (dataHost ? item('edit-data', 'editor.menuEditData') : '') + item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
       menu.hidden = false;
@@ -53462,6 +53609,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'select-all': () => this.selectAll(), 'select-like': () => { if (element) this.selectAll(element); },
         free: () => { if (element && !editorLayers.refuses([element])) { const freeing = !editorCanvas.isFree(element); editorCanvas.change(() => editorCanvas.setFree(element, freeing), { rerender: true }); if (freeing && element.parentElement !== editorCanvas.scene) showToast(ui('editor.freeLeavesLayout')); } },
         front: () => this.runAction('to-front'), back: () => this.runAction('to-back'),
+        'edit-data': () => { if (this.menuData) editorCanvas.openNumbers(this.menuData); },
         animations: () => { editor.panelTab = 'animations'; editor.renderPanel(); },
         layers: () => { editor.panelTab = 'layers'; editor.renderPanel(); },
         comment: () => this.openComment(element),
@@ -58516,7 +58664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
           button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
-        : (editorTouch.on && element.matches('.chart, .count-up, .stat, table') ? button('touch-numbers', 'editor.touchNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
+        : (editorTouch.on && (element.matches('.chart, .count-up, .stat, table') || editorEffects.hasGrid(element)) ? button('touch-numbers', 'editor.touchNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
         (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +

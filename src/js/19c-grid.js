@@ -35,13 +35,19 @@
       else if (key === 'Enter' && !shiftKey && atEnd) atEnd(input);
       else if (key === 'Enter') input.blur();   // (the change is written first)
     },
+    /** The text of a paste and whether it came from a spreadsheet (an HTML table comes with it: only tabs separate its cells, a decimal comma stays in its cell). */
+    clip(event) {
+      const data = event.clipboardData || window.clipboardData;
+      return { text: data.getData('text'), table: /<table[\s>]/i.test(data.getData('text/html') || '') };
+    },
+    /** A name without the "*" that marks it as highlighted. */
+    bare(text) { return String(text || '').replace(/^\*\s*/, ''); },
     /** Cells pasted into a cell (several, from Excel or a CSV file): { lines (rows of cells), row, column of the cell pasted into }, and the paste is taken over; null for one value (the cell takes it as usual). */
     pasted(event) {
-      const input = event.target.closest('[data-r][data-c]');
-      const text = (event.clipboardData || window.clipboardData).getData('text');
+      const input = event.target.closest('[data-r][data-c]'), { text, table } = this.clip(event);
       if (!input || !/[\t\n]/.test(text.replace(/\n+$/, ''))) return null;
       event.preventDefault();
-      const lines = dataParse(text).rows;
+      const lines = dataParse(text, table).rows;
       return lines.length ? { lines, row: Number(input.dataset.r), column: Number(input.dataset.c) } : null;
     },
 
@@ -108,26 +114,30 @@
     },
     /** The shape of a chart's Rows field (`colours`: the colour of each series column, shown as a chip in its header): label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
     chartSpec(figure) {
-      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7], colours: figure.hasAttribute('data-story') ? [] : chartSeriesShown(figure) } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] };
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7], colours: figure.hasAttribute('data-story') ? [] : chartSeriesShown(figure) } : this.pairSpec();
     },
+    /** The shape of a chart with one series: label and value per line, a highlight mark. */
+    pairSpec() { return { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] }; },
     /** One line of the field as { flag, cells }. */
     split(line, spec) {
       const flag = !!spec.flag && line.startsWith(spec.flag), text = flag ? line.slice(spec.flag.length).trim() : line.trim();
       let cells;
-      if (spec.mode === 'pipes') cells = fxParts(text);
-      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(row.values.split(/\s*,\s*|\s+/).filter(Boolean)); }
+      if (spec.digits) cells = text.replace(/[^0-4]/g, '').split('');   // (a heatmap week: one digit per day)
+      else if (spec.mode === 'pipes') cells = fxParts(text);
+      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(spec.periods ? multiplesCells(row.values, spec.periods).tokens : row.values.split(/\s*,\s+|\s+/).filter(Boolean)); }
       else { const parts = fxParts(text), [label, value] = fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")
       return { flag, cells: split.map(part => part.value), notes: split.map(part => (part.note ? { text: part.note, step: part.step } : null)) };
     },
     /** How many cells a row of this shape has (`lengths`: the cells of each line of the field). */
-    columnsOf(spec, lengths) { return spec.mode === 'values' ? Math.max(2, spec.headTexts.length, ...lengths) : spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
+    columnsOf(spec, lengths) { return spec.digits ? 7 : spec.mode === 'values' ? Math.max(2, spec.headTexts.length, ...lengths) : spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
     /** The cells of one row as a line of the field. */
     join(row, spec) {
       const cells = row.cells.map((cell, c) => (spec.notes ? chartCellText({ valueText: cell.trim(), note: ((row.notes || [])[c] || {}).text || '', noteStep: ((row.notes || [])[c] || {}).step || 0 }) : cell.trim()));
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
-      let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
+      if (spec.digits) return cells.some(Boolean) ? row.cells.map(cell => (/[0-4]/.exec(cell) || ['0'])[0]).join('') : '';
+      let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(spec.periods ? '; ' : ', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
       if (row.flag && spec.flag) line = spec.flag + line;
       return cells.some(Boolean) ? line : '';
     },
@@ -149,7 +159,7 @@
     noteShow(state) {
       const at = state.at, ok = this.noteCell(state, at) && state.rows[at.r], note = ok && (state.rows[at.r].notes || [])[at.c], form = state.form;
       form.querySelectorAll('input, button').forEach(item => { item.disabled = !ok; });
-      form.querySelector('.grid-note-name').textContent = ok ? ui('grid.noteFor', { cell: state.rows[at.r].cells[0] + ' · ' + (state.spec.series ? state.rows[0].cells[at.c] : state.heads[at.c]) }) : ui('grid.noteChoose');
+      form.querySelector('.grid-note-name').textContent = ok ? ui('grid.noteFor', { cell: this.bare(state.rows[at.r].cells[0]) + ' · ' + (state.spec.series ? this.bare(state.rows[0].cells[at.c]) : state.heads[at.c]) }) : ui('grid.noteChoose');
       form.querySelector('[data-note-text]').value = note ? note.text : '';
       form.querySelector('[data-note-step]').value = note && note.step ? String(note.step) : '';
       if (state.spec.story) form.querySelector('[data-note-step]').disabled = true;   // (a story chart's callout comes with its column)
@@ -165,12 +175,14 @@
         row.notes = row.notes || [];
         row.notes[state.at.c] = text ? { text, step } : null;
         box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.toggle('has-note', !!text);
+        this.later(state);
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-note-clear]') || !this.noteCell(state, state.at)) return;
         (state.rows[state.at.r].notes || [])[state.at.c] = null;
         box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.remove('has-note');
         this.noteShow(state);
+        this.later(state);
       });
     },
   };

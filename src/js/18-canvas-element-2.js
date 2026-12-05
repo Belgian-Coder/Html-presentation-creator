@@ -261,6 +261,7 @@
       const colours = new Map(chartSeriesOf(figure, chartRowsOf(figure)).filter(item => item.colour).map(item => [item.name, item.colour]));   // (a section keeps its colour when its name stays)
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
+      const old = Array.from(table.rows).map(row => Array.from(row.cells).map(each => (each.hasAttribute('data-note') ? each : null)));   // (callouts with their translations: they stay with their cell)
       table.innerHTML = '';
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       const cell = (tag, value, highlight) => { const node = document.createElement(tag); node.textContent = value; if (highlight) node.className = 'is-highlight'; return node; };
@@ -270,6 +271,10 @@
         if (part.note && part.step) node.setAttribute('data-note-step', String(part.step));
         return node;
       };
+      const keepTranslations = () => Array.from(table.rows).forEach((row, r) => Array.from(row.cells).forEach((each, c) => {   // (the translations of a callout that has not changed: same row, same column)
+        const before = old[r] && old[r][c];
+        if (before && each.getAttribute('data-note') === before.getAttribute('data-note')) before.getAttributeNames().filter(name => name.startsWith('data-tr-')).forEach(name => each.setAttribute(name, before.getAttribute(name)));
+      }));
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
         head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
@@ -280,18 +285,30 @@
           row.append(cell('th', parts[0]), ...heads.slice(1).map((x, s) => valueCell(parts[s + 1] || '0')));
           table.appendChild(row);
         });
+        keepTranslations();
         return;
       }
       lines.filter((line, at) => !(at === 0 && line.includes('\t') && (/\p{L}/u.test(line.split('\t')[1] || '') || !/\d/.test(line.split('\t')[1] || '')))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)
-        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?\s*[$€£¥]?)$/) || [null, plain]).slice(1);
+        const [label, value] = this.chartLineSplit(plain);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
-        row.append(cell('th', label.trim()), valueCell(rest.join(':').trim() || '0'));
+        row.append(cell('th', label.trim()), valueCell(value.trim() || '0'));
         table.appendChild(row);
       });
+      keepTranslations();
+    },
+    /** One chart line as [label, value]: cut at the last ": " outside a callout (a time label "09:00: 34" keeps its colon), else at a tab, else before a number at the end ("Q1 34", "09:00 34"), else at the first colon. */
+    chartLineSplit(line) {
+      const note = line.indexOf('['), colon = line.lastIndexOf(': ', note < 0 ? line.length : note);
+      if (colon >= 0) return [line.slice(0, colon), line.slice(colon + 1)];
+      if (line.includes('\t')) return line.split('\t').slice(0, 2);
+      const ending = line.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?\s*[$€£¥]?)$/);
+      if (ending) return [ending[1], ending[2]];
+      const first = line.indexOf(':');
+      return first < 0 ? [line, ''] : [line.slice(0, first), line.slice(first + 1)];
     },
     /** The chart gets `count` series: columns are added (about 80% of the last one) or taken off the end, and the table is written again. */
     setChartSeries(figure, count) {

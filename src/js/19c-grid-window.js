@@ -1,14 +1,15 @@
 //@ Section 19c: the "Edit as a grid" window of editorGrid (cells, paste from Excel and CSV, import and export, row and column tools, ranges, checks, live preview).
-//@ uses: editorGrid, editorCanvas, scaleThumbnails, runSafely, editor, escapeHtml, ui, uiIcon, showToast, askToConfirm, downloadFile, clamp, dataParse, dataNumber, dataHasHeader, dataTsv, dataCsv, dataFileName (from 19c-grid, 17-editor-core, 03-helpers, 13-settings, 19c-grid-data)
+//@ uses: editorGrid, editorCanvas, scaleThumbnails, runSafely, editor, escapeHtml, ui, uiIcon, showToast, askToConfirm, downloadFile, clamp, dataParse, dataNumber, dataDecimalMark, dataHasHeader, dataTsv, dataCsv, dataFileName, multiplesCells, documentDecimalMark (from 19c-grid, 17-editor-core, 03-helpers, 13-settings, 19c-grid-data, 07-fx-analysis, 05-sync)
 //@ where: editor-only
   /* ===========================================================================
      19c. THE GRID WINDOW (round 150)
        One window for every list field of a chart or effect (the field's `data-grid` shape, see editorGrid above). The cells are the
        field's lines; every edit is written back after a short pause (so the slide behind shows it) and the whole window is ONE undo
        step. Paste (a cell: fills from there and grows; the corner or the Paste button: replaces all), Import and Export CSV, Copy all
-       (tab text: Excel takes it), Clear, row tools (Alt+↑ ↓), series tools (Alt+← →), a range (Shift+arrows, drag) that copies as tab text.
-       state: { spec, rows [{ flag, cells, notes }], columns, heads, field, locate, live, box, before, last, stepped, timer, at, anchor, sel }.
+       (tab text: Excel takes it), Clear, row tools (Alt+↑ ↓), series tools (Alt+← →), a range (Shift+arrows, drag) that copies as tab text. Ctrl+Z and Ctrl+Y inside the window undo and redo its steps (a paste, a clear, a move, typing in one cell).
+       state: { spec, rows [{ flag, cells, notes }], columns, heads, field, locate, live, box, before, last, stepped, timer, at, anchor, sel, undo, redo, typing }.
      =========================================================================== */
+  const GRID_YES = /^(x|y|yes|true|1|\*|✓|✔|ja|oui)$/i;   // (a cell that switches a highlight on)
   Object.assign(editorGrid, {
     /** The name of column `column` of a shape: its own text, or the ui key it names; '' when it has none. */
     headOf(spec, column) {
@@ -30,7 +31,7 @@
     /** The grid as cells of text: the column names first (a table of series has its names in its first row), a highlight column last ("x"). */
     matrix(state) {
       const { spec } = state, flag = spec.flag ? [ui('grid.highlight')] : [];
-      const body = state.rows.filter(row => row.cells.some(Boolean)).map(row => row.cells.concat(spec.flag ? [row.flag ? 'x' : ''] : []));
+      const body = state.rows.filter(row => row.cells.some(Boolean)).map(row => (spec.series && row === state.rows[0] ? row.cells.map(this.bare) : row.cells).concat(spec.flag ? [row.flag ? 'x' : ''] : []));   // (the names of series are written without their highlight mark)
       return (spec.series ? [] : [state.heads.concat(flag)]).concat(body);
     },
     /** True when the first of `rows` is the names of the columns: numbers below words, or the names this grid has. */
@@ -51,7 +52,7 @@
       box.className = 'data-box is-grid-window';
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
       const key = field.dataset.fxSetting ? '[data-fx-setting="' + field.dataset.fxSetting + '"]' : field.dataset.elementField ? '[data-element-field="' + field.dataset.elementField + '"]' : '';
-      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, sel: null, live: !!key,
+      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, sel: null, live: !!key, undo: [], redo: [], typing: null,
         locate: () => (key && document.querySelector('textarea' + key)) || field, heads: Array.from({ length: columns }, (x, at) => this.headOf(spec, at) || String.fromCharCode(65 + at)) };
       state.preview = Object.assign(document.createElement('div'), { className: 'grid-preview', innerHTML: '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' });
       state.preview.setAttribute('aria-hidden', 'true');
@@ -71,7 +72,8 @@
         this.mark(state, input);
         this.later(state);
       });
-      box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
+      box.addEventListener('beforeinput', event => { if (event.target.matches('[data-c]') && state.typing !== event.target) { this.snap(state); state.typing = event.target; } });   // (typing in one cell is one step)
+      box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
       if (spec.notes) this.noteEvents(state);
       box.addEventListener('focusin', event => {
         const input = event.target.closest('[data-r][data-c]');
@@ -95,15 +97,16 @@
         const rows = this.range(state).map(row => row.map(cell => cell.text));
         event.clipboardData.setData('text/plain', dataTsv(rows));
         event.preventDefault();
-        this.say(state, ui('grid.copied', { rows: rows.length, columns: rows[0].length }));
+        this.say(state, ui('grid.copied', { rows: this.rowsOf(rows.length), columns: this.colsOf(rows[0].length) }));
       });
       box.addEventListener('paste', event => {
-        const text = (event.clipboardData || window.clipboardData).getData('text'), input = event.target.closest('[data-r][data-c]');
+        const { text, table } = this.clip(event), input = event.target.closest('[data-r][data-c]');
         if (input && !/[\t\n]/.test(text.replace(/\n+$/, ''))) return;   // (one value: the cell takes it as usual)
         event.preventDefault();
-        if (!input) { this.replaceAll(state, text); return; }
-        const at = state.sel ? { row: state.sel.r0, column: state.sel.c0 } : { row: Number(input.dataset.r), column: Number(input.dataset.c) };
-        this.fill(state, dataParse(text), at);
+        if (!input) { this.replaceAll(state, text, table); return; }
+        const parsed = dataParse(text, table), at = state.sel ? { row: state.sel.r0, column: state.sel.c0 } : { row: Number(input.dataset.r), column: Number(input.dataset.c) };
+        const whole = !state.sel && !at.row && !at.column && parsed.rows.length > 1 && parsed.rows.some(row => row.length > 1);   // (a whole table in the first cell replaces everything, like the Paste button)
+        this.fill(state, parsed, at, whole);
       });
       box.addEventListener('dragover', event => { if (event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files')) { event.preventDefault(); box.classList.add('is-drop'); } });
       box.addEventListener('dragleave', event => { if (!box.contains(event.relatedTarget)) box.classList.remove('is-drop'); });
@@ -135,19 +138,27 @@
     /** Keys of the window: Ctrl+Z stays in the cell, Ctrl+Enter closes, Alt+arrows move a row or series, Shift+arrows pick a range, Delete clears a range, F2 selects or ends the text; else the spreadsheet keys. */
     onWindowKey(state, event) {
       const { key } = event, input = event.target.closest('[data-r][data-c]'), ctrl = event.ctrlKey || event.metaKey;
-      if (ctrl && /^[zy]$/i.test(key)) { event.stopPropagation(); return; }   // (Ctrl+Z here is the cell's own typing; the slide's undo waits until the window closes)
+      if (ctrl && /^[zy]$/i.test(key)) {   // (Ctrl+Z here undoes the window's own steps; the slide's undo waits until the window closes)
+        event.stopPropagation();
+        if (input) { event.preventDefault(); this.step(state, key.toLowerCase() === 'z' && !event.shiftKey); }
+        return;
+      }
       if (key === 'Enter' && ctrl) { event.preventDefault(); editor.closeDialog(); return; }
       if (!input) return;
       const row = Number(input.dataset.r), column = Number(input.dataset.c);
       if (event.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) { event.preventDefault(); this.moveRow(state, row, key === 'ArrowUp' ? -1 : 1, column); return; }
       if (event.altKey && (key === 'ArrowLeft' || key === 'ArrowRight') && state.spec.series) { event.preventDefault(); this.moveColumn(state, column, key === 'ArrowLeft' ? -1 : 1, row); return; }
-      if (event.shiftKey && !event.altKey && !ctrl && (key === 'ArrowDown' || key === 'ArrowUp')) {
-        const target = this.near(input, key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0, 0);
-        event.preventDefault();
-        if (target) this.extend(state, target);
-        return;
+      if (event.shiftKey && !event.altKey && !ctrl && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+        const sideways = key === 'ArrowLeft' || key === 'ArrowRight', whole = input.selectionStart === 0 && input.selectionEnd === input.value.length;
+        const atEdge = key === 'ArrowLeft' ? input.selectionEnd === 0 : input.selectionStart === input.value.length;
+        if (!sideways || state.sel || whole || atEdge) {   // (inside the text, Shift+← → still picks letters)
+          const target = this.near(input, key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0, key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0);
+          event.preventDefault();
+          if (target) this.extend(state, target);
+          return;
+        }
       }
-      if ((key === 'Delete' || key === 'Backspace') && state.sel) { event.preventDefault(); this.range(state).flat().forEach(cell => { state.rows[cell.r].cells[cell.c] = ''; }); this.render(state, { row, column }); this.later(state); return; }
+      if ((key === 'Delete' || key === 'Backspace') && state.sel) { event.preventDefault(); this.snap(state); this.range(state).flat().forEach(cell => { state.rows[cell.r].cells[cell.c] = ''; }); this.render(state, { row, column }); this.later(state); return; }
       if (key === 'F2') { event.preventDefault(); if (input.selectionStart === 0 && input.selectionEnd === input.value.length) input.setSelectionRange(input.value.length, input.value.length); else input.select(); return; }
       this.onKey(event, () => { this.addRow(state, true); });
     },
@@ -183,21 +194,27 @@
     fill(state, parsed, at, replace) {
       let matrix = parsed.rows.filter(row => row.some(Boolean));
       if (!matrix.length) { this.say(state, ui('data.pasteEmpty')); return; }
+      this.snap(state);
       let { spec } = state;
-      const comma = parsed.mark === ';', width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
-      const header = count > 1 && this.isHeader(state, matrix);
+      const width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
+      const header = count > 1 && this.isHeader(state, matrix), kept = replace ? this.notesByName(state) : null;
       let { row, column } = at;
-      if (replace) {   // (a table of series takes as many series as the paste has)
+      if (replace) {   // (a table of series takes as many series as the paste has; two columns are one series)
         state.rows = []; row = 0; column = 0;
-        if (spec.series) { state.columns = clamp(width, 3, 8); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
+        if (spec.series && spec.chart && width < 3) { this.toSingle(state); spec = state.spec; }
+        else if (spec.series) { state.columns = clamp(width, 3, 8); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
       }
-      if (spec.chart && !spec.series && column + width > (spec.flag ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
+      const highlight = spec.flag && column + width > 2 && this.isFlagColumn(matrix, 2 - column, header);   // (a third column is the highlight column only when it looks like one)
+      if (spec.chart && !spec.series && column + width > (highlight ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
       if (spec.series && !state.rows.length) state.rows.push({ flag: false, cells: Array.from({ length: state.columns }, (x, c) => (c ? ui('chart.seriesName', { n: c }) : '')) });
       if (spec.series && row === 0 && !header) row = 1;   // (the names stay unless the paste brings its own)
       if (header && !(spec.series && row === 0)) { matrix = matrix.slice(1); notes.push(ui('grid.usedHeader')); }
       const wanted = spec.series ? clamp(column + width, 3, 8) : state.columns;
       if (wanted > state.columns) this.growColumns(state, wanted);
-      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99, flagYes = /^(x|y|yes|true|1|\*|✓|✔|ja|oui)$/i;
+      const numbers = [];
+      matrix.forEach((line, offset) => line.forEach((value, step) => { if (this.isNumber(state, row + offset, column + step)) numbers.push(value); }));
+      const comma = dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
+      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99;
       let cutRows = 0, cutColumns = 0;
       matrix.forEach((line, offset) => {
         const r = row + offset;
@@ -205,21 +222,39 @@
         while (state.rows.length <= r) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
         line.forEach((value, step) => {
           const c = column + step;
-          if (c === flagAt) { state.rows[r].flag = flagYes.test(value); return; }
+          if (c === flagAt) { state.rows[r].flag = GRID_YES.test(value); return; }
           if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
           const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
           state.rows[r].cells[c] = number ? number.text : value;
         });
       });
-      if (cutRows) notes.push(ui('grid.cutRows', { count: cutRows, max }));
-      if (cutColumns) notes.push(ui('grid.cutColumns', { count: cutColumns }));
+      if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
+      if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
+      if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
-      this.say(state, [ui('grid.pasted', { rows: count, columns: width })].concat(notes).join(' '));
+      this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '));
       this.later(state);
     },
+    /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes". */
+    isFlagColumn(rows, step, header) {
+      if (step < 0) return true;
+      const cells = rows.map(line => line[step] || '');
+      return (header && cells[0].toLowerCase() === ui('grid.highlight').toLowerCase()) || cells.slice(header ? 1 : 0).every(cell => !cell || GRID_YES.test(cell));
+    },
+    /** The callouts of the grid by row label and series (or column): kept when a paste replaces everything. */
+    notesByName(state) {
+      const found = new Map();
+      state.rows.forEach((row, r) => (row.notes || []).forEach((note, c) => { if (note && (r || !state.spec.series)) found.set(this.noteKey(state, r, c), note); }));
+      return found;
+    },
+    /** What names the callout of cell (r, c): its row label and its series name (a one-series chart: the column). */
+    noteKey(state, r, c) { return state.rows[r].cells[0] + '\u0001' + (state.spec.series ? this.bare(state.rows[0].cells[c]) : c); },
+    /** "1 row", "3 rows" (and the columns and cells): the count with its word. */
+    rowsOf(count) { return ui(count === 1 ? 'grid.rowOne' : 'grid.rowMany', { count }); },
+    colsOf(count) { return ui(count === 1 ? 'grid.columnOne' : 'grid.columnMany', { count }); },
     /** Everything replaced by `text` (the corner cell, the Paste button, a file); asks first when the grid holds something. */
-    replaceAll(state, text) {
-      const parsed = dataParse(text);
+    replaceAll(state, text, table) {
+      const parsed = dataParse(text, table);
       if (!parsed.rows.length) { this.say(state, ui('data.pasteEmpty')); return; }
       if (state.rows.some(row => row.cells.some(Boolean)) && !askToConfirm(ui('grid.confirmReplace'))) return;
       this.fill(state, parsed, { row: 0, column: 0 }, true);
@@ -241,6 +276,12 @@
       state.columns = 2;
       state.heads = [this.headOf(state.spec, 0), 'B'];
     },
+    /** A chart of several series that is given two columns becomes a chart of one series again (no empty "Series 2"). */
+    toSingle(state) {
+      state.spec = Object.assign(this.pairSpec(), { story: false });
+      state.columns = 2;
+      state.heads = [this.headOf(state.spec, 0), this.headOf(state.spec, 1)];
+    },
     /** More series columns: the header cell of a new one is named, the cells of the rows start empty. */
     growColumns(state, columns) {
       state.rows.forEach((row, at) => { for (let c = state.columns; c < columns; c++) row.cells[c] = at === 0 ? ui('chart.seriesName', { n: c }) : ''; });
@@ -252,12 +293,14 @@
     /** Export CSV: a file named after the slide and the list ("benchmark-rows.csv"), with a mark Excel reads as UTF-8. */
     exportFile(state) {
       const slide = editor.selected ? editor.selected.getAttribute('data-name') : '';
-      downloadFile(dataFileName([slide, state.name], 'csv'), '﻿' + dataCsv(this.matrix(state)), 'text/csv;charset=utf-8');
+      const comma = documentDecimalMark() === ',';   // (a country with a decimal comma: Excel opens a file with ; between cells and a comma in its numbers)
+      const rows = this.matrix(state).map(row => row.map(cell => (comma && /^-?\d+\.\d+%?$/.test(cell) ? cell.replace('.', ',') : cell)));
+      downloadFile(dataFileName([slide, state.name], 'csv'), '﻿' + dataCsv(rows, comma ? ';' : ','), 'text/csv;charset=utf-8');
       this.say(state, ui('grid.exported'));
     },
     /** Copy all: the grid as tab text, ready to paste into Excel or Sheets (and back here). */
     copyAll(state) {
-      const rows = this.matrix(state), text = dataTsv(rows), done = () => this.say(state, ui('grid.copied', { rows: rows.length, columns: rows[0].length }));
+      const rows = this.matrix(state), text = dataTsv(rows), done = () => this.say(state, ui('grid.copied', { rows: this.rowsOf(rows.length), columns: this.colsOf(rows[0].length) }));
       const old = () => {   // (no clipboard permission: the old way, a hidden text box)
         const area = Object.assign(document.createElement('textarea'), { value: text });
         state.box.appendChild(area);
@@ -271,6 +314,7 @@
     /** Clear: every cell empty (asks first; the list keeps its place in the slide until something is typed). */
     clear(state) {
       if (!askToConfirm(ui('grid.confirmClear'))) return;
+      this.snap(state);
       state.rows.forEach((row, at) => { if (!(state.spec.series && !at)) { row.cells = row.cells.map(() => ''); row.flag = false; row.notes = null; } });
       this.render(state, { row: Math.min(1, state.rows.length - 1), column: 0 });
       this.say(state, ui('grid.cleared'));
@@ -281,11 +325,14 @@
     /** A new empty row at the end (when the field allows one more), its first cell ready to type in. */
     addRow(state, focus) {
       if (state.rows.length >= (state.spec.max || 99)) { showToast(ui('grid.tooMany', { max: state.spec.max })); return; }
+      this.snap(state);
       state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
       this.render(state, focus ? { row: state.rows.length - 1, column: 0 } : null);
     },
     /** Row `at` taken out. */
     removeRow(state, at) {
+      if (state.spec.series && !at) return;   // (the series names are no row)
+      this.snap(state);
       state.rows.splice(at, 1);
       this.render(state, { row: Math.min(at, state.rows.length - 1), column: 0 });
       this.later(state);
@@ -294,6 +341,7 @@
     moveRow(state, at, step, column) {
       const to = at + step, first = state.spec.series ? 1 : 0;
       if (at < first || to < first || to >= state.rows.length) return;
+      this.snap(state);
       state.rows.splice(to, 0, state.rows.splice(at, 1)[0]);
       this.render(state, { row: to, column: column || 0 });
       this.say(state, ui('grid.moved', { from: at + 1, to: to + 1 }));
@@ -303,8 +351,9 @@
     changeSeries(state, step) {
       const columns = clamp(state.columns + step, 3, 8);
       if (columns === state.columns) return;
+      this.snap(state);
       if (step > 0) this.growColumns(state, columns);
-      else { state.rows.forEach(row => { row.cells.length = columns; }); state.heads.length = columns; state.columns = columns; }
+      else { state.rows.forEach(row => { row.cells.length = columns; if (row.notes) row.notes.length = Math.min(row.notes.length, columns); }); state.heads.length = columns; state.columns = columns; }
       this.render(state, { row: 0, column: columns - 1 });
       this.later(state);
     },
@@ -312,7 +361,8 @@
     moveColumn(state, column, step, row) {
       const to = column + step;
       if (column < 1 || to < 1 || to >= state.columns) return;
-      state.rows.forEach(each => { each.cells.splice(to, 0, each.cells.splice(column, 1)[0]); });
+      this.snap(state);
+      state.rows.forEach(each => { each.cells.splice(to, 0, each.cells.splice(column, 1)[0]); if (each.notes) each.notes.splice(to, 0, each.notes.splice(column, 1)[0]); });   // (a callout moves with its value)
       this.render(state, { row: row || 0, column: to });
       this.say(state, ui('grid.movedColumn', { from: column, to }));
       this.later(state);
@@ -320,10 +370,32 @@
     /** Series column `column` taken out (two series stay). */
     removeColumn(state, column) {
       if (state.columns <= 3 || column < 1) return;
-      state.rows.forEach(each => { each.cells.splice(column, 1); });
+      this.snap(state);
+      state.rows.forEach(each => { each.cells.splice(column, 1); if (each.notes) each.notes.splice(column, 1); });
       state.heads.pop();
       state.columns--;
       this.render(state, { row: 0, column: Math.min(column, state.columns - 1) });
+      this.later(state);
+    },
+
+    /* ---- Undo inside the window ---- */
+    /** Keeps the grid as it is before a step, so Ctrl+Z inside the window brings it back. */
+    snap(state) {
+      state.undo.push(this.copyOf(state));
+      if (state.undo.length > 50) state.undo.shift();
+      state.redo = [];
+      state.typing = null;
+    },
+    /** The grid's data as a copy that nothing else changes. */
+    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads })); },
+    /** Ctrl+Z (`back`) or Ctrl+Y: the grid goes to the step before, or forward again. */
+    step(state, back) {
+      const from = back ? state.undo : state.redo;
+      if (!from.length) return;
+      (back ? state.redo : state.undo).push(this.copyOf(state));
+      Object.assign(state, from.pop(), { typing: null });
+      const at = state.at || { r: 0, c: 0 };
+      this.render(state, { row: Math.min(at.r, state.rows.length - 1), column: Math.min(at.c, state.columns - 1) });
       this.later(state);
     },
 
@@ -334,6 +406,12 @@
       if (status) status.textContent = text;
       showToast(text);
     },
+    /** What a screen reader says for cell (r, c): its row and its column, "Accuracy, Ours" (a table of series: the names row says "Series names"). */
+    cellName(state, r, c) {
+      if (state.spec.series && !r) return (c ? this.bare(state.rows[0].cells[c]) || state.heads[c] : state.heads[0]) + ', ' + ui('grid.seriesNames');
+      const row = this.bare(state.rows[r].cells[0]) || String(r + 1);
+      return c ? row + ', ' + (state.spec.series ? this.bare(state.rows[0].cells[c]) || state.heads[c] : state.heads[c]) : state.heads[0] + ', ' + row;
+    },
     /** Marks one cell that cannot be read (a red mark with the reason) and updates the count under the grid. */
     mark(state, input) {
       const reason = this.problem(state, Number(input.dataset.r), Number(input.dataset.c));
@@ -342,7 +420,7 @@
       if (reason) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
       const bad = state.box.querySelectorAll('.is-bad-number').length, note = state.box.querySelector('.grid-bad');
       note.hidden = !bad;
-      note.textContent = bad ? ui('grid.badCells', { count: bad }) : '';
+      note.textContent = bad ? ui(bad === 1 ? 'grid.badCellOne' : 'grid.badCells', { count: bad }) : '';
     },
     /** After a pause in typing the lines are written to the field, so the slide behind shows them. */
     later(state) {
@@ -371,15 +449,15 @@
     /** Draws the grid, its tools and the status line; `at`: the cell to put the typing in. */
     render(state, at) {
       const { spec, rows, columns } = state, series = !!spec.series, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
-      const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');
-      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(state.heads[c] + ', ' + (r + 1)) + '"></td>';
-      const head = (name, c) => '<th scope="col">' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') + escapeHtml(name) + (series && c > 0 ? '<span class="data-col-tools">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'arrowUp') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'arrowDown') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : '') + '</th>';
+      const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' tabindex="-1" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');   // (the tools in a header are no Tab stops: Tab goes from cell to cell)
+      const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
+      const head = (name, c) => '<th scope="col">' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') + escapeHtml(name) + (series && c > 0 ? '<span class="data-col-tools">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : '') + '</th>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p>' +
         '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + '</div></div>' +
         '<div class="data-grid-wrap"><table class="data-grid" role="grid" aria-label="' + escapeHtml(state.name) + '"><thead><tr><th class="data-corner" tabindex="0" title="' + escapeHtml(ui('grid.cornerTip')) + '" aria-label="' + escapeHtml(ui('grid.cornerTip')) + '"></th>' +
         state.heads.map(head).join('') + (spec.flag ? '<th class="data-flag" scope="col">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
         rows.map((row, r) => '<tr><th class="data-rownum" scope="row"><span class="data-row-tools">' + (series && !r ? '' : button('up', ui('grid.rowUp'), ' data-r="' + r + '"' + (r <= (series ? 1 : 0) ? ' disabled' : ''), 'arrowUp') + button('down', ui('grid.rowDown'), ' data-r="' + r + '"' + (r >= rows.length - 1 ? ' disabled' : ''), 'arrowDown')) +
-          button('delete', ui('data.deleteRow') + ': ' + (row.cells[0] || r + 1), ' data-r="' + r + '"', 'close') + '</span></th>' +
+          (series && !r ? '' : button('delete', ui('data.deleteRow') + ': ' + (this.bare(row.cells[0]) || r + 1), ' data-r="' + r + '"', 'close')) + '</span></th>' +
           state.heads.map((x, c) => cell(r, c)).join('') +
           (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
