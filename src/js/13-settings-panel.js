@@ -1,7 +1,16 @@
-//@ Section 13: settingsPanel and projectorCheck.
-//@ inside: const settingsPanel = { ... } (from 13-settings; the object ends here)
-//@ uses: byId, CONFIG, colorSettings, themeLibrary, scenes, liveCaptions, showToast, formatMinutesSeconds (from 02-state, 01-config, 13-settings, 16-transcript-captions, 03-helpers, 10-timer-rehearsals)
+//@ Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel).
+//@ uses: byId, CONFIG, storage, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, formatMinutesSeconds (from 01-config, 02-state, 03-helpers, 04-texts, 10-timer-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-transcript-captions)
 //@ where: shared
+  /* ---- The settings panel ---- */
+  /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
+  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'],
+    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks']];   // (Files and print right after presenting: printing and saving a copy are used often)
+  /** The picture of each card's heading, by the heading's interface text key. */
+  const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
+    'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
+    'settings.captionsHeading': 'text', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file' };
+  const settingsPanel = {
+    element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
     stopThemePreview: null,   // ends the preview of the theme, palette or font under the pointer (watchGalleryPreview)
     paletteBase: null,    // the accent the palette suggestions start from (null: the accent on screen)
@@ -44,8 +53,31 @@
       colorPicker.build();
       this.buildEstimateFields();
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
-      const onClick = (id, action) => byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
+      this.wirePresenting();
+      this.wireTheme();
+      this.wireTimePlan();
+      this.wireFiles();
+      clicker.setUp();   // Set up a clicker (round 17B)
+      byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
+      byId('btnCloseSettings').addEventListener('click', () => this.close());
+      // a click outside the card closes the panel (only when the press also started outside it,
+      // so selecting text in a field and releasing outside does not close it)
+      let pressStartedOutside = false;
+      this.element.addEventListener('pointerdown', event => { pressStartedOutside = event.target === this.element; });
+      this.element.addEventListener('click', event => {
+        if (pressStartedOutside && event.target === this.element) this.close();
+      });
+    },
 
+    /** Runs `action` when the button `id` is pressed, then draws the panel and the presenter view again. */
+    onClick(id, action) {
+      byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
+    },
+
+    /** Wires the presenting cards: spotlight, booth mode, narrated play, slide language, live captions and calm motion. */
+    wirePresenting() {
+      const onClick = (id, action) => this.onClick(id, action);
       // spotlight: size (% of the slide height), darkness (%) and "show while the mouse moves"
       const onSpotlightChange = (id, eventName, read) => byId(id).addEventListener(eventName, event => {
         spotlightSettings.save(read(event.target));
@@ -71,8 +103,11 @@
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
+    },
 
-      // theme and colours (the tiles: buildThemePane)
+    /** Wires the theme buttons: delete, save under a name, reset the colours (the tiles: buildThemePane). */
+    wireTheme() {
+      const onClick = (id, action) => this.onClick(id, action);
       onClick('btnDeleteTheme', () => {
         const name = colorSettings.activeThemeName();
         if (!themeLibrary.isInBrowser(name)) return;
@@ -96,8 +131,11 @@
         showToast(ui(replaced ? 'toast.themeUpdated' : 'toast.themeSaved', { name }));
       });
       onClick('btnResetColors', () => colorSettings.reset());
+    },
 
-      // time plan
+    /** Wires the time plan buttons: reset the plan, or use the realized times as the plan. */
+    wireTimePlan() {
+      const onClick = (id, action) => this.onClick(id, action);
       onClick('btnResetEstimates', () => timePlan.reset());
       onClick('btnUseRealizedTimes', () => {
         const secondsByName = realizedSecondsByName(buildRunReport());
@@ -107,12 +145,16 @@
         if (!askToConfirm(ui('confirm.useRealizedTimes', { count, seconds: minimum }))) return;
         showToast(ui('import.runReport', { count: applyPlanSeconds(secondsByName) }) + '.');
       });
+    },
 
+    /** Wires the file cards: export and import, print, the cue sheet, Save a copy and the layouts button. */
+    wireFiles() {
+      const onClick = (id, action) => this.onClick(id, action);
       // export and import
-      onClick('btnExportPlan', () => downloadFile(exportFileName('time-plan', 'json'), JSON.stringify(buildTimePlanExport(), null, 2), 'application/json'));
+      onClick('btnExportPlan', () => downloadJson('time-plan', buildTimePlanExport()));
       onClick('btnExportReportCsv', () => downloadFile(exportFileName('realized-times', 'csv'), runReportToSpreadsheet(buildRunReport()), 'text/csv'));
-      onClick('btnExportReportJson', () => downloadFile(exportFileName('realized-times', 'json'), JSON.stringify(buildRunReport(), null, 2), 'application/json'));
-      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json'));
+      onClick('btnExportReportJson', () => downloadJson('realized-times', buildRunReport()));
+      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadJson('texts', slideTexts.buildExport()));
       if (byId('btnResetTexts')) onClick('btnResetTexts', () => {
         if (!slideTexts.hasChanges() && !Object.keys(interfaceTexts.overrides()).length) return;
         if (!askToConfirm(ui('confirm.resetTexts'))) return;
@@ -121,7 +163,7 @@
       onClick('btnExportTheme', () => {
         const theme = buildThemeExport();
         const slug = theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'theme';
-        downloadFile(exportFileName('theme-' + slug, 'json'), JSON.stringify(theme, null, 2), 'application/json');
+        downloadJson('theme-' + slug, theme);
       });
       const fileInput = byId('importFile');
       byId('btnImport').addEventListener('click', () => fileInput.click());
@@ -159,18 +201,6 @@
         if (SHOW_TEMPLATES) url.searchParams.delete('templates');
         else { url.searchParams.set('templates', '1'); url.hash = 'template-title'; }
         location.href = url.href;
-      });
-
-      clicker.setUp();   // Set up a clicker (round 17B)
-      byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
-      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
-      byId('btnCloseSettings').addEventListener('click', () => this.close());
-      // a click outside the card closes the panel (only when the press also started outside it,
-      // so selecting text in a field and releasing outside does not close it)
-      let pressStartedOutside = false;
-      this.element.addEventListener('pointerdown', event => { pressStartedOutside = event.target === this.element; });
-      this.element.addEventListener('click', event => {
-        if (pressStartedOutside && event.target === this.element) this.close();
       });
     },
 
@@ -424,201 +454,4 @@
       preview.setProperty('--spot-dim', settings.dimPercent / 100);
     },
   };
-
-  /* ---- Projector check (Settings › Projector check): the slides as a washed-out projector shows them ----
-     Lower contrast and raised blacks (a CSS filter on a still copy), a slight blur as seen from the back of the room,
-     and the edges a projector may cut off (overscan). With the editor in the file each slide gets a size-and-contrast score
-     from Check my slides' own contrast and size measures (editorTools.readingOf), worked out for the washed-out
-     colours. Purely a preview: nothing is saved and nothing reaches the audience window. */
-  const projectorCheck = {
-    element: null,
-    index: 0,
-    options: { washed: true, blur: true, edges: true },
-    look: { contrast: 0.62, brightness: 1.12, saturation: 0.8, blurPx: 2.4 },   // the projector (the score uses the same numbers)
-    edgePercent: 5,                                                               // a projector may cut off this much at each edge
-
-    isOpen() { return !!this.element && !this.element.hidden; },
-    /** Opens the check on the current slide (in the editor: its selected slide). */
-    open() {
-      if (!this.element) this.build();
-      let index = state.currentIndex;
-      if (hasEditor() && editorIsOpen() && editor.selected) {
-        const name = editor.selected.getAttribute('data-name');
-        const found = scenes.findIndex(scene => scene.dataset.name === name);
-        if (found >= 0) index = found;
-      }
-      modalWindow.show(this.element, this.element.querySelector('.projector-check-close'));
-      this.show(Math.max(0, index));
-    },
-    close() {
-      if (!this.isOpen()) return;
-      modalWindow.hide(this.element);
-      this.element.querySelector('.projector-check-stage').replaceChildren();
-    },
-    /** The overlay, once: the bar, the simulated screen with its edge frame, the slide buttons, options and score. */
-    build() {
-      const element = this.element = document.createElement('div');
-      element.className = 'projector-check';
-      element.hidden = true;
-      element.setAttribute('aria-labelledby', 'projectorCheckTitle');
-      modalWindow.wire(element);
-      element.innerHTML =
-        '<div class="projector-check-bar"><h2 id="projectorCheckTitle" data-ui="projector.title"></h2>' +
-          '<span class="projector-check-note" data-ui="projector.note"></span>' +
-          '<button class="projector-check-close" data-ui="projector.close"></button></div>' +
-        '<div class="projector-check-view"><div class="projector-check-screen">' +
-          '<div class="projector-check-stage still-slide"></div><div class="projector-check-edges" aria-hidden="true"></div></div></div>' +
-        '<div class="projector-check-foot">' +
-          '<button class="projector-check-previous" data-ui-title="projector.previous" data-ui-aria-label="projector.previous">‹</button>' +
-          '<span class="projector-check-slide"></span>' +
-          '<button class="projector-check-next" data-ui-title="projector.next" data-ui-aria-label="projector.next">›</button>' +
-          ['washed', 'blur', 'edges'].map(option => '<label><input type="checkbox" data-option="' + option + '"> <span data-ui="projector.' + option + '"></span></label>').join('') +
-          '<span class="projector-check-score" aria-live="polite"></span></div>';
-      deck.appendChild(element);
-      applyInterfaceTexts(element);
-      element.querySelector('.projector-check-close').addEventListener('click', () => this.close());
-      element.querySelector('.projector-check-previous').addEventListener('click', () => this.show(this.index - 1));
-      element.querySelector('.projector-check-next').addEventListener('click', () => this.show(this.index + 1));
-      element.querySelectorAll('[data-option]').forEach(input => {
-        input.checked = this.options[input.dataset.option];
-        input.addEventListener('change', () => {   // (the score and the edge marks follow what the preview shows)
-          this.options[input.dataset.option] = input.checked;
-          this.applyOptions();
-          const copy = this.element.querySelector('.projector-check-stage > .scene');
-          if (copy) this.renderScore(copy);
-        });
-      });
-      window.addEventListener('resize', () => { if (this.isOpen()) this.fit(); });
-    },
-    /** Slide `index` (wraps around) as a still copy on the simulated screen, with its score. */
-    show(index) {
-      this.index = (index + scenes.length) % scenes.length;
-      const scene = scenes[this.index];
-      const stageBox = this.element.querySelector('.projector-check-stage');
-      const copy = makeStillCopy(this.index);
-      if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
-      stageBox.dataset.slide = scene.dataset.name;
-      stageBox.replaceChildren(copy);
-      this.element.querySelector('.projector-check-slide').textContent = slideNumberText(this.index) + '. ' + titleOf(scene);
-      this.applyOptions();
-      this.fit();
-      this.renderScore(copy);
-    },
-    /** The filter (washed-out, blur) and the edge frame, as the options say. */
-    applyOptions() {
-      const stageBox = this.element.querySelector('.projector-check-stage');
-      const { contrast, brightness, saturation, blurPx } = this.look;
-      const parts = (this.options.washed ? ['contrast(' + contrast + ')', 'brightness(' + brightness + ')', 'saturate(' + saturation + ')'] : [])
-        .concat(this.options.blur ? ['blur(' + blurPx + 'px)'] : []);
-      stageBox.style.filter = parts.join(' ');
-      this.element.classList.toggle('shows-edges', this.options.edges);
-      this.element.querySelector('.projector-check-edges').style.inset = this.edgePercent + '%';
-    },
-    /** The 1600 × 900 slide scaled to the simulated screen. */
-    fit() {
-      const screen = this.element.querySelector('.projector-check-screen');
-      this.element.querySelector('.projector-check-stage').style.transform = 'scale(' + screen.clientWidth / CONFIG.stage.width + ')';
-    },
-    /** A colour as the washed-out projector shows it (the same steps as the CSS filter, without the saturation). */
-    projected(colour) {
-      const { contrast, brightness } = this.look;
-      return [0, 1, 2].map(index => clamp(((colour[index] / 255 - 0.5) * contrast + 0.5) * brightness, 0, 1) * 255).concat(1);
-    },
-    /** The texts of the copy whose words reach into the edge a projector may cut off (marked on the copy). Measured on
-        the words themselves (their line boxes), not on the element: a wide box with a short text is no problem. */
-    textsAtEdge(copy) {
-      copy.querySelectorAll('.is-at-projector-edge').forEach(element => element.classList.remove('is-at-projector-edge'));
-      if (!this.options.edges) return [];
-      const box = copy.getBoundingClientRect();
-      const marginX = box.width * this.edgePercent / 100, marginY = box.height * this.edgePercent / 100;
-      const found = [];
-      const range = document.createRange();
-      copy.querySelectorAll('*').forEach(element => {
-        const left = element.closest('.speaker-notes, script, style, template, [aria-hidden="true"], .sr-only, .fx-bar-race > table');
-        if ((left && left !== copy && copy.contains(left)) || found.some(outer => outer.contains(element))) return;   // (the copy itself is aria-hidden)
-        const words = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
-        if (!words.length) return;
-        const style = getComputedStyle(element);
-        if (style.visibility === 'hidden' || Number(style.opacity) === 0) return;
-        const atEdge = words.some(node => {
-          range.selectNodeContents(node);
-          return Array.from(range.getClientRects()).some(rect => rect.width > 0.5 && rect.height > 0.5 &&
-            (rect.left < box.left + marginX || rect.right > box.right - marginX || rect.top < box.top + marginY || rect.bottom > box.bottom - marginY));
-        });
-        if (atEdge) found.push(element);
-      });
-      found.forEach(element => element.classList.add('is-at-projector-edge'));
-      return found;
-    },
-    /** Size-and-contrast score 0-100 from Check my slides' measures of each text (size, and contrast on the projector), and why. */
-    scoreOf(copy) {
-      if (!hasEditor()) return null;
-      const adjust = colour => this.options.washed ? this.projected(colour) : colour;   // (washed out off: the colours as they are)
-      const texts = runSafely('projector check', () => editorTools.readingOfSlide(copy.dataset.name, adjust) || editorTools.readingOf(copy, adjust), []);
-      if (!texts.length) return null;
-      let total = 0, weight = 0, smallest = Infinity, lowest = Infinity;
-      texts.forEach(text => {
-        // size as read from the back of the room (px of the 1600 px wide slide), and the contrast left on the projector
-        const size = text.px >= 28 ? 1 : text.px >= 22 ? 0.85 : text.px >= 18 ? 0.65 : 0.4;
-        const contrast = text.projected === null ? 0.8 : Math.min(1, text.projected / text.need);   // (over a picture: not measured)
-        const share = Math.sqrt(Math.max(1, text.chars));
-        total += size * contrast * contrast * share;
-        weight += share;
-        smallest = Math.min(smallest, text.px);
-        if (text.projected !== null) lowest = Math.min(lowest, text.projected);
-      });
-      return { score: Math.round(100 * total / weight), smallest: Math.round(smallest), lowest };
-    },
-    /** "Size and contrast 78 · hard at the back · smallest text 18 px · lowest contrast 2.9:1 · 1 text near the edge". */
-    renderScore(copy) {
-      const box = this.element.querySelector('.projector-check-score');
-      const atEdge = this.textsAtEdge(copy).length;
-      const result = this.scoreOf(copy);
-      const parts = [];
-      if (result) {
-        const verdict = result.score >= 85 ? 'good' : result.score >= 65 ? 'fair' : 'poor';
-        box.dataset.verdict = verdict;
-        parts.push('<b>' + escapeHtml(ui('projector.score', { score: result.score })) + '</b> ' + escapeHtml(ui('projector.verdict_' + verdict)));
-        parts.push(escapeHtml(ui('projector.smallest', { px: result.smallest })));
-        if (result.lowest !== Infinity) parts.push(escapeHtml(ui('projector.lowest', { ratio: result.lowest.toFixed(1) })));
-      } else {
-        delete box.dataset.verdict;
-        parts.push(escapeHtml(ui(hasEditor() ? 'projector.noText' : 'projector.noScore')));
-      }
-      if (atEdge) parts.push(escapeHtml(ui(atEdge === 1 ? 'projector.edgeOne' : 'projector.edgeMany', { count: atEdge })));
-      box.innerHTML = parts.join(' · ');
-      box.title = ui('projector.scoreHint');   // (what the number counts: size and contrast only)
-    },
-    /** Keys while it is open: arrows and a remote's buttons step through the slides, Esc closes; nothing reaches the slides. */
-    onKey(event) {
-      const active = document.activeElement;
-      if (event.key === 'Escape') { event.preventDefault(); this.close(); return; }
-      if (event.key === 'Tab') return;   // (the window keeps it inside: modalWindow)
-      if ((event.key === ' ' || event.key === 'Enter') && active && this.element.contains(active) && active.matches('button, input')) return;   // (presses it)
-      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(event.key)) { event.preventDefault(); this.show(this.index + 1); }
-      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(event.key)) { event.preventDefault(); this.show(this.index - 1); }
-      else if (event.key === 'Home') { event.preventDefault(); this.show(0); }
-      else if (event.key === 'End') { event.preventDefault(); this.show(scenes.length - 1); }
-    },
-  };
-
-  /** A setting changed in the other window (or another tab with this file). */
-  function handleStorageChange(event) {
-    if (event.key) storage.forget(event.key);
-    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker (round 17B)
-    if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off (round 19A)
-    const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
-    if (colorKeys.includes(event.key)) colorSettings.apply();
-    if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
-    if (event.key === CONFIG.storageKeys.estimates) {
-      timePlan.load();
-      updatePresenterView();
-    }
-    if (event.key === CONFIG.storageKeys.slideTexts) slideTexts.reload();
-    if (event.key === CONFIG.storageKeys.interfaceTexts) {
-      interfaceTexts.reload();
-      refreshInterfaceTexts();
-    }
-    if (settingsPanel.isOpen()) settingsPanel.render();
-  }
 

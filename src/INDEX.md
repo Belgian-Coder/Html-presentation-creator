@@ -12,13 +12,13 @@ Made by `python build.py --index` (a plain build writes it too). Do not edit. St
 
 Each line: the symbol that owns the work, its main callers, and the test that can fail. A name in backticks is checked by `python build.py --index --check`.
 
-- **Save a copy** (Save as, a copy without the editor or the presenter view, a copy with some slides, a new presentation): `editor.buildCopy` (17-editor-save.js) clones the model and runs `applyCopyPolicy` (13-settings.js: what each kind of copy may keep) and `pruneAssetsOf` (15-images.js); `editor.serialize` (17-editor-save.js) is the one finalizer that writes every copy, New presentation included (New passes a function that makes the clone a fresh deck). Callers: `editor.exportWithout`, `editor.exportWithoutEditor`, `editor.saveAs`, `editor.newPresentation`, `editorShowPack.save`. Some slides only: `narrowToSlides` (13-settings.js). Tests: `tests/copy-policy.test.mjs`, `tests/copy-pipeline.test.mjs`.
+- **Save a copy** (Save as, a copy without the editor or the presenter view, a copy with some slides, a new presentation): `editor.buildCopy` (17-editor-save.js) clones the model and runs `applyCopyPolicy` (13-copy-policy.js: what each kind of copy may keep) and `pruneAssetsOf` (15-images.js); `editor.serialize` (17-editor-save.js) is the one finalizer that writes every copy, New presentation included (New passes a function that makes the clone a fresh deck). Callers: `editor.exportWithout`, `editor.exportWithoutEditor`, `editor.saveAs`, `editor.newPresentation`, `editorShowPack.save`. Some slides only: `narrowToSlides` (13-copy-policy.js). Tests: `tests/copy-policy.test.mjs`, `tests/copy-pipeline.test.mjs`.
 - **Change layout** (Slide › Change layout): `editor.changeLayout` (17-editor-slides.js) inserts the new layout with `editor.insertSlide`, carries the title and texts over (the texts come from `editorLanguages.unitsOf` (17-editor-languages.js), the translation list's discovery; texts with no place go to the speaker notes), then removes the old slide with `editor.detachSlide`. The window comes from `editor.openTemplateDialog`. No unit test: try it in the editor (E), then Ctrl+Z.
-- **Slide order in the file** (insert, move, bring back, New, copy with some slides): `placeSlide` and `slideBannerOf` (13-settings.js). Banner numbers are written when a copy is made (`renumberSlideBanners`).
+- **Slide order in the file** (insert, move, bring back, New, copy with some slides): `placeSlide` and `slideBannerOf` (13-copy-policy.js). Banner numbers are written when a copy is made (`renumberSlideBanners`).
 - **Cue visibility** (what the audience sees after each click): `cueAccess.hidden` and `applyCueState` (06-behaviours.js), `stepsOf` (03-helpers.js). The style sheet reads `data-cue-early` (set by `cueAccess.markEarly`) for items shown before their click; the effects are listed only in `SHOWN_BEFORE_CLICK` (03-helpers.js). Users: `readingText.read` (reading view), `productionCues.of` (cue sheets), the presenter view. Test: `python test.py --full` (cue_parity).
 - **Ctrl+S, Cancel and reload** (the save that must not overlap another): `editor.saveNow` (17-editor-save.js) runs its work in `saveTransaction` (17-editor-save-transaction.js): one save at a time in this tab, in the order asked, the file lock held until a cancelled write is over; `editor.reloadAfterSave` (17-editor-save.js) reopens the page. Test: `tests/save-transaction.test.mjs`.
 - **Cue sheet rows** (printout and show pack): `cueRowsOf` and `cueTableHtml` (10-timer-routes-stills.js); sources `cueSheet.rows` (live) and `editorShowPack.cueSheet` (model). Test: `tests/shared-helpers.test.mjs`.
-- **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-notebook.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-export.js).
+- **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-text.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-export.js).
 - **Add an effect**: `effects.push({ name, selector, build, enter, step })` in a `07-fx-*.js` part (the list `effects` is in 07-components-motion.js); its look in `css/effects-*.css`; its words for the reading version in `readingVersion.effectHtml`; a layout for it (next line). Test: `python test.py`, `theme_check.mjs` when colours change.
 - **Add a layout**: one `<section class="scene" data-name="template-NAME" data-category="..." data-keywords="...">` in `templates/layouts.html`, its CSS in `css/slides.css`. The + Slide window (`layoutFinder`, 17-editor-layouts.js) finds it by itself. Test: `python test.py`.
 - **Add an interface text**: `ui('some.key')` in JS or `data-ui="some.key"` in markup; the English text goes into `data/ui-texts.html` (one JSON entry, next to related keys). `ui` is in 04-texts.js. Test: `python test.py --quick`.
@@ -123,17 +123,22 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-extra-windows.js [presenter], 425 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 387 lines: Section 12c: confidence monitor and teleprompter windows
 - js/12c-operator-overlay.js [presenter], 571 lines: Section 12c: operatorDesk (production cues), broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
-- js/13-settings.js, 694 lines: Section 13: themes, colours, files, export formats, import, COPY_POLICY (what stays private)
-- js/13-settings-panel.js, 624 lines: Section 13: settingsPanel and projectorCheck
+- js/13-themes.js, 303 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, isDarkColor
+- js/13-files-import.js, 199 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
+- js/13-copy-policy.js, 197 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
+- js/13-settings-panel.js, 457 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
+- js/13-projector-check.js, 200 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 67 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field and the theme's own colours)
-- js/14-texts.js, 469 lines: Section 14: the Texts drawer, change wording without touching the HTML
+- js/14-texts.js, 473 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 313 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
-- js/16-booth-captions.js, 395 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
+- js/16-booth-captions.js, 399 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
 - js/16-lesson-paths.js, 476 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
-- js/16-transcript-captions.js, 359 lines: Section 16: narratedTranscript and liveCaptions
+- js/16-transcript-captions.js, 274 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
+- js/16-live-captions.js, 92 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions)
 - js/16b-custom-code.js, 126 lines: Section 16b: customCode (your own JavaScript through hooks)
-- js/16c-reading-notebook.js, 442 lines: Section 16c: reading view (readingText, the start of readingView)
-- js/16c-reading-notebook-2.js, 379 lines: Section 16c: readingView settings, pause following and audienceNotebook, second half of 16c-reading-notebook
+- js/16c-reading-text.js, 345 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
+- js/16c-reading-view.js, 266 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
+- js/16c-notebook.js, 219 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/17-editor-storage.js [editor], 164 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 85 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over
 - js/17-editor-versions.js [editor], 399 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
@@ -209,6 +214,6 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20g-editor-form-2.js [editor], 378 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 112 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 80 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
-- js/22b-review.js, 329 lines: Section 22b: reviewMode, the comment bar of a review copy
+- js/22b-review.js, 332 lines: Section 22b: reviewMode, the comment bar of a review copy
 - js/23-startup.js, 168 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

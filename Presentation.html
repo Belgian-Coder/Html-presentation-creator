@@ -33653,7 +33653,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
      Saved in this browser (localStorage). A change in one window reaches the
      other window through the browser's "storage" event. Export and import use
-     JSON files with a "type" field; the realized times also export as CSV.
+     JSON files with a "type" field; the realized times also export as a
+     spreadsheet file (.csv, tab-separated UTF-16, which Excel opens directly).
      =========================================================================== */
 
   /* ---- Themes: named sets of the ten colour tokens ----
@@ -33970,6 +33971,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return CONFIG.exportFilePrefix + '-' + kind + '-' + stamp + '.' + extension;
   }
 
+  /** Lets the browser download `data` as a formatted JSON file named after `kind`. */
+  function downloadJson(kind, data) {
+    downloadFile(exportFileName(kind, 'json'), JSON.stringify(data, null, 2), 'application/json');
+  }
+
   /** "1 min 06 s": readable, and Excel keeps it as text (it would read "1:06" as 1 hour 6 minutes). */
   function formatForSpreadsheet(seconds) {
     const sign = seconds < 0 ? '-' : '';
@@ -34099,6 +34105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return ui('import.runReport', { count: applyPlanSeconds(realizedSecondsByName(report)) });
   }
 
+  /** Saves the theme of an imported file in this browser and uses it; returns what the toast says. */
   function importTheme(data) {
     if (!data.colors || typeof data.colors !== 'object') throw new Error('the file has no colours');
     if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.importThemeLosesColours'))) return ui('import.cancelled');
@@ -34121,6 +34128,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const IMPORTERS = { 'presentation-time-plan': importTimePlan, 'presentation-run-report': importRunReport, 'presentation-theme': importTheme, 'presentation-texts': importTexts };
 
+  /** Reads a picked JSON file, hands it to the importer of its "type" and says what happened. */
   async function importFile(file) {
     try {
       const data = JSON.parse(await file.text());
@@ -34247,6 +34255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
 
+  /** Gives the copy its own deck id (the original id plus "-copy-" and a time stamp), so its settings stay apart. */
   function giveNewDeckId(copy) {
     const baseId = DECK_ID.replace(/-copy-[a-z0-9]+$/, '');
     copy.getElementById('deck').setAttribute('data-deck-id', baseId + '-copy-' + Date.now().toString(36));
@@ -34382,8 +34391,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       colorPicker.build();
       this.buildEstimateFields();
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
-      const onClick = (id, action) => byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
+      this.wirePresenting();
+      this.wireTheme();
+      this.wireTimePlan();
+      this.wireFiles();
+      clicker.setUp();   // Set up a clicker (round 17B)
+      byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
+      byId('btnCloseSettings').addEventListener('click', () => this.close());
+      // a click outside the card closes the panel (only when the press also started outside it,
+      // so selecting text in a field and releasing outside does not close it)
+      let pressStartedOutside = false;
+      this.element.addEventListener('pointerdown', event => { pressStartedOutside = event.target === this.element; });
+      this.element.addEventListener('click', event => {
+        if (pressStartedOutside && event.target === this.element) this.close();
+      });
+    },
 
+    /** Runs `action` when the button `id` is pressed, then draws the panel and the presenter view again. */
+    onClick(id, action) {
+      byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
+    },
+
+    /** Wires the presenting cards: spotlight, booth mode, narrated play, slide language, live captions and calm motion. */
+    wirePresenting() {
+      const onClick = (id, action) => this.onClick(id, action);
       // spotlight: size (% of the slide height), darkness (%) and "show while the mouse moves"
       const onSpotlightChange = (id, eventName, read) => byId(id).addEventListener(eventName, event => {
         spotlightSettings.save(read(event.target));
@@ -34409,8 +34441,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
+    },
 
-      // theme and colours (the tiles: buildThemePane)
+    /** Wires the theme buttons: delete, save under a name, reset the colours (the tiles: buildThemePane). */
+    wireTheme() {
+      const onClick = (id, action) => this.onClick(id, action);
       onClick('btnDeleteTheme', () => {
         const name = colorSettings.activeThemeName();
         if (!themeLibrary.isInBrowser(name)) return;
@@ -34434,8 +34469,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         showToast(ui(replaced ? 'toast.themeUpdated' : 'toast.themeSaved', { name }));
       });
       onClick('btnResetColors', () => colorSettings.reset());
+    },
 
-      // time plan
+    /** Wires the time plan buttons: reset the plan, or use the realized times as the plan. */
+    wireTimePlan() {
+      const onClick = (id, action) => this.onClick(id, action);
       onClick('btnResetEstimates', () => timePlan.reset());
       onClick('btnUseRealizedTimes', () => {
         const secondsByName = realizedSecondsByName(buildRunReport());
@@ -34445,12 +34483,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!askToConfirm(ui('confirm.useRealizedTimes', { count, seconds: minimum }))) return;
         showToast(ui('import.runReport', { count: applyPlanSeconds(secondsByName) }) + '.');
       });
+    },
 
+    /** Wires the file cards: export and import, print, the cue sheet, Save a copy and the layouts button. */
+    wireFiles() {
+      const onClick = (id, action) => this.onClick(id, action);
       // export and import
-      onClick('btnExportPlan', () => downloadFile(exportFileName('time-plan', 'json'), JSON.stringify(buildTimePlanExport(), null, 2), 'application/json'));
+      onClick('btnExportPlan', () => downloadJson('time-plan', buildTimePlanExport()));
       onClick('btnExportReportCsv', () => downloadFile(exportFileName('realized-times', 'csv'), runReportToSpreadsheet(buildRunReport()), 'text/csv'));
-      onClick('btnExportReportJson', () => downloadFile(exportFileName('realized-times', 'json'), JSON.stringify(buildRunReport(), null, 2), 'application/json'));
-      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json'));
+      onClick('btnExportReportJson', () => downloadJson('realized-times', buildRunReport()));
+      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadJson('texts', slideTexts.buildExport()));
       if (byId('btnResetTexts')) onClick('btnResetTexts', () => {
         if (!slideTexts.hasChanges() && !Object.keys(interfaceTexts.overrides()).length) return;
         if (!askToConfirm(ui('confirm.resetTexts'))) return;
@@ -34459,7 +34501,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onClick('btnExportTheme', () => {
         const theme = buildThemeExport();
         const slug = theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'theme';
-        downloadFile(exportFileName('theme-' + slug, 'json'), JSON.stringify(theme, null, 2), 'application/json');
+        downloadJson('theme-' + slug, theme);
       });
       const fileInput = byId('importFile');
       byId('btnImport').addEventListener('click', () => fileInput.click());
@@ -34497,18 +34539,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (SHOW_TEMPLATES) url.searchParams.delete('templates');
         else { url.searchParams.set('templates', '1'); url.hash = 'template-title'; }
         location.href = url.href;
-      });
-
-      clicker.setUp();   // Set up a clicker (round 17B)
-      byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
-      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
-      byId('btnCloseSettings').addEventListener('click', () => this.close());
-      // a click outside the card closes the panel (only when the press also started outside it,
-      // so selecting text in a field and releasing outside does not close it)
-      let pressStartedOutside = false;
-      this.element.addEventListener('pointerdown', event => { pressStartedOutside = event.target === this.element; });
-      this.element.addEventListener('click', event => {
-        if (pressStartedOutside && event.target === this.element) this.close();
       });
     },
 
@@ -35255,6 +35285,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderedFor: '',          // what the list shows now, so it is only drawn again when needed
     saveTimers: new Map(),    // row -> timer: a change is saved shortly after the last key
 
+    /** Draws the panel's tabs, list and buttons into `container` once and wires them. */
     build(container) {
       this.container = container;
       this.renderedFor = '';
@@ -35304,12 +35335,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** Runs a button of the panel: save a copy, export, import or reset the texts. */
     runAction(action) {
       if (action === 'save-copy') {
         try { downloadFile(CONFIG.copyFileName, buildPresentationCopy(), 'text/html'); }
         catch (error) { showToast(ui('toast.saveCopyFailed', { error: error.message })); }
       } else if (action === 'export') {
-        downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json');
+        downloadJson('texts', slideTexts.buildExport());
       } else if (action === 'import') {
         byId('importFile').click();
       } else if (action === 'reset') {
@@ -35429,6 +35461,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       field.style.height = field.scrollHeight + 2 + 'px';
     },
 
+    /** Typing in a field: fits its height and saves it a moment after the last key. */
     onInput(field) {
       if (!field.matches('textarea')) return;
       this.fitHeight(field);
@@ -35465,6 +35498,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** Puts one row's text back to what the file says. */
     resetRow(row) {
       const target = this.itemOfRow(row);
       const field = row.querySelector('textarea');
@@ -35827,6 +35861,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     saveSeconds(seconds) { storage.write(CONFIG.storageKeys.booth, { slideSeconds: seconds }); },
 
+    /** Starts booth mode: the slides and their clicks go on by themselves (never behind the editor or in the audience window). */
     start() {
       if (this.on || sync.isAudience || editorIsOpen()) return;   // never behind the editor
       if (narratedPlay.on) narratedPlay.stop();   // (one automatic show at a time)
@@ -35837,6 +35872,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
+    /** Stops booth mode; `showMessage` says so in a toast. */
     stop(showMessage) {
       if (!this.on) return;
       this.on = false;
@@ -35851,6 +35887,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const delayMs = hasClicksLeft ? CONFIG.booth.stepSeconds * 1000 : this.settings().slideSeconds * 1000;
       this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), delayMs);
     },
+    /** One step of booth mode: the next click or slide, from the end back to the first slide; then plans the next. */
     advance() {
       if (!this.on) return;
       try {
@@ -36097,6 +36134,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('narrated.blocked'));
       this.showStart();
     },
+    /** Pauses or resumes the narrated play (the sound and the clock), and says so on screen. */
     togglePause() {
       if (!this.on) return;
       this.paused = !this.paused;
@@ -36943,16 +36981,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hideTimer: null,
     finalText: '',
 
+    /** true when this browser has speech recognition. */
     isSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+    /** The language the captions listen for (saved in this browser, else the first of CONFIG.captions.languages). */
     language() {
       const saved = storage.read(CONFIG.storageKeys.captions) || {};
       return typeof saved.language === 'string' ? saved.language : CONFIG.captions.languages[0].code;
     },
+    /** Keeps the chosen language and restarts the captions when they are on. */
     saveLanguage(code) {
       storage.write(CONFIG.storageKeys.captions, { language: code });
       if (this.on) { this.stop(); this.start(); }
     },
 
+    /** Starts listening and showing what is said as captions (never in the audience window). */
     start() {
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
@@ -37749,6 +37791,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
+  const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
+    'h1 { font-size: 2.2rem; line-height: 1.15; letter-spacing: -.02em; } h2 { font-size: 1.25rem; margin: 0 0 .25rem; } ' +
+    'section { margin: 1.25rem 0; padding: 1rem 1.25rem; border: 1px solid #d7d8de; border-radius: 14px; } ' +
+    'blockquote { margin: .75rem 0 0; padding: .25rem 1rem; border-left: 4px solid #0b57d0; background: #f2f3f6; border-radius: 0 10px 10px 0; } ' +
+    'a { color: #0b57d0; } @media print { section { break-inside: avoid; } }';
+
   /** The audience notebook (round 34A): bookmarks and private notes of a viewer, kept in this browser for this deck id. */
   const audienceNotebook = {
     KEY: DECK_ID + '-deck.notebook',
@@ -37943,7 +37992,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const body = list.map(item => '<section>\n<h2>' + (item.marked ? '<span aria-label="' + escapeHtml(ui('notebook.docBookmark')) + '">★</span> ' : '') + escapeHtml(this.label(item)) + '</h2>\n<p><a href="' + escapeHtml(this.link(item)) + '">' + escapeHtml(ui('notebook.docLink')) + '</a></p>\n' +
         (item.note.trim() ? '<blockquote>' + item.note.trim().split(/\r?\n/).map(line => escapeHtml(line)).join('<br>\n') + '</blockquote>\n' : '') + '</section>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +
-        '<style>body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } h1 { font-size: 2.2rem; line-height: 1.15; letter-spacing: -.02em; } h2 { font-size: 1.25rem; margin: 0 0 .25rem; } section { margin: 1.25rem 0; padding: 1rem 1.25rem; border: 1px solid #d7d8de; border-radius: 14px; } blockquote { margin: .75rem 0 0; padding: .25rem 1rem; border-left: 4px solid #0b57d0; background: #f2f3f6; border-radius: 0 10px 10px 0; } a { color: #0b57d0; } @media print { section { break-inside: avoid; } }</style>\n</head>\n<body>\n' +
+        '<style>' + NOTEBOOK_PAGE_CSS + '</style>\n</head>\n<body>\n' +
         '<h1>' + escapeHtml(title) + '</h1>\n<p>' + escapeHtml(ui('notebook.docMade', { date, count: list.length })) + '</p>\n' + body + '\n</body>\n</html>\n';
     },
     /** Downloads the notes as Markdown ('md') or a web page ('html'). */
@@ -66056,6 +66105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (event.key === 'Enter' && event.target.matches('.review-name-field')) { event.preventDefault(); this.setName(event.target.value); }
       if (event.key === 'Enter' && event.ctrlKey && event.target.matches('textarea')) { event.preventDefault(); this.add(); }
     },
+    /** A press in the panel: close, set or change the name, add a comment, pick a spot or remove a comment. */
     onPanelClick(event) {
       const button = event.target.closest('button');
       if (!button) return;
@@ -66066,6 +66116,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);
     },
+    /** Keeps the reviewer's name (one line, at most 40 characters); an empty name asks again. */
     setName(value) {
       const name = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!name) { showToast(ui('review.noName')); return; }
@@ -66136,6 +66187,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return '<button type="button" class="review-pin' + (place.corner ? ' is-corner' : '') + '" style="' + style(place) + '" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>';
       }).join('') + (fresh ? '<span class="review-pin is-new' + (fresh.corner ? ' is-corner' : '') + '" style="' + style(fresh) + '" aria-hidden="true">+</span>' : '');
     },
+    /** Draws the panel: the name or the comment form, and the comments on this slide (`here`). */
     drawPanel(here) {
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));

@@ -1,5 +1,5 @@
 //@ Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field and the theme's own colours).
-//@ uses: byId, clamp, colorSettings, hexToHsv, hsvToHex, isHexColor (from 02-state, 03-helpers, 13-settings)
+//@ uses: byId, clamp, colorSettings, hexToHsv, hsvToHex, isHexColor (from 02-state, 03-helpers, 13-themes)
 //@ where: shared
   /* ===========================================================================
      COLOUR PICKER: one pop-over (markup/settings.html #colorPopover, a browser "popover": it closes on Esc or a click outside) shared by the

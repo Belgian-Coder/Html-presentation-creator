@@ -1,5 +1,5 @@
 //@ Section 22b: reviewMode, the comment bar of a review copy.
-//@ uses: escapeHtml, deck, showToast, stage, currentScene, storage, DECK_ID, DEFAULT_TITLE (from 03-helpers, 02-state, 05-sync, 13-settings)
+//@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 13-files-import, 21-audience-window)
 //@ where: shared
   /* ===========================================================================
      22b. REVIEW COPY (round 23B)
@@ -216,6 +216,7 @@
       if (event.key === 'Enter' && event.target.matches('.review-name-field')) { event.preventDefault(); this.setName(event.target.value); }
       if (event.key === 'Enter' && event.ctrlKey && event.target.matches('textarea')) { event.preventDefault(); this.add(); }
     },
+    /** A press in the panel: close, set or change the name, add a comment, pick a spot or remove a comment. */
     onPanelClick(event) {
       const button = event.target.closest('button');
       if (!button) return;
@@ -226,6 +227,7 @@
       else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);
     },
+    /** Keeps the reviewer's name (one line, at most 40 characters); an empty name asks again. */
     setName(value) {
       const name = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!name) { showToast(ui('review.noName')); return; }
@@ -296,6 +298,7 @@
         return '<button type="button" class="review-pin' + (place.corner ? ' is-corner' : '') + '" style="' + style(place) + '" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>';
       }).join('') + (fresh ? '<span class="review-pin is-new' + (fresh.corner ? ' is-corner' : '') + '" style="' + style(fresh) + '" aria-hidden="true">+</span>' : '');
     },
+    /** Draws the panel: the name or the comment form, and the comments on this slide (`here`). */
     drawPanel(here) {
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));

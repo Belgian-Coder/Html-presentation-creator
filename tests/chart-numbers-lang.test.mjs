@@ -70,7 +70,7 @@ test('stacked totals for the reading view, with the chart’s marks', () => {
 });
 
 test('reading-view shares use the deck decimal mark and the language’s percent', () => {
-  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js', '16c-reading-notebook.js'), 'utf8');
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js', '16c-reading-text.js'), 'utf8');
   const line = /^ *shareText\(value, total\) \{.*\},$/m.exec(source)[0].trim().replace(/,$/, '');
   const share = (lang, value, total) => { const ctx = deck(lang); return new Function('percentText', 'documentDecimalMark', 'return ({ ' + line + ' }).shareText(' + value + ', ' + total + ');')(ctx.percentText, ctx.documentDecimalMark); };
   assert.equal(share('en', 565, 1000), '56.5%');

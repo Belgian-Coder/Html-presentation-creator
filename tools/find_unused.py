@@ -48,7 +48,7 @@ def parts(*extensions):
             if name.endswith(extensions) and relative not in SKIP_PARTS:
                 found.append((relative, read(path)))
     # in the build's order (src/manifest.txt): an object that one part opens and a later part closes stays one piece
-    # (alphabetical, 13-settings-panel.js came before 13-settings.js and its methods looked like another object's)
+    # (alphabetical, 13-settings-panel.js once came before the part that opens settingsPanel, and its methods looked like another object's)
     order = {}
     try:
         for line in read(os.path.join(SRC, 'manifest.txt')).split('\n'):

@@ -1,5 +1,5 @@
 //@ Section 14: the Texts drawer, change wording without touching the HTML.
-//@ uses: interfaceTexts, escapeHtml, splitHost, CONFIG, presenter, state, scenes, runSafely (from 04-texts, 03-helpers, 12c-extra-windows, 01-config, 10-timer-rehearsals, 02-state)
+//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 07-components-motion, 10-timer-rehearsals, 12c-extra-windows, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images)
 //@ where: shared
   /* ===========================================================================
      14. TEXTS: CHANGE THE WORDING WITHOUT TOUCHING THE HTML
@@ -232,6 +232,7 @@
     renderedFor: '',          // what the list shows now, so it is only drawn again when needed
     saveTimers: new Map(),    // row -> timer: a change is saved shortly after the last key
 
+    /** Draws the panel's tabs, list and buttons into `container` once and wires them. */
     build(container) {
       this.container = container;
       this.renderedFor = '';
@@ -281,12 +282,13 @@
       });
     },
 
+    /** Runs a button of the panel: save a copy, export, import or reset the texts. */
     runAction(action) {
       if (action === 'save-copy') {
         try { downloadFile(CONFIG.copyFileName, buildPresentationCopy(), 'text/html'); }
         catch (error) { showToast(ui('toast.saveCopyFailed', { error: error.message })); }
       } else if (action === 'export') {
-        downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json');
+        downloadJson('texts', slideTexts.buildExport());
       } else if (action === 'import') {
         byId('importFile').click();
       } else if (action === 'reset') {
@@ -406,6 +408,7 @@
       field.style.height = field.scrollHeight + 2 + 'px';
     },
 
+    /** Typing in a field: fits its height and saves it a moment after the last key. */
     onInput(field) {
       if (!field.matches('textarea')) return;
       this.fitHeight(field);
@@ -442,6 +445,7 @@
       });
     },
 
+    /** Puts one row's text back to what the file says. */
     resetRow(row) {
       const target = this.itemOfRow(row);
       const field = row.querySelector('textarea');

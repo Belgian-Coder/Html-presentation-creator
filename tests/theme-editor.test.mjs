@@ -1,4 +1,4 @@
-// The theme editor's colour maths and palettes (js/13-settings.js), and the first-paint colour of the file (shell/stage-start.html).
+// The theme editor's colour maths and palettes (js/13-themes.js), and the first-paint colour of the file (shell/stage-start.html).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

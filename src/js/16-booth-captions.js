@@ -28,6 +28,7 @@
     },
     saveSeconds(seconds) { storage.write(CONFIG.storageKeys.booth, { slideSeconds: seconds }); },
 
+    /** Starts booth mode: the slides and their clicks go on by themselves (never behind the editor or in the audience window). */
     start() {
       if (this.on || sync.isAudience || editorIsOpen()) return;   // never behind the editor
       if (narratedPlay.on) narratedPlay.stop();   // (one automatic show at a time)
@@ -38,6 +39,7 @@
       if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
+    /** Stops booth mode; `showMessage` says so in a toast. */
     stop(showMessage) {
       if (!this.on) return;
       this.on = false;
@@ -52,6 +54,7 @@
       const delayMs = hasClicksLeft ? CONFIG.booth.stepSeconds * 1000 : this.settings().slideSeconds * 1000;
       this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), delayMs);
     },
+    /** One step of booth mode: the next click or slide, from the end back to the first slide; then plans the next. */
     advance() {
       if (!this.on) return;
       try {
@@ -298,6 +301,7 @@
       showToast(ui('narrated.blocked'));
       this.showStart();
     },
+    /** Pauses or resumes the narrated play (the sound and the clock), and says so on screen. */
     togglePause() {
       if (!this.on) return;
       this.paused = !this.paused;
