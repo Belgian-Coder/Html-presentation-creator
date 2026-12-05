@@ -225,7 +225,7 @@ class Deck:
         uses = {}
         for node in self.nodes:
             for name, value in node.attrs.items():
-                if name == 'data-asset' or name.startswith('data-asset-') or name in ('data-narration', 'data-narration-captions'):   # (a slide's narration sound and its captions)
+                if name == 'data-asset' or name.startswith('data-asset-') or name in ('data-narration', 'data-narration-captions', 'data-background-video', 'data-background-poster'):   # (a slide's narration sound and its captions)
                     if value:
                         slide = None if node.in_template else self.slide_of(node)
                         uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
@@ -240,7 +240,7 @@ class Deck:
             if isinstance(entry, dict) and isinstance(entry.get('asset'), str) and entry['asset']:
                 uses.setdefault(entry['asset'], []).append('deck')
         for block_name, markup in self.block_masters():   # a reusable block's master may hold the only picture
-            for match in re.finditer(r'\bdata-asset(?:-[a-z]+)?\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', markup):
+            for match in re.finditer(r'\b(?:data-asset(?:-[a-z]+)?|data-background-(?:video|poster))\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', markup):
                 value = html.unescape(match.group(1) if match.group(1) is not None else match.group(2))
                 if value:
                     uses.setdefault(value, []).append('block "%s"' % block_name)
