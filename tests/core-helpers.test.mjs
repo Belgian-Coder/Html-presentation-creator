@@ -1,7 +1,7 @@
 // Unit tests of core helpers (round 158): minutes and seconds, the slides' languages, ui() and its shortcut hints, count-up text, the kept talk place.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, pageStub } from './helpers.mjs';
 
 test('formatMinutesSeconds: rounds to whole seconds', () => {
   const { formatMinutesSeconds } = load(['formatMinutesSeconds']);
@@ -75,13 +75,16 @@ test('interfaceTexts.template: this browser, then the translation, then the file
 });
 
 /** countUpText for an element with these data- values. */
-const countText = (dataset, value) => load(['countUpText']).countUpText({ dataset }, value);
+const countText = (dataset, value, lang = 'en') => load(['documentDecimalMark', 'countUpText'], pageStub(lang)).countUpText({ dataset }, value);
 
 test('countUpText: separators, decimal sign, never "-0"', () => {
   assert.equal(countText({ separator: ',' }, 12500), '12,500');
   assert.equal(countText({ separator: ' ' }, 12500), '12\u202f500');
   assert.equal(countText({ separator: '.', decimals: '1' }, 12500.5), '12.500,5');
   assert.equal(countText({ decimals: '1' }, -0.04), '0.0');
+  assert.equal(countText({ separator: ' ', decimals: '1' }, 12500.5, 'fr'), '12\u202f500,5');   // (no data-decimal: the deck's decimal sign)
+  assert.equal(countText({ separator: ' ', decimals: '1', decimal: ',' }, 12500.5), '12\u202f500,5');
+  assert.equal(countText({ separator: ',', decimals: '1' }, 12500.5, 'nl'), '12,500.5');
 });
 
 /** talkResume with a kept place `place` (saved `ago` ms before now) on a deck of slides a and b. */

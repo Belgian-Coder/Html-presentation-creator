@@ -4,10 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { load, plain } from './helpers.mjs';
+import { load, plain, pageStub } from './helpers.mjs';
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const { addAsset, parseCountUpValue, mdText } = load(['addAsset', 'parseCountUpValue', 'mdText'], { hasOwn });
+const { addAsset, parseCountUpValue, mdText } = load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'readCountUpValue', 'addAsset', 'parseCountUpValue', 'mdText'], { hasOwn, ...pageStub('en') });
 
 /** narratedPlay.planOf, read from its own part (talkRoutes has a planOf too, so the name alone does not find it). */
 function narratedPlanOf() {
@@ -31,11 +31,12 @@ test('addAsset reuses the same picture, writes jpeg as jpg and numbers a name th
   assert.deepEqual(Object.keys(assets), ['img/my-photo.png', 'img/shot.jpg', 'img/my-photo-2.png', 'img/edited.svg']);
 });
 
-test('parseCountUpValue takes plain whole and decimal numbers only', () => {
+test('parseCountUpValue takes whole and decimal numbers only (a decimal comma too)', () => {
   assert.equal(parseCountUpValue('49'), '49');
   assert.equal(parseCountUpValue(' 0.47 '), '0.47');
   assert.equal(parseCountUpValue('-3'), '-3');
-  for (const text of ['', '1,5', '1e3', '.5', '12%', 'abc', '+4']) assert.equal(parseCountUpValue(text), null, text);
+  assert.equal(parseCountUpValue('1,5'), '1.5');
+  for (const text of ['', '1e3', '.5', '12%', 'abc', '+4']) assert.equal(parseCountUpValue(text), null, text);
 });
 
 test('audienceNotebook.mdText escapes Markdown marks, a leading dash and a leading number with a dot', () => {

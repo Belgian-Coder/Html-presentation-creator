@@ -290,6 +290,7 @@
       return {
         children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
         title: this.model.title,
+        lang: this.model.documentElement.getAttribute('lang'),   // the language of the slides
         deckAttributes: UNDO_DECK_ATTRIBUTES.map(name => deckElement.getAttribute(name)),
         blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
         selectedName: this.selected ? this.selected.getAttribute('data-name') : null,
@@ -303,6 +304,7 @@
     restore(snapshot) {
       this.modelStage().innerHTML = snapshot.children.join('');
       this.model.title = snapshot.title;
+      if (snapshot.lang) this.model.documentElement.setAttribute('lang', snapshot.lang); else if (snapshot.lang === null) this.model.documentElement.removeAttribute('lang');
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again

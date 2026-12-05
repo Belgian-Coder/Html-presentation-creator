@@ -56,6 +56,45 @@
         strip.appendChild(swatch);
       });
       if (names.length > 1) grid.appendChild(strip);
+      // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
+      const browserCode = String(navigator.language || '').toLowerCase().split('-')[0];
+      this.starterLang = ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : ['nl', 'fr', 'en'].includes(editorLanguages.originalCode()) ? editorLanguages.originalCode() : 'en';
+      const langs = document.createElement('div');
+      langs.className = 'starter-themes starter-langs';
+      langs.setAttribute('role', 'radiogroup');
+      langs.setAttribute('aria-label', ui('editor.newLanguage'));
+      langs.innerHTML = '<span class="starter-themes-label"></span>';
+      langs.firstChild.textContent = ui('editor.newLanguage');
+      ['nl', 'fr', 'en'].forEach(code => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'starter-lang';
+        chip.dataset.lang = code;
+        chip.textContent = code.toUpperCase();
+        chip.title = LANGUAGE_NAMES[code];
+        chip.setAttribute('aria-label', LANGUAGE_NAMES[code]);
+        chip.setAttribute('role', 'radio');
+        chip.setAttribute('aria-checked', String(code === this.starterLang));
+        chip.tabIndex = code === this.starterLang ? 0 : -1;
+        langs.appendChild(chip);
+      });
+      langs.addEventListener('click', event => {   // a chip: the new deck's language (the tile's handler reads starterLang)
+        const chip = event.target.closest('.starter-lang');
+        if (!chip) return;
+        event.stopPropagation();
+        this.starterLang = chip.dataset.lang;
+        langs.querySelectorAll('.starter-lang').forEach(other => { other.setAttribute('aria-checked', String(other === chip)); other.tabIndex = other === chip ? 0 : -1; });
+      });
+      langs.addEventListener('keydown', event => {   // ← →: the next language (as radio buttons do)
+        const chips = Array.from(langs.querySelectorAll('.starter-lang')), at = chips.indexOf(event.target), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (at < 0 || !step) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = chips[(at + step + chips.length) % chips.length];
+        next.focus();
+        next.click();
+      });
+      grid.appendChild(langs);
       strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
         const swatch = event.target.closest('.starter-swatch');
         if (!swatch) return;
@@ -211,11 +250,20 @@
           this.modelScenes().forEach(scene => this.detachSlide(scene));
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
           ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          this.useStarterLang(this.model);
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.select(this.modelScenes()[0]);
       showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => this.undo() });
+    },
+    /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>); that language is no translation of it. */
+    useStarterLang(doc) {
+      const code = this.starterLang;
+      if (!code || !deckLanguages.PATTERN.test(code)) return;
+      doc.documentElement.setAttribute('lang', code);
+      const deckElement = doc.getElementById('deck'), list = deckLanguages.parse(deckElement).filter(entry => entry.code !== code);
+      if (list.length) deckElement.setAttribute('data-languages', JSON.stringify(list)); else deckElement.removeAttribute('data-languages');
     },
     /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
     async newPresentationFile(starterId, themeName) {
@@ -231,6 +279,7 @@
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = ui('editor.newTitle');
+        this.useStarterLang(copy);
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },

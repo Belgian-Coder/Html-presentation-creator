@@ -140,7 +140,7 @@
         input.setAttribute('aria-invalid', String(value === null));
         input.title = value === null ? ui('editor.formBadNumber') : '';
         if (value === null) return;
-        writeTextItem({ kind: 'number', element: target }, value);
+        writeTextItem({ kind: 'number', element: target, typed: input.value }, value);
       } else if (key[0] === 'a') {
         writeTextItem({ kind: 'attribute', attribute: target.getAttribute('data-edit-attr'), element: target }, input.value.trim());
       } else {

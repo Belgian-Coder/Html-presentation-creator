@@ -218,7 +218,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Layers tab](editor-layers.png)
 
-**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Point at a starter to page through its slides. The **Theme** strip above the starters (small swatches of the file's themes) redraws every starter in that theme and gives the new presentation that theme. After you choose, **Start fresh in this file** replaces all slides here with the starter (one undo step), and **Save as a new file** keeps this presentation as it is and writes the starter to a new file.
+**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Point at a starter to page through its slides. The **Theme** strip above the starters (small swatches of the file's themes) redraws every starter in that theme and gives the new presentation that theme. The **Language of the slides** chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in. After you choose, **Start fresh in this file** replaces all slides here with the starter (one undo step), and **Save as a new file** keeps this presentation as it is and writes the starter to a new file.
 
 ![File › New presentation](editor-new-presentation.png)
 
@@ -479,6 +479,8 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 ## 10. Languages
 
 **Add a language.** The language switcher in the top bar (next to Find) shows the slides in another language. Choose **Add a language…**, then type over the greyed texts on the canvas (a greyed text shows the original until translated). *Slide › Add a language of the slides…* does the same. **Show the next language** (View menu) cycles through them. Typing in another language never changes the original. Translations are saved in the same file on the text they belong to, so duplicating, moving or editing a slide keeps them.
+
+**Language of the slides.** The language switcher's **Language of the slides…** sets the language the slides are written in: Nederlands, Français, English, or another code or name. It decides how numbers are written and where long words break (one undo step). A language that is already a translation is refused: remove it under *Translations…* first.
 
 **Translations window.** *Slide › Translations…* is a table of every text, original beside translation, with a progress bar per language. It also takes speaker notes, slide titles and picture descriptions. **Copy original** on each row, **Copy original into every empty text**, **Export CSV**, **Export XLIFF** and **Import CSV or XLIFF…** (one undo step). A file for a language the presentation does not have is refused. Links and formatting are kept. Pictures and scripts are dropped. Tip: *Only texts not translated yet* shows what is left.
 

@@ -253,10 +253,12 @@
     },
 
     /* ---- Showing the slide ---- */
-    /** The page's decimal mark (data-decimal on #deck) follows the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
+    /** The page's decimal mark (data-decimal on #deck) and language follow the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
     syncDecimal() {
       const live = document.getElementById('deck'), own = editor.model.getElementById('deck').getAttribute('data-decimal');
       if (live && (live.getAttribute('data-decimal') || '') !== (own || '')) { if (own) live.setAttribute('data-decimal', own); else live.removeAttribute('data-decimal'); }
+      const lang = editor.model.documentElement.getAttribute('lang');   // the language of the slides too (numbers, hyphens), when the page shows the original
+      if (lang && !deckLanguages.code && root.getAttribute('lang') !== lang) { root.setAttribute('lang', lang); deckLanguages.originalCode = lang.toLowerCase(); }
     },
     /** A still copy of a model slide for this page: files put in place, QR codes and charts drawn. */
     stillCopyOf(modelScene, assets, step) {
