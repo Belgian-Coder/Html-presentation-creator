@@ -21,9 +21,14 @@
     const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit);
     const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
     const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
+    const stepUp = options.compact && (counted ? size / counted.divide >= 1e3 : byUnit && size >= 1e3) ? /^\s?(k|K|M)\s*([$\u20ac\u00a3\u00a5])$/.exec(counted ? units.post : unit) : null;
+    if (stepUp) { const real = counted ? size : size * (counted || byUnit).divide, step = options.step ? options.step * (counted ? 1 : byUnit.divide) : 0; return sign + units.pre + chartLocal(chartCompact(real, step)) + stepUp[2]; }   // (1,500 k€ on an axis becomes 1.5M€: the scale steps up, never "1,500k€")
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
     if (byUnit) return sign + units.pre + chartNumberText(size) + (unit.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post), post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
+    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post] : 0;
+    if (factor) return sign + units.pre + chartLocal(chartCompact(size * factor, options.step ? options.step * factor : 0));   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
+    if (options.compact && post === '%') return sign + units.pre + written(size) + post;   // (a percent is never shortened: "1,500%", never "1.5k%")
     return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : written(size)) + post;
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
@@ -63,11 +68,22 @@
   function chartSeriesStep(root, at, previewing) {
     (root.matches('.chart[data-story]') ? [root] : Array.from(root.querySelectorAll('.chart[data-story]'))).forEach(figure => chartStoryAt(figure, at, previewing !== undefined));   // (first: a copy without a drawing is drawn here)
     root.querySelectorAll('.chart-drawing [data-series-step]').forEach(group => {
-      const shown = Number(group.getAttribute('data-series-step')) <= at;
+      const shown = Number(group.getAttribute('data-series-step')) <= at, comes = shown && !group.classList.contains('is-revealed') && previewing === undefined;
+      group.querySelectorAll('.chart-total[data-count-to]').forEach(total => chartTotalCount(total, comes && !motion.reduced && !isCalmMotion()));   // (a running total counts up to the new section's sum; a still copy, Back and calm motion show it at once)
       group.classList.toggle('is-revealed', shown);
       if (previewing !== undefined) group.classList.toggle('is-previewing', !shown);
     });
     root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
+  }
+  /** A stacked chart's running total (data-count-from, data-count-to, data-count-token, data-count-decimals): counted up from the sum before this section when `animate`, else its final text at once. */
+  function chartTotalCount(total, animate) {
+    cancelAnimationFrame(total._count || 0);
+    const from = Number(total.getAttribute('data-count-from')), to = Number(total.getAttribute('data-count-to')), token = total.getAttribute('data-count-token'), decimals = Number(total.getAttribute('data-count-decimals')) || 0;
+    const unit = total.getAttribute('data-count-unit') || '', write = value => { total.textContent = chartAmount(value, token, unit, { decimals }); };
+    if (!animate || !Number.isFinite(from) || !Number.isFinite(to)) { write(to); return; }
+    const began = performance.now(), length = 700;
+    const tick = now => { const progress = Math.min(1, (now - began) / length); write(from + (to - from) * (1 - Math.pow(1 - progress, 3))); if (progress < 1) total._count = requestAnimationFrame(tick); };
+    total._count = requestAnimationFrame(tick);
   }
   /** The click the chart is at now: the slide's, when it is the one on show; a slide that is not on show (the editor's canvas, a copy) is at its end. */
   function chartStepNow(figure) {
@@ -143,7 +159,8 @@
     const endRoom0 = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;   // (the names at the line ends take their room first; the axis numbers get what is left)
     const slot0 = (width - endRoom0) / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - (width - tickRoom) / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
-    const plotRight = width - tickRoom - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
+    const targetRoom = setup.target !== null && !isLine ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0;   // (bars: the target's label stands right of its line, never over the first bars)
+    const plotRight = width - tickRoom - endRoom - targetRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
     const height = legendHeight + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(Math.max(0, low));
@@ -209,8 +226,9 @@
       const ty = yOf(setup.target), room = { x: 0, w: chartTextWidth(setup.targetText, 22, figure) + 12, h: 30 };
       const clash = baseline => anchors.some(a => a.box && a.box.x < room.x + room.w + 6 && a.box.x + a.box.w > room.x && a.box.y < baseline && a.box.y + a.box.h > baseline - room.h);
       const labelY = clash(ty - 12) ? ty + 30 : ty - 12;
-      avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
-      target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"');
+      if (!isLine) avoid.push({ x: plotRight + 8, y: ty - 18, w: room.w, h: 30 });
+      else       avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
+      target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', isLine ? 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"' : 'x="' + (plotRight + 10) + '" y="' + (ty + 7).toFixed(1) + '" style="text-anchor:start"');
     }
     svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });

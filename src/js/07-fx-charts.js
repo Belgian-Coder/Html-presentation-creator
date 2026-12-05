@@ -1,5 +1,5 @@
 //@ Effects: odometer, donut, bar race, waffle, gauge, line draw (number and chart effects). Starts the EFFECTS block.
-//@ uses: state, clamp, parseWrittenNumber, effects, setPlainText, formatWrittenNumber, chartText, escapeHtml (from 02-state, 03-helpers, 05-sync, 07-components-motion, 07-fx-analysis)
+//@ uses: chartGroupFor, chartGroupFrom, state, clamp, parseWrittenNumber, effects, setPlainText, formatWrittenNumber, chartText, escapeHtml (from 02-state, 03-helpers, 05-sync, 07-components-motion, 07-fx-analysis)
 //@ where: shared
   /* ==== EFFECTS START (one block per effect; see the list above) ==== */
   /* ---- fx-odometer: one big number whose digits roll like a slot machine and land left to right ---- */
@@ -166,7 +166,8 @@
     format(el, value) {
       const fx = this.state(el);
       const like = fx.like || { mark: '.', group: '' };
-      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: like.group || (like.mark === ',' ? '.' : ',') });
+      const digits = String(Math.floor(Math.abs(value))).length;   // (thousands marks by the chart rule: from five digits, from four when a number of the ring has five)
+      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? like.group || (like.mark === ',' ? '.' : ',') : '' });
     },
     /** One circle of the ring (a full circle of length 100, so a dash is a percentage). */
     circle(className) {
@@ -187,6 +188,8 @@
       fx.total = items.reduce((sum, entry) => sum + entry.value, 0);
       fx.decimals = Math.max(0, ...items.map(entry => entry.decimals));
       fx.like = (items.find(entry => entry.parsed.ok && (entry.parsed.decimals || entry.parsed.group)) || items[0] || {}).parsed;   // (how the list writes numbers)
+      chartGroupFor(items.map(entry => ({ value: entry.value, text: '' })).concat([{ value: fx.total, text: '' }]));
+      fx.groupFrom = chartGroupFrom;
       fx.segments = [];
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 400 400');

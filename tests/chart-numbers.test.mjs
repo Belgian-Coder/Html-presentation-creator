@@ -43,12 +43,23 @@ test('when one label wraps all of them wrap at the same word', () => {
   assert.deepEqual(plain(en.chartWrapEqually([['Q1 2025'], ['Q2 2025']], ['Q1 2025', 'Q2 2025'])), [['Q1 2025'], ['Q2 2025']]);
 });
 
-test('a unit set on the chart (data-unit k€) is not shortened again, ticks and totals alike', () => {
-  assert.equal(en.chartAmount(9710, '9710', 'k€', { compact: true, post: 2 }), '9710k€');
-  assert.equal(nl.chartAmount(12500, '12500', 'k€', { compact: true, post: 2 }), '12.500k€');
-  assert.equal(nl.chartAmount(-2500, '-2500', 'k€', { compact: true, post: 2 }), '\u22122500k€');
+test('a unit set on the chart (data-unit k€) is not shortened again in totals; an axis steps up instead (k€ to M€)', () => {
+  assert.equal(en.chartAmount(9710, '9710', 'k€'), '9710k€');
+  assert.equal(en.chartAmount(500, '500', 'k€', { compact: true, post: 2 }), '500k€');
+  assert.equal(en.chartAmount(9710, '9710', 'k€', { compact: true, post: 2 }), '9.7M€');
+  assert.equal(nl.chartAmount(12500, '12500', 'k€', { compact: true, post: 2 }), '12,5M€');
+  assert.equal(nl.chartAmount(-2500, '-2500', 'k€', { compact: true, post: 2 }), '\u22122,5M€');
   assert.equal(en.chartAmount(5, '5', 'mln', { compact: true, post: 2 }), '5');
   assert.equal(en.chartAmount(5, '5', 'mln'), '5mln');
+});
+
+test('axis ticks with the unit k, M or %: never "1kk", "1kM" or "1.5k%"', () => {
+  assert.equal(en.chartAmount(1500, '', 'k', { compact: true, post: 2 }), '1.5M');
+  assert.equal(en.chartAmount(2000, '', 'k', { compact: true, post: 2, step: 1000 }), '2M');
+  assert.equal(en.chartAmount(1500, '', 'M', { compact: true, post: 2 }), '1.5bn');
+  assert.equal(en.chartAmount(800, '', 'k', { compact: true, post: 2 }), '800k');
+  assert.equal(en.chartAmount(1500, '', '%', { compact: true, post: 2 }), '1500%');
+  assert.equal(en.chartAmount(25000, '', '%', { compact: true, post: 2 }), '25,000%');
 });
 
 test('a total of whole data stays whole', () => {

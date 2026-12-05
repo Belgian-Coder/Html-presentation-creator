@@ -46,12 +46,13 @@ const { call, evaluate, waitFor, key, errors, close } = await launch({ width, he
 const ACTIVE = `document.querySelector('#stage > section.scene.is-active')`;
 const SETTLED = `(() => typeof window.__deckSettled !== 'function' || window.__deckSettled())()`;
 const LIVE = `(() => { const state = window.__deckCue.live(); return state ? JSON.stringify(state) : 'null'; })()`;
+const pyramids = new Set();   // (the slides that hold a pyramid effect: found by its element in the page, never by a slide name)
 const report = { file: page, slides: 0, comparisons: 0, differences: [], notes: [] };
 
 /** Differences between the live state and a still state of one slide at one step. */
 function compare(slide, step, total, path, live, still) {
   const found = [], add = (kind, a, b) => found.push({ slide, step, total, path, kind, live: String(a).slice(0, 160), still: String(b).slice(0, 160) });
-  const end = total > 0 && step >= total, plain = item => (end || slide === 'template-pyramid' ? item.split(' ').slice(0, 3).join(' ') : item);   // (the end of print and thumbnails: nothing dimmed, a handout, and an effect's written items shown where the live effect draws its own)
+  const end = total > 0 && step >= total, plain = item => (end || pyramids.has(slide) ? item.split(' ').slice(0, 3).join(' ') : item);   // (the end of print and thumbnails: nothing dimmed, a handout, and an effect's written items shown where the live effect draws its own)
   const same = (kind, a, b, norm = text => text) => { const at = a.length === b.length ? a.findIndex((item, index) => norm(item) !== norm(b[index])) : 0; if (a.length !== b.length || at >= 0) add(kind, a[at] ?? a.length, b[at] ?? b.length); };
   same('items', live.items, still.items, plain);
   if (!total) return found;   // (a slide without clicks plays by itself: its effects and words move with time, a still shows them settled)
@@ -66,6 +67,7 @@ try {
   if (!await waitFor(`document.readyState === 'complete' && !!${ACTIVE}`, 60000)) throw new Error('the presentation did not start (no active slide after 60 s)');
   if (!await evaluate(`!!window.__deckCue`)) throw new Error('this file has no window.__deckCue (an older version of the presentation)');
   const names = (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(scene => scene.dataset.name)`)).filter((name, index) => (!onlySlides || onlySlides.has(name)) && (!shard || index % shard.n === shard.i));
+  (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].filter(scene => scene.querySelector('.fx-pyramid')).map(scene => scene.dataset.name)`) || []).forEach(name => pyramids.add(name));
   const live = new Map();   // slide name -> { total, states: { step: state } }
   // phase A: each slide played with Next presses, and the page's still copy (print, thumbnails, preview) at the start, a middle click and the end
   for (const name of names) {

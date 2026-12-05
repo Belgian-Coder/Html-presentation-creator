@@ -818,7 +818,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); --slide-ink: var(--ink-on-accent, var(--color-background)); --slide-paper: var(--paper-on-accent, var(--color-text)); } .scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); --slide-ink: var(--ink-on-teal, var(--color-background)); --slide-paper: var(--paper-on-teal, var(--color-text)); } .scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); --slide-ink: var(--ink-on-violet, var(--color-background)); --slide-paper: var(--paper-on-violet, var(--color-text)); } .scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); --slide-ink: var(--ink-on-rose, var(--color-background)); --slide-paper: var(--paper-on-rose, var(--color-text)); }   /* (the slide's own colour: what its parts' fills and words stand on) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--slide-ink); --color-text-muted: var(--slide-ink); }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--slide-paper) 4%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --chart-hi: var(--slide-ink); --chart-num: 0%; --chart-1: color-mix(in srgb, var(--slide-ink) 70%, var(--slide-colour)); --chart-2: color-mix(in srgb, var(--slide-ink) 50%, var(--slide-colour)); --chart-3: color-mix(in srgb, var(--slide-ink) 32%, var(--slide-colour)); --chart-4: color-mix(in srgb, var(--slide-ink) 85%, var(--slide-colour)); --chart-5: color-mix(in srgb, var(--slide-ink) 60%, var(--slide-colour)); --chart-6: color-mix(in srgb, var(--slide-ink) 42%, var(--slide-colour)); --chart-7: color-mix(in srgb, var(--slide-ink) 26%, var(--slide-colour)); --chart-8: color-mix(in srgb, var(--slide-ink) 18%, var(--slide-colour)); }   /* (charts: the ink at 100 (the one that stands out), then 85 down to 18 percent over the slide's colour, so the series stay apart and readable) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --chart-hi: var(--slide-ink); --chart-num: 0%; --chart-1: color-mix(in srgb, var(--slide-ink) 70%, var(--slide-colour)); --chart-2: color-mix(in srgb, var(--slide-ink) 50%, var(--slide-colour)); --chart-3: color-mix(in srgb, var(--slide-ink) 32%, var(--slide-colour)); --chart-4: color-mix(in srgb, var(--slide-ink) 85%, var(--slide-colour)); --chart-5: color-mix(in srgb, var(--slide-ink) 60%, var(--slide-colour)); --chart-6: color-mix(in srgb, var(--slide-ink) 42%, var(--slide-colour)); --chart-7: color-mix(in srgb, var(--slide-ink) 26%, var(--slide-colour)); --chart-8: color-mix(in srgb, var(--slide-ink) 18%, var(--slide-colour)); --seg-1: var(--chart-4); --seg-2: var(--chart-2); --seg-3: var(--chart-1); --seg-4: var(--chart-3); --seg-5: var(--chart-5); --seg-6: var(--chart-7); --wf-up: var(--chart-1); --wf-down: var(--chart-6); --ink-on-accent: var(--slide-colour); --dim-opacity: .85; --node-tint: 7%; --badge-tint: 16%; }   /* (charts: the ink at 100 (the one that stands out), then 85 down to 18 percent over the slide's colour, so the series stay apart and readable) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-avatar, .fx-notifications .fx-icon, .gate-badge) { background: var(--color-text); color: var(--slide-colour); }   /* (small badges: the slide's ink as their fill) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-bubble, .fx-chat .me .fx-bubble, .fx-notifications .fx-note) { background: color-mix(in srgb, var(--slide-paper) 4%, transparent); }   /* (bubbles and notifications: the paper colour under the ink, as the cards) */
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
@@ -924,12 +924,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-donut .fx-donut-data li:hover { transform: translateX(10px); }
 .fx-donut .fx-donut-data li:hover span { color: var(--color-text); }
 /* segment colours, the same order in the legend and in the ring */
-.fx-donut .fx-donut-data li:nth-child(6n+1), .fx-donut .fx-donut-seg-1 { --seg: var(--color-accent); }
-.fx-donut .fx-donut-data li:nth-child(6n+2), .fx-donut .fx-donut-seg-2 { --seg: var(--color-teal); }
-.fx-donut .fx-donut-data li:nth-child(6n+3), .fx-donut .fx-donut-seg-3 { --seg: var(--color-rose); }
-.fx-donut .fx-donut-data li:nth-child(6n+4), .fx-donut .fx-donut-seg-4 { --seg: var(--color-violet); }
-.fx-donut .fx-donut-data li:nth-child(6n+5), .fx-donut .fx-donut-seg-5 { --seg: var(--color-text-muted); }
-.fx-donut .fx-donut-data li:nth-child(6n+6), .fx-donut .fx-donut-seg-6 { --seg: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
+.fx-donut .fx-donut-data li:nth-child(6n+1), .fx-donut .fx-donut-seg-1 { --seg: var(--seg-1, var(--color-accent)); }
+.fx-donut .fx-donut-data li:nth-child(6n+2), .fx-donut .fx-donut-seg-2 { --seg: var(--seg-2, var(--color-teal)); }
+.fx-donut .fx-donut-data li:nth-child(6n+3), .fx-donut .fx-donut-seg-3 { --seg: var(--seg-3, var(--color-rose)); }
+.fx-donut .fx-donut-data li:nth-child(6n+4), .fx-donut .fx-donut-seg-4 { --seg: var(--seg-4, var(--color-violet)); }
+.fx-donut .fx-donut-data li:nth-child(6n+5), .fx-donut .fx-donut-seg-5 { --seg: var(--seg-5, var(--color-text-muted)); }
+.fx-donut .fx-donut-data li:nth-child(6n+6), .fx-donut .fx-donut-seg-6 { --seg: var(--seg-6, color-mix(in srgb, var(--color-accent) 50%, var(--color-teal))); }
 /* the ring (made by the script) */
 .fx-donut .fx-donut-ring { position: relative; width: 440px; height: 440px; }
 .fx-donut .fx-donut-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -1000,6 +1000,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* the grid (made by the script): the dots start bottom left and fill row by row */
 .fx-waffle .fx-waffle-grid { display: grid; grid-template-columns: repeat(10, 38px); gap: 8px; width: max-content; }
 .fx-waffle .fx-waffle-dot { width: 38px; height: 38px; border-radius: calc(10px * var(--radius-scale)); background: var(--color-line); }
+.fx-waffle .fx-waffle-dot:not(.is-fill) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-text-muted) 55%, transparent); }   /* (an empty square has an edge: it never melts into a light accent) */
 .fx-waffle .fx-waffle-dot.is-fill { background: var(--color-accent); }
 /* while playing: filled dots start empty, then pop to the accent colour one after another (--d is each one's delay) */
 .fx-waffle.fx-live .fx-waffle-dot.is-fill { background: var(--color-line); }
@@ -1341,9 +1342,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cycle .cy-head { position: absolute; left: 50%; top: 3px; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--color-accent);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 30%, transparent), 0 0 24px 6px color-mix(in srgb, var(--color-accent) 60%, transparent); }
 .fx-cycle .cy-node { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 10px 24px 10px 12px; white-space: nowrap;
-  border: 3px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-accent) 24%, var(--color-background)); color: var(--color-text);
+  border: 3px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-accent) var(--node-tint, 24%), var(--color-background)); color: var(--color-text);
   font-size: 1.7rem; font-weight: 700; box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 16%, transparent); }
-.fx-cycle .cy-node b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--color-accent) 40%, var(--color-background)); font-family: var(--font-mono); font-size: 1.3rem; font-weight: 800; }
+.fx-cycle .cy-node b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--color-accent) var(--badge-tint, 40%), var(--color-background)); font-family: var(--font-mono); font-size: 1.3rem; font-weight: 800; }
 /* start state while presenting: steps dim, the comet hidden until the first click */
 .fx-cycle.fx-live .cy-node { transition: transform .2s var(--ease-out), border-color .3s, background-color .3s, box-shadow .3s, color .3s; }
 .fx-cycle.fx-live .cy-node:not(.is-lit) { border-color: var(--color-line); background: var(--color-surface); color: var(--color-text-muted); box-shadow: none; transform: translate(-50%, -50%) scale(.94); }
@@ -1605,7 +1606,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-orbit .fx-core {
   position: absolute; left: 50%; top: 240px; translate: -50% -50%; z-index: 2; white-space: nowrap;
   padding: 16px 38px; font-family: var(--font-display); font-size: 2.1rem; font-weight: 800; line-height: 1.1;
-  color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+  color: var(--color-text); background: color-mix(in srgb, var(--color-accent) var(--node-tint, 22%), var(--color-surface));
   border: 2px solid var(--color-accent); border-radius: 999px;
   box-shadow: 0 0 40px color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
@@ -1644,7 +1645,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a click: everything stops, the chosen item grows */
 .fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }
 .fx-orbit.fx-frozen .fx-items > li { animation: none !important; }   /* a jump (Back, less motion): the same fixed places every time */
-.fx-orbit.fx-paused .fx-items > li:not(.fx-on) { opacity: .5; }
+.fx-orbit.fx-paused .fx-items > li:not(.fx-on) { opacity: var(--dim-opacity, .5); }
 .fx-orbit .fx-items > li.fx-on {
   scale: 1.3; z-index: 3; border-color: var(--color-accent);
   box-shadow: 0 0 30px color-mix(in srgb, var(--color-accent) 45%, transparent);
@@ -2715,8 +2716,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-waterfall .bar { position: absolute; left: var(--x); top: var(--t); height: var(--h); min-height: 5px; width: min(var(--w), 132px); translate: -50% 0; box-sizing: border-box;
   border-radius: calc(8px * var(--radius-scale)); background: var(--color-accent); --glow: var(--color-accent); transform-origin: 50% 100%; }
 .fx-waterfall .bar { z-index: 1; }
-.fx-waterfall .bar.up { background: var(--color-teal); --glow: var(--color-teal); }
-.fx-waterfall .bar.down { background: var(--color-rose); --glow: var(--color-rose); transform-origin: 50% 0; }
+.fx-waterfall .bar.up { background: var(--wf-up, var(--color-teal)); --glow: var(--wf-up, var(--color-teal)); }
+.fx-waterfall .bar.down { background: var(--wf-down, var(--color-rose)); --glow: var(--wf-down, var(--color-rose)); transform-origin: 50% 0; }
 .fx-waterfall .link { position: absolute; left: var(--x); top: var(--y); width: var(--w2); height: 0; border-top: 2px dashed color-mix(in srgb, var(--color-text-muted) 70%, transparent); transform-origin: 0 50%; }
 .fx-waterfall .zero { position: absolute; left: 0; right: 0; top: var(--y); height: 0; border-top: 2px solid var(--color-line); }
 /* live: nothing stands until its click; the newest bar grows from its base and glows, its explanation fades in */
@@ -4810,6 +4811,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 :is(.editor, .deck.is-editing :is(.toast, .settings-card)) { color-scheme: var(--chrome-scheme, light dark); color: var(--color-text); --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
   --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text)); }
 :is(.editor, .deck.is-editing .settings-card) :is(.editor-stage-box, .editor-thumb, .scene, .insert-preview, .gallery-demo, .gallery-text, .gallery-font, .fx-preview-box, .theme-mini) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line); --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text); color: var(--color-text); --font-display: var(--font-theme-display); --font-body: var(--font-theme-body); --font-mono: var(--font-theme-mono); font-family: var(--font-body); }
+:is(.editor, .deck.is-editing .settings-card) .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { --color-text: var(--slide-ink); --color-text-muted: var(--slide-ink); color: var(--color-text); }   /* (a colour slide keeps its ink in the editor: the rule above would give it the theme text colour back) */
 .deck.is-editing .toast { z-index: 90; top: auto; bottom: 64px; }   /* in the editor: low, never over the top bar */
 .deck.is-editing .controls { display: none; }   /* no presenting while editing */
 /* from inside the editor, Settings is for the theme and settings: the Presentation file card (Save a copy, templates), booth mode work from the presentation; printing runs the editor's PDF */
@@ -11270,6 +11272,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.colDelete": "Delete series",
   "grid.notNumber": "\"{text}\" is not a number.",
   "grid.badCells": "{count} cells are not numbers; they are left out of the chart.",
+  "grid.targetFar": "The target is {ratio}× your largest number, so it sits far off the chart.",
+  "grid.dropTarget": "Drop it",
+  "grid.noteNegative": "Not drawn: a negative number has no place here ({items}).",
+  "grid.noteLevels": "Levels run from 0 to 4; {count} cells outside that are shown as the nearest level ({items}).",
   "grid.badCellOne": "1 cell is not a number; it is left out of the chart.",
   "grid.from": "From",
   "grid.to": "To",
@@ -16212,7 +16218,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const decimals = like ? like.decimals : 0;
     const text = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: !!(like && like.group) });
     const swapped = text.replace(/[.,]/g, sign => (sign === '.' ? '\u0000' : '\u0001')).replace(/\u0000/g, like ? like.mark : '.').replace(/\u0001/g, like && like.group ? like.group : ',');
-    return (value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? '-' : '') + swapped;
+    return (value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? '\u2212' : '') + swapped;
   }
 
   /* ---- Count-ups --------------------------------------------------------------
@@ -17137,7 +17143,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const svgHeight = CHART_SIZE.height;
     const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
     const centre = { x: svgHeight / 2, y: svgHeight / 2 }, outer = svgHeight / 2 - 14, inner = outer * .56;
-    const colours = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-text-muted)', 'var(--color-line)'];
+    const colours = ['var(--seg-2, var(--color-teal))', 'var(--seg-3, var(--color-violet))', 'var(--seg-4, var(--color-rose))', 'var(--seg-5, var(--color-text-muted))', 'var(--seg-6, var(--color-line))'];   // (on a colour slide the --seg tokens are shades of its ink: the theme colours are all one colour there)
     const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + CHART_SIZE.width + ' ' + svgHeight + '" aria-hidden="true">';
     let angle = 0;
@@ -17186,7 +17192,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
     const countedIn = chartUnitScale(unit) || chartUnitScale(chartUnits(rows[0].valueText).post);   // (k€ or mln: the numbers are already counted in it, so the axis never shortens them again)
-    const tickTexts = ticks.list.map(value => countedIn ? chartAmount(value, rows[0].valueText, unit, { post: 2 }) : chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
+    const scaleUnit = /^(k|K|M|bn|%)$/.test(unit), tickTexts = ticks.list.map(value => countedIn ? chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }) : scaleUnit ? chartAmount(value, '', unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }) : chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
@@ -17263,9 +17269,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit);
     const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
     const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
+    const stepUp = options.compact && (counted ? size / counted.divide >= 1e3 : byUnit && size >= 1e3) ? /^\s?(k|K|M)\s*([$\u20ac\u00a3\u00a5])$/.exec(counted ? units.post : unit) : null;
+    if (stepUp) { const real = counted ? size : size * (counted || byUnit).divide, step = options.step ? options.step * (counted ? 1 : byUnit.divide) : 0; return sign + units.pre + chartLocal(chartCompact(real, step)) + stepUp[2]; }   // (1,500 k€ on an axis becomes 1.5M€: the scale steps up, never "1,500k€")
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
     if (byUnit) return sign + units.pre + chartNumberText(size) + (unit.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post), post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
+    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post] : 0;
+    if (factor) return sign + units.pre + chartLocal(chartCompact(size * factor, options.step ? options.step * factor : 0));   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
+    if (options.compact && post === '%') return sign + units.pre + written(size) + post;   // (a percent is never shortened: "1,500%", never "1.5k%")
     return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : written(size)) + post;
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
@@ -17305,11 +17316,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function chartSeriesStep(root, at, previewing) {
     (root.matches('.chart[data-story]') ? [root] : Array.from(root.querySelectorAll('.chart[data-story]'))).forEach(figure => chartStoryAt(figure, at, previewing !== undefined));   // (first: a copy without a drawing is drawn here)
     root.querySelectorAll('.chart-drawing [data-series-step]').forEach(group => {
-      const shown = Number(group.getAttribute('data-series-step')) <= at;
+      const shown = Number(group.getAttribute('data-series-step')) <= at, comes = shown && !group.classList.contains('is-revealed') && previewing === undefined;
+      group.querySelectorAll('.chart-total[data-count-to]').forEach(total => chartTotalCount(total, comes && !motion.reduced && !isCalmMotion()));   // (a running total counts up to the new section's sum; a still copy, Back and calm motion show it at once)
       group.classList.toggle('is-revealed', shown);
       if (previewing !== undefined) group.classList.toggle('is-previewing', !shown);
     });
     root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
+  }
+  /** A stacked chart's running total (data-count-from, data-count-to, data-count-token, data-count-decimals): counted up from the sum before this section when `animate`, else its final text at once. */
+  function chartTotalCount(total, animate) {
+    cancelAnimationFrame(total._count || 0);
+    const from = Number(total.getAttribute('data-count-from')), to = Number(total.getAttribute('data-count-to')), token = total.getAttribute('data-count-token'), decimals = Number(total.getAttribute('data-count-decimals')) || 0;
+    const unit = total.getAttribute('data-count-unit') || '', write = value => { total.textContent = chartAmount(value, token, unit, { decimals }); };
+    if (!animate || !Number.isFinite(from) || !Number.isFinite(to)) { write(to); return; }
+    const began = performance.now(), length = 700;
+    const tick = now => { const progress = Math.min(1, (now - began) / length); write(from + (to - from) * (1 - Math.pow(1 - progress, 3))); if (progress < 1) total._count = requestAnimationFrame(tick); };
+    total._count = requestAnimationFrame(tick);
   }
   /** The click the chart is at now: the slide's, when it is the one on show; a slide that is not on show (the editor's canvas, a copy) is at its end. */
   function chartStepNow(figure) {
@@ -17385,7 +17407,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const endRoom0 = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;   // (the names at the line ends take their room first; the axis numbers get what is left)
     const slot0 = (width - endRoom0) / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - (width - tickRoom) / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
-    const plotRight = width - tickRoom - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
+    const targetRoom = setup.target !== null && !isLine ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0;   // (bars: the target's label stands right of its line, never over the first bars)
+    const plotRight = width - tickRoom - endRoom - targetRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
     const height = legendHeight + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(Math.max(0, low));
@@ -17451,8 +17474,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ty = yOf(setup.target), room = { x: 0, w: chartTextWidth(setup.targetText, 22, figure) + 12, h: 30 };
       const clash = baseline => anchors.some(a => a.box && a.box.x < room.x + room.w + 6 && a.box.x + a.box.w > room.x && a.box.y < baseline && a.box.y + a.box.h > baseline - room.h);
       const labelY = clash(ty - 12) ? ty + 30 : ty - 12;
-      avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
-      target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"');
+      if (!isLine) avoid.push({ x: plotRight + 8, y: ty - 18, w: room.w, h: 30 });
+      else       avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
+      target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', isLine ? 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"' : 'x="' + (plotRight + 10) + '" y="' + (ty + 7).toFixed(1) + '" style="text-anchor:start"');
     }
     svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
@@ -17841,6 +17865,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const arc = (size, x2, y2) => (size ? 'A' + f(size) + ',' + f(size) + ' 0 0 1 ' + f(x2) + ',' + f(y2) : '');
     return 'M' + f(x + tl) + ',' + f(y) + 'H' + f(x + w - tr) + arc(tr, x + w, y + tr) + 'V' + f(y + h - br) + arc(br, x + w - br, y + h) + 'H' + f(x + bl) + arc(bl, x, y + h - bl) + 'V' + f(y + tl) + arc(tl, x + tl, y) + 'Z';
   }
+  /** The height in drawing units (of a drawing `width` wide) that the slide leaves a chart below its caption, 0 when the page cannot say (a copy that is not laid out). */
+  function chartRoomBelow(figure, width) {
+    const scene = figure.closest('.scene'), box = figure.getBoundingClientRect(), caption = figure.querySelector('figcaption');
+    if (!scene || !box.width) return 0;
+    const sceneBox = scene.getBoundingClientRect(), scale = box.width / width, taken = caption ? caption.getBoundingClientRect().height : 0;
+    const room = (sceneBox.bottom - box.top - taken - sceneBox.height * .07) / scale;
+    return room > 120 ? Math.floor(room) : 0;
+  }
   /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
   function drawStackedBars(figure, setup, horizontal) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
@@ -17864,7 +17896,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (horizontal) {
       const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
       const left = side.column + (ticks.low < 0 ? totalRoom : 0), scale = (width - totalRoom - left) / span, zero = left - ticks.low * scale;
-      const rowHeight = Math.min(84, Math.floor(380 / n)), top = legend.height + 24, bottom = top + n * rowHeight;
+      const room = chartRoomBelow(figure, width), budget = Math.max(n * 14, Math.min(room || 440, 520) - legend.height - 24 - 64), rowHeight = Math.min(84, Math.floor(budget / n)), top = legend.height + 24, bottom = top + n * rowHeight;
       thick = clamp(Math.round(rowHeight * .58), 10, 48);
       place = value => zero + value * scale;
       centre = i => top + rowHeight * (i + .5);
@@ -17906,14 +17938,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             } else outside[i].push({ s, text, mid: (lo + hi) / 2, wide: chartTextWidth(text, outSize, figure), t });
           }
         }
-        if (setup.totals && !hidden && (setup.reveal >= 0 || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
+        if (setup.totals && !hidden && ((setup.reveal >= 0 && !(s === 0 && count > 1)) || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
           const text = totalOf(i, s), at = horizontal ? [place(headOf(i, s)) + 12, c + 8] : [c, place(headOf(i, s)) - 12];
           if (setup.target !== null) {   // (the target line never strikes through a total: the total moves to the far side of the line)
             const line = place(setup.target);
             if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
           }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
-          words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
+          words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.token(i, 0)) + '" data-count-decimals="' + decimals + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
         }
       });
       marks.push(mark);
@@ -19275,7 +19307,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     format(el, value) {
       const fx = this.state(el);
       const like = fx.like || { mark: '.', group: '' };
-      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: like.group || (like.mark === ',' ? '.' : ',') });
+      const digits = String(Math.floor(Math.abs(value))).length;   // (thousands marks by the chart rule: from five digits, from four when a number of the ring has five)
+      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? like.group || (like.mark === ',' ? '.' : ',') : '' });
     },
     /** One circle of the ring (a full circle of length 100, so a dash is a percentage). */
     circle(className) {
@@ -19296,6 +19329,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.total = items.reduce((sum, entry) => sum + entry.value, 0);
       fx.decimals = Math.max(0, ...items.map(entry => entry.decimals));
       fx.like = (items.find(entry => entry.parsed.ok && (entry.parsed.decimals || entry.parsed.group)) || items[0] || {}).parsed;   // (how the list writes numbers)
+      chartGroupFor(items.map(entry => ({ value: entry.value, text: '' })).concat([{ value: fx.total, text: '' }]));
+      fx.groupFrom = chartGroupFrom;
       fx.segments = [];
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 400 400');
@@ -24382,7 +24417,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
-    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1] },
+    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
     read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
@@ -24440,7 +24475,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }]);
 
   effectSettings('funnel', [{
-    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1] },
+    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
     read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
@@ -24459,7 +24494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       read: el => Math.max(1, Math.ceil(heatmapDigits(el).length / 7)),
       write: (el, weeks) => el.setAttribute('data-levels', (heatmapDigits(el) + '0'.repeat(weeks * 7)).slice(0, weeks * 7)) },
     { key: 'levels', label: 'fx.set.levels', note: 'fx.set.levelsNote', type: 'list', min: 1, max: 53,
-      grid: () => ({ mode: 'pipes', digits: true, headTexts: Array.from({ length: 7 }, (x, day) => new Date(2024, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' })), numbers: [0, 1, 2, 3, 4, 5, 6] }),   // (a week a row, a day a column: 0 to 4)
+      grid: () => ({ mode: 'pipes', digits: true, bad: 'levels', headTexts: Array.from({ length: 7 }, (x, day) => new Date(2024, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' })), numbers: [0, 1, 2, 3, 4, 5, 6] }),   // (a week a row, a day a column: 0 to 4)
       read: el => heatmapDigits(el).match(/.{1,7}/g) || [],
       write: (el, lines) => el.setAttribute('data-levels', lines.map(line => {   // a short line is one week: filled up with 0
         const digits = line.replace(/[^0-4]/g, '');
@@ -24816,7 +24851,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ], 'fx.hint.multiples');
 
   effectSettings('sankey', [
-    { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pair', numbers: [1], heads: ['grid.flow', 'grid.value'] },
+    { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pair', numbers: [1], bad: 'negative', heads: ['grid.flow', 'grid.value'] },
       read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)),   // (as written: a path stays a path)
       problems: el => sankeyEstimateNote(el),
       write(el, lines) {
@@ -47720,6 +47755,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
       const paste = input.dataset.gridPaste ? JSON.parse(input.dataset.gridPaste) : null;   // (a grid paste: its header names go with the rows, in the same undo step)
       delete input.dataset.gridPaste;
+      const decimal = input.dataset.gridDecimal || '';   // (a grid's Write numbers as 1.234,5: the deck setting, in the same undo step)
+      delete input.dataset.gridDecimal;
       if (!setting) return;
       if (setting.fromTable && this.linkedTable(found.element)) { showToast(ui('data.linkedField', { name: this.linkedTable(found.element) })); editor.renderPanel(); return; }   // (the table writes these lines)
       let value = input.value;
@@ -47735,8 +47772,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         value = String(value).trim();
       }
       const before = runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.read(found.element), null);
-      if (!paste && JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
-      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => { setting.write(found.element, value); if (paste && setting.afterPaste) setting.afterPaste(found.element, paste); }), { rerender: true });
+      if (!paste && !decimal && JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
+      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => { setting.write(found.element, value); if (decimal) editor.model.getElementById('deck').setAttribute('data-decimal', decimal); if (paste && setting.afterPaste) setting.afterPaste(found.element, paste); }), { rerender: true });
     },
   };
   /* ===========================================================================
@@ -48671,6 +48708,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (thousands commas stay)
     return { moved, value, text: before + (negative ? '-' : '') + (moved ? String(+Math.abs(value).toPrecision(12)) : shown) + (percent ? '%' : '') + (moved ? '' : after) };
   }
+  /** A number cell with its leading hyphen (after an optional currency sign) written as the real minus sign: "-12" is "\u221212", "\u20ac-3" is "\u20ac\u22123". */
+  function dataRealMinus(text) { return String(text).replace(/^([\u20ac$\u00a3\u00a5]?)-(?=\d)/, '$1\u2212'); }
+  /** How many times larger `target` is than the largest of `values` (a whole number from 10 up), else 0: a target line that far off the numbers cannot be seen with them. */
+  function dataTargetRatio(values, target) {
+    const largest = Math.max(0, ...values.filter(Number.isFinite).map(Math.abs));
+    return largest > 0 && Number.isFinite(target) && Math.abs(target) >= largest * 10 ? Math.round(Math.abs(target) / largest) : 0;
+  }
   /** A unit moved out of a cell ("ms", "x") as the chart's unit text: a word gets a space before it ("ms" gives " ms"), a sign stays close. */
   function dataUnitText(moved) { return (/^[a-z]{2,}(?:\s|$)/i.test(moved) ? ' ' : '') + moved; }
   /** True when the first of `rows` has an empty first cell, names or years in the other cells, and labels in the first column below (the shape the grid's own Export CSV writes for a chart with series). */
@@ -48847,6 +48891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The cells of one row as a line of the field. */
     join(row, spec) {
       const cells = row.cells.map((cell, c) => (spec.notes ? chartCellText({ valueText: cell.trim(), note: ((row.notes || [])[c] || {}).text || '', noteStep: ((row.notes || [])[c] || {}).step || 0 }) : cell.trim()));
+      if (!spec.chart) (spec.numbers || []).forEach(c => { if (cells[c]) cells[c] = dataRealMinus(cells[c]); });   // (an effect writes a minus as the real sign: its list is the words on the slide)
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
       if (spec.digits) return cells.some(Boolean) ? row.cells.map(cell => (/[0-4]/.exec(cell) || ['0'])[0]).join('') : '';
       let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(spec.periods ? '; ' : ', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
@@ -49167,13 +49212,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
       const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
-      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.say(state, ui('grid.targetKept', { target: dropped.text })); }]);
-      if (figure && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
+      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.keptNote(state, dropped); }]);
+      if ((figure || (spec.numbers && !spec.chart)) && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
       if (count > 1 && !header && (matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma)) || dataBlankCorner(matrix))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
       else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
+    },
+    /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again. */
+    keptNote(state, kept) {
+      const values = [];
+      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { if (this.isNumber(state, r, c) && cell) values.push(parseWrittenNumber(cell).value); }));
+      const ratio = dataTargetRatio(values, kept.value), back = ui('grid.targetKept', { target: kept.text });
+      if (!ratio) { this.say(state, back); return; }
+      this.say(state, back + ' ' + ui('grid.targetFar', { ratio }), [[ui('grid.dropTarget'), () => { state.dropTarget = true; this.commit(state, false); this.say(state, ui('grid.targetDropped', { target: kept.value })); }]]);
+    },
+    /** A note on numbers the drawing cannot use (the grid's `bad`: "negative" for parts, stages and flows; "levels" for a heatmap's 0 to 4): the cells as words, '' when all is fine. */
+    valueNote(state) {
+      const kind = state.spec.bad;
+      if (!kind) return '';
+      const names = [];
+      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => {
+        if (!cell || !this.isNumber(state, r, c)) return;
+        const wrong = kind === 'levels' ? !/^[0-4]$/.test(cell.trim()) : parseWrittenNumber(cell).value < 0;
+        if (wrong) names.push(kind === 'levels' ? cell.trim() : (row.cells[0] ? row.cells[0] + ': ' : '') + cell.trim());
+      }));
+      if (!names.length) return '';
+      return ui(kind === 'levels' ? 'grid.noteLevels' : 'grid.noteNegative', { count: names.length, items: names.slice(0, 4).join(', ') + (names.length > 4 ? ', \u2026' : '') });
+    },
+    /** Shows the value note in the status line after a change (and takes it away again when the numbers are fine). */
+    showNote(state) {
+      const status = state.box.querySelector('.grid-status');
+      if (!status) return;
+      const note = this.valueNote(state);
+      if (note) { status.textContent = note; state.noted = note; } else if (state.noted && status.textContent === state.noted) { status.textContent = ''; state.noted = ''; }
     },
     /** After a full replace: the target line is dropped when the rows are written (the old numbers' goal does not fit new data) and returned as { value, label, text } so the status line can offer Keep; a unit that the cells now carry themselves ("€ 4", "12%") is reset; each is said. */
     dropStale(state, figure, units, notes) {
@@ -49376,7 +49449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     say(state, text, buttons) {
       const status = state.box.querySelector('.grid-status');
       if (status) {
-        status.textContent = text;
+        status.textContent = text + (this.valueNote(state) ? ' ' + this.valueNote(state) : '');
         (buttons || []).forEach(([label, run]) => { const choice = Object.assign(document.createElement('button'), { type: 'button', textContent: label }); choice.addEventListener('click', run); status.append(' ', choice); });   // (a way to take the decision the other way)
       }
       showToast(text);
@@ -49419,6 +49492,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       field.dispatchEvent(new Event('change', { bubbles: true }));
       state.last = lines;
       this.drawPreview(state);
+      this.showNote(state);
       if (editor.history[editor.history.length - 1] !== top) { if (state.stepped) editor.history.pop(); state.stepped = true; }   // (one undo step for the whole window)
     },
     /** The small picture of the slide in the window, drawn again after each write (the slide itself is behind the window). */
@@ -49460,6 +49534,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.box.appendChild(state.file);
       state.box.querySelector('.data-top').appendChild(state.preview);
       this.drawPreview(state);
+      this.showNote(state);
       state.box.querySelectorAll('input[data-r][data-c]').forEach(input => { if (this.problem(state, Number(input.dataset.r), Number(input.dataset.c))) this.mark(state, input); });
       state.sel = null;
       if (spec.notes) this.noteFormHtml(state);

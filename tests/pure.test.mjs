@@ -39,7 +39,7 @@ test('parseWrittenNumber: no number, and a decimal comma language', () => {
 test('formatWrittenNumber writes a number the way another was written', () => {
   const en = numbers('en');
   assert.equal(en.formatWrittenNumber(1234.5, en.parseWrittenNumber('1,200.0')), '1,234.5');
-  assert.equal(en.formatWrittenNumber(-3, null), '-3');
+  assert.equal(en.formatWrittenNumber(-3, null), '\u22123');
 });
 
 test('parseChartNumber: rows of a table', () => {

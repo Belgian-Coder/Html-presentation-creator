@@ -77,6 +77,8 @@ try {
     await evaluate(`location.hash = ${JSON.stringify(slide.name)}; true`);
     const shown = await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(slide.name)}`, 5000);
     await wait(1600);
+    const counted = await evaluate(`(() => { const live = window.__deckCue && window.__deckCue.live(); return live ? live.steps : 0; })()`) || 0;   // (the page's own count: a chart that shows a series or a story column per click adds clicks the markup does not name)
+    slide.steps = Math.max(slide.steps, counted);
     for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await wait(900); }   // every click of the slide
     await wait(600);
     const settleSeconds = fast ? 8 : 10;   // (only a slide still moving waits that long; a long build such as the browser mock-up takes 7 s)
