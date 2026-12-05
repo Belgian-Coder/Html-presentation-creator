@@ -155,6 +155,7 @@
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
+      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (round 63; default slides false, handout true)
     },
     exportFilePrefix: 'presentation',                 // exported files are named presentation-time-plan-<date>.json etc.
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"

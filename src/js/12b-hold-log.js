@@ -115,7 +115,7 @@
         this.box.innerHTML = '<div class="hold-title"></div><div class="hold-message"></div>';
         deck.appendChild(this.box);
       }
-      this.box.querySelector('.hold-title').textContent = DEFAULT_TITLE;
+      this.box.querySelector('.hold-title').textContent = shownTitle();
       const message = this.box.querySelector('.hold-message');
       message.textContent = this.message;
       message.hidden = !this.message;
@@ -233,7 +233,7 @@
         const head = [ui('log.colTime'), ui('log.colElapsed'), ui('log.colEvent'), ui('log.colDetails')].map(cell).join(',');
         content = '\ufeff' + [head].concat(this.entries.map(entry => [formatDay(new Date(entry.at)) + ' ' + formatClockTime(new Date(entry.at), true), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
       } else {
-        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: formatDay(new Date(this.entries[0].at)) }) + '\r\n\r\n' +
+        content = ui('log.fileHead', { title: shownTitle(), date: formatDay(new Date(this.entries[0].at)) }) + '\r\n\r\n' +
           this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
       }
       const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
