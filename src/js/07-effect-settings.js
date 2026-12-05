@@ -141,7 +141,7 @@
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
-    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1] },
+    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
     read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
@@ -199,7 +199,7 @@
   }]);
 
   effectSettings('funnel', [{
-    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1] },
+    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
     read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
@@ -218,7 +218,7 @@
       read: el => Math.max(1, Math.ceil(heatmapDigits(el).length / 7)),
       write: (el, weeks) => el.setAttribute('data-levels', (heatmapDigits(el) + '0'.repeat(weeks * 7)).slice(0, weeks * 7)) },
     { key: 'levels', label: 'fx.set.levels', note: 'fx.set.levelsNote', type: 'list', min: 1, max: 53,
-      grid: () => ({ mode: 'pipes', digits: true, headTexts: Array.from({ length: 7 }, (x, day) => new Date(2024, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' })), numbers: [0, 1, 2, 3, 4, 5, 6] }),   // (a week a row, a day a column: 0 to 4)
+      grid: () => ({ mode: 'pipes', digits: true, bad: 'levels', headTexts: Array.from({ length: 7 }, (x, day) => new Date(2024, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' })), numbers: [0, 1, 2, 3, 4, 5, 6] }),   // (a week a row, a day a column: 0 to 4)
       read: el => heatmapDigits(el).match(/.{1,7}/g) || [],
       write: (el, lines) => el.setAttribute('data-levels', lines.map(line => {   // a short line is one week: filled up with 0
         const digits = line.replace(/[^0-4]/g, '');

@@ -43,6 +43,14 @@
     const arc = (size, x2, y2) => (size ? 'A' + f(size) + ',' + f(size) + ' 0 0 1 ' + f(x2) + ',' + f(y2) : '');
     return 'M' + f(x + tl) + ',' + f(y) + 'H' + f(x + w - tr) + arc(tr, x + w, y + tr) + 'V' + f(y + h - br) + arc(br, x + w - br, y + h) + 'H' + f(x + bl) + arc(bl, x, y + h - bl) + 'V' + f(y + tl) + arc(tl, x + tl, y) + 'Z';
   }
+  /** The height in drawing units (of a drawing `width` wide) that the slide leaves a chart below its caption, 0 when the page cannot say (a copy that is not laid out). */
+  function chartRoomBelow(figure, width) {
+    const scene = figure.closest('.scene'), box = figure.getBoundingClientRect(), caption = figure.querySelector('figcaption');
+    if (!scene || !box.width) return 0;
+    const sceneBox = scene.getBoundingClientRect(), scale = box.width / width, taken = caption ? caption.getBoundingClientRect().height : 0;
+    const room = (sceneBox.bottom - box.top - taken - sceneBox.height * .07) / scale;
+    return room > 120 ? Math.floor(room) : 0;
+  }
   /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
   function drawStackedBars(figure, setup, horizontal) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
@@ -66,7 +74,7 @@
     if (horizontal) {
       const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
       const left = side.column + (ticks.low < 0 ? totalRoom : 0), scale = (width - totalRoom - left) / span, zero = left - ticks.low * scale;
-      const rowHeight = Math.min(84, Math.floor(380 / n)), top = legend.height + 24, bottom = top + n * rowHeight;
+      const room = chartRoomBelow(figure, width), budget = Math.max(n * 14, Math.min(room || 440, 520) - legend.height - 24 - 64), rowHeight = Math.min(84, Math.floor(budget / n)), top = legend.height + 24, bottom = top + n * rowHeight;
       thick = clamp(Math.round(rowHeight * .58), 10, 48);
       place = value => zero + value * scale;
       centre = i => top + rowHeight * (i + .5);
@@ -108,14 +116,14 @@
             } else outside[i].push({ s, text, mid: (lo + hi) / 2, wide: chartTextWidth(text, outSize, figure), t });
           }
         }
-        if (setup.totals && !hidden && (setup.reveal >= 0 || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
+        if (setup.totals && !hidden && ((setup.reveal >= 0 && !(s === 0 && count > 1)) || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
           const text = totalOf(i, s), at = horizontal ? [place(headOf(i, s)) + 12, c + 8] : [c, place(headOf(i, s)) - 12];
           if (setup.target !== null) {   // (the target line never strikes through a total: the total moves to the far side of the line)
             const line = place(setup.target);
             if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
           }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
-          words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
+          words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.token(i, 0)) + '" data-count-decimals="' + decimals + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
         }
       });
       marks.push(mark);

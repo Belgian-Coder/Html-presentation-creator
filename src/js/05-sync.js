@@ -449,7 +449,7 @@
     const decimals = like ? like.decimals : 0;
     const text = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: !!(like && like.group) });
     const swapped = text.replace(/[.,]/g, sign => (sign === '.' ? '\u0000' : '\u0001')).replace(/\u0000/g, like ? like.mark : '.').replace(/\u0001/g, like && like.group ? like.group : ',');
-    return (value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? '-' : '') + swapped;
+    return (value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? '\u2212' : '') + swapped;
   }
 
   /* ---- Count-ups --------------------------------------------------------------

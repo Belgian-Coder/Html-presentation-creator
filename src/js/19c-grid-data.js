@@ -74,6 +74,13 @@
     const shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (thousands commas stay)
     return { moved, value, text: before + (negative ? '-' : '') + (moved ? String(+Math.abs(value).toPrecision(12)) : shown) + (percent ? '%' : '') + (moved ? '' : after) };
   }
+  /** A number cell with its leading hyphen (after an optional currency sign) written as the real minus sign: "-12" is "\u221212", "\u20ac-3" is "\u20ac\u22123". */
+  function dataRealMinus(text) { return String(text).replace(/^([\u20ac$\u00a3\u00a5]?)-(?=\d)/, '$1\u2212'); }
+  /** How many times larger `target` is than the largest of `values` (a whole number from 10 up), else 0: a target line that far off the numbers cannot be seen with them. */
+  function dataTargetRatio(values, target) {
+    const largest = Math.max(0, ...values.filter(Number.isFinite).map(Math.abs));
+    return largest > 0 && Number.isFinite(target) && Math.abs(target) >= largest * 10 ? Math.round(Math.abs(target) / largest) : 0;
+  }
   /** A unit moved out of a cell ("ms", "x") as the chart's unit text: a word gets a space before it ("ms" gives " ms"), a sign stays close. */
   function dataUnitText(moved) { return (/^[a-z]{2,}(?:\s|$)/i.test(moved) ? ' ' : '') + moved; }
   /** True when the first of `rows` has an empty first cell, names or years in the other cells, and labels in the first column below (the shape the grid's own Export CSV writes for a chart with series). */

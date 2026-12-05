@@ -127,3 +127,20 @@ test('a file is decoded as UTF-8, else as windows-1252', () => {
   assert.equal(ctx.dataDecode(new Uint8Array([0x34, 0x20, 0x80]).buffer), '4 \u20ac');
   assert.equal(ctx.dataDecode(new Uint8Array([0xEF, 0xBB, 0xBF, 0x41]).buffer), 'A');
 });
+
+test('dataTargetRatio: a target ten times the largest number or more is said', () => {
+  const far = load(['dataTargetRatio'], { Math, Number });
+  assert.equal(far.dataTargetRatio([12.5, 14, 16.5], 200), 12);
+  assert.equal(far.dataTargetRatio([12.5, 14, 16.5], 100), 0);
+  assert.equal(far.dataTargetRatio([-40, 10], 400), 10);
+  assert.equal(far.dataTargetRatio([], 50), 0);
+  assert.equal(far.dataTargetRatio([5], NaN), 0);
+});
+
+test('dataRealMinus: a leading hyphen becomes the real minus sign', () => {
+  const minus = load(['dataRealMinus']);
+  assert.equal(minus.dataRealMinus('-12'), '\u221212');
+  assert.equal(minus.dataRealMinus('\u20ac-3'), '\u20ac\u22123');
+  assert.equal(minus.dataRealMinus('12-3'), '12-3');
+  assert.equal(minus.dataRealMinus('Q1-Q2'), 'Q1-Q2');
+});

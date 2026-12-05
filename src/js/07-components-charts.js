@@ -502,7 +502,7 @@
     const svgHeight = CHART_SIZE.height;
     const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
     const centre = { x: svgHeight / 2, y: svgHeight / 2 }, outer = svgHeight / 2 - 14, inner = outer * .56;
-    const colours = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-text-muted)', 'var(--color-line)'];
+    const colours = ['var(--seg-2, var(--color-teal))', 'var(--seg-3, var(--color-violet))', 'var(--seg-4, var(--color-rose))', 'var(--seg-5, var(--color-text-muted))', 'var(--seg-6, var(--color-line))'];   // (on a colour slide the --seg tokens are shades of its ink: the theme colours are all one colour there)
     const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + CHART_SIZE.width + ' ' + svgHeight + '" aria-hidden="true">';
     let angle = 0;
@@ -551,7 +551,7 @@
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
     const countedIn = chartUnitScale(unit) || chartUnitScale(chartUnits(rows[0].valueText).post);   // (k€ or mln: the numbers are already counted in it, so the axis never shortens them again)
-    const tickTexts = ticks.list.map(value => countedIn ? chartAmount(value, rows[0].valueText, unit, { post: 2 }) : chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
+    const scaleUnit = /^(k|K|M|bn|%)$/.test(unit), tickTexts = ticks.list.map(value => countedIn ? chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }) : scaleUnit ? chartAmount(value, '', unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }) : chartLocal(chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0)) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';

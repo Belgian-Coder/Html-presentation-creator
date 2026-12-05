@@ -135,6 +135,7 @@
     /** The cells of one row as a line of the field. */
     join(row, spec) {
       const cells = row.cells.map((cell, c) => (spec.notes ? chartCellText({ valueText: cell.trim(), note: ((row.notes || [])[c] || {}).text || '', noteStep: ((row.notes || [])[c] || {}).step || 0 }) : cell.trim()));
+      if (!spec.chart) (spec.numbers || []).forEach(c => { if (cells[c]) cells[c] = dataRealMinus(cells[c]); });   // (an effect writes a minus as the real sign: its list is the words on the slide)
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
       if (spec.digits) return cells.some(Boolean) ? row.cells.map(cell => (/[0-4]/.exec(cell) || ['0'])[0]).join('') : '';
       let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(spec.periods ? '; ' : ', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');

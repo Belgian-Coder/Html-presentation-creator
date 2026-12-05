@@ -450,6 +450,8 @@
       const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
       const paste = input.dataset.gridPaste ? JSON.parse(input.dataset.gridPaste) : null;   // (a grid paste: its header names go with the rows, in the same undo step)
       delete input.dataset.gridPaste;
+      const decimal = input.dataset.gridDecimal || '';   // (a grid's Write numbers as 1.234,5: the deck setting, in the same undo step)
+      delete input.dataset.gridDecimal;
       if (!setting) return;
       if (setting.fromTable && this.linkedTable(found.element)) { showToast(ui('data.linkedField', { name: this.linkedTable(found.element) })); editor.renderPanel(); return; }   // (the table writes these lines)
       let value = input.value;
@@ -465,7 +467,7 @@
         value = String(value).trim();
       }
       const before = runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.read(found.element), null);
-      if (!paste && JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
-      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => { setting.write(found.element, value); if (paste && setting.afterPaste) setting.afterPaste(found.element, paste); }), { rerender: true });
+      if (!paste && !decimal && JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
+      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => { setting.write(found.element, value); if (decimal) editor.model.getElementById('deck').setAttribute('data-decimal', decimal); if (paste && setting.afterPaste) setting.afterPaste(found.element, paste); }), { rerender: true });
     },
   };

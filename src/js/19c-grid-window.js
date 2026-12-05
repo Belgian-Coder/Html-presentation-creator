@@ -269,13 +269,41 @@
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
       const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
-      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.say(state, ui('grid.targetKept', { target: dropped.text })); }]);
-      if (figure && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
+      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.keptNote(state, dropped); }]);
+      if ((figure || (spec.numbers && !spec.chart)) && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
       if (count > 1 && !header && (matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma)) || dataBlankCorner(matrix))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
       else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
+    },
+    /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again. */
+    keptNote(state, kept) {
+      const values = [];
+      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { if (this.isNumber(state, r, c) && cell) values.push(parseWrittenNumber(cell).value); }));
+      const ratio = dataTargetRatio(values, kept.value), back = ui('grid.targetKept', { target: kept.text });
+      if (!ratio) { this.say(state, back); return; }
+      this.say(state, back + ' ' + ui('grid.targetFar', { ratio }), [[ui('grid.dropTarget'), () => { state.dropTarget = true; this.commit(state, false); this.say(state, ui('grid.targetDropped', { target: kept.value })); }]]);
+    },
+    /** A note on numbers the drawing cannot use (the grid's `bad`: "negative" for parts, stages and flows; "levels" for a heatmap's 0 to 4): the cells as words, '' when all is fine. */
+    valueNote(state) {
+      const kind = state.spec.bad;
+      if (!kind) return '';
+      const names = [];
+      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => {
+        if (!cell || !this.isNumber(state, r, c)) return;
+        const wrong = kind === 'levels' ? !/^[0-4]$/.test(cell.trim()) : parseWrittenNumber(cell).value < 0;
+        if (wrong) names.push(kind === 'levels' ? cell.trim() : (row.cells[0] ? row.cells[0] + ': ' : '') + cell.trim());
+      }));
+      if (!names.length) return '';
+      return ui(kind === 'levels' ? 'grid.noteLevels' : 'grid.noteNegative', { count: names.length, items: names.slice(0, 4).join(', ') + (names.length > 4 ? ', \u2026' : '') });
+    },
+    /** Shows the value note in the status line after a change (and takes it away again when the numbers are fine). */
+    showNote(state) {
+      const status = state.box.querySelector('.grid-status');
+      if (!status) return;
+      const note = this.valueNote(state);
+      if (note) { status.textContent = note; state.noted = note; } else if (state.noted && status.textContent === state.noted) { status.textContent = ''; state.noted = ''; }
     },
     /** After a full replace: the target line is dropped when the rows are written (the old numbers' goal does not fit new data) and returned as { value, label, text } so the status line can offer Keep; a unit that the cells now carry themselves ("€ 4", "12%") is reset; each is said. */
     dropStale(state, figure, units, notes) {
@@ -478,7 +506,7 @@
     say(state, text, buttons) {
       const status = state.box.querySelector('.grid-status');
       if (status) {
-        status.textContent = text;
+        status.textContent = text + (this.valueNote(state) ? ' ' + this.valueNote(state) : '');
         (buttons || []).forEach(([label, run]) => { const choice = Object.assign(document.createElement('button'), { type: 'button', textContent: label }); choice.addEventListener('click', run); status.append(' ', choice); });   // (a way to take the decision the other way)
       }
       showToast(text);
@@ -521,6 +549,7 @@
       field.dispatchEvent(new Event('change', { bubbles: true }));
       state.last = lines;
       this.drawPreview(state);
+      this.showNote(state);
       if (editor.history[editor.history.length - 1] !== top) { if (state.stepped) editor.history.pop(); state.stepped = true; }   // (one undo step for the whole window)
     },
     /** The small picture of the slide in the window, drawn again after each write (the slide itself is behind the window). */
@@ -562,6 +591,7 @@
       state.box.appendChild(state.file);
       state.box.querySelector('.data-top').appendChild(state.preview);
       this.drawPreview(state);
+      this.showNote(state);
       state.box.querySelectorAll('input[data-r][data-c]').forEach(input => { if (this.problem(state, Number(input.dataset.r), Number(input.dataset.c))) this.mark(state, input); });
       state.sel = null;
       if (spec.notes) this.noteFormHtml(state);
