@@ -22,7 +22,7 @@
                                          as "nine periods or more", for CSS that would else need :has()); the canvas copies them
                                          from the still copy and cleanCopy removes them
        settled(element)                  false while it still plays (render_check waits; see deckSettled)
-       adjust: { read(element), write(element, value), min, max, step, label }
+       adjust: { read(element), write(element, value), min, max, step, label }   (label: the ui key of the number's name)
                                          a number the presenter can change on the slide while presenting (− and + or
                                          typing): not saved; the other window follows
        settings, hint                    fields for the editor's Element tab (Effect section): see EFFECT SETTINGS
@@ -30,6 +30,7 @@
        target(element), cue              what it shows in a few words ("1,284") and the ui key of what its click does
                                          ("rolls the number to {target}"), for an effect that waits for a click: an
                                          empty click item inside it starts it (see effectWaitingFor)
+       triggers(element)                 optional: its starting click items when they are not inside it (the poll's poll-go beside its rows)
      The live element gets class fx-live: its CSS plays only under .fx-live. A still copy is built again from scratch,
      then loses fx-live and the − + bar. The editor's canvas never runs effects: it shows the HTML as written (with the
      still drawing of a canvasDrawing effect).
@@ -62,13 +63,15 @@
   function effectTriggers(element) {
     return Array.from(element.querySelectorAll('[data-reveal-step]')).filter(item => !item.children.length && !item.textContent.trim());
   }
+  /** The click items that start an effect element: its own triggers(), else the empty ones inside it. */
+  function effectStarters(effect, element) { return effect.triggers ? effect.triggers(element) : effectTriggers(element); }
   /** The effect that click `step` of the slide starts, as [effect, element], or null. */
   function effectWaitingFor(scene, step) {
-    return effectsIn(scene).find(([effect, element]) => effect.step && effectTriggers(element).some(item => revealStepOf(item) === step)) || null;
+    return effectsIn(scene).find(([effect, element]) => effect.step && effectStarters(effect, element).some(item => revealStepOf(item) === step)) || null;
   }
   /** The first click an effect element waits for, or 0 when it plays by itself. */
   function effectFirstClick(effect, element) {
-    const steps = effect.step ? effectTriggers(element).map(revealStepOf).filter(step => step > 0) : [];
+    const steps = effect.step ? effectStarters(effect, element).map(revealStepOf).filter(step => step > 0) : [];
     return steps.length ? Math.min(...steps) : 0;
   }
   /** An effect's name as people read it ("Split flap"). */
@@ -212,7 +215,9 @@
       bar.innerHTML = '<button type="button" data-fx-change="-1">−</button><input type="number" inputmode="numeric"><button type="button" data-fx-change="1">+</button>';
       const input = bar.querySelector('input');
       input.min = adjust.min; input.max = adjust.max; input.step = adjust.step || 1;
-      input.setAttribute('aria-label', adjust.label || ui('fx.adjust'));
+      input.setAttribute('aria-label', ui(adjust.label || 'fx.adjust'));
+      bar.querySelector('[data-fx-change="-1"]').setAttribute('aria-label', ui('fx.adjustLess'));
+      bar.querySelector('[data-fx-change="1"]').setAttribute('aria-label', ui('fx.adjustMore'));
       input.value = adjust.read(element);
       const apply = value => {
         const clean = clamp(Number(value), adjust.min, adjust.max);

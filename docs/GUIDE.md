@@ -325,7 +325,9 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 Tips for single layouts:
 
 - **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room.
-- **Wheel.** It lands on other names each time you present (the same in the audience window).
+- **Wheel.** It lands on other names each time you present (the same in the audience window). A name wins once: past winners turn grey until every name has won. Point at the wheel and press *New round* to open all names again.
+- **Exercise countdown.** Leave the slide while it runs and come back with Back: the clock goes on with the time left.
+- **Poll results.** The percentages count up while the bars grow; the winning row glows once.
 - **Sankey flow.** The words of a middle stage sit in a small pill beside its node, so no band runs under them.
 - **Editorial theme.** Big numbers use lining figures (a theme can set `--font-numbers`).
 - **Closing slide.** Its QR code is centred on the text and keeps its quiet zone. A short link shows under *Scan for the slides*. Change the address in the Element tab and the link follows until you type your own.

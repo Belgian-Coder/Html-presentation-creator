@@ -4,18 +4,19 @@
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
      changed in the Texts drawer. The end time is set when the slide first comes on and kept while it
-     lies ahead, so going back and forth does not restart the break. */
+     lies ahead, so going back and forth does not restart the break; a break that is over stays over with Back
+     (as the exercise timer), and starts again only when the slide comes on from its start. */
   function breakTimerParts(timer) {
     const time = timer.querySelector('.break-time');
     return { time, countdown: timer.querySelector('.break-countdown'), minutes: Math.max(0, parseFloat(time && time.getAttribute('data-minutes')) || 0) };
   }
 
-  /** Starts (or goes on with) a break timer: keeps its end time, tells the audience window, writes "Back at" and counts down each second. */
-  function startBreakTimer(timer, scene) {
+  /** Starts (or goes on with) a break timer: keeps its end time (also one that is over, with `keepEnded`), tells the audience window, writes "Back at" and counts down each second. */
+  function startBreakTimer(timer, scene, keepEnded) {
     const { time, countdown, minutes } = breakTimerParts(timer);
     if (!time || !countdown) return;
     clearTimeout(timer.breakTick);   // one countdown per timer, also when it is started again
-    if (!timer.breakEndsAt || timer.breakEndsAt <= Date.now() || timer.breakMinutes !== minutes) {
+    if (!timer.breakEndsAt || (timer.breakEndsAt <= Date.now() && !keepEnded) || timer.breakMinutes !== minutes) {
       // whole seconds, so both windows (which start the slide together) count the same
       timer.breakEndsAt = Math.ceil((Date.now() + minutes * 60000) / 1000) * 1000;
       timer.breakMinutes = minutes;
@@ -50,7 +51,7 @@
       scene.querySelectorAll('.break-timer').forEach(timer => {
         timer.breakEndsAt = payload.endsAt;
         timer.breakMinutes = breakTimerParts(timer).minutes;
-        if (scene.classList.contains('is-active')) startBreakTimer(timer, scene);
+        if (scene.classList.contains('is-active')) startBreakTimer(timer, scene, true);   // (the presenting window's end time, also one that is over)
       });
     },
   };

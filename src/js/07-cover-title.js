@@ -72,7 +72,7 @@
       scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
       scene.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
       fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile)
-      scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene)));
+      scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene, !!showEndState)));
       agenda.markVisited(scene);
     },
     /** A step (click) of the slide's videos; also called right after enter with its first step. */
@@ -115,7 +115,7 @@
         runEffects(scene, 'build');
         if (!active) quietHiddenSlide(scene, true);   // (built again while not shown: its endless loops wait for the next visit)
         if (active) {
-          scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene)));
+          scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene, true)));
           runEffects(scene, 'enter', scene, effectInfo(state.step > 0));
           runEffects(scene, 'step', state.step, scene, effectInfo(state.step > 0));
         }
