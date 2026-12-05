@@ -1,0 +1,485 @@
+<!--@ Hidden slide layouts for + Slide, part 3 (from the word and compare layouts). -->
+<!--@ used by: js/17-editor-panel.js and js/17-editor-layouts.js (+ Slide) -->
+<!--@ where: editor-only -->
+    <!-- TEMPLATE · kinetic text: change the sentence; put the word that should hit hardest in <span class="key"> -->
+    <section class="scene" data-name="template-kinetic" data-category="text" data-keywords="kinetic words motion wow" data-title="Template: Kinetic text" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <h2 class="reveal" style="--order:1">Words that <span class="highlight">hit</span></h2>
+        <p class="fx-kinetic" data-split="word" style="--split-stagger: 420ms">Make every word <span class="key">land</span></p>
+      </div>
+      <aside class="speaker-notes">
+        <p>The words slam in one by one when the slide comes on, no clicks. Each hit shakes the line and flashes; the key word glows.</p>
+        <p>To change it: type over the sentence and keep the key word inside the span with class "key". The time between words is --split-stagger.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · decode headline: change the headline and the subtitle; the glyphs and the timing come from the script -->
+    <section class="scene" data-name="template-decode" data-category="text" data-keywords="decode scramble headline wow" data-title="Template: Decode headline" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Incoming</div>
+        <h2 class="reveal" style="--order:1">A message <span class="highlight">appears</span></h2>
+        <div class="fx-decode reveal" style="--order:2">
+          <div class="fx-decode-title">The signal beats the noise</div>
+          <p class="subtitle fx-decode-sub">Say it once, say it clearly.</p>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>The headline starts as flickering characters and resolves from left to right. The subtitle fades in after.</p>
+        <p>To change it: type over the headline (about 40 characters fit on two lines) and the subtitle.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · split-flap board: change the text lines (2 or 3, up to 26 characters each); the board is built from them -->
+    <section class="scene" data-name="template-split-flap" data-category="text" data-keywords="split flap board airport" data-title="Template: Split-flap board" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Departures</div>
+        <h2 class="reveal" style="--order:1">Next stop: <span class="highlight">the point</span></h2>
+        <div class="fx-split-flap reveal" style="--order:2">
+          <p>Next stop: Clarity</p>
+          <p>Gate 12 · Boarding</p>
+          <p>Departs in 5 minutes</p>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each letter flips through the alphabet until it lands on the message. No clicks.</p>
+        <p>To change it: type over the lines. Lines longer than 26 characters are cut on the board.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · marker phrases: change the sentence; each span class="mk" gets a highlighter sweep on its own click (data-reveal-step 1, 2, 3) -->
+    <section class="scene" data-name="template-marker" data-category="text" data-keywords="marker highlight underline phrases" data-title="Template: Marker phrases" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Remember</div>
+        <h2 class="reveal" style="--order:1">Three phrases, <span class="highlight">one per click</span></h2>
+        <p class="fx-marker reveal" style="--order:2">A good slide <span class="mk" data-reveal-step="1">says one thing</span>, says it <span class="mk" data-reveal-step="2">plainly</span>, and then <span class="mk" data-reveal-step="3">steps aside</span>.</p>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click sweeps a highlighter over the next phrase.</p>
+        <p>To change it: type over the sentence. Keep the three spans and their step numbers. Another colour: style="--mk: var(--color-rose)".</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · swap word: change the start of the sentence, the old word (class fx-swap-old) and the new word (class fx-swap-new) -->
+    <section class="scene" data-name="template-swap-word" data-category="text" data-keywords="swap word rotate headline" data-title="Template: Swap a word" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Before and after</div>
+        <h2 class="reveal" style="--order:1">One word <span class="highlight">changes</span></h2>
+        <p class="fx-swap reveal" style="--order:2">Presenting is <span class="fx-swap-slot"><span class="fx-swap-old" data-reveal-step="1" data-reveal-effect="strike">hard</span><span class="fx-swap-new" data-reveal-step="1" data-split="letter" data-split-effect="type" style="--split-stagger: 110ms">easy</span></span></p>
+      </div>
+      <aside class="speaker-notes">
+        <p>One click: the old word is struck out and drops away, then the new word writes itself in.</p>
+        <p>To change it: type over the three texts. Keep the two spans together inside the slot.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · gradient fill word: change the big word (short words fit best, up to about 9 letters) and the subtitle -->
+    <section class="scene" data-name="template-fill-text" data-category="text" data-keywords="gradient fill word headline" data-title="Template: Gradient fill word" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">One word</div>
+        <h2 class="reveal" style="--order:1">Say it <span class="highlight">big</span></h2>
+        <div class="fx-fill-text">
+          <p class="fx-fill-word" style="--order:2">Momentum</p>
+          <p class="subtitle reveal" style="--order:3">The colours keep moving, and a light sweeps across once.</p>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>One giant word with a slowly moving gradient. A light sweeps over it when the slide comes on.</p>
+        <p>To change it: type over the word and the subtitle. The colours follow the theme.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · word cloud: change the words; data-weight 1 to 5 sets the size (5 is the biggest) -->
+    <section class="scene" data-name="template-word-cloud" data-category="text" data-keywords="word cloud tags themes" data-title="Template: Word cloud" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Themes</div>
+        <h2 class="reveal" style="--order:1">What good talks <span class="highlight">share</span></h2>
+        <ul class="fx-word-cloud">
+          <li data-weight="2">Pause</li>
+          <li data-weight="5">Clarity</li>
+          <li data-weight="1">Notes</li>
+          <li data-weight="3">Focus</li>
+          <li data-weight="2">Humour</li>
+          <li data-weight="4">Story</li>
+          <li data-weight="1">Timing</li>
+          <li data-weight="3">Rhythm</li>
+          <li data-weight="2">Eye contact</li>
+          <li data-weight="4">Pace</li>
+          <li data-weight="1">Breath</li>
+          <li data-weight="3">Visuals</li>
+          <li data-weight="2">Voice</li>
+          <li data-weight="1">Slides</li>
+          <li data-weight="3">Contrast</li>
+          <li data-weight="2">Practice</li>
+          <li data-weight="1">Questions</li>
+          <li data-weight="3">Energy</li>
+        </ul>
+      </div>
+      <aside class="speaker-notes">
+        <p>The words fly in from all sides, settle into the cloud, and then float gently.</p>
+        <p>To change it: type over the words (12 to 20 fit) and set data-weight from 1 to 5 for the size.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · terminal: change the lines; class "cmd" is a command (typed), class "out" is its output; each command has its own data-reveal-step -->
+    <section class="scene" data-name="template-terminal" data-category="text" data-keywords="terminal code command console" data-title="Template: Terminal" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Live demo</div>
+        <h2 class="reveal" style="--order:1">Three commands, <span class="highlight">three clicks</span></h2>
+        <div class="fx-terminal reveal" style="--order:2">
+          <div class="fx-term-bar">
+            <span class="fx-term-dots"><i></i><i></i><i></i></span>
+            <span class="fx-term-title">demo — bash</span>
+          </div>
+          <div class="fx-term-body">
+            <p class="cmd" data-reveal-step="1">npm run build</p>
+            <p class="out" data-reveal-step="1">Compiled 42 files in 1.2 s</p>
+            <p class="cmd" data-reveal-step="2">npm test</p>
+            <p class="out" data-reveal-step="2">18 tests passed</p>
+            <p class="out" data-reveal-step="2">0 failed</p>
+            <p class="cmd" data-reveal-step="3">npm run deploy</p>
+            <p class="out" data-reveal-step="3">Live at example.com</p>
+          </div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>One click types the next command; its output appears right after. The prompt waits for the next click.</p>
+        <p>To change it: type over the lines. A command is class "cmd"; every line gets the step number of its command.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · before/after slider: change the two labels and notes; click 1 sweeps the divider, the round handle can be dragged -->
+    <section class="scene" data-name="template-before-after" data-category="compare" data-keywords="before after slider compare photo image picture" data-title="Template: Before/after slider" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Compare</div>
+        <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
+        <div class="fx-before-after reveal" style="--order:2">
+          <div class="ba-pic ba-after"></div>
+          <div class="ba-pic ba-before"></div>
+          <div class="ba-label ba-label-before"><b>Before</b><span>Slow and messy</span></div>
+          <div class="ba-label ba-label-after"><b>After</b><span>Clean and fast</span></div>
+          <div class="ba-divider"><span class="ba-handle"></span></div>
+          <span class="ba-step" data-reveal-step="1" aria-hidden="true"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Click once and the divider sweeps across (the labels sit above the picture); drag the round handle to compare by hand.</p>
+        <p>To use photos, put an image in an .image-frame in place of each CSS picture (.ba-pic).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · balance scale: one item per click drops onto its pan; data-weight (1 to 4) decides how far the beam tips -->
+    <section class="scene" data-name="template-balance" data-category="compare" data-keywords="balance scale pros cons" data-title="Template: Balance scale" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Decision</div>
+        <h2 class="reveal" style="--order:1">Worth the <span class="highlight">trade-off</span>?</h2>
+        <div class="fx-balance reveal" style="--order:2">
+          <div class="bal-stand"></div>
+          <div class="bal-beam"></div>
+          <div class="bal-pivot"></div>
+          <div class="bal-pan bal-pros">
+            <div class="bal-load">
+              <span class="bal-item" data-reveal-step="1" data-weight="2">Quick to set up</span>
+              <span class="bal-item" data-reveal-step="3" data-weight="2">Saves hours</span>
+              <span class="bal-item" data-reveal-step="5" data-weight="1">Easy to learn</span>
+            </div>
+            <div class="bal-plate"><b>Pros</b></div>
+          </div>
+          <div class="bal-pan bal-cons">
+            <div class="bal-load">
+              <span class="bal-item" data-reveal-step="2" data-weight="1">Monthly fee</span>
+              <span class="bal-item" data-reveal-step="4" data-weight="1">Needs training</span>
+            </div>
+            <div class="bal-plate"><b>Cons</b></div>
+          </div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click drops one argument on its pan and the beam tips toward the heavier side.</p>
+        <p>To change it: edit the item texts, move items between the two pans, and set data-weight on each item.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · versus screen: edit the two names and their three points; click 1 slides the halves in and slams the VS -->
+    <section class="scene" data-name="template-versus" data-category="compare" data-keywords="versus vs compare two table" data-title="Template: Versus" data-estimate="40">
+      <div class="content wide">
+        <div class="eyebrow reveal" style="--order:0">Head to head</div>
+        <h2 class="reveal" style="--order:1">Two ways, <span class="highlight">one choice</span></h2>
+        <div class="fx-versus" data-reveal-step="1">
+          <div class="vs-side vs-left"><h3>Build it</h3><ul><li>Fits us exactly</li><li>Slower to start</li><li>We own the code</li></ul></div>
+          <div class="vs-side vs-right"><h3>Buy it</h3><ul><li>Ready this week</li><li>Monthly fee</li><li>Less control</li></ul></div>
+          <span class="vs-bolt" aria-hidden="true"><i></i></span>
+          <span class="vs-flash" aria-hidden="true"></span>
+          <b class="vs-badge">VS</b>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>One click: both sides slide in, VS slams down with a flash.</p>
+        <p>To change it: edit the two names, the three points on each side and the title.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · three plans: the card with class plan-best and data-reveal-step="1" is the one that gets the lift on click 1 -->
+    <section class="scene" data-name="template-plans" data-category="compare" data-keywords="plans pricing compare three options table" data-title="Template: Plans, one recommended" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Options</div>
+        <h2 class="reveal" style="--order:1">Pick the <span class="highlight">right plan</span></h2>
+        <div class="fx-plans reveal" style="--order:2">
+          <div class="plan"><div class="plan-card"><h3>Starter</h3><div class="plan-price">$9<small data-check-quiet>per month</small></div><ul><li>One project</li><li>Basic support</li><li>Weekly report</li></ul></div></div>
+          <div class="plan plan-best" data-reveal-step="1"><div class="plan-card"><span class="plan-ribbon">Best choice</span><h3>Team</h3><div class="plan-price">$29<small data-check-quiet>per month</small></div><ul><li>Ten projects</li><li>Priority support</li><li>Daily report</li></ul></div></div>
+          <div class="plan"><div class="plan-card"><h3>Large</h3><div class="plan-price">$99<small data-check-quiet>per month</small></div><ul><li>Unlimited projects</li><li>Named contact</li><li>Live dashboard</li></ul></div></div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Walk through the three cards, then click: the recommended one lifts and glows, the others step back.</p>
+        <p>To recommend another card, move class plan-best and data-reveal-step="1" to it (and move the ribbon span inside it).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · ranking ladder: write the rows in FINAL order (best first); data-start is the starting place, data-reveal-step the click that puts a row in place -->
+    <section class="scene" data-name="template-ranking" data-category="compare" data-keywords="ranking ladder top list podium" data-title="Template: Ranking ladder" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Ranking</div>
+        <h2 class="reveal" style="--order:1">Our <span class="highlight">top five</span></h2>
+        <ol class="fx-ranking reveal" style="--order:2">
+          <li class="rank-row" data-start="4" data-reveal-step="5"><span class="rank-num"></span><b class="rank-name">Ease of use</b><span class="rank-note">Anyone can start</span></li>
+          <li class="rank-row" data-start="1" data-reveal-step="4"><span class="rank-num"></span><b class="rank-name">Speed</b><span class="rank-note">Fast every day</span></li>
+          <li class="rank-row" data-start="5" data-reveal-step="3"><span class="rank-num"></span><b class="rank-name">Price</b><span class="rank-note">Fair for what it does</span></li>
+          <li class="rank-row" data-start="2" data-reveal-step="2"><span class="rank-num"></span><b class="rank-name">Support</b><span class="rank-note">Answers within a day</span></li>
+          <li class="rank-row" data-start="3" data-reveal-step="1"><span class="rank-num"></span><b class="rank-name">Looks</b><span class="rank-note">Nice, but not vital</span></li>
+        </ol>
+      </div>
+      <aside class="speaker-notes">
+        <p>The rows start jumbled. Each click moves one row to its final place, counting up from fifth to first.</p>
+        <p>To change it: write the rows best first, give each a different data-start (1 to 5) and data-reveal-step (the click that places it; give all rows 1 to place them at once).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · phone and laptop: change the title; for real screens swap each .fx-page for a tall <img class="fx-page" data-asset="img/x.png"> -->
+    <section class="scene" data-name="template-device" data-category="media" data-keywords="phone laptop app mockup screen image picture" data-title="Template: Phone and laptop" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Product</div>
+        <h2 class="reveal" style="--order:1">Same page, <span class="highlight">every screen</span></h2>
+        <div class="fx-device reveal" style="--order:2">
+          <i class="fx-click" data-reveal-step="1"></i>
+          <div class="fx-laptop">
+            <div class="fx-laptop-lid">
+              <div class="fx-screen">
+                <div class="fx-page" aria-hidden="true">
+                  <b class="fx-nav"></b><b class="fx-hero"></b><i class="fx-line"></i><i class="fx-line m"></i>
+                  <div class="fx-cards"><b></b><b></b><b></b></div>
+                  <i class="fx-line"></i><i class="fx-line s"></i><b class="fx-hero alt"></b>
+                  <div class="fx-cards two"><b></b><b></b></div>
+                  <i class="fx-line"></i><i class="fx-line m"></i><i class="fx-line s"></i>
+                  <div class="fx-cards"><b></b><b></b><b></b></div>
+                  <b class="fx-hero rose"></b><i class="fx-line"></i><i class="fx-line m"></i>
+                </div>
+              </div>
+            </div>
+            <div class="fx-laptop-base"></div>
+          </div>
+          <div class="fx-phone-wrap">
+            <div class="image-frame fx-phone" data-frame="phone">
+              <div class="fx-screen">
+                <div class="fx-page" aria-hidden="true">
+                  <b class="fx-nav"></b><b class="fx-hero"></b><i class="fx-line"></i><i class="fx-line m"></i>
+                  <div class="fx-cards"><b></b><b></b><b></b></div>
+                  <i class="fx-line"></i><i class="fx-line s"></i><b class="fx-hero alt"></b>
+                  <div class="fx-cards two"><b></b><b></b></div>
+                  <i class="fx-line"></i><i class="fx-line m"></i><i class="fx-line s"></i>
+                  <div class="fx-cards"><b></b><b></b><b></b></div>
+                  <b class="fx-hero rose"></b><i class="fx-line"></i><i class="fx-line m"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Show the same page on both devices; click once to bring the phone forward. Change the title by typing over it.</p>
+        <p>Real screens: put a tall screenshot in each screen as &lt;img class="fx-page" data-asset="img/x.png" alt=""&gt; in place of the drawn page (the Image tool replaces the file); it scrolls the same way.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · browser window: change the web address text; for a real page replace the blocks in .fx-site with <img data-asset="img/x.png" alt=""> -->
+    <section class="scene" data-name="template-browser" data-category="media" data-keywords="browser website web page mockup image picture" data-title="Template: Browser window" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Demo</div>
+        <h2 class="reveal" style="--order:1">From address to <span class="highlight">page</span></h2>
+        <div class="fx-browser image-frame reveal" style="--order:2" data-frame="browser">
+          <i class="fx-click" data-reveal-step="1"></i>
+          <div class="fx-bar">
+            <span class="fx-nav-dots"></span>
+            <div class="fx-pill"><span class="fx-url">example.com/launch</span></div>
+          </div>
+          <div class="fx-view">
+            <div class="fx-site">
+              <b class="fx-nav"></b>
+              <b class="fx-hero"></b>
+              <i class="fx-line"></i>
+              <i class="fx-line m"></i>
+              <div class="fx-cards"><b></b><b></b><b></b></div>
+              <i class="fx-line"></i>
+              <i class="fx-line s"></i>
+              <b class="fx-hero alt"></b>
+              <div class="fx-cards two"><b></b><b></b></div>
+              <i class="fx-line"></i>
+              <i class="fx-line m"></i>
+              <div class="fx-cards"><b></b><b></b><b></b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>One click: the address is typed, the page loads and builds up, then scrolls. Change the address by typing over it.</p>
+        <p>Real page: replace the drawn blocks inside the page area (.fx-site) with one tall &lt;img data-asset="img/x.png" alt=""&gt;; it fades in and scrolls the same way.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · waterfall chart: one list item per bar. First the start value, then each change (its sign is the number's sign: +35, −18), last the total. Each click adds one bar; the <em> is its short explanation -->
+    <section class="scene" data-name="template-waterfall" data-category="numbers" data-keywords="waterfall bridge walk revenue profit change contribution variance" data-title="Template: waterfall chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Revenue bridge</div>
+        <h2 class="reveal" style="--order:1">From 120 to <span class="highlight">150</span>, step by step</h2>
+        <div class="fx-waterfall reveal" style="--order:2">
+          <ol>
+            <li><b>Start</b><span>120</span><em>Last year's revenue, in thousands.</em></li>
+            <li data-reveal-step="1"><b>New customers</b><span>+35</span><em>The new pricing page brought 35 more.</em></li>
+            <li data-reveal-step="2"><b>Upsell</b><span>+22</span><em>Existing customers moved to bigger plans.</em></li>
+            <li data-reveal-step="3"><b>Churn</b><span>−18</span><em>Eighteen left, most of them in the first month.</em></li>
+            <li data-reveal-step="4"><b>Discounts</b><span>−9</span><em>The spring offer cost nine.</em></li>
+            <li data-reveal-step="5"><b>Total</b><span>150</span><em>A net gain of 30, and a quarter to build on.</em></li>
+          </ol>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Click once per bar: it grows, glows and its explanation appears below. The last click shows the total.</p>
+        <p>To change it: type over the names and numbers (a + or − sign sets the direction), or use the Bars field in the Element tab (one line per bar: "+ Name: 35 | explanation"). The last line is the total.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · radar chart: the qualities are the numbered list (3 to 8), one list item per thing compared (name, then one number per quality in the same order). A data-highlight on an item draws it in the accent colour; a data-reveal-step brings the next one in on a click -->
+    <section class="scene" data-name="template-radar" data-category="numbers" data-keywords="compare benchmark radar spider skills strengths profile vendors" data-title="Template: radar chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Vendor comparison</div>
+        <h2 class="reveal" style="--order:1">Where we are <span class="highlight">ahead</span></h2>
+        <div class="fx-radar reveal" style="--order:2">
+          <ol>
+            <li>Speed</li>
+            <li>Quality</li>
+            <li>Price</li>
+            <li>Support</li>
+            <li>Reach</li>
+            <li>Security</li>
+          </ol>
+          <ul>
+            <li data-highlight><b>Us</b><span>9, 8, 7, 9, 6, 8</span></li>
+            <li data-reveal-step="1"><b>Rival A</b><span>6, 7, 9, 5, 8, 6</span></li>
+            <li data-reveal-step="2"><b>Rival B</b><span>7, 5, 6, 7, 9, 7</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Our shape comes first. Each click adds one rival, so the audience sees where the shapes differ.</p>
+        <p>To change it: use the Items and Qualities fields in the Element tab (one line per item: "Name: 9, 8, 7 ..."; a * in front marks the one in the accent colour).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · slope chart: one list item per line (name, then the value before and the value after). data-from and data-to name the two columns. Rising lines are teal, falling ones rose; data-highlight draws one in the accent colour -->
+    <section class="scene" data-name="template-slope" data-category="numbers" data-keywords="before after change slope trend ranking movement growth decline" data-title="Template: slope chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Customer satisfaction</div>
+        <h2 class="reveal" style="--order:1">Support <span class="highlight">climbed</span>, pricing slipped</h2>
+        <div class="fx-slope reveal" style="--order:2" data-from="2022" data-to="2025">
+          <ul>
+            <li data-highlight><b>Support</b><span>62%, 84%</span></li>
+            <li><b>Onboarding</b><span>48%, 73%</span></li>
+            <li><b>Reliability</b><span>80%, 86%</span></li>
+            <li><b>Docs</b><span>55%, 66%</span></li>
+            <li><b>Pricing</b><span>71%, 58%</span></li>
+            <li><b>Mobile app</b><span>66%, 52%</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>The lines draw one by one, left to right. Lead with the highlighted one, then name the two that fell.</p>
+        <p>To change it: use the Lines field in the Element tab (one line per item: "Name: 62%, 84%") and the two column names.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · dumbbell chart: one list item per row (name, then our value and the other value). data-a and data-b name the two dots. Rows are sorted by the gap, the biggest lead first; the gap is written at the end -->
+    <section class="scene" data-name="template-dumbbell" data-category="numbers" data-keywords="gap versus market dumbbell benchmark difference compare lead lag" data-title="Template: dumbbell chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Us against the market</div>
+        <h2 class="reveal" style="--order:1">Ahead on five, <span class="highlight">behind on price</span></h2>
+        <div class="fx-dumbbell reveal" style="--order:2" data-a="Us" data-b="Market">
+          <ul>
+            <li data-highlight><b>Warranty</b><span>72%, 55%</span></li>
+            <li><b>Quality</b><span>91%, 80%</span></li>
+            <li><b>Support</b><span>86%, 71%</span></li>
+            <li><b>Delivery</b><span>78%, 74%</span></li>
+            <li><b>Brand</b><span>58%, 64%</span></li>
+            <li><b>Price</b><span>62%, 70%</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each bar stretches from our value to the market's. Teal means we lead, rose means we trail.</p>
+        <p>To change it: use the Rows field in the Element tab (one line per row: "Name: 72%, 55%") and the names of the two dots.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · bubble chart: one list item per bubble (name, then x, y and size). data-x and data-y name the axes; data-quadrant="x, y" draws the dividing lines (leave it out for none). A data-highlight draws one bubble in the accent colour -->
+    <section class="scene" data-name="template-bubble" data-category="numbers" data-keywords="scatter bubble correlation segments markets portfolio positioning quadrant" data-title="Template: bubble chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Markets</div>
+        <h2 class="reveal" style="--order:1">Spend, retention and <span class="highlight">size</span></h2>
+        <div class="fx-bubble-chart reveal" style="--order:2" data-x="Spend per customer (€)" data-y="Retention (%)" data-quadrant="90, 70">
+          <ul>
+            <li><b>Nordics</b><span>140, 91, 18</span></li>
+            <li><b>Benelux</b><span>95, 84, 24</span></li>
+            <li data-highlight><b>DACH</b><span>120, 78, 42</span></li>
+            <li><b>UK</b><span>80, 66, 55</span></li>
+            <li><b>France</b><span>60, 58, 36</span></li>
+            <li><b>Iberia</b><span>45, 71, 20</span></li>
+            <li><b>Italy</b><span>70, 49, 28</span></li>
+            <li><b>Poland</b><span>35, 62, 12</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>The biggest bubbles pop in first. The dashed lines split the markets into four groups.</p>
+        <p>To change it: use the Bubbles field in the Element tab (one line per bubble: "Name: x, y, size") and the two axis names.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · small multiples: one list item per panel (name, then one number per period, separated by commas); the periods list below is the shared axis, one click each. data-kind="bar" draws bars -->
+    <section class="scene" data-name="template-small-multiples" data-category="numbers" data-keywords="small multiples panels regions scenarios trends compare charts grid" data-title="Template: small multiples" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Regions</div>
+        <h2 class="reveal" style="--order:1">Six regions, <span class="highlight">one scale</span></h2>
+        <div class="fx-multiples reveal" style="--order:2" data-kind="line">
+          <ul>
+            <li><b>North</b><span>12, 18, 26, 31, 38, 44</span></li>
+            <li><b>South</b><span>20, 22, 21, 27, 30, 29</span></li>
+            <li><b>East</b><span>8, 11, 15, 14, 21, 33</span></li>
+            <li><b>West</b><span>30, 28, 31, 35, 34, 40</span></li>
+            <li><b>Online</b><span>5, 9, 17, 24, 36, 50</span></li>
+            <li><b>Stores</b><span>26, 24, 23, 21, 22, 20</span></li>
+          </ul>
+          <ol>
+            <li data-reveal-step="1">Jan</li>
+            <li data-reveal-step="2">Feb</li>
+            <li data-reveal-step="3">Mar</li>
+            <li data-reveal-step="4">Apr</li>
+            <li data-reveal-step="5">May</li>
+            <li data-reveal-step="6">Jun</li>
+          </ol>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Every panel uses the same scale, so you can compare them at a glance. Each click lights up the same month in all panels.</p>
+        <p>To change it: type over the names and numbers (one number per month), or use the Panels, Periods and Chart type fields in the Element tab.</p>
+      </aside>
+    </section>
+

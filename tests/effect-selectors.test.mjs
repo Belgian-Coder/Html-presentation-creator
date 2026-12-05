@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const selectors = readdirSync(join(SRC, 'js')).flatMap(name => [...readFileSync(join(SRC, 'js', name), 'utf8').matchAll(/^\s*selector: '(\.fx-[\w-]+)',/gm)].map(match => match[1]));
-const root = parseDocument(readFileSync(join(SRC, 'templates', 'layouts.html'), 'utf8')).all().find(element => element.tag === 'template').content;
+const root = parseDocument(readdirSync(join(SRC, 'templates')).filter(name => /^layouts(-\d+)?\.html$/.test(name)).sort((a, b) => (parseInt(a.replace(/\D/g, '')) || 1) - (parseInt(b.replace(/\D/g, '')) || 1)).map(name => readFileSync(join(SRC, 'templates', name), 'utf8').replace(/^(<!--@[^\n]*\n)+/, '')).join('')).all().find(element => element.tag === 'template').content;
 const templates = root.all().filter(element => element.tag === 'section' && element.getAttribute('data-name'));
 
 test('an effect selector only matches the effect it names, never one inside another effect', () => {

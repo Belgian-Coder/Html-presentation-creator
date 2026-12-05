@@ -1,0 +1,450 @@
+<!--@ Hidden slide layouts for + Slide, part 4 (the last layouts; closes the template list). -->
+<!--@ used by: js/17-editor-panel.js and js/17-editor-layouts.js (+ Slide) -->
+<!--@ where: editor-only -->
+    <!-- TEMPLATE · sankey flow: data-flows lists the bands "from > to: amount" (separated by ;). Sources are the names nothing flows into, outcomes the names that flow nowhere; keep what flows into a stage equal to what flows out. One empty click item per source -->
+    <section class="scene" data-name="template-sankey" data-category="diagrams" data-keywords="sankey flow funnel channels sources stages outcomes path conversion" data-title="Template: sankey flow" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Where customers come from</div>
+        <h2 class="reveal" style="--order:1">From channel to <span class="highlight">customer</span></h2>
+        <div class="fx-sankey reveal" style="--order:2" data-flows="Search > Trial: 40; Search > Free plan: 25; Social > Trial: 15; Social > Free plan: 30; Partners > Trial: 20; Partners > Free plan: 5; Trial > Paying: 45; Trial > Lost: 30; Free plan > Paying: 12; Free plan > Still free: 30; Free plan > Lost: 18" data-edit-attr="data-flows">
+          <p class="fx-sankey-heads"><span>Channel</span><span>Stage</span><span>Result</span></p>
+          <span data-reveal-step="1"></span>
+          <span data-reveal-step="2"></span>
+          <span data-reveal-step="3"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>The bands are drawn to scale. Each click traces one channel: how much of it reaches each result, while all the totals stay visible.</p>
+        <p>To change it: edit the Flows field in the Element tab (one line per band: "Search > Trial: 40"), or the data-flows text in the Texts drawer. Keep one empty click item per source.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · decision tree: a question, its alternatives (one click each), then one click picks the one marked data-chosen and opens its outcome. A data-goto on an outcome links it to a slide. The editor shows every branch -->
+    <section class="scene" data-name="template-decision-tree" data-category="diagrams" data-keywords="decision tree choice options alternatives question branches decide path" data-title="Template: decision tree" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Decision</div>
+        <h2 class="reveal" style="--order:1">Which way, <span class="highlight">and why</span></h2>
+        <div class="fx-decision reveal" style="--order:2">
+          <ul class="fx-decision-tree">
+            <li><span class="node q">Where should we host it?</span>
+              <ul>
+                <li data-reveal-step="1"><span class="node">Our own servers</span>
+                  <ul><li><span class="node out">Full control, but we run everything</span></li></ul>
+                </li>
+                <li data-reveal-step="2" data-chosen><span class="node">Public cloud</span>
+                  <ul><li data-reveal-step="4"><span class="node out">Fast to start, we pay as we grow</span></li></ul>
+                </li>
+                <li data-reveal-step="3"><span class="node">Hybrid</span>
+                  <ul><li><span class="node out">The best of both, and the most to manage</span></li></ul>
+                </li>
+              </ul>
+              <span data-reveal-step="4"></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>One click per alternative, then one more: the chosen branch opens and the others step back. The breadcrumb above the tree shows the path.</p>
+        <p>To change it: type over the texts, or use the Question and Alternatives fields in the Element tab (mark the chosen one with *, add "| &gt; slide-name" to link its outcome to a slide).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · chat: one message per click; copy a message line (class "me" = right, "them" = left, next step number) to add one -->
+    <section class="scene" data-name="template-chat" data-category="media" data-keywords="chat messages conversation" data-title="Template: Chat conversation" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Conversation</div>
+        <h2 class="reveal" style="--order:1">A chat, <span class="highlight">message by message</span></h2>
+        <div class="fx-chat reveal" style="--order:2">
+          <div class="fx-chat-head"><span class="fx-avatar" data-check-quiet>MK</span><b>Mara</b><small data-check-quiet>online</small></div>
+          <div class="fx-msg them" data-reveal-step="1"><span class="fx-avatar" data-check-quiet>MK</span><p class="fx-bubble">Did the new release go out?</p></div>
+          <div class="fx-msg me" data-reveal-step="2"><span class="fx-avatar" data-check-quiet>JR</span><p class="fx-bubble">Yes, an hour ago. Nothing broke.</p></div>
+          <div class="fx-msg them" data-reveal-step="3"><span class="fx-avatar" data-check-quiet>MK</span><p class="fx-bubble">Great. Any feedback from the first users?</p></div>
+          <div class="fx-msg me" data-reveal-step="4"><span class="fx-avatar" data-check-quiet>JR</span><p class="fx-bubble">A few messages already. People like the faster start.</p></div>
+          <div class="fx-msg them" data-reveal-step="5"><span class="fx-avatar" data-check-quiet>MK</span><p class="fx-bubble">Nice. Can you send me the numbers?</p></div>
+          <div class="fx-msg me" data-reveal-step="6"><span class="fx-avatar" data-check-quiet>JR</span><p class="fx-bubble">Sending them now.</p></div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click shows "typing…" for a moment, then the next message; the older ones move up. Type over any message to change it; the initials sit in the round avatar.</p>
+        <p>To add a message: copy one line, give it the next data-reveal-step number and class me or them. A real profile picture: replace the avatar span with &lt;img class="fx-avatar" data-asset="img/x.jpg" alt=""&gt;.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · notifications: one per click; copy a .fx-note line (next step number) to add one; change icon letter, app, time, text -->
+    <section class="scene" data-name="template-notifications" data-category="media" data-keywords="notifications alerts phone" data-title="Template: Notifications" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Right now</div>
+        <h2 class="reveal" style="--order:1">The day starts with <span class="highlight">a buzz</span></h2>
+        <div class="fx-notifications reveal" style="--order:2">
+          <div class="fx-lock"><b>9:41</b><span>Tuesday, 12 March</span></div>
+          <div class="fx-note" data-reveal-step="1"><span class="fx-icon a">M</span><div class="fx-note-body"><div class="fx-note-top"><b>Mail</b><small>9 min ago</small></div><p>Your report is ready to read.</p></div></div>
+          <div class="fx-note" data-reveal-step="2"><span class="fx-icon b">C</span><div class="fx-note-body"><div class="fx-note-top"><b>Calendar</b><small>5 min ago</small></div><p>Team meeting starts in 15 minutes.</p></div></div>
+          <div class="fx-note" data-reveal-step="3"><span class="fx-icon c">T</span><div class="fx-note-body"><div class="fx-note-top"><b>Messages</b><small>2 min ago</small></div><p>Are we still on for lunch at noon?</p></div></div>
+          <div class="fx-note" data-reveal-step="4"><span class="fx-icon d">R</span><div class="fx-note-body"><div class="fx-note-top"><b>Reminders</b><small>now</small></div><p>Send the slides before the talk.</p></div></div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click a new notification buzzes in at the top; the older ones move down the list, smaller and dimmer. Type over the texts to change them.</p>
+        <p>To add one: copy a .fx-note line and give it the next data-reveal-step number. The icon is a letter; for a picture put &lt;img data-asset="img/x.png" alt=""&gt; inside the icon in place of the letter.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · code diff: one .fx-hunk per click; each line is a div with class ctx (unchanged), del (removed) or add (new); line numbers are automatic -->
+    <section class="scene" data-name="template-code-diff" data-category="media" data-keywords="code diff changes developer" data-title="Template: Code diff" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Code change</div>
+        <h2 class="reveal" style="--order:1">One change <span class="highlight">at a time</span></h2>
+        <div class="fx-code-diff reveal" style="--order:2">
+          <div class="fx-code-diff-head" data-check-quiet><span>src/settings.js</span><small><b class="plus">+5</b> <b class="minus">−4</b></small></div>
+          <div class="fx-hunk" data-reveal-step="1">
+            <p class="fx-hunk-title" data-check-quiet>@@ loadSettings @@</p>
+            <div class="ctx">function loadSettings() {</div>
+            <div class="del">  const saved = localStorage.getItem("theme");</div>
+            <div class="add">  const saved = readSetting("theme");</div>
+            <div class="add">  const size = readSetting("size", 16);</div>
+            <div class="ctx">  return { saved, size };</div>
+          </div>
+          <div class="fx-hunk" data-reveal-step="2">
+            <p class="fx-hunk-title" data-check-quiet>@@ saveSettings @@</p>
+            <div class="ctx">function saveSettings(values) {</div>
+            <div class="del">  localStorage.setItem("theme", values.theme);</div>
+            <div class="del">  localStorage.setItem("size", values.size);</div>
+            <div class="add">  writeSettings(values);</div>
+            <div class="ctx">}</div>
+          </div>
+          <div class="fx-hunk" data-reveal-step="3">
+            <p class="fx-hunk-title" data-check-quiet>@@ start up @@</p>
+            <div class="ctx">document.addEventListener("ready", () => {</div>
+            <div class="del">  applyTheme(loadSettings().saved);</div>
+            <div class="add">  const { saved, size } = loadSettings();</div>
+            <div class="add">  applyTheme(saved, size);</div>
+            <div class="ctx">});</div>
+          </div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click applies one change: the red lines fold away and the green lines slide in. Type over any line to change the code; keep the leading spaces for indentation.</p>
+        <p>To add a line, copy a div and keep its class (ctx, del or add). To add a change, copy a whole .fx-hunk block with the next data-reveal-step number. Line numbers count by themselves, starting at 3 (change the two numbers in counter-reset in the CSS to start elsewhere).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · photo pile: one photo per click; change the captions; a real picture replaces a .fx-pic div with <img class="fx-pic" data-asset="img/x.jpg" alt=""> -->
+    <section class="scene" data-name="template-photo-pile" data-category="media" data-keywords="photos pictures gallery logo image picture" data-title="Template: Photo pile" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Memories</div>
+        <h2 class="reveal" style="--order:1">A pile of <span class="highlight">moments</span></h2>
+        <div class="fx-photo-pile reveal" style="--order:2">
+          <figure class="fx-photo" data-reveal-step="1"><div class="fx-pic a"></div><figcaption>Summer trip</figcaption></figure>
+          <figure class="fx-photo" data-reveal-step="2"><div class="fx-pic b"></div><figcaption>Lake at dawn</figcaption></figure>
+          <figure class="fx-photo" data-reveal-step="3"><div class="fx-pic c"></div><figcaption>Market day</figcaption></figure>
+          <figure class="fx-photo" data-reveal-step="4"><div class="fx-pic d"></div><figcaption>New friends</figcaption></figure>
+          <figure class="fx-photo" data-reveal-step="5"><div class="fx-pic e"></div><figcaption>Long road</figcaption></figure>
+          <figure class="fx-photo" data-reveal-step="6"><div class="fx-pic f"></div><figcaption>Home again</figcaption></figure>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click drops one photo onto the table; it lands at a slightly different angle each time and the pile grows. Type over the captions to change them.</p>
+        <p>Real pictures: replace a .fx-pic div with &lt;img class="fx-pic" data-asset="img/x.jpg" alt=""&gt; (the Image tool swaps the file). To add a photo, copy a figure and give it the next data-reveal-step number; the pile has room for about six.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · exercise countdown: change the number in the ring (minutes, 1 to 60) and the label under it -->
+    <section class="scene" data-name="template-timer" data-category="audience" data-keywords="timer countdown exercise clock" data-title="Template: Exercise countdown" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Exercise</div>
+        <h2 class="reveal" style="--order:1">Try it <span class="highlight">yourself</span></h2>
+        <div class="fx-timer reveal" style="--order:2">
+          <svg class="timer-ring" viewBox="0 0 400 400" aria-hidden="true">
+            <circle class="timer-track" cx="200" cy="200" r="180" pathLength="100"></circle>
+            <circle class="timer-arc" cx="200" cy="200" r="180" pathLength="100"></circle>
+          </svg>
+          <div class="timer-face">
+            <span class="timer-clock"><span class="timer-minutes">5</span></span>
+            <span class="timer-label">minutes to try it</span>
+          </div>
+          <span class="timer-start" data-reveal-step="1"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Explain the task, then click once to start the clock. Hover the ring to change the minutes before you start.</p>
+        <p>To change the default time, edit the number in the ring.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · spin the wheel: edit the names in the list (6 to 10); each click is one spin, add a spin by adding a marker line -->
+    <section class="scene" data-name="template-wheel" data-category="audience" data-keywords="wheel spin random game" data-title="Template: Spin the wheel" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Your turn</div>
+        <h2 class="reveal" style="--order:1">Spin the <span class="highlight">wheel</span></h2>
+        <div class="fx-wheel reveal" style="--order:2">
+          <ul class="wheel-names">
+            <li>Planning</li>
+            <li>Testing</li>
+            <li>Design</li>
+            <li>Feedback</li>
+            <li>Budget</li>
+            <li>Launch</li>
+            <li>Training</li>
+            <li>Quality</li>
+          </ul>
+          <span class="wheel-spin" data-reveal-step="1"></span>
+          <span class="wheel-spin" data-reveal-step="2"></span>
+          <span class="wheel-spin" data-reveal-step="3"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click spins the wheel once; the result is the same in both windows.</p>
+        <p>To add a spin, copy one empty wheel-spin line and give it the next number (4, 5 ...). To change the topics, edit the list (6 to 10 names).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · scratch card: type your answer in the card; one click scratches the foil away (you can also scratch it with the mouse) -->
+    <section class="scene" data-name="template-scratch" data-category="audience" data-keywords="scratch card reveal game" data-title="Template: Scratch card" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Guess first</div>
+        <h2 class="reveal" style="--order:1">What is <span class="highlight">hidden</span> here?</h2>
+        <div class="fx-scratch reveal" style="--order:2">
+          <div class="scratch-answer">
+            <span class="scratch-label">The answer</span>
+            <strong class="scratch-text">42</strong>
+          </div>
+          <span class="scratch-hint">Scratch me</span>
+          <span class="scratch-go" data-reveal-step="1"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Let the audience guess, then click once: the foil scratches away. You can also scratch it yourself with the mouse.</p>
+        <p>To change the card, type over the label and the answer. The foil text is the line "Scratch me".</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · poll results: edit the question and answers; type the vote counts live (hover a row) or in the numbers -->
+    <section class="scene" data-name="template-poll" data-category="audience" data-keywords="poll vote results survey" data-title="Template: Poll results" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Live poll</div>
+        <h2 class="reveal" style="--order:1">What do you use <span class="highlight">most</span>?</h2>
+        <div class="fx-poll-list reveal" style="--order:2">
+          <div class="fx-poll"><span class="poll-label">Slides</span><b class="poll-votes">42</b></div>
+          <div class="fx-poll"><span class="poll-label">Notes</span><b class="poll-votes">27</b></div>
+          <div class="fx-poll"><span class="poll-label">Whiteboard</span><b class="poll-votes">18</b></div>
+          <div class="fx-poll"><span class="poll-label">Handouts</span><b class="poll-votes">9</b></div>
+          <span class="poll-go" data-reveal-step="1"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Click once to grow the bars. Hover a row to type its vote count live; the bars grow again.</p>
+        <p>To add an answer (up to 5), copy a whole fx-poll line. Percentages and the winner follow the numbers.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · emoji reactions: change the emoji in data-emojis (separated by spaces); each click sends a shower of them -->
+    <section class="scene" data-name="template-emoji-rain" data-category="audience" data-keywords="emoji reactions fun" data-title="Template: Emoji reactions" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Reactions</div>
+        <h2 class="reveal" style="--order:1">Show some <span class="highlight">love</span></h2>
+        <div class="fx-emoji-rain reveal" style="--order:2" data-emojis="👏 🎉 ❤️ 😂" data-edit-attr="data-emojis">
+          <p class="rain-caption">Send a reaction!</p>
+          <span class="rain-go" data-reveal-step="1"></span>
+          <span class="rain-go" data-reveal-step="2"></span>
+          <span class="rain-go" data-reveal-step="3"></span>
+          <span class="rain-go" data-reveal-step="4"></span>
+          <span class="rain-go" data-reveal-step="5"></span>
+          <span class="rain-go" data-reveal-step="6"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click sends a shower of emoji up from the bottom. Use it to cheer for an answer or a result.</p>
+        <p>To change the emoji, edit the list in data-emojis. For more showers, copy a rain-go line and give it the next number.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · self-ticking checklist: one item per click; add or remove list items freely (keep data-reveal-step 1, 2, 3 …) -->
+    <section class="scene" data-name="template-checklist" data-category="audience" data-keywords="checklist tick done tasks goals" data-title="Template: Checklist" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Before launch</div>
+        <h2 class="reveal" style="--order:1">Ready to <span class="highlight">go</span>?</h2>
+        <div class="fx-checklist reveal" style="--order:2">
+          <ul class="big-list" data-bullets="box">
+            <li data-reveal-step="1" data-reveal-effect="tick"><span>Content reviewed</span></li>
+            <li data-reveal-step="2" data-reveal-effect="tick"><span>Slides tested on the big screen</span></li>
+            <li data-reveal-step="3" data-reveal-effect="tick"><span>Handouts printed</span></li>
+            <li data-reveal-step="4" data-reveal-effect="tick"><span>Questions prepared</span></li>
+            <li data-reveal-step="5" data-reveal-effect="tick"><span>Backup copy saved</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click ticks one item and fills the bar on top.</p>
+        <p>To change it: edit the texts; for more items copy a list item and give it the next data-reveal-step.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · particle headline: change the two lines of text; the first forms on enter, the second after one click -->
+    <section class="scene" data-name="template-particles" data-category="special" data-keywords="particles headline wow" data-title="Template: particle headline" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Watch closely</div>
+        <h2 class="reveal" style="--order:1">Words made of <span class="highlight">particles</span></h2>
+        <div class="fx-particles">
+          <p class="fx-particles-line">Ideas take shape</p>
+          <p class="fx-particles-line fx-particles-second">Then they move on</p>
+          <span data-reveal-step="1"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes"><p>Let the headline assemble, then click once to scatter it into the second line. Move the mouse over the words to push them.</p><p>To change it, type over the two lines of text.</p></aside>
+    </section>
+
+    <!-- TEMPLATE · parallax scene: change the title and the subtitle (the subtitle appears on the first click) -->
+    <section class="scene" data-name="template-parallax" data-category="special" data-keywords="parallax depth layers wow" data-title="Template: parallax scene" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Depth</div>
+        <h2 class="reveal" style="--order:1">A scene with <span class="highlight">depth</span></h2>
+        <div class="fx-parallax">
+          <div class="fx-parallax-layer fx-parallax-sky" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-sun"></span><span class="fx-parallax-cloud one"></span><span class="fx-parallax-cloud two"></span></div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-far" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-hill a"></span><span class="fx-parallax-hill b"></span><span class="fx-parallax-hill c"></span></div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-near" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-hill a"></span><span class="fx-parallax-hill b"></span><span class="fx-parallax-hill c"></span></div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-text">
+            <div class="fx-parallax-drift">
+              <h3 class="fx-parallax-title">Reach the summit</h3>
+              <p class="fx-parallax-subtitle" data-reveal-step="1">One step at a time</p>
+            </div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-front" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-pine a"></span><span class="fx-parallax-pine b"></span><span class="fx-parallax-pine c"></span><span class="fx-parallax-pine d"></span></div>
+          </div>
+        </div>
+      </div>
+      <aside class="speaker-notes"><p>Move the mouse over the scene to show the depth, then click once for the camera move that reveals the subtitle.</p><p>To change it, type over the title and the subtitle.</p></aside>
+    </section>
+
+    <!-- TEMPLATE · rotating cube: change the title and the line on each of the four faces; each click turns to the next face -->
+    <section class="scene" data-name="template-cube" data-category="special" data-keywords="cube rotate 3d wow" data-title="Template: rotating cube" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Four topics</div>
+        <h2 class="reveal" style="--order:1">One cube, <span class="highlight">four faces</span></h2>
+        <div class="fx-cube">
+          <span data-reveal-step="1"></span>
+          <span data-reveal-step="2"></span>
+          <span data-reveal-step="3"></span>
+          <div class="fx-cube-stage">
+            <div class="fx-cube-box">
+              <div class="fx-cube-face"><b>Plan</b><span>Decide what matters most.</span></div>
+              <div class="fx-cube-face"><b>Build</b><span>Make the smallest useful thing.</span></div>
+              <div class="fx-cube-face"><b>Test</b><span>Learn from real people.</span></div>
+              <div class="fx-cube-face"><b>Share</b><span>Tell the story clearly.</span></div>
+            </div>
+          </div>
+          <div class="fx-cube-shadow" aria-hidden="true"></div>
+        </div>
+      </div>
+      <aside class="speaker-notes"><p>One face per topic: click to turn the cube to the next one (three clicks for four faces).</p><p>To change it, type over the four titles and lines.</p></aside>
+    </section>
+
+    <!-- TEMPLATE · zoom into a detail: each numbered spot is a click item with data-zoom-in; move a spot with its left/top/width/height, edit its caption -->
+    <section class="scene" data-name="template-zoom-detail" data-category="special" data-keywords="zoom detail magnify focus" data-title="Template: Zoom into a detail" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Look closer</div>
+        <h2 class="reveal" style="--order:1">The dashboard, <span class="highlight">up close</span></h2>
+        <div class="fx-zoom-detail reveal" style="--order:2">
+          <div class="zd-picture">
+            <div class="zd-screen">
+              <div class="zd-top"><i></i><i></i><i></i><span></span></div>
+              <div class="zd-side"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="zd-tiles">
+                <div class="zd-tile"><span>Visitors</span><b>1,284</b></div>
+                <div class="zd-tile"><span>Sales</span><b>412</b></div>
+                <div class="zd-tile"><span>Rating</span><b>4.8</b></div>
+              </div>
+              <div class="zd-chart"><i style="--h:21%"></i><i style="--h:29%"></i><i style="--h:25%"></i><i style="--h:36%"></i><i style="--h:33%"></i><i style="--h:44%"></i><i style="--h:41%"></i><i style="--h:54%"></i></div>
+              <div class="zd-list"><i></i><i></i><i></i></div>
+            </div>
+            <div class="zd-spot" data-side="below" data-reveal-step="1" data-zoom-in="1.35" style="left:16.5%; top:13%; width:27.3%; height:26%"><span class="zd-num">1</span><span class="zd-caption">The headline number</span></div>
+            <div class="zd-spot" data-side="left-low" data-reveal-step="2" data-zoom-in="1.35" style="left:44%; top:47%; width:27%; height:50%"><span class="zd-num">2</span><span class="zd-caption">Growth over eight weeks</span></div>
+            <div class="zd-spot" data-side="below" data-reveal-step="3" data-zoom-in="1.35" style="left:71.2%; top:40%; width:27.3%; height:34%"><span class="zd-num">3</span><span class="zd-caption">The newest orders</span></div>
+          </div>
+          <p class="subtitle zd-summary" data-reveal-step="4">Three spots tell the story: one number, one trend, one list.</p>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each click zooms into one numbered spot and shows its caption; the last click zooms back out.</p>
+        <p>To change it: edit the captions; move a spot with left, top, width and height in its style; change the zoom with data-zoom-in (1.1 to 4). Caption side: data-side below, above, left-low or left; keep captions over empty parts of the picture. The zoom (1.35) is kept low so the whole spot and caption stay in view.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · fireworks finale: change the big words; fireworks launch on enter and on each of the three clicks -->
+    <section class="scene" data-name="template-fireworks" data-category="special" data-keywords="fireworks finale celebrate thanks wow thank you closing contact questions q&amp;a end" data-title="Template: fireworks finale" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">The end</div>
+        <h2 class="reveal" style="--order:1">Questions, ideas, <span class="highlight">feedback?</span></h2>
+        <div class="fx-fireworks">
+          <p class="fx-fireworks-line reveal" style="--order:2"><span class="fx-fireworks-title">Thank you</span></p>
+          <span data-reveal-step="1"></span>
+          <span data-reveal-step="2"></span>
+          <span data-reveal-step="3"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes"><p>Fireworks start when the slide comes on; click for more while you take questions.</p><p>To change it, type over the big words and the title.</p></aside>
+    </section>
+
+
+    <!-- TEMPLATE · what-if: data-model holds the formulas, one slider and the measures worked out from it ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"; + − × ÷ and brackets, names of the lines above). The written numbers are the baseline; the slider, the preset buttons and the chart are made when it runs. One empty click marker per preset: each click sets the next one -->
+    <section class="scene" data-name="template-what-if" data-category="numbers" data-keywords="what if scenario slider simulate model price sensitivity forecast assumptions calculator" data-title="Template: what-if slider" data-estimate="60">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">What if</div>
+        <h2 class="reveal" style="--order:1">Move the price, <span class="highlight">watch the profit</span></h2>
+        <div class="fx-what-if reveal" style="--order:2" data-model="price = 10..50 step 5 base 20; units = 1000 - 15 * price; revenue = price * units; margin = revenue - 4000" data-chart="margin">
+          <p class="wi-input"><b>Price</b><span>€20</span></p>
+          <ul>
+            <li data-var="units"><b>Units sold</b><span>700</span></li>
+            <li data-var="revenue"><b>Revenue</b><span>€14,000</span></li>
+            <li data-var="margin"><b>Margin</b><span>€10,000</span></li>
+          </ul>
+          <ol>
+            <li><b>Cheap</b><span>€10</span></li>
+            <li><b>Today</b><span>€20</span></li>
+            <li><b>Sweet spot</b><span>€35</span></li>
+            <li><b>Premium</b><span>€50</span></li>
+          </ol>
+          <span data-reveal-step="1"></span>
+          <span data-reveal-step="2"></span>
+          <span data-reveal-step="3"></span>
+          <span data-reveal-step="4"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Drag the slider, use − and +, or click a preset: the measures and the chart follow. The grey dashed mark is the baseline; Reset goes back to it. Each click of the slide sets the next preset, so a clicker can drive it. The audience window follows the slider.</p>
+        <p>To change it: the Model field in the Element tab (one line for the slider, then one line per measure; + − × ÷ and brackets), or edit the texts. The written numbers are the baseline; the slide works them out again from the model.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · uncertainty chart: one list item per row (name, estimate, low, high) with a dot and an interval bar on one scale; a "group" item starts a group, and each group appears with its click (data-reveal-step on the group item and on its rows). data-reference is the reference line -->
+    <section class="scene" data-name="template-uncertainty" data-category="numbers" data-keywords="uncertainty interval confidence error bars range estimate forest plot survey results statistics" data-title="Template: uncertainty chart" data-estimate="60">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Change in conversion, percentage points</div>
+        <h2 class="reveal" style="--order:1">Did it <span class="highlight">move the needle?</span></h2>
+        <div class="fx-interval reveal" style="--order:2" data-reference="0" data-reference-label="No change">
+          <ul>
+            <li class="group" data-reveal-step="1"><b>Mobile app</b></li>
+            <li data-reveal-step="1"><b>Onboarding</b><span>3.2</span><span>1.8</span><span>4.6</span></li>
+            <li data-reveal-step="1"><b>Search</b><span>1.1</span><span>−0.4</span><span>2.6</span></li>
+            <li data-reveal-step="1"><b>Checkout</b><span>−0.8</span><span>−2.1</span><span>0.5</span></li>
+            <li class="group" data-reveal-step="2"><b>Website</b></li>
+            <li data-reveal-step="2"><b>Onboarding</b><span>2.4</span><span>0.9</span><span>3.9</span></li>
+            <li data-reveal-step="2"><b>Search</b><span>−1.6</span><span>−3.0</span><span>−0.2</span></li>
+            <li data-reveal-step="2"><b>Checkout</b><span>0.3</span><span>−0.9</span><span>1.5</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each dot is the best estimate and its bar the range we are fairly sure about. A bar that does not cross the dashed line is a change we can believe. One click shows the next group.</p>
+        <p>To change it: type over the names and numbers (estimate, low, high), or use the Rows field in the Element tab (name | estimate | low | high; a line starting with # begins a group). The reference line is the Reference field.</p>
+      </aside>
+    </section>
+
+  </template>
+

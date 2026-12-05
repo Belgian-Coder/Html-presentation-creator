@@ -23,7 +23,9 @@ css/editor-core-2.css
 css/editor-dialogs.css
 css/editor-dialogs-2.css
 css/editor-panels.css
+css/editor-panels-3.css
 css/editor-panels-2.css
+css/editor-panels-2-2.css
 css/editor-element.css
 css/editor-touch.css
 data/custom.html
@@ -31,6 +33,9 @@ shell/stage-start.html
 @slides
 shell/stage-end.html
 templates/layouts.html
+templates/layouts-2.html
+templates/layouts-3.html
+templates/layouts-4.html
 data/starters.html
 data/icon-library.html
 markup/controls.html
@@ -66,6 +71,7 @@ js/07-fx-analysis.js
 js/07-fx-charts-3.js
 js/07-fx-what-if.js
 js/07-effect-settings.js
+js/07-effect-settings-2.js
 js/07-effect-settings-charts-3.js
 js/07-cover-title.js
 js/08-navigation.js
@@ -76,6 +82,7 @@ js/10-timer-rehearsals.js
 js/10-timer-rehearsal-audio.js
 js/10-timer-routes-stills.js
 js/10b-presenter-view.js
+js/10b-presenter-view-2.js
 js/10b-presenter-more.js
 js/11-presenter-drawers.js
 js/11b-private-preview.js
@@ -99,6 +106,7 @@ js/17-editor-storage.js
 js/17-editor-save-transaction.js
 js/17-editor-versions.js
 js/17-editor-routes.js
+js/17-editor-routes-2.js
 js/17-editor-core.js
 js/17-editor-save.js
 js/17-editor-slides.js
@@ -107,6 +115,7 @@ js/17-editor-panel.js
 js/17-editor-panel-2.js
 js/17-editor-layouts.js
 js/17-editor-outline-pictures.js
+js/17-editor-outline-pictures-2.js
 js/17-editor-export.js
 js/17-editor-export-2.js
 js/17-editor-captions.js
@@ -131,6 +140,7 @@ js/19c-grid-window.js
 js/19c-blocks.js
 js/19b-icon-library.js
 js/19-tools-animations.js
+js/19-tools-animations-2.js
 js/19-tools-style.js
 js/19-tools-check-fit.js
 js/19-tools-check-findings.js
@@ -156,6 +166,7 @@ js/20c-commands-palette.js
 js/20d-editor-timeline.js
 js/20d-editor-timeline-2.js
 js/20e-editor-code.js
+js/20e-editor-code-2.js
 js/20e-editor-help.js
 js/20e-editor-welcome.js
 js/20e-editor-share.js

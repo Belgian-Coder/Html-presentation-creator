@@ -1,0 +1,281 @@
+/*@ Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments (second half of editor-panels-2). */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== The Code tab (section 20e): a card per code area, a field with line numbers ==== */
+.code-card { margin: 10px 0; border: 1px solid var(--color-line); border-radius: 12px; padding: 0 10px 8px; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
+.code-card > :is(header, summary) { display: flex; align-items: center; gap: 8px; margin: 0 -10px 8px; padding: 9px 10px; border-bottom: 1px solid var(--color-line); border-radius: 12px 12px 0 0; cursor: default; list-style: none; }
+.editor .code-card > summary { cursor: pointer; transition: var(--state-transition); }
+.code-card > summary:hover { background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.code-card:not([open]):is(details) { padding-bottom: 0; }
+.code-card:not([open]):is(details) > summary { margin-bottom: 0; border-bottom-color: transparent; border-radius: 12px; }
+.code-card > summary::-webkit-details-marker { display: none; }
+.code-card > summary::after { content: ""; width: 7px; height: 7px; margin-left: 2px; border: solid var(--color-text-muted); border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate var(--motion-base) var(--ease-out); }
+.code-card[open] > summary::after { rotate: -135deg; }
+.code-card > :is(header, summary) > svg { width: 16px; height: 16px; flex: none; color: var(--color-accent-text, var(--color-accent)); }
+.code-card h4 { margin: 0; letter-spacing: .07em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76rem; }
+.code-lang { font: 600 .66rem/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: 6px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.code-card .editor-empty { padding-block: 14px; }
+.code-field { display: flex; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 6%, var(--color-background)); transition: var(--state-transition); }
+.code-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.code-gutter { flex: none; min-width: 2.2em; box-sizing: border-box; padding: 8px 8px 24px 6px; overflow: hidden; text-align: right; white-space: pre; user-select: none; font: .8rem/1.5 var(--font-mono); color: var(--color-text-muted); opacity: .7; background: color-mix(in srgb, var(--color-text) 5%, transparent); border-right: 1px solid var(--color-line); }
+.editor .code-field textarea.editor-code { flex: 1; min-width: 0; margin: 0; padding: 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: .8rem/1.5 var(--font-mono); white-space: pre; tab-size: 2; resize: vertical; min-height: 80px; }
+.code-run { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--color-line); border-radius: 12px; }
+.code-state { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--color-text-muted); }
+.code-state > i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted); opacity: .5; }
+.code-run.is-running .code-state { color: var(--color-teal); }
+.code-run.is-running .code-state > i { background: var(--color-teal); opacity: 1; animation: code-pulse 1.4s ease-in-out infinite; }
+[data-html-status].is-warning { color: var(--color-rose); }
+.editor-js-errors { margin: 4px 0; padding-left: 18px; font: .74rem var(--font-mono); color: var(--color-rose); }
+@keyframes code-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-teal) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .code-run.is-running .code-state > i { animation: none; } }
+.editor-code-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.editor-code-foot select { width: auto; max-width: 60%; }
+.editor-code-hints { position: fixed; z-index: 96; min-width: 200px; max-width: 280px; max-height: 200px; overflow: auto; padding: 4px; border-radius: 8px;
+  background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: 0 12px 30px rgb(0 0 0 / .45); font: .78rem var(--font-mono); }
+.editor-code-hints[hidden] { display: none; }
+.editor-code-hints div { padding: 3px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editor-code-hints div.is-current { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.gallery-group > .anim-mine-item { display: inline-flex; width: auto; font-size: inherit; letter-spacing: normal; text-transform: none; color: inherit; }   /* (not the row's name) */
+.editor .anim-mine-item [data-action="motion-mine"] { border-radius: 999px 0 0 999px; }
+.editor .anim-quick .anim-mine-remove { border-left: 0; border-radius: 0 999px 999px 0; padding: 3px 7px; color: var(--color-text-muted); }
+.anim-mine em { font-size: .74rem; }
+.tl-ease-menu { width: 230px; max-height: 70vh; overflow: auto; }
+.tl-ease-menu button { display: flex !important; align-items: center; gap: 8px; }
+.tl-ease-menu svg { flex: none; }
+.tl-ease-menu svg polyline { fill: none; stroke: var(--color-teal); stroke-width: 2; }
+.tl-ease-menu svg .ease-grid { stroke: var(--color-line); stroke-width: 1; }
+.editor .tl-lane-remove { margin-left: auto; padding: 0 6px; border: 0; background: none; color: var(--color-text-muted); font-size: .8rem; }
+.editor .tl-lane-remove:hover { color: var(--color-rose); }
+.tl-add-lane select { width: auto; max-width: 150px; padding: 1px 4px; font-size: .74rem; }
+.editor-stagger input { width: 80px; }
+.editor-stage .scene [data-group] { outline: 1px dashed color-mix(in srgb, var(--color-teal) 45%, transparent); outline-offset: 4px; }   /* a group shows its box (only in the editor) */
+/* ==== The text bar (section 20c): above the words selected while typing ==== */
+/* Check spelling (20c): a bar over the status bar while it walks through the texts */
+.editor-spellbar { position: fixed; z-index: 73; left: calc((var(--left-width, 236px) + 100vw - var(--right-width, 420px)) / 2); bottom: 44px; translate: -50% 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: calc(100vw - var(--left-width, 236px) - var(--right-width, 420px) - 24px); box-sizing: border-box;
+  padding: 8px 12px; border-radius: 12px; background: var(--color-presenter-background); border: 1px solid var(--color-accent); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.editor-spellbar[hidden] { display: none; }
+.editor-spellbar small { flex-basis: 100%; color: var(--color-text-muted); }
+.editor-textbar { position: fixed; z-index: 72; display: flex; gap: 2px; align-items: center; padding: 4px; border-radius: 16px;
+  background: color-mix(in srgb, var(--color-presenter-background) 74%, transparent); backdrop-filter: blur(16px) saturate(1.5); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }   /* (the glass of the selection bar) */
+.editor-textbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-textbar[hidden] { display: none; }
+.editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
+/* a menu open: a message waits under it (it would cover the menu's last rows) */
+.deck.has-menu > .toast { visibility: hidden; }
+.editor .editor-textbar button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
+.editor .editor-textbar button .ic { width: 15px; height: 15px; }
+.editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.editor-textbar .is-bold { font-weight: 800; } .editor-textbar .is-italic { font-style: italic; font-family: Georgia, serif; }
+.editor .editor-textbar-link { width: 220px; padding: 3px 8px; font-size: .8rem; }
+.editor-textbar .is-strike { text-decoration: line-through; }
+.editor-textbar .is-underline { text-decoration: underline; }
+.editor-textbar-colours { display: flex; gap: 3px; padding: 0 4px; border-left: 1px solid var(--color-line); }
+.editor-textbar-colours[hidden] { display: none; }
+.editor .editor-textbar-colours button { width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); font-size: .7rem; line-height: 1; color: var(--color-presenter-background); }
+.editor .editor-textbar-colours button:hover { background: var(--swatch); outline: 2px solid var(--color-accent); }
+.editor .editor-add-property { margin: 6px 0 2px; font-size: .78rem; }
+/* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
+   there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
+.editor-check-summary { margin: 10px 0 8px; font-size: .85rem; font-weight: 600; }
+.editor-check-heading { margin: 8px 0 0; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.editor-check-list { display: grid; gap: 6px; }
+.editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.editor-check-item.is-note { border-left-color: var(--color-violet); }
+.editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
+.editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet, round 19A) */
+.editor-check-item p { margin: 0 0 5px; font-size: .8rem; line-height: 1.35; }
+.editor-check-lines { margin: 0 0 6px; padding-left: 18px; font-size: .8rem; line-height: 1.35; }
+.editor .editor-check-item button { font-size: .75rem; padding: 3px 9px; }
+/* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */
+.editor-fit-warning { margin: 8px 0; padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-rose) 10%, transparent); }
+.editor-fit-warning p { margin: 0 0 5px; font-size: .8rem; }
+/* Style: the colours this presentation already uses */
+.editor-swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.editor-swatches .editor-note { flex-basis: 100%; margin: 0; }
+.editor .editor-swatches button { width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); }
+.editor .editor-swatches button:hover { transform: scale(1.15); }
+/* your own guides (┃ ━ under the canvas): a thin teal line, easy to grab (a wider invisible edge) */
+.editor-user-guide { position: absolute; pointer-events: auto; background: var(--color-teal); opacity: .75; }
+.editor-user-guide.is-x { top: 0; bottom: 0; width: calc(1.5px / var(--editor-scale, 1)); cursor: ew-resize; }
+.editor-user-guide.is-y { left: 0; right: 0; height: calc(1.5px / var(--editor-scale, 1)); cursor: ns-resize; }
+.editor-user-guide::before { content: ""; position: absolute; inset: calc(-5px / var(--editor-scale, 1)); }
+.editor-user-guide:hover { opacity: 1; }
+.editor-user-guide.is-leaving { opacity: .3; background: var(--color-rose); }
+.editor-stage.is-playing-preview .editor-user-guide { display: none; }
+/* the box drawn from an empty spot to select what lies in it */
+.editor-marquee { position: absolute; border: calc(1.5px / var(--editor-scale, .5)) dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); pointer-events: none; }
+/* Copy to other slides: a list of the slides to tick */
+.editor-copy-to { display: grid; gap: 2px; max-height: 240px; overflow: auto; padding-right: 4px; }
+/* ▶ Play: Zoom in on this click (section 6, zoomOnStep on the canvas) */
+.editor-stage.is-playing-preview { overflow: clip; }
+.editor-stage.is-playing-preview > .scene { scale: var(--step-zoom, 1); translate: var(--step-zoom-shift, 0px 0px); transform-origin: 50% 50%; transition: scale .9s cubic-bezier(.65, 0, .35, 1), translate .9s cubic-bezier(.65, 0, .35, 1); }
+/* Icon: the symbols to pick from */
+.editor .editor-icons button { font-size: 1.2rem; padding: 4px 6px; min-width: 2.2em; }
+/* Skip this slide (Slide tab, data-skip): faint in the slide list, Next and Back pass over it */
+.editor-slide-list .is-skipped .editor-thumb, .editor-template-grid.is-overview .is-skipped .editor-thumb { opacity: .4; }
+/* picked with Ctrl/Shift+click (several slides): a teal edge */
+.editor-slide-list .is-picked .editor-thumb { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+
+@keyframes tile-in {
+  0%, 18% { transform: var(--from-t, none); opacity: var(--from-o, 1); clip-path: var(--from-c, inset(0)); filter: var(--from-f, none); }
+  68%, 100% { transform: none; opacity: 1; clip-path: var(--end-c, inset(0)); filter: none; }
+}
+@keyframes tile-out {
+  0%, 18% { transform: none; opacity: 1; }
+  68%, 100% { transform: var(--to-t, none); opacity: var(--to-o, 1); }
+}
+.gallery-tile[data-kind="slide"] { --from-t: translateX(100%); --to-t: translateX(-35%); --to-o: 0; }
+.gallery-tile[data-kind="fade"] { --from-o: 0; }
+.gallery-tile[data-kind="zoom"] { --from-t: scale(.55); --from-o: 0; }
+.gallery-tile[data-kind="rise"] { --from-t: translateY(70%); --from-o: 0; }
+.gallery-tile[data-kind="blur"] { --from-f: blur(5px); --from-o: 0; }
+.gallery-tile[data-kind="flip"] { --from-t: rotateY(-90deg); --to-t: rotateY(90deg); }
+.gallery-tile[data-kind="push"] { --from-t: translateX(100%); --to-t: translateX(-100%); }
+.gallery-tile[data-kind="cover"] { --from-t: translateX(100%); }
+.gallery-tile[data-kind="uncover"] { --to-t: translateX(-100%); --old-z: 2; }
+.gallery-tile[data-kind="wipe"] { --from-c: inset(0 100% 0 0); }
+.gallery-tile[data-kind="circle"] { --from-c: circle(0% at 50% 50%); --end-c: circle(75% at 50% 50%); }
+.gallery-tile[data-kind="split"] { --from-c: inset(0 50%); }
+.gallery-tile[data-kind="cube"] { --from-t: translateX(50%) rotateY(90deg) translateX(50%); --to-t: translateX(-50%) rotateY(-90deg) translateX(-50%); }
+.gallery-tile[data-kind="none"] .tile-new { animation-timing-function: steps(1, jump-end); }
+.gallery-tile[data-kind="none"] { --from-o: 0; }
+
+/* ---- v216: a calmer panel ---- */
+/* the tabs: one row of words, the open one underlined */
+.editor .editor-tabs { gap: 0; padding: 0 8px; }
+.editor .editor-tabs button { display: inline-flex; align-items: center; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 10px 7px; font-size: .84rem; white-space: nowrap; color: var(--color-text-muted); }
+/* the tabs are one row of icons: the open tab shows its name (the others have it as a tooltip and for a screen reader) */
+.tab-label { max-width: 0; overflow: hidden; opacity: 0; }
+.editor-tabs button.is-selected .tab-label { max-width: 9em; margin-left: 6px; opacity: 1; }
+.editor .editor-tabs button:hover:not(:disabled) { color: var(--color-text); border-bottom-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.editor .editor-tabs button.is-selected { color: var(--color-accent-text, var(--color-accent)); border-bottom-color: var(--color-accent); }
+/* Tips (the panel's head): the explanations show only when it is on */
+.editor-dock-tools { display: inline-flex; align-items: center; gap: 4px; }
+.editor .editor-tips-toggle { border: 0; background: none; padding: 1px 9px; font-size: .74rem; letter-spacing: .04em; text-transform: none; color: var(--color-text-muted); border-radius: 999px; }
+.editor .editor-tips-toggle::before { content: "ⓘ"; margin-right: .3em; }
+.editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
+.editor-panel-body h4 { margin-top: 14px; }
+.anim-pace > summary { cursor: pointer; list-style: none; }
+.editor-panel-body.is-cards .anim-pace > summary { padding-left: 12px; border-bottom: 0; }   /* (a card head without the picture) */
+.editor-panel-body.is-cards .anim-pace > :not(summary) { margin: 0 12px 12px; }
+/* Icon library window (Insert > Icon from the library, script section 19b) */
+.icon-picker { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.icon-picker-tabs { display: flex; gap: 6px; }
+.editor-template-grid .icon-picker-tabs button { display: inline-block; padding: 6px 14px; }
+.icon-picker-tabs button[aria-selected="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.icon-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; grid-row: 2; grid-column: 1; }
+.icon-pane[hidden] { display: flex; visibility: hidden; }   /* (both tabs share one place: the window keeps its height when you switch) */
+.icon-picker-bar { display: flex; gap: 10px; align-items: center; }
+.icon-picker-bar input { flex: 1; min-width: 0; }
+.icon-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
+.icon-results { position: relative; flex: 1 0 auto; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; }
+.icon-results.is-online { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 8px; }
+.icon-spacer { position: relative; }
+.editor-template-grid .icon-cell { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 2px; padding: 8px 2px 4px; height: 84px; box-sizing: border-box; border-radius: 8px; overflow: hidden; }
+.editor-template-grid .icon-spacer .icon-cell { position: absolute; }
+.icon-cell svg { width: 34px; height: 34px; color: var(--icon-colour, var(--color-text)); transition: transform var(--motion-quick) var(--ease-out); }
+.icon-cell mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--color-accent) 38%, transparent); color: inherit; }
+.icon-cell small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .66rem; color: var(--color-text-muted); }
+.editor-template-grid .icon-cell:hover, .editor-template-grid .icon-cell:focus-visible { border-color: var(--color-accent); }
+.editor-template-grid .icon-cell:not(.is-online) { border-color: transparent; }
+.editor-template-grid .icon-cell:not(.is-online):is(:hover, :focus-visible) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.editor-template-grid .icon-cell:is(:hover, :focus-visible) svg { transform: scale(1.35); }
+.icon-options, .icon-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .8rem; color: var(--color-text-muted); }
+.icon-options .ctl-swatches { gap: 6px; }
+.icon-recent[hidden] { display: none; }
+.icon-sizes { display: flex; gap: 4px; }
+.editor-template-grid .icon-size { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
+.icon-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor-template-grid .icon-chip { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 8px; }
+.icon-chip svg { width: 22px; height: 22px; color: var(--icon-colour, var(--color-text)); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
+.editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
+.icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--color-accent-text, var(--color-accent)); }
+.icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
+
+/* ---- Interface motion and states (round 45B) ----
+   The timings are the --motion-* tokens (base.css) and the one reduced-motion rule is section 11: nothing here has its own. */
+/* things that open: the editor itself, menus and lists (a phone's sheet rises), windows (the dim layer fades, the card rises), a new panel tab */
+:where(.editor:not([hidden])) { animation: ui-fade var(--motion-slow) var(--ease-out); }
+:where(.editor-menu:not([hidden])) { animation: ui-in var(--motion-base) var(--ease-out); transform-origin: top left; }
+.editor.is-compact .editor-menu { --ui-shift: 18px; --ui-scale: 1; }
+:where(.editor-dialog:not([hidden])) { animation: ui-fade var(--motion-base) var(--ease-out); }
+:where(.editor-dialog:not([hidden])) > .editor-dialog-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+.editor-dialog { backdrop-filter: blur(3px); }
+/* ... and things that close leave with a short fade (--exit-transition, base.css): the Settings window does the same (settings.css) */
+.editor-dialog, .editor-dialog-card, .editor-menu { transition: var(--exit-transition); }
+.editor-dialog[hidden], .editor-menu[hidden] { opacity: 0; pointer-events: none; }
+.editor-dialog[hidden] > .editor-dialog-card { translate: 0 10px; scale: .98; }
+.editor-menu[hidden] { translate: 0 var(--ui-shift, -6px); scale: var(--ui-scale, .97); }
+/* the quick label of the bars' buttons and the panel's tabs (editorTip, js/20c) */
+.editor-tip { position: fixed; z-index: 120; max-width: 260px; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--color-line); background: var(--color-presenter-background); color: var(--color-text); font-size: .78rem; line-height: 1.3; box-shadow: 0 8px 20px rgb(0 0 0 / .45); pointer-events: none; transition: var(--exit-transition); }
+.editor-tip[hidden] { display: none; opacity: 0; translate: 0 -4px; }
+.editor-tip:not([hidden]) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-status.is-changed { --ui-shift: 4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-panel-body.is-switching { --ui-shift: 6px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
+/* pressed: a button gives a little; a row (menu item, tab, slide line) darkens instead */
+.editor button:where(:not(.scene *)):active:not(:disabled) { scale: .96; }
+.editor :is(.editor-menu, .editor-menubar, .editor-tabs) button:active:not(:disabled) { scale: 1; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.editor-slide-list > li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+/* the line under the open tab slides to the next one (placeTabLine, js/17); without it the open tab keeps its own underline */
+.editor .editor-tabs { position: relative; }
+.editor .editor-tabs::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; width: var(--line-w, 0px); translate: var(--line-x, 0px) var(--line-y, 0px); background: var(--color-accent); border-radius: 2px; opacity: 0; pointer-events: none; }
+.editor .editor-tabs.has-line::after { opacity: 1; }
+.editor .editor-tabs.is-placed::after { transition: translate var(--motion-base) var(--ease-out), width var(--motion-base) var(--ease-out); }
+.editor .editor-tabs.has-line button.is-selected { border-bottom-color: transparent; }
+/* the selection: the outline and its handles ease in once per selected element (drawSelection) */
+@keyframes selection-in { from { opacity: 0; outline-offset: 14px; } }
+@keyframes handle-in { from { scale: 0; } }
+.editor-selection.is-arriving { animation: selection-in var(--motion-slow) var(--ease-out); }
+.editor-selection.is-arriving :is(.editor-handle, .editor-rotate, .editor-move) { animation: handle-in var(--motion-slow) var(--ease-pop); }
+/* a picture that is built later shows a soft shimmer until it is drawn (+ Slide tiles, thumbnail grids) */
+@keyframes shimmer { to { background-position: 0 0; } }
+.editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
+/* quiet scrollbars (they inherit) */
+.editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
+
+/* ==== Comments (round 51E; js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
+.comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 .68rem var(--font-body); letter-spacing: .02em; }
+.comment-avatar.is-small { width: 22px; height: 22px; font-size: .6rem; }
+.editor .editor-overlay .comment-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
+.comment-pin .comment-avatar { width: 100%; height: 100%; border-radius: inherit; font-size: calc(12px / var(--editor-scale, 1)); }
+.comment-pin:hover, .comment-pin.is-active { scale: 1.18; }
+.comment-pin:focus-visible { outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); outline-offset: calc(2px / var(--editor-scale, 1)); }
+.comment-pin.is-active { z-index: 4; box-shadow: 0 0 0 calc(3px / var(--editor-scale, 1)) var(--color-accent), 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); }
+.comment-pin-done { display: none; position: absolute; inset: 0; place-items: center; border-radius: inherit; background: rgb(0 0 0 / .55); color: #fff; }
+.comment-pin-done .ic { width: 55%; height: 55%; }
+.comment-pin.is-done { opacity: .6; }
+.comment-pin.is-done .comment-pin-done { display: grid; }
+.editor-comment-pulse { position: absolute; border-radius: calc(6px / var(--editor-scale, 1)); outline: calc(3px / var(--editor-scale, 1)) solid var(--color-violet); outline-offset: calc(4px / var(--editor-scale, 1)); pointer-events: none; animation: comment-pulse 1.4s var(--ease-out) both; }
+@keyframes comment-pulse { 0% { opacity: 0; outline-offset: calc(14px / var(--editor-scale, 1)); } 25% { opacity: 1; } 55% { opacity: 1; outline-offset: calc(4px / var(--editor-scale, 1)); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-comment-pulse { animation: none; opacity: .9; } }
+.editor .editor-tabs button { position: relative; }
+.editor-tabs .tab-count { position: absolute; top: 1px; left: 21px; pointer-events: none; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--color-violet); color: var(--color-background); font: 600 .66rem/16px var(--font-mono); text-align: center; }
+.comments-top { display: grid; gap: 8px; margin-bottom: 10px; }
+.comments-top .ctl-seg { display: flex; width: auto; }
+.editor .comments-top .ctl-seg button { flex: 1; }
+.comment-list { display: grid; gap: 10px; margin-top: 10px; }
+.comment-card { display: grid; gap: 6px; padding: 8px 10px 8px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-violet); border-radius: 10px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
+.comment-card.is-active { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 12%, transparent); }
+.comment-card.is-done { border-left-color: var(--color-line); opacity: .7; }
+.comment-card.is-pulsing { animation: ui-fade var(--motion-slow) var(--ease-out); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-violet) 45%, transparent); }
+.editor .comment-card .comment-target { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 3px 4px; border: 0; background: none; text-align: left; font-size: .8rem; color: var(--color-text-muted); }
+.editor .comment-card .comment-target:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+.comment-target .ic { width: 14px; height: 14px; flex: none; color: var(--color-violet); }
+.comment-target b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-weight: 600; }
+.comment-target small { margin-left: auto; flex: none; font-size: .72rem; }
+.comment-target em { flex: none; padding: 0 7px; border-radius: 999px; background: var(--color-accent); color: var(--color-background); font: 600 .66rem/16px var(--font-mono); font-style: normal; text-transform: uppercase; }
+.comment-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.comment-lines li { display: flex; gap: 8px; align-items: flex-start; }
+.comment-lines li > div { min-width: 0; }
+.comment-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .8rem; }
+.comment-who small { color: var(--color-text-muted); font-size: .72rem; }
+.comment-lines p { margin: 1px 0 0; font-size: .84rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-lost { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-rose); color: var(--color-rose); font-size: .7rem; }
+.comment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.comment-actions .comment-reply, .comment-new { flex: 1 1 120px; min-width: 0; border-radius: 999px; padding: 4px 12px; }
+.editor .comment-actions button { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; }
+.comment-actions .ic, .comments-top + .editor-buttons .ic { width: 14px; height: 14px; }
+.editor .comments-top + .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
