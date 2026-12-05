@@ -76,7 +76,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4589 lines, 272 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4634 lines, 274 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/ui-texts-lang.html, 2114 lines, 126 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -182,11 +182,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-narration.js [editor], 549 lines: Section 17: editorNarration, editorLesson (narration and branching lessons)
 - js/17-editor-shrink.js [editor], 212 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
 - js/17-editor-ai.js [editor], 348 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel)
+- js/17-editor-ai-writing.js [editor], 507 lines: Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text; their prompts and how a result is read
 - js/18-editor-canvas.js [editor], 335 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
 - js/18-editor-canvas-2.js [editor], 372 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-canvas-select.js [editor], 526 lines: Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides)
 - js/18-canvas-select-2.js [editor], 424 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout), second half of 18-canvas-select
-- js/18-canvas-element.js [editor], 455 lines: Section 18: editorCanvas methods for your own guides, the Element tab and element changes, first half
+- js/18-canvas-element.js [editor], 456 lines: Section 18: editorCanvas methods for your own guides, the Element tab and element changes, first half
 - js/18-canvas-element-2.js [editor], 452 lines: Section 18: editorCanvas methods for keyframe editor and the Element tab, second half of 18-canvas-element
 - js/18-canvas-buttons.js [editor], 487 lines: Section 18: editorCanvas methods for Element tab buttons, files, insert a block; editorEffects (Effect fields), first half
 - js/18-canvas-buttons-2.js [editor], 473 lines: Section 18: editorCanvas methods for tables and inserting blocks; editorEffects (Effect fields). Closes `editorCanvas`, second half of 18-canvas-buttons
@@ -203,7 +204,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-animations-2.js [editor], 376 lines: Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts
 - js/19-tools-style.js [editor], 403 lines: Section 19: editorTools methods for the Style and Layout sections of the Element tab, and the Slide tab background
 - js/19-tools-check-fit.js [editor], 330 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
-- js/19-tools-check-findings.js [editor], 581 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts
+- js/19-tools-check-findings.js [editor], 582 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts
 - js/19-tools-panel.js [editor], 270 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 492 lines: Section 19: editorTools methods for changes from the panel, buttons, layers, templates and inserted blocks, second half of 19-tools-panel
 - js/19-tools-clipboard.js [editor], 379 lines: Section 19: editorTools methods for clipboard and keys
@@ -224,6 +225,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-commands-menus.js [editor], 585 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 311 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
 - js/20c-commands-bar.js [editor], 321 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
+- js/20c-commands-ai.js [editor], 24 lines: Section 20c: the on-device AI commands: Edit › On-device AI in the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
 - js/20d-editor-timeline.js [editor], 437 lines: Section 20d: editorTimeline, the animation panel along the bottom. (first half; the rest is in 20d-editor-timeline-2)
 - js/20d-editor-timeline-2.js [editor], 497 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
 - js/20e-editor-code.js [editor], 434 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)

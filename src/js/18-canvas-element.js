@@ -178,6 +178,7 @@
       const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text; also while the slide plays, contenteditable false)
       if (isText) html += textSection;
       if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
+      html += aiWriting.sectionHtml(element);   // On-device AI: rewrite, proofread, alt text (round 60A; nothing when the browser has none)
       html += this.kindSectionHtml(element);
       html += this.lessonSectionHtml(element);
       html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
