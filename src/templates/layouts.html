@@ -1145,6 +1145,101 @@
       </aside>
     </section>
 
+    <!-- TEMPLATE · radar chart: the qualities are the numbered list (3 to 8), one list item per thing compared (name, then one number per quality in the same order). A data-highlight on an item draws it in the accent colour; a data-reveal-step brings the next one in on a click -->
+    <section class="scene" data-name="template-radar" data-category="numbers" data-keywords="compare benchmark radar spider skills strengths profile vendors" data-title="Template: radar chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Vendor comparison</div>
+        <h2 class="reveal" style="--order:1">Where we are <span class="highlight">ahead</span></h2>
+        <div class="fx-radar reveal" style="--order:2">
+          <ol>
+            <li>Speed</li>
+            <li>Quality</li>
+            <li>Price</li>
+            <li>Support</li>
+            <li>Reach</li>
+            <li>Security</li>
+          </ol>
+          <ul>
+            <li data-highlight><b>Us</b><span>9, 8, 7, 9, 6, 8</span></li>
+            <li data-reveal-step="1"><b>Rival A</b><span>6, 7, 9, 5, 8, 6</span></li>
+            <li data-reveal-step="2"><b>Rival B</b><span>7, 5, 6, 7, 9, 7</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Our shape comes first. Each click adds one rival, so the audience sees where the shapes differ.</p>
+        <p>To change it: use the Items and Qualities fields in the Element tab (one line per item: "Name: 9, 8, 7 ..."; a * in front marks the one in the accent colour).</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · slope chart: one list item per line (name, then the value before and the value after). data-from and data-to name the two columns. Rising lines are teal, falling ones rose; data-highlight draws one in the accent colour -->
+    <section class="scene" data-name="template-slope" data-category="numbers" data-keywords="before after change slope trend ranking movement growth decline" data-title="Template: slope chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Customer satisfaction</div>
+        <h2 class="reveal" style="--order:1">Support <span class="highlight">climbed</span>, pricing slipped</h2>
+        <div class="fx-slope reveal" style="--order:2" data-from="2022" data-to="2025">
+          <ul>
+            <li data-highlight><b>Support</b><span>62%, 84%</span></li>
+            <li><b>Onboarding</b><span>48%, 73%</span></li>
+            <li><b>Reliability</b><span>80%, 86%</span></li>
+            <li><b>Docs</b><span>55%, 66%</span></li>
+            <li><b>Pricing</b><span>71%, 58%</span></li>
+            <li><b>Mobile app</b><span>66%, 52%</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>The lines draw one by one, left to right. Lead with the highlighted one, then name the two that fell.</p>
+        <p>To change it: use the Lines field in the Element tab (one line per item: "Name: 62%, 84%") and the two column names.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · dumbbell chart: one list item per row (name, then our value and the other value). data-a and data-b name the two dots. Rows are sorted by the gap, the biggest lead first; the gap is written at the end -->
+    <section class="scene" data-name="template-dumbbell" data-category="numbers" data-keywords="gap versus market dumbbell benchmark difference compare lead lag" data-title="Template: dumbbell chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Us against the market</div>
+        <h2 class="reveal" style="--order:1">Ahead on five, <span class="highlight">behind on price</span></h2>
+        <div class="fx-dumbbell reveal" style="--order:2" data-a="Us" data-b="Market">
+          <ul>
+            <li data-highlight><b>Warranty</b><span>72%, 55%</span></li>
+            <li><b>Quality</b><span>91%, 80%</span></li>
+            <li><b>Support</b><span>86%, 71%</span></li>
+            <li><b>Delivery</b><span>78%, 74%</span></li>
+            <li><b>Brand</b><span>58%, 64%</span></li>
+            <li><b>Price</b><span>62%, 70%</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each bar stretches from our value to the market's. Teal means we lead, rose means we trail.</p>
+        <p>To change it: use the Rows field in the Element tab (one line per row: "Name: 72%, 55%") and the names of the two dots.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · bubble chart: one list item per bubble (name, then x, y and size). data-x and data-y name the axes; data-quadrant="x, y" draws the dividing lines (leave it out for none). A data-highlight draws one bubble in the accent colour -->
+    <section class="scene" data-name="template-bubble" data-category="numbers" data-keywords="scatter bubble correlation segments markets portfolio positioning quadrant" data-title="Template: bubble chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Markets</div>
+        <h2 class="reveal" style="--order:1">Spend, retention and <span class="highlight">size</span></h2>
+        <div class="fx-bubble reveal" style="--order:2" data-x="Spend per customer (€)" data-y="Retention (%)" data-quadrant="90, 70">
+          <ul>
+            <li><b>Nordics</b><span>140, 91, 18</span></li>
+            <li><b>Benelux</b><span>95, 84, 24</span></li>
+            <li data-highlight><b>DACH</b><span>120, 78, 42</span></li>
+            <li><b>UK</b><span>80, 66, 55</span></li>
+            <li><b>France</b><span>60, 58, 36</span></li>
+            <li><b>Iberia</b><span>45, 71, 20</span></li>
+            <li><b>Italy</b><span>70, 49, 28</span></li>
+            <li><b>Poland</b><span>35, 62, 12</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>The biggest bubbles pop in first. The dashed lines split the markets into four groups.</p>
+        <p>To change it: use the Bubbles field in the Element tab (one line per bubble: "Name: x, y, size") and the two axis names.</p>
+      </aside>
+    </section>
+
     <!-- TEMPLATE · small multiples: one list item per panel (name, then one number per period, separated by commas); the periods list below is the shared axis, one click each. data-kind="bar" draws bars -->
     <section class="scene" data-name="template-small-multiples" data-category="numbers" data-keywords="small multiples panels regions scenarios trends compare charts grid" data-title="Template: small multiples" data-estimate="50">
       <div class="content">

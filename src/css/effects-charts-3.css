@@ -1,0 +1,81 @@
+/*@ Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ---- radar, slope, dumbbell, bubble: one look. The written list stays for screen readers (hidden from the eye while the drawing is there);
+   a part with .is-on stands, the others wait under .fx-live; Back and less motion put .is-instant on, so nothing travels ---- */
+.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble { position: relative; width: 1280px; }
+.fx-radar svg, .fx-slope svg, .fx-dumbbell svg, .fx-bubble svg { display: block; overflow: visible; }
+:is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble).fx-drawn > :is(ul, ol) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fx-c3-plot .c0 { --c: var(--color-accent); } .fx-c3-plot .c1 { --c: var(--color-teal); } .fx-c3-plot .c2 { --c: var(--color-violet); } .fx-c3-plot .c3 { --c: var(--color-rose); }
+.fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: 24px; font-weight: 600; }
+.fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
+.fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
+.fx-c3-plot .head { font-size: 21px; letter-spacing: .1em; text-transform: uppercase; }
+.fx-c3-plot .halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }
+.fx-c3-plot .grid { stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 3 8; }
+.fx-c3-plot .axis { stroke: var(--color-line); stroke-width: 2; }
+.fx-c3-plot .is-hi { fill: var(--color-accent); font-weight: 800; }
+.fx-radar.fx-live .fx-c3-plot :is(.shape, .key), .fx-slope.fx-live .fx-c3-plot .row :is(.dot, .lab), .fx-dumbbell.fx-live .fx-c3-plot .row :is(.lab, .num, .gap, .dot.a),
+.fx-bubble.fx-live .fx-c3-plot .bub { transition: opacity .5s var(--ease-out) var(--d, 0s), transform .9s var(--ease-out) var(--d, 0s); }
+:is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble).is-instant .fx-c3-plot * { transition: none !important; }
+
+/* radar */
+.fx-radar .ring { fill: none; stroke: var(--color-line); stroke-width: 1.5; }
+.fx-radar .axis { stroke-width: 1.5; }
+.fx-radar .lab { font-size: 24px; }
+.fx-radar .shape { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
+.fx-radar .shape .area { fill: color-mix(in srgb, var(--c) 24%, transparent); stroke: var(--c); stroke-width: 4; stroke-linejoin: round; }
+.fx-radar .shape.c0 .area { fill: color-mix(in srgb, var(--c) 34%, transparent); stroke-width: 6; }
+.fx-radar .shape .dot { fill: var(--color-background); stroke: var(--c); stroke-width: 4; }
+.fx-radar .shape.c0 .dot { fill: var(--c); }
+.fx-radar .swatch { fill: var(--c); }
+.fx-radar .key .name { font-size: 28px; }
+.fx-radar.fx-live .shape:not(.is-on) { transform: scale(0); opacity: 0; }
+.fx-radar.fx-live .key:not(.is-on) { opacity: 0; transform: translateX(16px); }
+
+/* slope */
+.fx-slope .row { --c: var(--color-text-muted); }
+.fx-slope .row.up { --c: var(--color-teal); } .fx-slope .row.down { --c: var(--color-rose); } .fx-slope .row.hi { --c: var(--color-accent); }
+.fx-slope .line { fill: none; stroke: var(--c); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 1.02; stroke-dashoffset: 0; }
+.fx-slope .row.hi .line { stroke-width: 9; }
+.fx-slope .dot { fill: var(--c); stroke: var(--color-background); stroke-width: 3; }
+.fx-slope .name { fill: var(--color-text); font-weight: 600; }
+.fx-slope .row.hi .name { fill: var(--color-accent); font-weight: 800; }
+.fx-slope .num { fill: color-mix(in srgb, var(--c) 72%, var(--color-text)); font-size: 26px; }
+.fx-slope.fx-live .line { transition: stroke-dashoffset 1.1s var(--ease-out) calc(var(--d, 0s) + .15s); }
+.fx-slope.fx-live .row:not(.is-on) .line { stroke-dashoffset: 1.02; }
+.fx-slope.fx-live .row:not(.is-on) :is(.dot, .lab) { opacity: 0; }
+.fx-slope.fx-live .row :is(.dot.r, .lab.r) { transition-delay: calc(var(--d, 0s) + .85s); }
+.fx-slope.fx-live .row:not(.is-on) :is(.dot, .lab) { transition-delay: 0s; }
+
+/* dumbbell */
+.fx-dumbbell .row { --c: var(--color-text-muted); }
+.fx-dumbbell .row.up { --c: var(--color-teal); } .fx-dumbbell .row.down { --c: var(--color-rose); } .fx-dumbbell .row.hi { --c: var(--color-accent); }
+.fx-dumbbell .bar { fill: color-mix(in srgb, var(--c) 78%, transparent); transform-box: fill-box; transform-origin: var(--from, 0%) 50%; }
+.fx-dumbbell .dot.a { fill: var(--color-accent); stroke: var(--color-background); stroke-width: 3; }
+.fx-dumbbell .dot.b { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 5; }
+.fx-dumbbell .row.hi .dot.b { stroke: var(--color-accent); }
+.fx-dumbbell .row.hi .lab { fill: var(--color-accent); font-weight: 800; }
+.fx-dumbbell .num { font-size: 22px; fill: var(--color-text-muted); }
+.fx-dumbbell .gap { font-size: 28px; fill: color-mix(in srgb, var(--c) 72%, var(--color-text)); }
+.fx-dumbbell .name { font-size: 24px; }
+.fx-dumbbell.fx-live .bar { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s); }
+.fx-dumbbell.fx-live .dot.b { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s), opacity .4s var(--ease-out) var(--d, 0s); }
+.fx-dumbbell.fx-live .row:not(.is-on) .bar { transform: scaleX(0); }
+.fx-dumbbell.fx-live .row:not(.is-on) .dot.b { transform: translateX(var(--dx)); }
+.fx-dumbbell.fx-live .row:not(.is-on) :is(.lab, .num, .gap, .dot) { opacity: 0; }
+.fx-dumbbell.fx-live .row :is(.num, .gap) { transition-delay: calc(var(--d, 0s) + .7s); }
+
+/* bubble */
+.fx-bubble .quad { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 10 8; opacity: .7; }
+.fx-bubble .bub { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
+.fx-bubble .disc { fill: color-mix(in srgb, var(--c) 52%, transparent); stroke: var(--c); stroke-width: 3; }
+.fx-bubble .bub.c0 .disc { fill: color-mix(in srgb, var(--c) 78%, transparent); stroke-width: 4; }
+.fx-bubble .lab { font-size: 24px; }
+.fx-bubble.fx-live .bub:not(.is-on) { transform: scale(.2); opacity: 0; }
+.fx-bubble.fx-live .bublab:not(.is-on) { opacity: 0; }
+.fx-bubble.fx-live .bublab { transition: opacity .5s var(--ease-out) calc(var(--d, 0s) + .35s); }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) :is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble) .fx-c3-plot * { transition: none !important; }
+}

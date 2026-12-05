@@ -10,6 +10,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-text-compare.css: fx-kinetic, fx-decode, fx-split-flap, fx-marker, fx-swap, fx-fill-text, fx-word-cloud, fx-terminal, fx-before-after, fx-balance, fx-versus
 - css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device, fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-photo-pile
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll, fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
+- css/effects-charts-3.css: radar, slope, dumbbell, bubble
 - css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-first, fx-waterfall, fx-multiples, fx-sankey, fx-decision, fx-what-if, fx-interval
 - css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES, 7z. DESIGN PASS
 - css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand, Review copy, Narrated play, Lesson checkpoints and transcript of
@@ -51,8 +52,10 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel, scratch, poll, emoji-rain, checklist
 - js/07-fx-special.js: PARTICLE_COUNT, PARTICLE_PAD, PARTICLE_PUSH_RADIUS, particlesWrap, particlesTargets, particlesStart, particlesFrame, particlesShow, particlesStop, parallaxFrame, parallaxStop, ROCKET_GRAVITY, SPARK_GRAVITY, MAX_SPARKS, +5 more. Effects: particles, parallax, cube, zoom-detail, fireworks
 - js/07-fx-analysis.js: chartText, chartSvg, chartPart, chartScopedStyle, chartNiceMax, formatChartNumber, chartCompact, chartInstant, waterfallRows, waterfallTotal, multiplesCells, multiplesLabels, multiplesPanels, sankeyLines, +11 more. Effects: waterfall, multiples, sankey, decision
+- js/07-fx-charts-3.js: CHART3_HEIGHT, chartRows, chartUnits, chartDelays, chartPlot, chartAdd, chartGroup, chartStepper, chartMotion, chartColour
 - js/07-fx-what-if.js: formulaTokens, formulaParse, formulaRun, whatIfDecimals, whatIfSlider, whatIfModel, whatIfSeries, whatIfLook, whatIfParts, whatIfPart, chartLabelMeasure, whatIfChart, whatIfChecks, whatIfShow, +6 more. Effects: what-if, interval
 - js/07-effect-settings.js: fxText, fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, +10 more. Effects: pyramid
+- js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fitHeroTitleNow, heroTitleTooBig, fitHeroTitles, slideComponents
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, goToSlide, pausedInHiddenSlides, quietHiddenSlide, quietHiddenSlides, wakeHiddenSlide, finishQuietly, slideCounterText, enterScene, showRevealSteps, leaveScene, dropKeptZoom, +12 more
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, toggleControls, showCursorBriefly, setUpAutoHide, +13 more
