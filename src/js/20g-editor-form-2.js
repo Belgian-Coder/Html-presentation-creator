@@ -1,6 +1,6 @@
 //@ Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form.
 //@ inside: const editorForm = { ... } (from 20g-editor-form; the object ends here)
-//@ uses: editor, editorCanvas, editorGrid, chartRowsText, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core, 18-editor-canvas, 20-editor-find, 18-canvas-buttons, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables-blocks, 20f-editor-touch)
+//@ uses: editor, editorCanvas, editorGrid, chartRowsText, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core, 18-editor-canvas, 20-editor-find, 18-canvas-buttons, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables, 20f-editor-touch)
 //@ where: editor-only
     /** The card shows the fields of `scene` (the canvas copy for the current slide, else a copy of the file's): anew when its
         fields changed, else only their values. The field that had the keyboard keeps it (with its caret). */

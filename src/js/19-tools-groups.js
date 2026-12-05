@@ -446,10 +446,7 @@
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = menu.offsetWidth, height = menu.offsetHeight;
-      menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
-      menu.style.top = Math.min(event.clientY, window.innerHeight - height - 8) + 'px';
-      fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
+      placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     },
@@ -505,10 +502,7 @@
         item('paste', 'editor.menuPaste', !!this.clipboardItem()) + item('select-all', 'editor.menuSelectAll');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = menu.offsetWidth, height = menu.offsetHeight;
-      menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
-      menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)) + 'px';
-      fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
+      placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     },

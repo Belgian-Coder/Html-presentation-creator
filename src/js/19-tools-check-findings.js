@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts.
 //@ inside: const editorTools = { ... } (from 19-tools-check-fit)
-//@ uses: editor, wcagContrast, editorCanvas, escapeHtml, scenes, deck, showToast, editorLayers, stage (from 13-settings, 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20-editor-extras, 07-components-charts)
+//@ uses: editor, countText, wcagContrast, editorCanvas, escapeHtml, scenes, deck, showToast, editorLayers, stage (from 13-settings, 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20-editor-extras, 07-components-charts)
 //@ where: editor-only
     /** A CSS colour as [r, g, b, alpha] (any form the browser knows: hex, rgb(), color(srgb …), oklch …), or null. */
     rgbaOf(css) {
@@ -293,18 +293,13 @@
       });
       return groups.map((group, order) => [group, order]).sort((a, b) => kinds.indexOf(a[0].kind) - kinds.indexOf(b[0].kind) || a[1] - b[1]).map(pair => pair[0]);
     },
-    /** A message of the check with a number that reads right for 1 and for more ("1 problem", "3 problems"): the text
-        under oneKey for exactly 1, else the one under manyKey, both with {count} and any other values. */
-    countText(count, oneKey, manyKey, values) {
-      return ui(count === 1 ? oneKey : manyKey, Object.assign({ count }, values));
-    },
     /** The line at the top: "4 problems, 1 comment, 2 slides without a title, 23 slides with example texts" (a missing
         title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'video']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
-      const part = (number, one, many) => this.countText(number, one, many);
+      const part = (number, one, many) => countText(number, one, many);
       const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet, round 25A)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
@@ -385,7 +380,7 @@
         return (firstSample ? '<p class="editor-check-heading">' + escapeHtml(ui('editor.checkSamplesHeading')) + '</p>' : '') +
           '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + (group.kind === 'route' && group.items.length > 1 ? '<ul class="editor-check-lines">' + group.items.map(item => '<li>' + escapeHtml(item[5]) + '</li>').join('') + '</ul>' : '') +'</p>' +
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
-          (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(this.countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
+          (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: (group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name') })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
@@ -462,7 +457,7 @@
           const [alone, oneLeft, manyLeft] = fix === 'shrink' ? ['editor.checkShrinkLeftSingle', 'editor.checkShrinkLeftOne', 'editor.checkShrinkLeft']
             : ['editor.checkColourLeftSingle', 'editor.checkColourLeftOne', 'editor.checkColourLeft'];
           message = !left ? ui('editor.checkFixedAll', { count: targets.length })
-            : targets.length === 1 ? ui(alone) : this.countText(left, oneLeft, manyLeft, { count: targets.length, left });
+            : targets.length === 1 ? ui(alone) : countText(left, oneLeft, manyLeft, { count: targets.length, left });
         });
         editorCanvas.selectElement(null);
         if (message) showToast(message);
@@ -576,11 +571,11 @@
     },
     /** What Remove did with empty texts, in words. */
     emptyFixMessage(done) {
-      if (!done.removed) return this.countText(done.left, 'editor.checkEmptyKeptOne', 'editor.checkEmptyKept');
-      return done.left ? this.countText(done.left, 'editor.checkEmptySomeOne', 'editor.checkEmptySome', { count: done.texts, left: done.left }) : ui('editor.checkEmptyRemoved', { count: done.texts });
+      if (!done.removed) return countText(done.left, 'editor.checkEmptyKeptOne', 'editor.checkEmptyKept');
+      return done.left ? countText(done.left, 'editor.checkEmptySomeOne', 'editor.checkEmptySome', { count: done.texts, left: done.left }) : ui('editor.checkEmptyRemoved', { count: done.texts });
     },
     /** What Remove did, in words. */
     sampleFixMessage(done) {
-      if (done.removed && done.emptied) return this.countText(done.emptied, 'editor.checkSampleBothOne', 'editor.checkSampleBoth', { removed: done.removed, emptied: done.emptied });
-      return done.emptied ? this.countText(done.emptied, 'editor.checkSampleEmptiedOne', 'editor.checkSampleEmptied') : ui('editor.checkSampleRemoved', { count: done.removed });
+      if (done.removed && done.emptied) return countText(done.emptied, 'editor.checkSampleBothOne', 'editor.checkSampleBoth', { removed: done.removed, emptied: done.emptied });
+      return done.emptied ? countText(done.emptied, 'editor.checkSampleEmptiedOne', 'editor.checkSampleEmptied') : ui('editor.checkSampleRemoved', { count: done.removed });
     },

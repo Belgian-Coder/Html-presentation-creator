@@ -1,6 +1,9 @@
 //@ Section 19c: editorBlocks (reusable blocks).
 //@ uses: editor, editorCanvas, editorInsert, uiIcon, emptyState, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 02-state, 19-tools-animations, 15-images)
 //@ where: editor-only
+  /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
+     The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.
+     Update all writes the selected instance over the others (one undo step), Detach makes one independent. */
   const editorBlocks = {
     OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
     OWN_ATTRIBUTES: ['id', 'data-morph', 'data-reveal-effect', 'data-reveal-step', 'data-editor-locked', 'data-editor-hidden', 'data-editor-name'],   // … its id, glide name, click effect and step, and layer marks

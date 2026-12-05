@@ -62,6 +62,15 @@
     if (box.bottom > window.innerHeight - 8) menu.style.top = Math.max(8, window.innerHeight - 8 - box.height) + 'px';
     if (box.top < 8) menu.style.top = '8px';
   }
+  /** Puts a menu at the screen point (x, y), kept 8 px inside the window, then fits it on the screen (fitMenuOnScreen). */
+  function placeMenuAt(menu, x, y) {
+    const width = menu.offsetWidth, height = menu.offsetHeight;
+    menu.style.left = Math.min(x, window.innerWidth - width - 8) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - height - 8)) + 'px';
+    fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
+  }
+  /** A text with a count: the `one` key's text ("1 slide") when the count is 1, else the `many` key's, both with {count} and any other values. */
+  function countText(count, one, many, values) { return ui(count === 1 ? one : many, Object.assign({ count }, values)); }
   /** All slides › Fonts: the choices for every title (data-font-headings) and all running text (data-font-text) on the
       deck; css/05 gives the slides that font ('' = as the theme has it). */
   const TRANSITION_KINDS = ['', 'fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'none'];   // the slide transitions (Slide tab)
@@ -114,14 +123,20 @@
     fileHandle: null,         // the file Save writes into (Chrome / Edge)
     panelTab: 'slide',
 
+    /** True while the editor is shown. */
     isOpen() { return !!this.element && !this.element.hidden; },
+    /** The stage of the model (the file being edited). */
     modelStage() { return this.model.getElementById('stage'); },
+    /** The slides of the model, in order. */
     modelScenes() { return Array.from(this.modelStage().querySelectorAll(':scope > section.scene')); },
+    /** The layouts of + Slide (the SLIDE TEMPLATES block of the model). */
     templateScenes() {
       const block = this.model.getElementById('slideTemplates');
       return block ? Array.from(block.content.querySelectorAll('section.scene')) : [];
     },
+    /** The pictures and videos of the model (the ASSETS block). */
     modelAssets() { return readAssetsOf(this.model); },
+    /** The animations of the model (the ANIMATIONS block): { name: definition }. */
     animations() {
       const block = this.model.getElementById('deckAnimations');
       const data = parseJsonOr(block && block.textContent, {});
@@ -133,6 +148,7 @@
       const data = parseJsonOr(block && block.textContent, {});
       return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
     },
+    /** Writes your own text styles into the TEXT STYLES block (made after the ANIMATIONS block in an older file). */
     saveTextStyles(styles) {
       let block = this.model.getElementById('deckTextStyles');
       const animations = this.model.getElementById('deckAnimations');
@@ -144,6 +160,7 @@
       }
       if (block) block.textContent = '\n' + JSON.stringify(styles, null, 2) + '\n';
     },
+    /** Writes the animations into the ANIMATIONS block. */
     saveAnimations(definitions) {
       let block = this.model.getElementById('deckAnimations');
       if (!block) return;
@@ -179,6 +196,7 @@
       runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
       editorHelp.onOpen();   // What's new, once after an update (section 20e)
     },
+    /** Closes the editor: dialogs, menus and tours end, the presentation shows the slide that was being edited. */
     close() {
       if (!this.element) return;
       editorTour.end();
@@ -266,6 +284,7 @@
       this.changedNodes.delete(node);
       return html;
     },
+    /** The state Undo goes back to: the slides, title, deck attributes, data blocks and the selected slide. */
     snapshot() {
       const deckElement = this.model.getElementById('deck');
       return {
@@ -280,6 +299,7 @@
         themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
       };
     },
+    /** Puts a snapshot back: slides, title, deck attributes, data blocks, theme; then draws everything again. */
     restore(snapshot) {
       this.modelStage().innerHTML = snapshot.children.join('');
       this.model.title = snapshot.title;
@@ -337,6 +357,7 @@
         if (recorded && this.history.length) this.history[this.history.length - 1].label = label;
       }
     },
+    /** Undo: the last step taken back (and kept for Redo), and said in a message. */
     undo() {
       if (!this.history.length) return;
       editorCanvas.freshPoint = null;   // (Ctrl+Z in a new empty point: Undo takes it away, no Delete step first)
@@ -349,6 +370,7 @@
       this.restore(step);
       showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
     },
+    /** Redo: the last undone step done again, and said in a message. */
     redo() {
       if (!this.future.length) return;
       editorLayers.closeHistory();

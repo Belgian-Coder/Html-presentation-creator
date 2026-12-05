@@ -3,10 +3,33 @@
 //@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage (from 13-settings, 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
     /* ---- Changes from the panel ---- */
+    /** A change in a panel field with data-tool-field: handled by the group of fields it belongs to, else written as the style of the
+        selected elements (several selected: all of them). False when it is no such field. */
     onPanelChange(event) {
       const input = event.target;
       const field = input.dataset.toolField;
       if (!field) return false;
+      if (this.changeDeckSetting(field, input) || this.changeTextSplit(field, input) || this.changeOrderOrStep(field, input) || this.changeSlideBackground(field, input)) return true;
+      const element = editorCanvas.selected;
+      if (!element) return true;
+      // several selected: the style goes to all of them (a locked one refuses it: nothing changes)
+      const targets = (this.group.length > 1 && !['objectFit', 'objectPosition', 'imageZoom'].includes(field) ? this.group.slice() : [element])
+        .map(item => (['fontSize', 'lineHeight'].includes(field) ? editorCanvas.sizeHolderOf(item) : item));   // (a shape's text: its size is the shape's, so the text scales from it)
+      if (targets.length > 1 && editorLayers.refuses(targets)) { editor.renderPanel(); return true; }
+      if (this.changeTextStyle(field, input, element, targets) || this.changeShape(field, input, element, targets) || this.changeImageFrame(field, input, element) ||
+        this.changeImageLook(field, input, element) || this.changeBoxStyle(field, input, targets)) return true;
+      if (field === 'rotate' && input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
+      editorCanvas.change(() => targets.forEach(item => {
+        if (field === 'rotate') { editorCanvas.unlinkConnector(item); item.style.rotate = Number(input.value) ? Number(input.value) + 'deg' : ''; }
+        else item.style[field] = input.value;
+        this.tidyStyle(item);
+      }));
+      return true;
+    },
+    /** Removes an empty style attribute. */
+    tidyStyle(item) { if (!item.getAttribute('style')) item.removeAttribute('style'); },
+    /** Fields that change no element: a new text style's name, the gap of In a row, the stagger's time apart, the slide pace, the talk length. True when it was one. */
+    changeDeckSetting(field, input) {
       if (field === 'newTextStyle') { if (editorLayers.namingStyle) editorLayers.saveTextStyle(input.value); return true; }   // (Enter saved it already: no second step)   // "+ Save as style" (section 20)
       if (field === 'arrangeGap') { this.arrangeGap = clamp(parseInt(input.value, 10) || 0, 0, 400); return true; }   // the gap of In a row / In a column / grid (no change to the file yet)
       if (field === 'staggerStep') { this.staggerStep = clamp(parseInt(input.value, 10) || 0, 0, 5000); return true; }   // the stagger's time apart (no change to the file yet)
@@ -17,6 +40,10 @@
         editor.renderPanel();
         return true;
       }
+      return false;
+    },
+    /** A text by word, letter or line, and how its parts come in (time apart, effect, order). True when it was one of these fields. */
+    changeTextSplit(field, input) {
       if (field === 'split' || field === 'splitStagger' || field === 'splitEffect' || field === 'splitOrder') {   // text by word, letter or line, and how its parts come in (section 7)
         const element = editorCanvas.selected;
         if (!element) return true;
@@ -39,6 +66,10 @@
         if (field !== 'splitStagger' && element.hasAttribute('data-split')) runSafely('split preview', () => this.playSlide());   // you see it at once
         return true;
       }
+      return false;
+    },
+    /** A typed order of appearing or click number of the element at the field's path. True when it was one of these fields. */
+    changeOrderOrStep(field, input) {
       if (field === 'order' || field === 'step') {
         const element = editorCanvas.elementAtPath(input.dataset.path.split('/').filter(Boolean).map(Number));
         if (!element) return true;
@@ -50,6 +81,10 @@
         }, { rerender: true, keepClicks: field === 'step' });   // (a typed click number: its gap stays until the next other edit)
         return true;
       }
+      return false;
+    },
+    /** The slide's background: drift, colour and dim. True when it was one of these fields. */
+    changeSlideBackground(field, input) {
       if (field === 'backgroundDrift') {   // the gradient moves slowly while the slide is shown (css/05)
         const scene = editor.selected;
         editor.edit(() => scene.toggleAttribute('data-background-drift', input.checked), { node: scene });
@@ -65,13 +100,10 @@
         }, { node: scene });
         return true;
       }
-      const element = editorCanvas.selected;
-      if (!element) return true;
-      // several selected: the style goes to all of them (a locked one refuses it: nothing changes)
-      const targets = (this.group.length > 1 && !['objectFit', 'objectPosition', 'imageZoom'].includes(field) ? this.group.slice() : [element])
-        .map(item => (['fontSize', 'lineHeight'].includes(field) ? editorCanvas.sizeHolderOf(item) : item));   // (a shape's text: its size is the shape's, so the text scales from it)
-      if (targets.length > 1 && editorLayers.refuses(targets)) { editor.renderPanel(); return true; }
-      const tidy = item => { if (!item.getAttribute('style')) item.removeAttribute('style'); };
+      return false;
+    },
+    /** The text: its colour, size, Keep fitting and gradient. True when the field was handled here. */
+    changeTextStyle(field, input, element, targets) {
       if (field === 'color' && input.value === 'custom') {   // starts from the colour it has now
         const start = this.toHex(getComputedStyle(element).color) || '#ffffff';   // several: all start from the colour of the one clicked first
         editorCanvas.change(() => targets.forEach(item => { item.style.color = targets.length > 1 ? start : this.toHex(getComputedStyle(item).color) || '#ffffff'; }), { rerender: false });
@@ -84,9 +116,31 @@
       if (field === 'fontSize') {   // Text size: a number in % (100: as designed) of each one's own designed size (writeTextSize)
         if (input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
         const choice = Number(input.value) === 100 || input.value === '' ? '' : clamp(Number(input.value), 25, 400) + '%';
-        editorCanvas.change(() => targets.forEach(item => { writeTextSize(item, choice); tidy(item); }));
+        editorCanvas.change(() => targets.forEach(item => { writeTextSize(item, choice); this.tidyStyle(item); }));
         return true;
       }
+      if (field === 'keepFitting') {   // Keep fitting: on now, and after every change of its text or size (finishTyping, a resize)
+        const element = editorCanvas.selected;
+        if (!element) return true;
+        editorCanvas.change(() => {
+          element.toggleAttribute('data-fit-text', input.checked);
+          if (input.checked) this.refit(element);
+        });
+        return true;
+      }
+      if (field === 'textGradient') {   // a gradient through the letters: --text-gradient (css/05)
+        const value = TEXT_GRADIENTS.some(([known]) => known === input.value) ? input.value : '';
+        editorCanvas.change(() => targets.forEach(item => {
+          if (value && value !== 'outline') item.style.setProperty('--text-gradient', value); else item.style.removeProperty('--text-gradient');
+          if (value === 'outline') item.style.setProperty('--text-outline', '1'); else item.style.removeProperty('--text-outline');   // Outline: css/05
+          this.tidyStyle(item);
+        }));
+        return true;
+      }
+      return false;
+    },
+    /** A shape or an icon: follow the connected elements, the shape's kind, line thickness, draw itself in, fill and outline. True when it was one of these fields. */
+    changeShape(field, input, element, targets) {
       if (field === 'connectFollow') {   // an ordinary arrow from now on: it no longer follows the two elements
         if (!input.checked) editorCanvas.change(() => element.removeAttribute('data-connect'));
         return true;
@@ -112,9 +166,13 @@
       if (field === 'shapeFill' || field === 'shapeStroke') {
         const name = field === 'shapeFill' ? '--shape-fill' : '--shape-stroke';
         const flat = item => item.matches(LINE_SHAPES);   // its outline is the line itself
-        editorCanvas.change(() => targets.filter(item => item.matches('.shape') && !(flat(item) && input.value === '0px')).forEach(item => { if (input.value) item.style.setProperty(name, input.value); else item.style.removeProperty(name); tidy(item); }));
+        editorCanvas.change(() => targets.filter(item => item.matches('.shape') && !(flat(item) && input.value === '0px')).forEach(item => { if (input.value) item.style.setProperty(name, input.value); else item.style.removeProperty(name); this.tidyStyle(item); }));
         return true;
       }
+      return false;
+    },
+    /** The frame around a picture or video (browser, phone, polaroid) and a polaroid's caption. True when it was one of these fields. */
+    changeImageFrame(field, input, element) {
       if (field === 'imageFrame') {   // a browser window or a polaroid around the picture (css/05)
         const media = element.matches('img, video') ? element : element.querySelector('img, video');
         const frame = media && media.parentElement && media.parentElement.matches('.image-frame, .video-frame') ? media.parentElement : null;
@@ -139,6 +197,10 @@
         });
         return true;
       }
+      return false;
+    },
+    /** The picture itself: brightness, contrast and colour, its look, Ken Burns, how it fills its box and its zoom. True when it was one of these fields. */
+    changeImageLook(field, input, element) {
       if (field.startsWith('adjust-')) {   // Brightness, Contrast, Colour: one undo step when the slider is let go
         const image = element.matches('img') ? element : element.querySelector('img');
         const index = ADJUSTS.findIndex(([name]) => field === 'adjust-' + name);
@@ -177,29 +239,15 @@
         });
         return true;
       }
+      return false;
+    },
+    /** The box: its shadow, opacity and fill. True when it was one of these fields. */
+    changeBoxStyle(field, input, targets) {
       if (field === 'shadow') {   // the drop shadow: in --element-shadow (css/05 shows it with a filter; the effects' rules keep it)
         const value = SHADOWS.some(([known]) => known === input.value) ? input.value : '';
         editorCanvas.change(() => targets.forEach(item => {
           if (value) item.style.setProperty('--element-shadow', value); else item.style.removeProperty('--element-shadow');   // (the CSS shows it: css/05)
-          tidy(item);
-        }));
-        return true;
-      }
-      if (field === 'keepFitting') {   // Keep fitting: on now, and after every change of its text or size (finishTyping, a resize)
-        const element = editorCanvas.selected;
-        if (!element) return true;
-        editorCanvas.change(() => {
-          element.toggleAttribute('data-fit-text', input.checked);
-          if (input.checked) this.refit(element);
-        });
-        return true;
-      }
-      if (field === 'textGradient') {   // a gradient through the letters: --text-gradient (css/05)
-        const value = TEXT_GRADIENTS.some(([known]) => known === input.value) ? input.value : '';
-        editorCanvas.change(() => targets.forEach(item => {
-          if (value && value !== 'outline') item.style.setProperty('--text-gradient', value); else item.style.removeProperty('--text-gradient');
-          if (value === 'outline') item.style.setProperty('--text-outline', '1'); else item.style.removeProperty('--text-outline');   // Outline: css/05
-          tidy(item);
+          this.tidyStyle(item);
         }));
         return true;
       }
@@ -207,7 +255,7 @@
         if (input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
         const percent = clamp(Math.round(Number(input.value)), 5, 100);
         const value = input.value === '' || percent >= 100 ? '' : String(percent / 100);
-        editorCanvas.change(() => targets.forEach(item => { if (value) item.style.setProperty('--element-opacity', value); else item.style.removeProperty('--element-opacity'); tidy(item); }));
+        editorCanvas.change(() => targets.forEach(item => { if (value) item.style.setProperty('--element-opacity', value); else item.style.removeProperty('--element-opacity'); this.tidyStyle(item); }));
         return true;
       }
       if (field === 'boxFill') {   // Box: a background in the theme's colours ('' as it is)
@@ -218,17 +266,11 @@
           // a solid accent box: its text in the slide's background colour (readable), unless a colour of its own was chosen
           if (value === 'var(--color-accent)' && !item.style.color) item.style.color = 'var(--color-background)';
           else if (value !== 'var(--color-accent)' && item.style.color === 'var(--color-background)') item.style.removeProperty('color');
-          tidy(item);
+          this.tidyStyle(item);
         }));
         return true;
       }
-      if (field === 'rotate' && input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
-      editorCanvas.change(() => targets.forEach(item => {
-        if (field === 'rotate') { editorCanvas.unlinkConnector(item); item.style.rotate = Number(input.value) ? Number(input.value) + 'deg' : ''; }
-        else item.style[field] = input.value;
-        tidy(item);
-      }));
-      return true;
+      return false;
     },
 
     /** The chosen picture becomes the slide's background (one undo step). */

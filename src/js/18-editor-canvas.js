@@ -79,6 +79,8 @@
   const ANIMATION_ORIGINS = [['', 'editor.originMiddle'], ['left top', 'editor.originTopLeft'], ['center top', 'editor.originTop'], ['right top', 'editor.originTopRight'], ['left center', 'editor.originLeft'],
     ['right center', 'editor.originRight'], ['left bottom', 'editor.originBottomLeft'], ['center bottom', 'editor.originBottom'], ['right bottom', 'editor.originBottomRight']];   // in the keyframe table only once an animation uses them (+ property)
   const EFFECTS = ['', 'grow', 'from-left', 'from-right', 'rise', 'drop', 'zoom', 'wipe', 'wipe-down', 'iris', 'spin', 'pop', 'blur', 'flip', 'highlight', 'strike', 'underline', 'circled', 'tick', 'shake', 'pulse', 'jump', 'glow', 'fade-out', 'leave'];
+  /** A click effect's name as people read it, from its interface text ("wipe-down" → editor.effectWipeDown; '' → editor.effectNone). */
+  function effectLabel(effect) { return ui('editor.effect' + (effect || 'none').replace(/(^|-)(.)/g, (whole, dash, letter) => letter.toUpperCase())); }
   /** Click effects that point at an element already on screen by moving it once (not with an animation of its own on it: it would stop it). */
   const EMPHASIS_EFFECTS = ['shake', 'pulse', 'jump', 'glow'];
 

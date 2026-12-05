@@ -1,5 +1,5 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields).
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes (from 17-editor-core, 04b-languages, 03-helpers, 18-editor-canvas, 02-state, 19c-tables-blocks)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes (from 17-editor-core, 04b-languages, 03-helpers, 18-editor-canvas, 02-state, 19c-tables)
 //@ where: editor-only
   /* ---- Languages of the slides (Round 25A; the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its

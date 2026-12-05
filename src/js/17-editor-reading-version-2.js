@@ -1,5 +1,5 @@
 //@ Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables).
-//@ uses: readingVersion, chartRows, chartAmount, chartUnits, chartPointsText, formatChartNumber, escapeHtml, ui (from 17-editor-export, 07-fx-charts-3, 07-components-charts-2, 03-helpers)
+//@ uses: readingVersion, chartRows, chartAmount, chartUnits, chartPointsText, formatChartNumber, escapeHtml, ui (from 17-editor-reading-version, 07-fx-charts-3, 07-components-charts-2, 03-helpers)
 //@ where: editor-only
   /* ---- The comparison charts as tables: every item with its numbers as written, plus the change or gap where there is one ---- */
   Object.assign(readingVersion.EFFECT_READERS, {

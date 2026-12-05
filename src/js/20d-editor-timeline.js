@@ -62,6 +62,7 @@
     dragging: false,
     scale: null,           // { px, total, kind } of the last drawing
 
+    /** Reads the remembered open state and height and connects the timeline's pointer, click, double-click, right-click, change and wheel events, once. */
     setUp() {
       const element = editor.element;
       // closed the first time (a basic user sees the slide, not a timeline); View › Timeline or T opens it, and that is remembered
@@ -77,8 +78,11 @@
       this.apply();
       element.classList.toggle('timeline-open', this.open);
     },
+    /** The timeline box of the editor. */
     box() { return editor.element && editor.element.querySelector('.editor-timeline'); },
+    /** Keeps the open state and height in this browser. */
     remember() { try { localStorage.setItem(TIMELINE_KEY, JSON.stringify({ open: this.open, height: this.height })); } catch (e) { /* not remembered */ } },
+    /** Applies the height and open state to the editor (and the View button's pressed state). */
     apply() {
       this.height = clamp(this.height, 120, Math.max(120, Math.round(window.innerHeight * .6)));   // (remembered from a larger window: the slide keeps room)
       editor.element.style.setProperty('--timeline-height', this.height + 'px');
@@ -86,6 +90,7 @@
       const toggle = editor.element.querySelector('[data-action="view-timeline"]');
       if (toggle) toggle.setAttribute('aria-pressed', String(this.open));
     },
+    /** Opens or closes the timeline (remembered); the slide gets the room. */
     toggle(open = !this.open) {
       this.open = open;
       this.remember();
@@ -111,6 +116,7 @@
         return { element, path: editorCanvas.pathOf(element).join('/'), timing: editorTools.timingOf(element, kind), definition, name, own: !!definition && !shared, shared };
       }) };
     },
+    /** Draws the timeline: the scale, a row per animated element, its keyframes or curves, the playhead. */
     render() {
       const box = this.box();
       if (!box || !this.open || this.dragging) return;
@@ -226,6 +232,7 @@
       copy.querySelectorAll('.count-up').forEach(number => { number.textContent = number.dataset.to ? countUpText(number, parseFloat(number.dataset.to)) : number.textContent; });
       return editorTools.labelOf(copy);
     },
+    /** A keyframe ◆ on a row: at `left`, its time and value in the tooltip; `fixed`: it cannot be dragged. */
     keyHtml(path, index, left, ms, fixed, value) {
       const selected = this.selectedKeys.has(path + '|' + index);
       return '<span class="tl-key' + (selected ? ' is-selected' : '') + (fixed ? ' is-fixed' : '') + '" data-tl="key" data-path="' + path + '" data-index="' + index + '" style="left:' + left + 'px" title="' + escapeHtml((value ? value + ' · ' : '') + ui('editor.tlKeyTooltip', { time: ms })) + '"></span>';
@@ -341,12 +348,14 @@
 
     /** A keyframe's value of a property (as the CSS makes it: one it does not set has the default there). */
     valueOf(frame, lane) { return frame[lane] !== undefined && frame[lane] !== '' && Number.isFinite(Number(frame[lane])) ? Number(frame[lane]) : KEYFRAME_DEFAULTS[lane]; },
+    /** The low and high value a curve lane shows for `values`, with some room above and below. */
     rangeOf(lane, values) {
       let low = Math.min(...values), high = Math.max(...values);
       if (lane === 'opacity') { low = Math.min(low, 0); high = Math.max(high, 1); }
       const span = high - low || (['opacity', 'scale', 'scaleX', 'scaleY', 'brightness'].includes(lane) ? 1 : 100);
       return { low: low - span * .15, high: high + span * .15 };
     },
+    /** A lane's value as text: two decimals for opacity and scales, whole numbers for the rest. */
     format(lane, value) { return ['opacity', 'scale', 'scaleX', 'scaleY', 'brightness'].includes(lane) ? (Math.round(value * 100) / 100).toString() : Math.round(value).toString(); },
     /** The easing of the segment that starts at this keyframe, as CSS (its own, else the animation's). */
     easeCss(frame, definition) {
@@ -365,11 +374,14 @@
       if (this.section === 0) return { bar: 'order', start: 'order', end: 'speed', note: 'editor.tlOrderNote' };
       return { end: 'speed', note: 'editor.tlClickNote' };
     },
+    /** The timeline row of the element at `path`. */
     rowOf(path) { return this.rows().rows.find(row => row.path === path); },
+    /** The element at the path "1/0/2" of the slide. */
     elementAt(path) { return editorCanvas.elementAtPath(String(path).split('/').filter(Boolean).map(Number)); },
 
     /* ======== POINTER ======== */
 
+    /** A press on the timeline: resize it, scrub the ruler, drag a dot, a keyframe, a bar or a range of keyframes. */
     onPointerDown(event) {
       if (event.button !== 0) return;
       const target = event.target;
@@ -384,6 +396,7 @@
       const part = target.closest('[data-tl="start"], [data-tl="end"], [data-tl="seg"], .tl-bar:not(.is-fixed)');
       if (part) { event.preventDefault(); this.startBarDrag(event, part); }
     },
+    /** A click on a timeline button: select, expand, section, graph, zoom, play, stop, close, key here, easing, remove a lane. */
     onClick(event) {
       const button = event.target.closest('[data-tl]');
       if (!button) return;
@@ -411,6 +424,7 @@
       else if (action === 'ease') this.easeButton(button);
       else if (action === 'lane-remove' && row) { const target = this.rowOf(row.dataset.path); if (target && target.own) this.setLane(target, button.dataset.lane, false); }
     },
+    /** A double click on an element's track: a new keyframe there with the values it has at that moment. */
     onDoubleClick(event) {
       const track = event.target.closest('.tl-row:not(.tl-lane) .tl-track');
       if (!track || !this.scale || this.scale.kind !== 'slide' || event.target.closest('.tl-key')) return;

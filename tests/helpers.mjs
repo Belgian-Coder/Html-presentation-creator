@@ -7,32 +7,36 @@ import vm from 'node:vm';
 const JS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js');
 /** The parts of the main script: [{ name, text }] of every src/js/*.js (by file name). */
 export const jsParts = readdirSync(JS).filter(name => name.endsWith('.js')).sort().map(name => ({ name, text: readFileSync(join(JS, name), 'utf8') }));
-const files = jsParts.map(part => part.text);
 
 /** The chart number helpers that every chart test loads (a test adds the helpers it needs on top). */
 export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'numberLanguage', 'percentText', 'chartTypedGroup', 'chartGroupMark', 'chartNumberText', 'formatChartNumber',
   'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText'];
 
-/** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation). */
-export function sourceOf(name) {
-  const start = new RegExp('^( *)(?:function ' + name + '\\(|const ' + name + ' =|' + name + '\\([^)]*\\) \\{$|' + name + '\\([^)]*\\) \\{ .* \\},?$)');
-  for (const text of files) {
+/** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
+    `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */
+export function sourceOf(name, file) {
+  const start = new RegExp('^( *)(?:function ' + name + '\\(|const ' + name + ' =|' + name + '\\([^)]*\\) \\{$)');
+  const oneLine = new RegExp('^ *' + name + '\\([^)]*\\) \\{ .* \\},?$');
+  for (const { name: part, text } of jsParts) {
+    if (typeof file === 'string' && part !== file) continue;   // (not a number: .map(sourceOf) passes the index)
     const lines = text.split('\n');
-    const at = lines.findIndex(line => start.test(line));
+    const at = lines.findIndex(line => start.test(line) || oneLine.test(line));
     if (at < 0) continue;
-    if (/^ *const .*;\s*$/.test(lines[at])) return lines[at];   // a one-line const
-    if (/\) \{ .* \},?$/.test(lines[at]) && !/^ *(?:function|const) /.test(lines[at])) return lines[at];   // a one-line method
+    if (/^ *const .*;\s*$/.test(lines[at]) || oneLine.test(lines[at])) return lines[at];   // a one-line const or method
     const indent = start.exec(lines[at])[1];
     const end = lines.findIndex((line, k) => k > at && new RegExp('^' + indent + '[}\\]][;,)]*$').test(line));
     return lines.slice(at, end + 1).join('\n');
   }
-  throw new Error('not found in src/js: ' + name);
+  throw new Error('not found in src/js' + (typeof file === 'string' ? '/' + file : '') + ': ' + name);
 }
 
-/** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals. */
-export function load(names, stubs = {}) {
-  const code = names.map(name => {
-    const text = sourceOf(name);
+/** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals.
+    A piece is a name, or [name, file] to take it from that part (see sourceOf). */
+export function load(pieces, stubs = {}) {
+  const names = pieces.map(piece => (Array.isArray(piece) ? piece[0] : piece));
+  const code = pieces.map(piece => {
+    const [name, file] = Array.isArray(piece) ? piece : [piece];
+    const text = sourceOf(name, file);
     return /^ *(?:function|const) /.test(text) ? text : 'globalThis.' + name + ' = ({ ' + text.trim().replace(/,$/, '') + ' }).' + name + ';';
   }).join('\n');
   const context = vm.createContext({ ...stubs });

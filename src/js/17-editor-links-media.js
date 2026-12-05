@@ -58,6 +58,7 @@
       return '<h4 data-ui="linkmap.section"></h4><p class="editor-note">' + escapeHtml(ui('linkmap.panelNote', { count: rows.length, broken })) + '</p>' +
         '<div class="editor-buttons"><button data-action="link-map" data-ui="cmd.linkMap"></button></div>';
     },
+    /** Opens the links window. */
     open() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('linkmap.title'), { done: true, icon: 'link' });
@@ -65,6 +66,7 @@
       this.fixing = -1;
       this.render();
     },
+    /** True while the links window is open. */
     isShown() { return !!this.grid && this.grid.isConnected && !!this.grid.querySelector('.linkmap-box') && !this.grid.closest('.editor-dialog').hidden; },
 
     /** Draws the window: the version, the summary and a row per link. */
@@ -108,6 +110,7 @@
       const open = box.querySelector('.linkmap-pick');
       if (open) open.focus({ preventScroll: false });
     },
+    /** A click in a link's row: Fix (choose another slide), Cancel, Use the slide chosen, or Go to the link. */
     onClick(event) {
       const item = event.target.closest('.linkmap-row');
       if (!item) return;
@@ -153,6 +156,7 @@
 
     /** "34 KB" (a file), "4.2 MB" (the whole file). */
     kilobytes(size) { return Math.max(1, Math.round(size / 1024)).toLocaleString() + ' KB'; },
+    /** A size in MB (from 1 MB) or else in KB. */
     megabytes(size) { return size >= 1048576 ? (Math.round(size / 104857.6) / 10).toLocaleString() + ' MB' : this.kilobytes(size); },
     /** 'image', 'video', 'audio' or 'other', and the format ("PNG"), from a data: URL. */
     kindOf(dataUrl) {
@@ -203,6 +207,7 @@
     },
     /** The names the slides, layouts or logo use that no file in the ASSETS block has. */
     missingNames(uses) { return Array.from(uses.keys()).filter(name => uses.get(name).missing); },
+    /** True when nothing uses the file: no slide, logo, layout, block or other place. */
     isUnused(use) { return !use.slides.length && !use.logo && !use.elsewhere && !use.templates && !use.blocks; },
     /** The copies a merge changes, as [name, the name it keeps]: a copy on the slides, or one nothing else needs. */
     mergeable(groups, uses) {
@@ -221,12 +226,14 @@
       return group.slice().sort((a, b) => (uses.get(b).slides.length + (uses.get(b).logo ? 1 : 0)) - (uses.get(a).slides.length + (uses.get(a).logo ? 1 : 0)) || group.indexOf(a) - group.indexOf(b))[0];
     },
 
+    /** Opens the media window. */
     open() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('media.title'), { done: true, icon: 'image' });
       this.grid = dialog.querySelector('.editor-template-grid');
       this.render();
     },
+    /** True while the media window is open. */
     isShown() { return !!this.grid && this.grid.isConnected && !!this.grid.querySelector('.media-box') && !this.grid.closest('.editor-dialog').hidden; },
 
     /** Draws the window: the sizes, the two buttons, a row per file (biggest first) and the fonts. */
@@ -332,6 +339,7 @@
       } catch (error) { canvas.classList.add('is-broken'); }
     },
 
+    /** A click in the media window: go to a slide, relink, replace, merge copies, remove unused files, shrink. */
     onClick(event) {
       const go = event.target.closest('.media-go');
       const row = event.target.closest('.media-row');
@@ -379,6 +387,7 @@
       if (this.isShown()) this.render();
       return result;
     },
+    /** Merges copies of the same file into one (one undo step) and says how many. */
     mergeDuplicates() {
       const merged = this.change(ui('media.historyMerge'), () => {
         const { assets, uses, groups } = this.scan();
@@ -392,6 +401,7 @@
       });
       showToast(ui('media.merged' + (merged === 1 ? 'One' : ''), { count: merged }));
     },
+    /** Removes the files nothing uses (one undo step) and says how many. */
     removeUnused() {
       const removed = this.change(ui('media.historyRemove'), () => {
         const { assets, uses } = this.scan();
@@ -435,6 +445,7 @@
       });
       showToast(ui('media.relinked', { name, count: places }));
     },
+    /** Replaces the file `name` with `dataUrl` everywhere it is used (one undo step) and says in how many places. */
     replaceEverywhere(name, dataUrl) {
       const places = this.change(ui('media.historyReplace'), () => {
         const { assets, uses } = this.scan();
@@ -472,6 +483,7 @@
       if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
       else showToast(ui('editor.reviewCopyNext'));
     },
+    /** Import review comments…: reads a reviewer's comments file. */
     importFile() {
       editorCanvas.finishTyping();
       editorCanvas.pickFile('.json,application/json', file => file.text().then(text => this.importText(text)).catch(() => showToast(ui('editor.reviewUnreadable'))));

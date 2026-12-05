@@ -505,10 +505,8 @@
     playInTab() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
-      const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
-      const opened = window.open(url + '#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1', '_blank');
+      const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
       showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
   };
 
