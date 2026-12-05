@@ -108,7 +108,7 @@
     },
     /** The shape of a chart's Rows field: label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
     chartSpec(figure) {
-      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7] } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] };
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7] } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] };
     },
     /** One line of the field as { flag, cells }. */
     split(line, spec) {
@@ -149,9 +149,10 @@
     noteShow(state) {
       const at = state.at, ok = this.noteCell(state, at) && state.rows[at.r], note = ok && (state.rows[at.r].notes || [])[at.c], form = state.form;
       form.querySelectorAll('input, button').forEach(item => { item.disabled = !ok; });
-      form.querySelector('.grid-note-name').textContent = ok ? ui('grid.noteFor', { cell: state.rows[at.r].cells[0] + ' · ' + state.heads[at.c] }) : ui('grid.noteChoose');
+      form.querySelector('.grid-note-name').textContent = ok ? ui('grid.noteFor', { cell: state.rows[at.r].cells[0] + ' · ' + (state.spec.series ? state.rows[0].cells[at.c] : state.heads[at.c]) }) : ui('grid.noteChoose');
       form.querySelector('[data-note-text]').value = note ? note.text : '';
       form.querySelector('[data-note-step]').value = note && note.step ? String(note.step) : '';
+      if (state.spec.story) form.querySelector('[data-note-step]').disabled = true;   // (a story chart's callout comes with its column)
     },
     /** What the form says is written into the note of the selected cell (no text: no note); the grid cell shows a mark. */
     noteEvents(state) {

@@ -103,7 +103,7 @@
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */
     hasTranslations(element) { return Array.from(element.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value); },
-    /** The translatable parts of a slide in document order: [{ element, kind: 'title' | 'text' | 'alt' | 'notes', label }]. */
+    /** The translatable parts of a slide in document order: [{ element, kind: 'title' | 'text' | 'alt' | 'note' (a chart callout) | 'notes', label }]. */
     unitsOf(scene) {
       const units = [];
       if ((scene.getAttribute('data-title') || '').trim() || this.hasTranslations(scene)) units.push({ element: scene, kind: 'title', label: 'title' });
@@ -111,6 +111,7 @@
         if (element.matches('.chart')) {   // (a chart is drawn from its rows: only its caption is a text)
           const caption = element.querySelector(':scope > figcaption');
           if (caption) visit(caption);
+          element.querySelectorAll('td[data-note]').forEach(cell => units.push({ element: cell, kind: 'note', label: 'note' }));   // (the callouts)
           return;
         }
         if (element.matches(this.SKIP)) return;
@@ -157,7 +158,7 @@
     /** What is stored for the words a person wrote (the other way round). */
     fromText(kind, text) {
       const value = String(text).replace(/\r\n?/g, '\n');
-      if (kind === 'title' || kind === 'alt') return value.replace(/\s+/g, ' ').trim();
+      if (kind === 'title' || kind === 'alt' || kind === 'note') return value.replace(/\s+/g, ' ').trim();
       if (kind === 'notes') return this.notesHtml(value);
       const line = value.replace(/\s*\n\s*/g, ' ').trim();
       return this.INLINE_TAG_TEST.test(line) ? this.cleanHtml(line) : escapeHtml(line);
@@ -244,9 +245,9 @@
         if (element.hasAttribute('data-tr-marked')) { element.removeAttribute('data-tr-marked'); element.removeAttribute('lang'); }   // (the canvas-only language mark)
         if (!code) return;
         const shown = deckLanguages.readUnit(element), before = deckLanguages.translationOf(element, code);
-        const asBefore = element.tagName === 'IMG' ? shown.replace(/[\s\u00a0]+/g, ' ').trim() === (before !== null ? before : original).replace(/[\s\u00a0]+/g, ' ').trim() : this.sameShown(shown, before !== null ? before : original);
+        const plain = element.matches('img, td[data-note]'), asBefore = plain ? shown.replace(/[\s\u00a0]+/g, ' ').trim() === (before !== null ? before : original).replace(/[\s\u00a0]+/g, ' ').trim() : this.sameShown(shown, before !== null ? before : original);
         if (!asBefore) {
-          const words = element.tagName === 'IMG' ? shown.trim() : this.textOnly(shown) ? shown.trim() : '';
+          const words = plain ? shown.trim() : this.textOnly(shown) ? shown.trim() : '';
           if (words) element.setAttribute('data-tr-' + code, words); else element.removeAttribute('data-tr-' + code);
         }
         deckLanguages.writeUnit(element, original);

@@ -49,7 +49,7 @@
     const decimals = ((/[.,](\d+)/.exec(token) || [])[1] || '').length;
     return chartAmount(Number(value.toFixed(Math.min(decimals, 4))), token, unit);
   }
-  /** The place of a callout of `size` (w, h) for the mark at `anchor`: the first spot around it (above right, above left, below right ... then further away) that lies inside `bounds`, clear of the `taken` boxes and with a leader line that cuts none of them; else the first one pushed inside. */
+  /** The place of a callout of `size` (w, h) for the mark at `anchor`: the first spot around it (above right, above left, below right ... then further away, then any free place) that lies inside `bounds`, clear of the `taken` boxes and with a leader line that cuts none of them; else the first one pushed inside. */
   function chartNotePlace(anchor, size, bounds, taken) {
     const spots = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];
     const boxes = [54, 110, 170].flatMap(gap => spots.map(([dx, dy]) => ({ x: anchor.x + (dx > 0 ? gap * .5 : dx < 0 ? -gap * .5 - size.w : -size.w / 2), y: anchor.y + (dy > 0 ? gap : dy < 0 ? -gap - size.h : -size.h / 2), w: size.w, h: size.h })));
@@ -59,21 +59,27 @@
       const x = clamp(anchor.x, box.x, box.x + box.w), y = clamp(anchor.y, box.y, box.y + box.h);
       return [.35, .5, .65, .8].every(t => { const px = anchor.x + (x - anchor.x) * t, py = anchor.y + (y - anchor.y) * t; return taken.every(other => px < other.x || px > other.x + other.w || py < other.y || py > other.y + other.h); });
     };
-    const found = boxes.find(box => inside(box) && apart(box) && clear(box)) || boxes.find(box => inside(box) && apart(box)) || boxes.find(inside);
+    const scan = [];   // (then every free place of the plot, the nearest first)
+    for (let y = bounds.y; y + size.h <= bounds.y + bounds.h; y += 16) for (let x = bounds.x; x + size.w <= bounds.x + bounds.w; x += 24) scan.push({ x, y, w: size.w, h: size.h });
+    const far = box => Math.hypot(box.x + box.w / 2 - anchor.x, box.y + box.h / 2 - anchor.y);
+    const all = boxes.concat(scan.sort((a, b) => far(a) - far(b)));
+    const found = all.find(box => inside(box) && apart(box) && clear(box)) || all.find(box => inside(box) && apart(box)) || boxes.find(inside);
     if (found) return found;
     return { x: clamp(boxes[0].x, bounds.x, Math.max(bounds.x, bounds.x + bounds.w - size.w)), y: clamp(boxes[0].y, bounds.y, Math.max(bounds.y, bounds.y + bounds.h - size.h)), w: size.w, h: size.h };
   }
 
   /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column. */
   function chartNotesSvg(items, base, story) {
-    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + '" data-series-step="' + (item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
+    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + '" data-series-step="' + (story ? base + item.s : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
   }
   /** Puts the callouts that `only` accepts (all by default) next to their marks: `anchors` are { i, s, x, y, box }; a callout avoids the plot's edges, the boxes of the numbers, the `avoid` boxes (a story chart's bars) and the callouts placed before it. */
   function chartNotesPlace(figure, svg, anchors, only, avoid = []) {
     const view = svg.viewBox.baseVal, bounds = { x: 4, y: 4, w: view.width - 8, h: view.height - 8 }, taken = anchors.map(anchor => anchor.box).filter(Boolean).concat(avoid);
+    const outside = ({ x, y, box }) => (!box ? { x, y } : y > box.y && y < box.y + box.h ? { x: box.x >= x ? box.x + box.w + 9 : box.x - 9, y } : { x, y: box.y - 4 });   // (the leader starts just outside the mark's own number)
     svg.querySelectorAll('.chart-note').forEach(group => {
-      const anchor = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
-      if (!anchor || (only && !only(group))) return;
+      const found = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
+      if (!found || (only && !only(group))) return;
+      const anchor = outside(found);
       const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(anchor, size, bounds, taken);
       const joint = { x: clamp(anchor.x, spot.x + 20, spot.x + spot.w - 20), y: anchor.y < spot.y ? spot.y : spot.y + spot.h };   // (the leader meets the pill on its top or bottom edge)
       taken.push(spot);
@@ -84,12 +90,12 @@
       set('.chart-note-text', { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 + 7 });
     });
   }
-  /** The callouts of a drawn chart (not a story chart): added on top of the drawing and placed; `base` is the click of its first series (-1: no series click). */
-  function chartNotesDraw(figure, rows, anchors, base) {
+  /** The callouts of a drawn chart (not a story chart): added on top of the drawing and placed (clear of the `avoid` boxes: totals, deltas, the target label, bars); `base` is the click of its first series (-1: no series click). */
+  function chartNotesDraw(figure, rows, anchors, base, avoid) {
     const svg = figure.querySelector('.chart-drawing'), items = chartNotesOf(rows);
     if (!svg || !items.length) return;
     svg.insertAdjacentHTML('beforeend', chartNotesSvg(items, base, false));
-    chartNotesPlace(figure, svg, anchors);
+    chartNotesPlace(figure, svg, anchors, null, avoid);
     chartSeriesStep(figure, chartStepNow(figure));
   }
 
@@ -219,7 +225,7 @@
     const run = now => {
       const mix = chartEase(clamp((now - begin) / CHART_STORY_MS, 0, 1));
       if (mix >= 1) { story.settle(goal); return; }
-      story.frame = { values: chartMixed(from.values, goal.values, mix), ranks: chartMixed(from.ranks, goal.ranks, mix), from: was, to: k, mix };
+      story.frame = { values: chartMixed(from.values, goal.values, mix), ranks: chartMixed(from.ranks, goal.ranks, mix), from: from.mix < .5 ? from.from : was, to: k, mix };
       story.paint(story.frame);
       story.run = requestAnimationFrame(run);
     };
@@ -230,6 +236,14 @@
     if (!chartStories.has(figure)) drawChart(figure);
     const story = chartStories.get(figure);
     if (story) chartStoryGo(figure, story, chartStoryState(at, revealStepOf(figure), story.count), instant);
+  }
+  /** The name of the column a story chart of the slide shows at click `step` (its second state on), or '' when no story chart has one. */
+  function chartStoryName(scene, step) {
+    for (const figure of scene.querySelectorAll('.chart[data-story]')) {
+      const story = chartStories.get(figure), k = step - revealStepOf(figure);
+      if (story && k > 0 && k < story.count) return story.names[k];
+    }
+    return '';
   }
   /** What a screen reader says for the clicks `from` to `to` of a slide: each story chart's new state (its name and rows, largest first) and the callouts that came. */
   function chartStepWords(scene, from, to) {
@@ -242,7 +256,7 @@
     });
     scene.querySelectorAll('.chart-note[data-series-step]').forEach(group => {
       const at = Number(group.getAttribute('data-series-step'));
-      if (at > from && at <= to) said.push(group.textContent.trim() + '.');
+      if (at > from && at <= to && (!group.classList.contains('is-story') || group.dataset.noteState === group.closest('.chart').getAttribute('data-story-at'))) said.push(group.textContent.trim() + '.');
     });
     return said.join(' ');
   }

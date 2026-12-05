@@ -4,7 +4,7 @@
   /* ===========================================================================
      4b. LANGUAGES OF THE SLIDES (round 25A; the editor's side is editorLanguages, section 17)
      The slides are written in one language, the one of <html lang>. Another language is stored ON the element it
-     translates, as data-tr-<code>="…": the translated text as HTML (for a picture its alt text, for a <section> its
+     translates, as data-tr-<code>="…": the translated text as HTML (for a picture its alt text, for a chart cell its callout (data-note), for a <section> its
      data-title, for the speaker notes <aside> their paragraphs as HTML). The languages of the deck are listed on #deck:
      data-languages='[{"code":"nl","name":"Nederlands"}]'. A slide that is duplicated, moved or deleted takes its
      translations with it; a text that is edited keeps its translation.
@@ -59,12 +59,14 @@
     readUnit(element) {
       if (element.matches('section.scene')) return element.getAttribute('data-title') || '';
       if (element.tagName === 'IMG') return element.getAttribute('alt') || '';
+      if (element.matches('td[data-note]')) return element.getAttribute('data-note');
       return element.innerHTML;
     },
     /** Puts `value` where readUnit reads it. */
     writeUnit(element, value) {
       if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }
       if (element.tagName === 'IMG') { element.setAttribute('alt', value); return; }
+      if (element.matches('td[data-note]')) { element.setAttribute('data-note', value); return; }
       element.innerHTML = value;
       // a title read out as one word (aria-label on "IDEA"): its label follows the words
       if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());

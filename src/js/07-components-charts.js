@@ -434,7 +434,7 @@
     const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
-    const anchors = [];
+    const anchors = [], avoid = [];
     rows.forEach((row, i) => {
       const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
       const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
@@ -442,10 +442,11 @@
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
       svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
       svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
+      avoid.push({ x: barX, y: middle - barHeight / 2, w: barWidth, h: barHeight });
       anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, barX + barWidth + 12, middle, 'right') });
     });
     chartShow(figure, svg + '</svg>');
-    chartNotesDraw(figure, rows, anchors, -1);
+    chartNotesDraw(figure, rows, anchors, -1, avoid);
   }
 
   /** A ring of parts (data-chart="pie"), each a share of the whole, its label and value beside it. */
@@ -505,7 +506,7 @@
       svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
     const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
-    const anchors = [];
+    const anchors = [], avoid = [];
     rows.forEach((row, i) => {
       const centerX = columnWidth * (i + .5);
       const top = yOf(row.value);
@@ -517,10 +518,11 @@
       }
       svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(chartShown(row, unit)) + '</text>';
       svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
+      if (!isLine) avoid.push({ x: centerX - barWidth / 2, y: Math.min(top, zeroY), w: barWidth, h: Math.abs(zeroY - top) });
       anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, chartShown(row, unit), valueSize, centerX, top - 12, 'above') });
     });
     chartShow(figure, svg + '</svg>');
-    chartNotesDraw(figure, rows, anchors, -1);
+    chartNotesDraw(figure, rows, anchors, -1, avoid);
   }
 
   /* ---- Hover tooltip: an element with data-tip (a bar, a dot, a part of a ring) names itself beside the mouse while presenting ---- */

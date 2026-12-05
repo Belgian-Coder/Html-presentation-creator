@@ -156,7 +156,7 @@
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg({ list }, value => 'x1="0" x2="' + plotRight + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
     if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
-    const lines = [], marks = [], words = [], anchors = [];
+    const lines = [], marks = [], words = [], anchors = [], avoid = [];   // (avoid: the boxes of totals, deltas, the target label and bars that a callout keeps off)
     series.forEach((item, s) => {
       let mark = '', word = '';
       rows.forEach((row, i) => {
@@ -177,21 +177,34 @@
           anchors.push({ i, s, x, y: Math.min(top, bottom) });
           mark += '<rect class="chart-bar is-segment" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(top, bottom).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(bottom - top).toFixed(1) + '" rx="4"/>';
           if (setup.labels !== 'none' && setup.labels !== 'last' && Math.abs(bottom - top) >= 28 && chartTextWidth(setup.text(i, s), 20, figure) <= barWidth - 10) word += '<text class="chart-seg-label" style="--t:' + t + '" x="' + (x).toFixed(1) + '" y="' + ((top + bottom) / 2 + 7).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
-          if (s === count - 1 && setup.labels !== 'none') word += '<text class="chart-value chart-total" style="--t:' + t + '" x="' + x.toFixed(1) + '" y="' + (yOf(stacks[i].pos) - 12).toFixed(1) + '">' + escapeHtml(chartAmount(stacks[i].pos + stacks[i].neg, setup.token(i, 0), setup.unit)) + '</text>';
+          if (s === count - 1 && setup.labels !== 'none') {
+            const total = chartAmount(stacks[i].pos + stacks[i].neg, setup.token(i, 0), setup.unit);
+            avoid.push(chartLabelBox(figure, total, 36, x, yOf(stacks[i].pos) - 12, 'above'));
+            word += '<text class="chart-value chart-total" style="--t:' + t + '" x="' + x.toFixed(1) + '" y="' + (yOf(stacks[i].pos) - 12).toFixed(1) + '">' + escapeHtml(total) + '</text>';
+          }
           return;
         }
+        avoid.push({ x: barX(i, s), y: Math.min(y, zeroY), w: barWidth, h: Math.abs(zeroY - y) });
         mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
         anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
         if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(setup.text(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .4).toFixed(2) + 's');
         const delta = s === chartDeltaSeries(setup) && setup.delta(i);
-        if (delta) word += '<text class="chart-delta ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * stagger + .7).toFixed(2) + 's" x="' + (barX(i, setup.lead) + barWidth / 2).toFixed(1) + '" y="' + (yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)).toFixed(1) + '">' + delta.text + '</text>';
+        if (delta) {
+          const at = [barX(i, setup.lead) + barWidth / 2, yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)];
+          avoid.push(chartLabelBox(figure, delta.text, 22, at[0], at[1], 'above'));
+          word += '<text class="chart-delta ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * stagger + .7).toFixed(2) + 's" x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + delta.text + '</text>';
+        }
       });
       if (isLine) {
         const points = lines[s].join(' '), first = lines[s][0].split(',')[0], last = lines[s][n - 1].split(',')[0];
         if (kind === 'area') mark += '<path class="chart-area" d="M ' + first + ',' + zeroY.toFixed(1) + ' L ' + lines[s].join(' L ') + ' L ' + last + ',' + zeroY.toFixed(1) + ' Z"/>';
         mark += '<polyline class="chart-line is-multi" pathLength="1" points="' + points + '"/>';
         const delta = s === chartDeltaSeries(setup) && setup.delta(n - 1);
-        if (delta) word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + (yOf(setup.value(n - 1, setup.lead)) - 44).toFixed(1) + '">' + delta.text + ' ' + escapeHtml(ui('chart.vs', { name: series[setup.compare].name })) + '</text>';
+        if (delta) {
+          const text = delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }), y = yOf(setup.value(n - 1, setup.lead)) - 44;
+          avoid.push(Object.assign(chartLabelBox(figure, text, 22, +last, y, 'above'), { x: +last - chartTextWidth(text, 22, figure) }));
+          word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + y.toFixed(1) + '">' + delta.text + ' ' + escapeHtml(ui('chart.vs', { name: series[setup.compare].name })) + '</text>';
+        }
         if (direct) word += '<text class="chart-end" style="--t:1.3s" x="' + (+last + 24).toFixed(1) + '" y="' + (endY[s] + 7).toFixed(1) + '"><tspan class="chart-end-key" style="fill:var(--sc)">●</tspan> ' + escapeHtml(endTexts[s]) + '</text>';
       }
       marks.push(mark);
@@ -201,13 +214,15 @@
     if (setup.target !== null) {   // (the label sits above the line at the left, or below it when a number of the first column is there)
       const ty = yOf(setup.target), room = { x: 0, w: chartTextWidth(setup.targetText, 22, figure) + 12, h: 30 };
       const clash = baseline => anchors.some(a => a.box && a.box.x < room.x + room.w + 6 && a.box.x + a.box.w > room.x && a.box.y < baseline && a.box.y + a.box.h > baseline - room.h);
-      target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + (clash(ty - 12) ? ty + 30 : ty - 12).toFixed(1) + '" style="text-anchor:start"');
+      const labelY = clash(ty - 12) ? ty + 30 : ty - 12;
+      avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
+      target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"');
     }
     svg += chartSeriesLayers(setup, marks, words, isLine ? .9 : stacked ? .35 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
     if (!direct) svg += legend.svg;
     chartShow(figure, svg + '</svg>');
-    chartNotesDraw(figure, rows, anchors, setup.reveal);
+    chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);
   }
 
   /** Several series as horizontal bars: one row per label, a bar per series (the benchmark layout); values at the bar ends, the delta after the highlighted series' value. */
@@ -234,17 +249,20 @@
       const lines = labels.lines[i], middle = top + rowHeight * (i + .5);
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
     });
-    const marks = [], words = [], anchors = [];
+    const marks = [], words = [], anchors = [], avoid = [];
     series.forEach((item, s) => {
       let mark = '', word = '';
       rows.forEach((row, i) => {
         const value = setup.value(i, s), negative = value < 0, barWidth = Math.abs(value) * scale, x = negative ? zero - barWidth : zero;
         const y = rowOf(i, s), t = (i * stagger).toFixed(2) + 's', end = endOf(i, s);
+        avoid.push({ x, y, w: barWidth, h: barHeight });
         mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
         anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end, y + barHeight / 2, 'right') : null });
         if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + (i * stagger + .4).toFixed(2) + 's; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
         if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
           const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);
+          const box = chartLabelBox(figure, deltaTexts[i], 20, endOf(i, setup.lead) + room, rowOf(i, setup.lead) + barHeight / 2, 'right');
+          avoid.push(lead ? Object.assign(box, { x: box.x - box.w }) : box);
           word += '<text class="chart-delta ' + (lead ? 'is-end ' : 'is-start ') + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * stagger + .7).toFixed(2) + 's" x="' + (endOf(i, setup.lead) + room).toFixed(1) + '" y="' + (rowOf(i, setup.lead) + barHeight / 2 + 7).toFixed(1) + '">' + escapeHtml(deltaTexts[i]) + '</text>';
         }
       });
@@ -253,12 +271,13 @@
     });
     let target = { line: '', label: '' };
     if (setup.target !== null) {
-      const x = zero + setup.target * scale;
+      const x = zero + setup.target * scale, labelWidth = chartTextWidth(setup.targetText, 22, figure) + 12;
+      avoid.push({ x: x > width - 120 ? x - labelWidth : Math.min(x, width - 120) - labelWidth / 2, y: bottom + 8, w: labelWidth, h: 30 });
       target = chartTargetSvg(setup, 'x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (top - 6) + '" y2="' + bottom + '"', 'x="' + Math.min(x, width - 120).toFixed(1) + '" y="' + (bottom + 32) + '" style="text-anchor:' + (x > width - 120 ? 'end' : 'middle') + '"');
     }
     svg += chartSeriesLayers(setup, marks, words, .06, target);
     chartShow(figure, svg + legend.svg + '</svg>');
-    chartNotesDraw(figure, rows, anchors, setup.reveal);
+    chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);
   }
 
   /** A chart with several series: draws it, then shows the series that belong to the slide's click now (a story chart: the state of that click). */
