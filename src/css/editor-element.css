@@ -92,7 +92,7 @@
 .fx-heads { font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-heads .fx-cells > span { padding-inline: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-cells { display: grid; gap: 4px; min-width: 0; }   /* (a row with several values: one cell each; the widths come with the list) */
-.fx-cells input { min-width: 0; padding-inline: 6px; }
+.fx-cells :is(input, select) { min-width: 0; padding-inline: 6px; }
 .fx-cells input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
 .fx-row.is-lifted { opacity: .35; }
 .fx-grip { display: grid; place-items: center; width: 18px; height: 28px; color: var(--color-text-muted); cursor: grab; touch-action: none; border-radius: var(--r-sm); }
