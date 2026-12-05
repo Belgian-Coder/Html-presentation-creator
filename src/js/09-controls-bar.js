@@ -9,8 +9,10 @@
       In the presenter view a marker shows where the time plan says we should be. */
   const paceMarker = document.createElement('span');
 
+  /** The chapter bar's segments, one per slide of the talk. */
   function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll('button')); }
 
+  /** Builds the chapter bar: a segment per slide of the talk, with its tip, that goes there. */
   function buildChapterBar() {
     scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides get no segment
       const button = document.createElement('button');
@@ -79,6 +81,7 @@
     });
   }
 
+  /** Marks the current and the past segments of the chapter bar. */
   function updateChapterBar() {
     chapterBarButtons().forEach((button, index) => {
       button.classList.toggle('is-current', index === state.currentIndex);
@@ -97,6 +100,7 @@
   let hideControlsTimer = null;
   let hideCursorTimer = null;
 
+  /** Shows the controls bar and hides it again after a while without use. */
   function showControlsBriefly() {
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
@@ -110,12 +114,14 @@
     deck.classList.add('is-idle');
   }
 
+  /** Shows the mouse pointer and hides it again once it stops. */
   function showCursorBriefly() {
     deck.classList.remove('is-cursor-hidden');
     clearTimeout(hideCursorTimer);
     hideCursorTimer = setTimeout(() => deck.classList.add('is-cursor-hidden'), CONFIG.cursorHideAfterMs);
   }
 
+  /** A moving mouse shows the pointer, and near the bottom the controls bar; both hide again after a while. */
   function setUpAutoHide() {
     document.addEventListener('mousemove', event => {
       showCursorBriefly();
@@ -128,6 +134,7 @@
   /* ---- Black screen and full screen ---- */
   function isBlank() { return deck.classList.contains('is-blank'); }
 
+  /** Black screen on or off, in both windows (and in the presenter's log). */
   function setBlank(on) {
     if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
     deck.classList.toggle('is-blank', on);
@@ -136,6 +143,7 @@
 
   /** Smallest and largest spotlight radius in stage pixels, from the % limits in CONFIG.pointer. */
   function spotlightRadiusMinPx() { return CONFIG.pointer.minSpotlightSizePercent / 100 * CONFIG.stage.height; }
+  /** The largest spotlight radius, in stage pixels. */
   function spotlightRadiusMaxPx() { return CONFIG.pointer.maxSpotlightSizePercent / 100 * CONFIG.stage.height; }
 
   /* ---- Spotlight settings (Settings panel), saved in this browser ---- */
@@ -147,6 +155,7 @@
     },
     /** The values saved in this browser, else the file's values. */
     current() { return this.checked(storage.read(CONFIG.storageKeys.spotlight) || {}, this.defaults()); },
+    /** True when this browser keeps its own spotlight values. */
     hasBrowserValues() { return storage.read(CONFIG.storageKeys.spotlight) !== null; },
     /** Each value checked and kept within its limits; anything missing or wrong becomes the fallback's value. */
     checked(saved, defaults) {
@@ -158,7 +167,9 @@
         followEnabled: typeof saved.followEnabled === 'boolean' ? saved.followEnabled : defaults.followEnabled,
       };
     },
+    /** Keeps changed spotlight values in this browser. */
     save(changes) { storage.write(CONFIG.storageKeys.spotlight, Object.assign(this.current(), changes)); },
+    /** Forgets this browser's spotlight values: the file's apply again. */
     reset() { storage.write(CONFIG.storageKeys.spotlight, null); },
   };
 
@@ -188,6 +199,7 @@
     isPinned() { return this.spotlight || this.zoom; },
     /** Anything showing, including a follow spotlight (what the wheel and + / − resize). */
     isOn() { return this.isPinned() || this.followVisible; },
+    /** True while the spotlight is on or follows the moving mouse. */
     isSpotlightShown() { return this.spotlight || this.followVisible; },
     /** Reads the start size, darkness and "follow" setting (at start and when Settings change them). */
     applySpotlightSettings() {
@@ -208,11 +220,14 @@
       clearTimeout(this.followTimer);
       this.followTimer = setTimeout(() => { this.hideFollow(); this.changed(); }, CONFIG.pointer.followHideMs);
     },
+    /** Hides the following spotlight. */
     hideFollow() {
       clearTimeout(this.followTimer);
       this.followVisible = false;
     },
+    /** The spotlight on or off (L). */
     toggleSpotlight() { this.spotlight = !this.spotlight; this.changed(true); },
+    /** The zoom on or off (Z). */
     toggleZoom() { this.zoom = !this.zoom; this.changed(true); },
     /** Esc: both off, in both windows. */
     turnOff() {
@@ -327,6 +342,7 @@
     drawing: null,          // the line being drawn now
     sendPending: false,
 
+    /** Makes the pen layer over the slide and its pointer events. */
     setUp() {
       const layer = this.layer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       layer.setAttribute('class', 'ink-layer');
@@ -367,11 +383,13 @@
       this.send();
       showToast(ui('toast.inkWiped'));
     },
+    /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
       return [clamp(Math.round((event.clientX - box.left) / box.width * CONFIG.stage.width * 10) / 10, 0, CONFIG.stage.width),
         clamp(Math.round((event.clientY - box.top) / box.height * CONFIG.stage.height * 10) / 10, 0, CONFIG.stage.height)];
     },
+    /** Starts a line where the pen or highlighter touches. */
     start(event) {
       if (!this.mode || event.button > 0) return;
       event.preventDefault();
@@ -382,6 +400,7 @@
       this.render();
       this.send();
     },
+    /** Adds a point to the line being drawn. */
     move(event) {
       if (!this.drawing || this.drawing.points.length >= INK_MAX_POINTS) return;
       const next = this.point(event), last = this.drawing.points[this.drawing.points.length - 1];
@@ -390,6 +409,7 @@
       this.render();
       this.send();
     },
+    /** Ends the line being drawn and sends the lines to the other window. */
     end() {
       if (!this.drawing) return;
       this.drawing = null;
@@ -440,12 +460,14 @@
     return presenter.panel.querySelector('.presenter-main').contains(event.target) && !event.target.closest('.qa-layer');   // (not over the private search)
   }
 
+  /** Sets up the pen layer and the mouse and wheel of the spotlight and zoom. */
   function setUpPointerTools() {
     ink.setUp();
     document.addEventListener('mousemove', event => pointerTools.onMouseMove(event), { passive: true });
     document.addEventListener('wheel', event => pointerTools.onWheel(event), { passive: false });
   }
 
+  /** Full screen on or off. */
   function toggleFullscreen() {
     try {
       if (document.fullscreenElement) {
@@ -459,6 +481,7 @@
     } catch (e) { /* not allowed here */ }
   }
 
+  /** Animations on or off when the computer asks for reduced motion, in both windows. */
   function toggleForcedMotion() {
     setForceMotion(!isMotionForced());
     sendToPeer('motion', { on: isMotionForced() });

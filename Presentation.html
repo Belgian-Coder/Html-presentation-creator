@@ -27117,8 +27117,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       In the presenter view a marker shows where the time plan says we should be. */
   const paceMarker = document.createElement('span');
 
+  /** The chapter bar's segments, one per slide of the talk. */
   function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll('button')); }
 
+  /** Builds the chapter bar: a segment per slide of the talk, with its tip, that goes there. */
   function buildChapterBar() {
     scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides get no segment
       const button = document.createElement('button');
@@ -27187,6 +27189,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
 
+  /** Marks the current and the past segments of the chapter bar. */
   function updateChapterBar() {
     chapterBarButtons().forEach((button, index) => {
       button.classList.toggle('is-current', index === state.currentIndex);
@@ -27205,6 +27208,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   let hideControlsTimer = null;
   let hideCursorTimer = null;
 
+  /** Shows the controls bar and hides it again after a while without use. */
   function showControlsBriefly() {
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
@@ -27218,12 +27222,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     deck.classList.add('is-idle');
   }
 
+  /** Shows the mouse pointer and hides it again once it stops. */
   function showCursorBriefly() {
     deck.classList.remove('is-cursor-hidden');
     clearTimeout(hideCursorTimer);
     hideCursorTimer = setTimeout(() => deck.classList.add('is-cursor-hidden'), CONFIG.cursorHideAfterMs);
   }
 
+  /** A moving mouse shows the pointer, and near the bottom the controls bar; both hide again after a while. */
   function setUpAutoHide() {
     document.addEventListener('mousemove', event => {
       showCursorBriefly();
@@ -27236,6 +27242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Black screen and full screen ---- */
   function isBlank() { return deck.classList.contains('is-blank'); }
 
+  /** Black screen on or off, in both windows (and in the presenter's log). */
   function setBlank(on) {
     if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
     deck.classList.toggle('is-blank', on);
@@ -27244,6 +27251,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Smallest and largest spotlight radius in stage pixels, from the % limits in CONFIG.pointer. */
   function spotlightRadiusMinPx() { return CONFIG.pointer.minSpotlightSizePercent / 100 * CONFIG.stage.height; }
+  /** The largest spotlight radius, in stage pixels. */
   function spotlightRadiusMaxPx() { return CONFIG.pointer.maxSpotlightSizePercent / 100 * CONFIG.stage.height; }
 
   /* ---- Spotlight settings (Settings panel), saved in this browser ---- */
@@ -27255,6 +27263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The values saved in this browser, else the file's values. */
     current() { return this.checked(storage.read(CONFIG.storageKeys.spotlight) || {}, this.defaults()); },
+    /** True when this browser keeps its own spotlight values. */
     hasBrowserValues() { return storage.read(CONFIG.storageKeys.spotlight) !== null; },
     /** Each value checked and kept within its limits; anything missing or wrong becomes the fallback's value. */
     checked(saved, defaults) {
@@ -27266,7 +27275,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         followEnabled: typeof saved.followEnabled === 'boolean' ? saved.followEnabled : defaults.followEnabled,
       };
     },
+    /** Keeps changed spotlight values in this browser. */
     save(changes) { storage.write(CONFIG.storageKeys.spotlight, Object.assign(this.current(), changes)); },
+    /** Forgets this browser's spotlight values: the file's apply again. */
     reset() { storage.write(CONFIG.storageKeys.spotlight, null); },
   };
 
@@ -27296,6 +27307,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     isPinned() { return this.spotlight || this.zoom; },
     /** Anything showing, including a follow spotlight (what the wheel and + / − resize). */
     isOn() { return this.isPinned() || this.followVisible; },
+    /** True while the spotlight is on or follows the moving mouse. */
     isSpotlightShown() { return this.spotlight || this.followVisible; },
     /** Reads the start size, darkness and "follow" setting (at start and when Settings change them). */
     applySpotlightSettings() {
@@ -27316,11 +27328,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clearTimeout(this.followTimer);
       this.followTimer = setTimeout(() => { this.hideFollow(); this.changed(); }, CONFIG.pointer.followHideMs);
     },
+    /** Hides the following spotlight. */
     hideFollow() {
       clearTimeout(this.followTimer);
       this.followVisible = false;
     },
+    /** The spotlight on or off (L). */
     toggleSpotlight() { this.spotlight = !this.spotlight; this.changed(true); },
+    /** The zoom on or off (Z). */
     toggleZoom() { this.zoom = !this.zoom; this.changed(true); },
     /** Esc: both off, in both windows. */
     turnOff() {
@@ -27435,6 +27450,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawing: null,          // the line being drawn now
     sendPending: false,
 
+    /** Makes the pen layer over the slide and its pointer events. */
     setUp() {
       const layer = this.layer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       layer.setAttribute('class', 'ink-layer');
@@ -27475,11 +27491,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.send();
       showToast(ui('toast.inkWiped'));
     },
+    /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
       return [clamp(Math.round((event.clientX - box.left) / box.width * CONFIG.stage.width * 10) / 10, 0, CONFIG.stage.width),
         clamp(Math.round((event.clientY - box.top) / box.height * CONFIG.stage.height * 10) / 10, 0, CONFIG.stage.height)];
     },
+    /** Starts a line where the pen or highlighter touches. */
     start(event) {
       if (!this.mode || event.button > 0) return;
       event.preventDefault();
@@ -27490,6 +27508,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       this.send();
     },
+    /** Adds a point to the line being drawn. */
     move(event) {
       if (!this.drawing || this.drawing.points.length >= INK_MAX_POINTS) return;
       const next = this.point(event), last = this.drawing.points[this.drawing.points.length - 1];
@@ -27498,6 +27517,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       this.send();
     },
+    /** Ends the line being drawn and sends the lines to the other window. */
     end() {
       if (!this.drawing) return;
       this.drawing = null;
@@ -27548,12 +27568,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return presenter.panel.querySelector('.presenter-main').contains(event.target) && !event.target.closest('.qa-layer');   // (not over the private search)
   }
 
+  /** Sets up the pen layer and the mouse and wheel of the spotlight and zoom. */
   function setUpPointerTools() {
     ink.setUp();
     document.addEventListener('mousemove', event => pointerTools.onMouseMove(event), { passive: true });
     document.addEventListener('wheel', event => pointerTools.onWheel(event), { passive: false });
   }
 
+  /** Full screen on or off. */
   function toggleFullscreen() {
     try {
       if (document.fullscreenElement) {
@@ -27567,6 +27589,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     } catch (e) { /* not allowed here */ }
   }
 
+  /** Animations on or off when the computer asks for reduced motion, in both windows. */
   function toggleForcedMotion() {
     setForceMotion(!isMotionForced());
     sendToPeer('motion', { on: isMotionForced() });
@@ -27612,6 +27635,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const modalWindow = {
     returns: new WeakMap(),   // window -> the control the keyboard goes back to
     behind: new WeakMap(),    // window -> what it made inert
+    /** Makes an element a modal window: Tab stays inside, Esc calls onEscape. */
     wire(element, onEscape) {
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
@@ -27622,6 +27646,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
       });
     },
+    /** Opens a modal window: the rest of the page goes inert and the keyboard goes in. */
     show(element, focus) {
       if (element.hidden) {
         this.returns.set(element, focusReturn.take(element));
@@ -27632,6 +27657,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (focus) focus.focus({ preventScroll: true });
     },
+    /** Closes a modal window and gives the page and the keyboard back. */
     hide(element) {
       const active = document.activeElement, lost = !active || active === document.body || element.contains(active);   // (a keyboard that moved on stays there)
       element.hidden = true;
@@ -27691,7 +27717,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const slideJump = {
     element: null,
     opener: null,
+    /** True while the list is open. */
     isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens or closes the list. */
     toggle(opener) { if (this.isOpen()) this.close(); else this.open(opener); },
     /** Builds the list again (titles may have changed) and puts the keyboard on the slide on screen. */
     open(opener) {
@@ -32353,6 +32381,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch (e) { return false; } });
       return this.list;
     },
+    /** The open window a message came from, or null. */
     find(source) { return this.list.find(item => item.win === source) || null; },
     /** The open windows of one kind. */
     of(view) { return this.alive().filter(item => item.view === view); },
@@ -32473,6 +32502,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       operatorDesk.check();   // (the cues are worked out again and the operator window hears every second, round 34B)
       operatorDesk.broadcast();
     },
+    /** Every second while a window is open: pings them, sends the state and draws the rows again; stops when none is left. */
     startTimer() {
       if (this.timer) return;
       this.timer = setInterval(() => {
@@ -32527,6 +32557,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const pause = panel.querySelector('.presenter-prompter-pause');
       if (pause.textContent !== label) pause.textContent = label;
     },
+    /** Closes one extra window and forgets it. */
     closeWindow(item) {
       try { item.win.close(); } catch (e) { /* already gone */ }
       this.list = this.list.filter(other => other !== item);
@@ -32554,6 +32585,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.rowKey = '';
       this.renderRow();
     },
+    /** Draws the presenter view's rows for the extra windows again. */
     renderRow() {
       const panel = presenter.panel;
       if (!panel) return;
@@ -32579,9 +32611,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderDialog();
       modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
     },
+    /** Closes the second-window dialog. */
     closeDialog() {
       if (this.dialog && !this.dialog.hidden) modalWindow.hide(this.dialog);
     },
+    /** Builds the second-window dialog: language, kind and Open. */
     buildDialog() {
       const element = this.dialog = document.createElement('div');
       element.className = 'second-window';
@@ -32693,6 +32727,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.fit();
       window.addEventListener('resize', () => this.fit());
     },
+    /** A label over one side of the side-by-side window. */
     label(text) {
       const label = document.createElement('span');
       label.className = 'split-label';

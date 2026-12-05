@@ -40,6 +40,7 @@
   const modalWindow = {
     returns: new WeakMap(),   // window -> the control the keyboard goes back to
     behind: new WeakMap(),    // window -> what it made inert
+    /** Makes an element a modal window: Tab stays inside, Esc calls onEscape. */
     wire(element, onEscape) {
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
@@ -50,6 +51,7 @@
         if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
       });
     },
+    /** Opens a modal window: the rest of the page goes inert and the keyboard goes in. */
     show(element, focus) {
       if (element.hidden) {
         this.returns.set(element, focusReturn.take(element));
@@ -60,6 +62,7 @@
       }
       if (focus) focus.focus({ preventScroll: true });
     },
+    /** Closes a modal window and gives the page and the keyboard back. */
     hide(element) {
       const active = document.activeElement, lost = !active || active === document.body || element.contains(active);   // (a keyboard that moved on stays there)
       element.hidden = true;
@@ -119,7 +122,9 @@
   const slideJump = {
     element: null,
     opener: null,
+    /** True while the list is open. */
     isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens or closes the list. */
     toggle(opener) { if (this.isOpen()) this.close(); else this.open(opener); },
     /** Builds the list again (titles may have changed) and puts the keyboard on the slide on screen. */
     open(opener) {

@@ -36,6 +36,7 @@
       this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch (e) { return false; } });
       return this.list;
     },
+    /** The open window a message came from, or null. */
     find(source) { return this.list.find(item => item.win === source) || null; },
     /** The open windows of one kind. */
     of(view) { return this.alive().filter(item => item.view === view); },
@@ -156,6 +157,7 @@
       operatorDesk.check();   // (the cues are worked out again and the operator window hears every second, round 34B)
       operatorDesk.broadcast();
     },
+    /** Every second while a window is open: pings them, sends the state and draws the rows again; stops when none is left. */
     startTimer() {
       if (this.timer) return;
       this.timer = setInterval(() => {
@@ -210,6 +212,7 @@
       const pause = panel.querySelector('.presenter-prompter-pause');
       if (pause.textContent !== label) pause.textContent = label;
     },
+    /** Closes one extra window and forgets it. */
     closeWindow(item) {
       try { item.win.close(); } catch (e) { /* already gone */ }
       this.list = this.list.filter(other => other !== item);
@@ -237,6 +240,7 @@
       this.rowKey = '';
       this.renderRow();
     },
+    /** Draws the presenter view's rows for the extra windows again. */
     renderRow() {
       const panel = presenter.panel;
       if (!panel) return;
@@ -262,9 +266,11 @@
       this.renderDialog();
       modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
     },
+    /** Closes the second-window dialog. */
     closeDialog() {
       if (this.dialog && !this.dialog.hidden) modalWindow.hide(this.dialog);
     },
+    /** Builds the second-window dialog: language, kind and Open. */
     buildDialog() {
       const element = this.dialog = document.createElement('div');
       element.className = 'second-window';
@@ -376,6 +382,7 @@
       this.fit();
       window.addEventListener('resize', () => this.fit());
     },
+    /** A label over one side of the side-by-side window. */
     label(text) {
       const label = document.createElement('span');
       label.className = 'split-label';
