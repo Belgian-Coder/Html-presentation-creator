@@ -106,9 +106,9 @@
     editor.savedPulse();
     const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
     if (!pulse) return;
-    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
-    pulse.removeAttribute('aria-hidden');
-    pulse.setAttribute('role', 'status');
+    const said = ui('editor.saved', { file: currentFileName() });
+    pulse.lastChild.textContent = said.replace(/\.$/, '');
+    announce(said, true);   // (the pill stays aria-hidden: a status region that is born with its text is often not read)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own

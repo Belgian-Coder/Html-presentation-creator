@@ -359,7 +359,7 @@
     speakerPanel.render(panel);   // (round 27B)
     operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
-    panel.classList.toggle('is-crowded', Array.from(panel.querySelectorAll('.presenter-speaker, .presenter-recover, .presenter-cue-light')).some(box => !box.hidden));   // (extra boxes: the hold message gives way, css/presenter-2)
+    panel.classList.toggle('is-crowded', Array.from(panel.querySelectorAll('.presenter-speaker, .presenter-recover, .presenter-cue-light')).some(box => !box.hidden));   // (extra boxes: the hold message and the next-slide preview give way, css/presenter-2)
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();
