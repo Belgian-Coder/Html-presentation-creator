@@ -4,7 +4,7 @@
   /** One icon per command (UI_ICONS name) for the menus and "find an action"; a command without one gets the icon of its group. */
   const COMMAND_ICONS = {
     'share-export': 'send', save: 'save', 'save-as': 'download', new: 'plus', versions: 'history', 'review-copy': 'users', 'export-clean': 'send', 'export-no-presenter': 'package', 'export-slides-only': 'slide', 'show-pack': 'package', 'narrated-copy': 'mic', 'save-one-language': 'globe',
-    'export-pdf': 'printer', 'print-handout': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
+    'export-pdf': 'printer', 'print-handout': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'export-video': 'video', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
     settings: 'settings', 'tech-check': 'check', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
     undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
     find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',

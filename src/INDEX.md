@@ -62,6 +62,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-code-textbar.css [editor], 285 lines: Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments
 - css/editor-element.css [editor], 121 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
 - css/editor-touch.css [editor], 283 lines: Section 13: tablets and phones: sheets, typing, pan mode, upright tablet filmstrip, swipe drawers, touch sizes
+- css/editor-video-export.css [editor], 15 lines: Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records
 - css/editor-form.css [editor], 124 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
@@ -76,7 +77,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 237 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4736 lines, 283 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4783 lines, 287 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/ui-texts-lang.html, 2364 lines, 146 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -225,7 +226,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20b-editor-motion.js [editor], 585 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, timeline
 - js/20b-motion-path.js [editor], 437 lines: Section 20b: editorMotion methods for Record, the easing window, motion path
 - js/20b-motion-path-2.js [editor], 353 lines: Section 20b: editorMotion methods for drawing a path and morph pairing, second half of 20b-motion-path
-- js/20c-editor-commands.js [editor], 284 lines: Section 20c: COMMANDS table, MENUS, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
+- js/20c-editor-commands.js [editor], 285 lines: Section 20c: COMMANDS table, MENUS, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
 - js/20c-editor-commands-2.js [editor], 319 lines: Section 20c: COMMAND_ICONS, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
 - js/20c-commands-menus.js [editor], 585 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 311 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
@@ -236,7 +237,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-code-2.js [editor], 311 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
 - js/20e-editor-help.js [editor], 157 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-welcome.js [editor], 120 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
-- js/20e-editor-share.js [editor], 123 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
+- js/20e-editor-share.js [editor], 124 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
+- js/20e-editor-video-export.js [editor], 435 lines: Section 20e: videoExport, File › Export as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
 - js/20f-editor-touch.js [editor], 504 lines: Section 20f: editorTouch, tablets and phones
 - js/20f-editor-touch-2.js [editor], 476 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
 - js/20g-editor-form.js [editor], 429 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)

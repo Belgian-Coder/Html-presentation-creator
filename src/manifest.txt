@@ -35,6 +35,7 @@ css/editor-panels-2.css
 css/editor-code-textbar.css
 css/editor-element.css
 css/editor-touch.css
+css/editor-video-export.css
 css/editor-form.css
 data/custom.html
 shell/stage-start.html
@@ -210,6 +211,7 @@ js/20e-editor-code-2.js
 js/20e-editor-help.js
 js/20e-editor-welcome.js
 js/20e-editor-share.js
+js/20e-editor-video-export.js
 js/20f-editor-touch.js
 js/20f-editor-touch-2.js
 js/20g-editor-form.js
