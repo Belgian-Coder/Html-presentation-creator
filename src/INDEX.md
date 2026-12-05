@@ -81,7 +81,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/03-helpers.js, 293 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 132 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 215 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys)
-- js/04-texts.js, 117 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
+- js/04-texts.js, 118 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 135 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 397 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/05b-numbers.js, 89 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign, percentText)

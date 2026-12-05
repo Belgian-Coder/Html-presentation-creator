@@ -1,0 +1,115 @@
+// Unit tests of core helpers (round 158): minutes and seconds, the slides' languages, ui() and its shortcut hints, count-up text, the kept talk place.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+
+test('formatMinutesSeconds: rounds to whole seconds', () => {
+  const { formatMinutesSeconds } = load(['formatMinutesSeconds']);
+  assert.equal(formatMinutesSeconds(65), '1:05');
+  assert.equal(formatMinutesSeconds(59.6), '1:00');
+});
+
+test('parseMinutesSeconds: seconds, or minutes:seconds; anything else is null', () => {
+  const { parseMinutesSeconds } = load(['parseMinutesSeconds']);
+  assert.equal(parseMinutesSeconds('90'), 90);
+  assert.equal(parseMinutesSeconds(' 2:05 '), 125);
+  assert.equal(parseMinutesSeconds('1:60'), null);
+  assert.equal(parseMinutesSeconds('a'), null);
+});
+
+/** deckLanguages with the slides written in `original`. */
+const languages = (original = 'en') => load(['parseJsonOr', 'LANGUAGE_NAMES', 'deckLanguages'], { root: { getAttribute: () => original } }).deckLanguages;
+const deckWith = list => ({ getAttribute: () => typeof list === 'string' ? list : JSON.stringify(list) });
+
+test('deckLanguages.parse: checked list, never throws', () => {
+  const langs = languages();
+  assert.deepEqual(plain(langs.parse(deckWith('{broken'))), []);
+  assert.deepEqual(plain(langs.parse(deckWith([{ code: 'nl', name: 'Dutch' }, { code: 'NL', name: 'again' }, { code: 'not a code' }, { code: 5 }]))), [{ code: 'nl', name: 'Dutch' }]);
+  assert.equal(langs.parse(deckWith([{ code: 'fr', name: 'x'.repeat(60) }]))[0].name.length, 40);
+  assert.deepEqual(plain(langs.parse(deckWith([{ code: 'de' }]))), [{ code: 'de', name: 'Deutsch' }]);
+});
+
+test('deckLanguages.find: exact, any case, a region of a listed language; never a guess', () => {
+  const langs = languages();
+  const among = [{ code: 'nl', name: 'Nederlands' }, { code: 'pt-br', name: 'Português (Brasil)' }, { code: 'pt-pt', name: 'Português' }];
+  assert.equal(langs.find('NL', among), 'nl');
+  assert.equal(langs.find('nl_BE', among), 'nl');
+  assert.equal(langs.find('pt', among), '');   // (two near matches)
+  assert.equal(langs.find('en', among), '');   // (the original language)
+});
+
+/** ui() with a file table, a translation, this browser's changes, and a touch screen or not. */
+function texts({ touch = false, file = {}, translated = null, changed = {} } = {}) {
+  const blocks = { deckUiTexts: JSON.stringify(file), deckUiTextsLang: JSON.stringify(translated ? { nl: translated } : {}) };
+  return load(['hasOwn', 'parseJsonOr', 'interfaceTexts', 'SHORTCUT_HINT', 'ui'], {
+    byId: id => ({ textContent: blocks[id] }),
+    root: { getAttribute: () => (translated ? 'nl' : 'en') },
+    storage: { read: () => changed },
+    CONFIG: { storageKeys: { interfaceTexts: 'texts' } },
+    matchMedia: () => ({ matches: touch }),
+    console: { warn() {} },
+  });
+}
+
+test('ui: placeholders are filled; an unknown one stays', () => {
+  const { ui } = texts({ file: { hello: 'Hello {name}, {other}' } });
+  assert.equal(ui('hello', { name: 'Ann' }), 'Hello Ann, {other}');
+});
+
+test('ui: shortcut hints are dropped on a touch screen only; other brackets stay', () => {
+  const file = { close: 'Close (Esc)', undo: 'Undo (Ctrl+Z)', more: 'More (see notes)' };
+  const touch = texts({ touch: true, file }).ui, desk = texts({ file }).ui;
+  assert.equal(touch('close'), 'Close');
+  assert.equal(touch('undo'), 'Undo');
+  assert.equal(touch('more'), 'More (see notes)');
+  assert.equal(desk('close'), 'Close (Esc)');
+});
+
+test('interfaceTexts.template: this browser, then the translation, then the file, then the key', () => {
+  const file = { a: 'file a', b: 'file b', c: 'file c' };
+  const { interfaceTexts } = texts({ file, translated: { a: 'nl a', b: 'nl b' }, changed: { a: 'mine a' } });
+  assert.equal(interfaceTexts.template('a'), 'mine a');
+  assert.equal(interfaceTexts.template('b'), 'nl b');
+  assert.equal(interfaceTexts.template('c'), 'file c');
+  assert.equal(interfaceTexts.template('missing'), 'missing');
+});
+
+/** countUpText for an element with these data- values. */
+const countText = (dataset, value) => load(['countUpText']).countUpText({ dataset }, value);
+
+test('countUpText: separators, decimal sign, never "-0"', () => {
+  assert.equal(countText({ separator: ',' }, 12500), '12,500');
+  assert.equal(countText({ separator: ' ' }, 12500), '12\u202f500');
+  assert.equal(countText({ separator: '.', decimals: '1' }, 12500.5), '12.500,5');
+  assert.equal(countText({ decimals: '1' }, -0.04), '0.0');
+});
+
+/** talkResume with a kept place `place` (saved `ago` ms before now) on a deck of slides a and b. */
+function resume(place, ago = 1000) {
+  const store = new Map();
+  const context = load(['parseJsonOr', 'talkResume'], {
+    SESSION_KEYS: { talkPlace: 'place' },
+    sessionStorage: { getItem: key => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) },
+    scenes: [{ dataset: { name: 'a' }, querySelector: () => null }, { dataset: { name: 'b' }, querySelector: () => null }],
+    sync: { isAudience: false },
+    breakTimers: { apply() {} },
+    hasPresenterView: () => true,
+    CONFIG: { presenter: { placeMaxAgeMs: 1800000 } },
+  });
+  if (place) store.set('place', JSON.stringify(Object.assign({ savedAt: Date.now() - ago }, place)));
+  return context.talkResume;
+}
+
+test('talkResume.take: only a recent place of the same slide that has something to restore', () => {
+  assert.equal(resume({ slide: 'a', step: 2 }, 31 * 60000).take(0), null);   // (older than half an hour)
+  assert.equal(resume({ slide: 'b', step: 2 }).take(0), null);   // (another slide)
+  assert.equal(resume({ slide: 'a', step: 0 }).take(0), null);   // (nothing to restore)
+  assert.equal(resume(null).take(0), null);
+  assert.equal(resume({ slide: 'a', step: 2 }).take(0).step, 2);
+});
+
+test('talkResume.take: a playing video went on meanwhile', () => {
+  const media = plain(resume({ slide: 'a', media: [{ time: 10, playing: true }, { time: 5, playing: false }] }, 4000).take(0).media);
+  assert.ok(media[0].time >= 14 && media[0].time < 14.5, String(media[0].time));
+  assert.deepEqual(media[1], { time: 5, playing: false });
+});

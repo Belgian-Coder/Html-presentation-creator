@@ -44,6 +44,7 @@
       const table = this.fromLanguages[(root.getAttribute('lang') || '').split('-')[0].toLowerCase()];
       return table && typeof table === 'object' ? table : null;
     },
+    /** The texts changed in this browser (key -> text), read once from storage. */
     overrides() {
       if (!this.changed) {
         const saved = storage.read(CONFIG.storageKeys.interfaceTexts);
