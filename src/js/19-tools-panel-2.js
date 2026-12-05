@@ -90,6 +90,11 @@
         editor.edit(() => scene.toggleAttribute('data-background-drift', input.checked), { node: scene });
         return true;
       }
+      if (field === 'videoDim') {   // the veil over the background clip (css/05 keeps the text readable whatever is chosen)
+        const scene = editor.selected;
+        editor.edit(() => scene.style.setProperty('--video-dim', (clamp(Number(input.value) || 75, 50, 95) / 100).toFixed(2)), { node: scene });
+        return true;
+      }
       if (['backgroundColor', 'backgroundDim'].includes(field)) {
         const scene = editor.selected;
         editor.edit(() => {
@@ -282,6 +287,59 @@
       }, { node: scene });
     },
 
+    /** The chosen clip becomes the slide's background video (data-background-video), its first frame the poster (data-asset-background), one undo step.
+        A clip this browser cannot play is refused with a message; a big one is said (it makes the file that much bigger). */
+    setBackgroundVideo(scene, dataUrl, size) {
+      if (!scene) return;
+      this.firstFrameOf(dataUrl).then(poster => {
+        if (poster === null) { showToast(ui('editor.bgVideoCannotPlay')); return; }
+        editor.edit(() => {
+          const assets = editor.modelAssets(), name = scene.getAttribute('data-name');
+          const old = scene.getAttribute('data-asset-background') || '';
+          scene.setAttribute('data-background-video', addAsset(assets, dataUrl, name + '-background-video'));
+          if (poster && (!old || this.isVideoPoster(old))) scene.setAttribute('data-asset-background', addAsset(assets, poster, name + '-video-poster'));   // (a picture of your own stays the poster)
+          writeAssetsOf(editor.model, assets);
+        }, { node: scene });
+        const megabytes = (size || dataUrl.length * 0.75) / 1048576;
+        if (megabytes >= CONFIG.editor.backgroundVideoWarnMb) showToast(ui('editor.bgVideoBig', { size: megabytes.toFixed(1) }));
+      });
+    },
+    /** True for a poster made from a clip's first frame (its name ends in -video-poster.jpg): it goes with the clip. */
+    isVideoPoster(name) { return /-video-poster(-\d+)?\.jpg$/.test(name || ''); },
+    /** The first frame of a clip as a JPEG data URL ('' when it cannot be drawn; null when the clip cannot be played here). */
+    firstFrameOf(dataUrl) {
+      return new Promise(resolve => {
+        const video = document.createElement('video');
+        let done = false;
+        const finish = value => { if (done) return; done = true; clearTimeout(timer); video.removeAttribute('src'); video.load(); resolve(value); };
+        const timer = setTimeout(() => finish(''), 8000);   // (slow to decode: the clip without a poster of its own)
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.addEventListener('error', () => finish(null));
+        video.addEventListener('loadeddata', () => { try { video.currentTime = Math.min(0.05, (video.duration || 1) / 2); } catch (e) { finish(''); } });
+        video.addEventListener('seeked', () => {
+          try {
+            const scale = Math.min(1, 1600 / (video.videoWidth || 1600)), canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((video.videoWidth || 1600) * scale));
+            canvas.height = Math.max(1, Math.round((video.videoHeight || 900) * scale));
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            finish(canvas.toDataURL('image/jpeg', 0.82));
+          } catch (e) { finish(''); }
+        });
+        video.src = dataUrl;
+      });
+    },
+    /** The background clip goes, with the poster made from it (a picture of your own stays); one undo step. */
+    removeBackgroundVideo(scene) {
+      editor.edit(() => {
+        if (this.isVideoPoster(scene.getAttribute('data-asset-background'))) scene.removeAttribute('data-asset-background');
+        scene.removeAttribute('data-background-video');
+        scene.style.removeProperty('--video-dim');
+        if (!scene.getAttribute('style')) scene.removeAttribute('style');
+      }, { node: scene });
+    },
+
     /* ---- Buttons ---- */
     runAction(action, button) {
       const element = editorCanvas.selected;
@@ -350,6 +408,9 @@
           scene.style.removeProperty('--background-dim');
           if (!scene.getAttribute('style')) scene.removeAttribute('style');
         }, { node: scene }),
+        'background-video': () => { showToast(ui('editor.bgVideoChoose')); editorCanvas.pickFile('video/mp4,video/webm', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundVideo(scene, dataUrl, file.size), { kind: 'background-video', slide: scene.getAttribute('data-name'), size: file.size })); },
+        'background-video-poster': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
+        'background-video-off': () => this.removeBackgroundVideo(scene),
         'save-template': () => this.saveAsTemplate(),
         shortcuts: () => editorHelp.shortcuts(),
         'align-left': () => this.alignGroup('left'), 'align-centre': () => this.alignGroup('centre'), 'align-right': () => this.alignGroup('right'),

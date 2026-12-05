@@ -1,5 +1,5 @@
 //@ Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile.
-//@ uses: effects, clamp, glide, CONFIG, seededRandom (from 07-effects-registry, 03-helpers, 01-config)
+//@ uses: effects, clamp, glide, CONFIG, seededRandom, revealStepOf (from 07-effects-registry, 03-helpers, 01-config)
 //@ where: shared
   /* ---- fx-balance: the beam tips with the weight (data-weight) of the items dropped on each pan ---- */
   effects.push({
@@ -166,8 +166,45 @@
     },
   });
 
-  /* ---- fx-device: only switches the effect on (the CSS does the scrolling, floating and the click-1 move) ---- */
-  effects.push({ name: 'device', selector: '.fx-device' });
+  /* ---- fx-device: a laptop and a phone with real screens (round 163) ----
+     A screen (.fx-screen) holds the drawn app (an SVG in the theme's colours), a tall screenshot (<img class="fx-page" data-asset>) or a
+     clip (<video class="fx-page slide-video" data-asset muted loop>, played with the slide). On entry the devices tilt in with a short 3D
+     turn (not with less motion, nor with Back). Without data-screen-stops the CSS scrolls the screens slowly up and down; with
+     data-screen-stops="0, 40%, 80%" the screens rest at the first stop and each empty .fx-stop click item moves them to the next one
+     (a still copy: the last stop). The phone comes forward at the click of .fx-click (CSS). */
+  effects.push({
+    name: 'device',
+    selector: '.fx-device',
+    /** The stops of data-screen-stops, each 0 to 1 of the screen's scroll ("40%", "40" and ".4" are the same); [] without them. */
+    stops(el) {
+      return String(el.getAttribute('data-screen-stops') || '').split(/[,;\s]+/).filter(Boolean).map(part => {
+        const number = parseFloat(part);
+        return Number.isFinite(number) ? clamp(/%$/.test(part) || number > 1 ? number / 100 : number, 0, 1) : NaN;
+      }).filter(Number.isFinite);
+    },
+    /** The stop at click `step` (none: the end): the first, and one further for each .fx-stop whose click has come; null without stops. */
+    at(el, step) {
+      const stops = this.stops(el);
+      if (!stops.length) return null;
+      const passed = Array.from(el.querySelectorAll('.fx-stop[data-reveal-step]')).filter(item => step === undefined || revealStepOf(item) <= step).length;
+      return stops[Math.min(stops.length - 1, passed)];
+    },
+    /** Moves the screens to a stop (--fx-at; css/5b glides there). */
+    show(el, value) {
+      if (value === null) el.style.removeProperty('--fx-at'); else el.style.setProperty('--fx-at', String(value));
+    },
+    build(el) { this.show(el, this.at(el)); },
+    enter(el, scene, info) {
+      el.classList.remove('is-tilting');
+      if (info && (info.showEndState || info.reduced)) return;
+      void el.offsetWidth;   // (the turn starts again on every visit)
+      el.classList.add('is-tilting');
+    },
+    step(el, step) { this.show(el, this.at(el, step)); },
+    leave(el) { el.classList.remove('is-tilting'); },
+    first(el) { const stops = this.stops(el); this.show(el, stops.length ? stops[0] : null); },
+    still(el) { this.show(el, this.at(el)); },
+  });
 
   /* ---- fx-browser: types the address (a run-time copy of the text), adds a loading bar; click 1 starts the CSS sequence ---- */
   effects.push({

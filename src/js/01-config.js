@@ -92,6 +92,7 @@
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
+      backgroundVideoWarnMb: 3,                       // a background clip this big or bigger: a note that it makes the file bigger (round 163)
       previewUrlMs: 60000,                            // a preview tab's blob address lives this long
     },
     captions: {                                       // optional live captions (Settings)

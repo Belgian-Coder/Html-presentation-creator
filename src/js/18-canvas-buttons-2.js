@@ -339,7 +339,8 @@
       const head = key => '<h5 class="editor-subhead">' + escapeHtml(ui(key)) + '</h5>';
       const both = groups.content && groups.options;
       return '<h4 data-ui="fx.set.section"></h4>' + (effect.hint ? '<p class="editor-note is-tip">' + escapeHtml(ui(effect.hint)) + '</p>' : '') + (inForm ? '' : this.previewHtml()) +
-        (both ? head('fx.group.content') : '') + groups.content + (both ? head('fx.group.options') : '') + groups.options;
+        (both ? head('fx.group.content') : '') + groups.content + (both ? head('fx.group.options') : '') + groups.options +
+        (effect.actions && !inForm ? '<div class="editor-buttons">' + effect.actions.map(([action, label, tip]) => '<button data-action="' + escapeHtml(action) + '" data-ui="' + escapeHtml(label) + '"' + (tip ? ' data-ui-title="' + escapeHtml(tip) + '"' : '') + '></button>').join('') + '</div>' : '');   // (an effect's own buttons: the device's Screen picture or video…)
     },
     /** The Preview field: the Play effect button and, while it plays, the slide in a small box (layoutPreview, section 17, plays it). */
     previewHtml() {

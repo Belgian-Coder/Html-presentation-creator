@@ -241,8 +241,17 @@
         '<button data-action="background-image" data-ui="editor.backgroundImage"></button>' +
         (colour || gradient || scene.hasAttribute('data-asset-background') ? '<button data-action="background-all" data-ui-title="editor.backgroundAllTooltip">' + escapeHtml(editor.everySlideLabel()) + '</button>' : '') +   // section 20
         (scene.hasAttribute('data-asset-background') ? '<button data-action="background-image-off" data-ui="editor.backgroundImageOff"></button>' : '') + '</div>' +
-        (scene.hasAttribute('data-asset-background') ? editor.field('editor.backgroundDim', '<input type="range" min="0" max="90" step="5" data-tool-field="backgroundDim" value="' + dim + '">') : '') +
+        (scene.hasAttribute('data-asset-background') && !scene.hasAttribute('data-background-video') ? editor.field('editor.backgroundDim', '<input type="range" min="0" max="90" step="5" data-tool-field="backgroundDim" value="' + dim + '">') : '') +
+        this.backgroundVideoHtml(scene) +
         '<h4 data-ui="editor.sectionTemplate"></h4><div class="editor-buttons"><button data-action="save-template" data-ui="editor.saveTemplate"></button></div>';
+    },
+    /** The Slide tab's background video: choose a clip; with one, Replace, Poster picture, Remove and how strongly the theme's background veils it. */
+    backgroundVideoHtml(scene) {
+      if (!scene.hasAttribute('data-background-video')) return '<div class="editor-buttons"><button data-action="background-video" data-ui="editor.bgVideo" data-ui-title="editor.bgVideoTooltip"></button></div>';
+      const dim = Math.round((parseFloat(scene.style.getPropertyValue('--video-dim')) || 0.75) * 100);
+      return '<h4 data-ui="editor.sectionBgVideo"></h4><div class="editor-buttons"><button data-action="background-video" data-ui="editor.bgVideoReplace"></button>' +
+        '<button data-action="background-video-poster" data-ui="editor.bgVideoPoster" data-ui-title="editor.bgVideoPosterTooltip"></button><button data-action="background-video-off" data-ui="editor.bgVideoOff"></button></div>' +
+        editor.field('editor.bgVideoDim', '<input type="range" min="50" max="95" step="5" data-tool-field="videoDim" value="' + dim + '">', ui('editor.bgVideoDimNote'));
     },
     /** The colours of your own this presentation already uses (texts and backgrounds), most used first: one click gives one to the selection. */
     usedColours() {

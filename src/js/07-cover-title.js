@@ -1,5 +1,5 @@
 //@ Section 7: the cover title (.hero h1) shrinks to fit its room.
-//@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours)
+//@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, backgroundVideo, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours)
 //@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
@@ -61,6 +61,7 @@
       stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       runEffects(stage, 'build');
+      runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       fitHeroTitles(stage);   // (the still copies take the size along)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitHeroTitles(stage); stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure))); });   // (the fonts came: other widths, so the charts measure their texts again)
       agenda.setUp();
