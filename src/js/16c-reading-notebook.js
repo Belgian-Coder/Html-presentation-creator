@@ -1,5 +1,5 @@
 //@ Section 16c: reading view (readingText, the start of readingView).
-//@ uses: escapeHtml, state, scenes, deck, deckLanguages, sync, showToast, titleOf (from 03-helpers, 02-state, 04b-languages, 05-sync, 09-controls-input, 13-settings)
+//@ uses: escapeHtml, state, scenes, deck, deckLanguages, sync, showToast, titleOf, percentText, documentDecimalMark, chartNumberText, chartText, waterfallRows, chartStackTotals (from 03-helpers, 02-state, 04b-languages, 05-sync, 09-controls-input, 13-settings)
 //@ where: shared
   /* ===========================================================================
      16c. READING VIEW AND AUDIENCE NOTEBOOK (round 34A; outside the editor and presenter marks, so every copy has them)
@@ -271,11 +271,22 @@
     },
     /** A cell's number with a real minus sign (U+2212) in place of a hyphen before a digit. */
     minusText(value) { return String(value == null ? '' : value).replace(/(^|[\s(])[-\u2010\u2011\u2013](?=\s?[\d.,])/g, '$1\u2212'); },
-    /** The donut and the funnel in the reading view (the reading version of the editor uses the same): null for any other element. */
+    /** The donut, the funnel and the waterfall in the reading view (the reading version of the editor uses the same): null for any other element. */
     numbersEffectHtml(element) {
-      if (element.matches('.fx-donut')) return this.donutHtml(element, effectTitle({ name: 'donut' }));
-      if (element.matches('.fx-funnel')) return this.funnelHtml(element, effectTitle({ name: 'funnel' }));
+      if (element.matches('.fx-donut')) return this.donutHtml(element, ui('reading.donut'));
+      if (element.matches('.fx-funnel')) return this.funnelHtml(element, ui('reading.funnel'));
+      if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, ui('reading.waterfall'));
       return null;
+    },
+    /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */
+    waterfallHtml(element, name) {
+      const list = waterfallRows(element), grouped = list.some(row => parseWrittenNumber(chartText(row.item.querySelector('span'))).group);
+      const number = value => (value < 0 ? '\u2212' : '') + chartNumberText(Math.abs(value), grouped ? 4 : 5);
+      const rows = list.map(row => {
+        const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em')), change = row.to - row.from;
+        return [label, row.kind === 'start' || row.kind === 'total' ? number(row.to) : (change >= 0 ? '+' : '\u2212') + number(Math.abs(change)), number(row.to), note];
+      });
+      return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
     },
     /** A donut: each part with its number and share, then the total the ring shows in its middle. */
     donutHtml(element, name) {
@@ -286,7 +297,7 @@
       const decimals = Math.max(0, ...parsed.map(number => number.decimals));
       const totalText = formatWrittenNumber(total, { decimals, mark: like.mark, group: String(Math.floor(total)).length >= 5 ? like.group || (like.mark === ',' ? '.' : ',') : '' });
       const rows = items.map((item, index) => [item.label, item.written, parsed[index].value < 0 ? ui('chart.negativeNotShown') : this.shareText(parsed[index].value, total)]);
-      return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.concat([[ui('reading.total'), totalText, total ? '100%' : '']]));
+      return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.concat([[ui('reading.total'), totalText, total ? percentText(100) : '']]));
     },
     /** A funnel: each stage with its number, its share of the stage before (the badge on the slide) and of the first stage. */
     funnelHtml(element, name) {
@@ -296,8 +307,8 @@
       return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfPrevious'), ui('reading.colOfFirst')],
         rows.map((row, index) => row.concat([index ? this.shareText(values[index], values[index - 1]) : '', this.shareText(values[index], values[0])])));
     },
-    /** "42 %" of the total, one decimal at most. */
-    shareText(value, total) { return total ? (Math.round(value / total * 1000) / 10) + '%' : ''; },
+    /** The share of the total, one decimal at most, as the slides' language writes it ("56.5%", "56,5%" in Dutch, "56,5 %" in French). */
+    shareText(value, total) { return total ? percentText(String(Math.round(value / total * 1000) / 10).replace('.', documentDecimalMark())) : ''; },
     /** One number with its label (waffle, gauge, odometer): a table of one row. */
     oneValueHtml(name, label, value) {
       if (!value) return '';
@@ -312,14 +323,15 @@
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
-      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []);
       const setup = many ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words)
+      const totals = many && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
+      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total')] : []);
       if (many && setup.target !== null) notes.push(chartTargetWords(figure, setup));
       if (many && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
       if (many && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
       chartNotesOf(rows).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => chartShown(value, unit)) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []))) +
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => chartShown(value, unit)) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [totals[rows.indexOf(row)]] : []))) +
         notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');
     },
     /** Poll bars: answer, votes and share. */
@@ -327,7 +339,7 @@
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
       const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
       return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
-        rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], figures.percents[index] + '%']));
+        rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], percentText(String(figures.percents[index]).replace('.', documentDecimalMark()))]));
     },
   };
 

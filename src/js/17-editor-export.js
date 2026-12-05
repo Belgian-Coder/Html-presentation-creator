@@ -495,14 +495,7 @@
         const head = [ui('reading.colItem')].concat(Array.from({ length: width }, (value, at) => labels[at] || String(at + 1)));
         return this.dataTableHtml(name, head, panels.map(panel => [panel.title].concat(Array.from({ length: width }, (value, at) => panel.tokens[at] || ''))));
       },
-      waterfall(element, name) {   // (every bar with its change and the running total; the one computed total, as the chart shows it)
-        const rows = waterfallRows(element).map(row => {
-          const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em'));
-          const change = row.kind === 'start' || row.kind === 'total' ? formatChartNumber(row.to) : (row.to - row.from >= 0 ? '+' : '−') + formatChartNumber(Math.abs(row.to - row.from));
-          return [label, change, formatChartNumber(row.to), note];
-        });
-        return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
-      },
+      waterfall(element, name) { return this.waterfallHtml(element, name); },   // (every bar with its change and the running total; the one computed total, as the chart shows it)
       'what-if'(element, name) {   // (the baseline and each preset: the slider's number and every measure; the slider itself is a way to see more)
         const { parts, input, measures } = whatIfChecks(element), slider = parts.model.slider;
         if (!slider) return '';

@@ -167,7 +167,8 @@
       const fx = this.state(el);
       const like = fx.like || { mark: '.', group: '' };
       const digits = String(Math.floor(Math.abs(value))).length;   // (thousands marks by the chart rule: from five digits, from four when a number of the ring has five)
-      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? like.group || (like.mark === ',' ? '.' : ',') : '' });
+      const group = like.group === '\u202f' ? '\u00a0' : like.group;   // (a space typed as thousands mark: a full no-break space, a narrow one nearly vanishes in the big total)
+      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? group || (like.mark === ',' ? '.' : ',') : '' });
     },
     /** One circle of the ring (a full circle of length 100, so a dash is a percentage). */
     circle(className) {

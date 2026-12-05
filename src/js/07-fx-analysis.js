@@ -1,5 +1,5 @@
 //@ Effects: waterfall, small multiples, sankey, decision tree (shared chart helpers first).
-//@ uses: revealStepOf, effects, parseWrittenNumber (from 03-helpers, 07-components-motion, 05-sync)
+//@ uses: revealStepOf, effects, parseWrittenNumber, chartNumberText (from 03-helpers, 07-components-motion, 05-sync, 07-components-charts)
 //@ where: shared
   /* ---- Four chart layouts (waterfall, small multiples, sankey, decision tree): shared helpers ----
      Each one draws its run-time parts (data-fx-runtime) from the written list, in its end state (a still copy and the editor's
@@ -38,9 +38,10 @@
   }
   /** A number as people write it, at most two decimals. */
   function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
-  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M). */
-  function chartCompact(value, step) {
+  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M); `div` (1e3, 1e6, 1e9) fixes the word, two decimals at most without a step (800000 with 1e6 gives 0.8M). */
+  function chartCompact(value, step, div) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (div) return sign + String(Number((size / div).toFixed(step > 0 ? Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9))) : 2))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
     if (step > 0 && size >= 1e3) {
       const div = size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3, decimals = Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9)));
       return sign + String(Number((size / div).toFixed(decimals))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
@@ -105,19 +106,22 @@
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** Draws the bars and the dashed links between them from the list (the end state), and colours the numbers.
         A total line whose written number is not what the bars add up to shows the sum instead (a run-time number beside the written one,
-        which is hidden: the written text itself is never changed); the Element tab and Check my slides say it. */
+        which is hidden: the written text itself is never changed); the Element tab and Check my slides say it. A number typed with a hyphen
+        ("-1 180") shows a real minus the same way ("−1 180"). */
     build(el) {
-      const rows = waterfallRows(el);
+      const rows = waterfallRows(el), grouped = rows.some(row => parseWrittenNumber(chartText(row.item.querySelector('span'))).group);
       rows.forEach(row => row.item.classList.remove('is-total-fixed'));
-      const wrong = rows.find(row => row.kind === 'total' && row.differs);
-      if (wrong) {
-        const written = wrong.item.querySelector('span'), shown = document.createElement('span');
+      rows.forEach(row => {
+        const written = row.item.querySelector('span:not(.fx-waterfall-sum)'), wrong = row.kind === 'total' && row.differs;
+        const hyphen = written && /^\s*[-\u2010\u2011\u2013\uFE63\uFF0D]\s?(?=\d)/.test(written.textContent);
+        if (!written || (!wrong && !hyphen)) return;
+        const shown = document.createElement('span');
         shown.className = 'fx-waterfall-sum';
         shown.setAttribute('data-fx-runtime', '');
-        shown.textContent = formatChartNumber(wrong.to);
-        if (written) written.after(shown);
-        wrong.item.classList.add('is-total-fixed');
-      }
+        shown.textContent = wrong ? (row.to < 0 ? '\u2212' : '') + chartNumberText(Math.abs(row.to), grouped ? 4 : 5) : written.textContent.replace(/^(\s*)[-\u2010\u2011\u2013\uFE63\uFF0D]/, '$1\u2212');
+        written.after(shown);
+        row.item.classList.add('is-total-fixed');
+      });
       if (rows.length < 2) return;
       let low = 0, high = 0;
       rows.forEach(row => { low = Math.min(low, row.from, row.to); high = Math.max(high, row.from, row.to); });

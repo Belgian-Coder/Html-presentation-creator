@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const NAMES = ['documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
+const NAMES = ['documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartGroupMark', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
   'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartDeltaOf', 'chartPointsText', 'chartGroupFor', 'chartGroupAdd'];
 /** The chart helpers of a deck in `lang`, with `decimal` set on #deck (data-decimal) or not. */
 const deck = (lang, decimal) => load(NAMES, {
@@ -50,7 +50,7 @@ test('compact words follow the language: k M B, mln. mld., k M Md', () => {
 
 test('scaled money units step up as a unit (k€ to M€), also written with a space', () => {
   assert.equal(nl.chartAmount(1500, '1500', 'k€', { compact: true, post: 2 }), '1,5M€');
-  assert.equal(nl.chartAmount(1500, '1500', ' k€', { compact: true, post: 2 }), '1,5M€');
+  assert.equal(nl.chartAmount(1500, '1500', ' k€', { compact: true, post: 2 }), '1,5\u00a0M€');
   assert.equal(en.chartAmount(500, '500', ' k€', { compact: true, post: 2 }), '500 k€');
   assert.equal(en.chartAmount(1500, '1500', ' k', { compact: true, post: 2 }), '1.5M');
 });
