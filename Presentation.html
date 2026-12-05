@@ -50380,10 +50380,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
     },
   };
-
-  /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
-     The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.
-     Update all writes the selected instance over the others (one undo step), Detach makes one independent. */
   /* ===========================================================================
      19c. DATA GRID TEXT (round 150)
        dataParse(text) reads cells: tab (Excel, Google Sheets), semicolon or comma (CSV), "quoted, fields".
@@ -51748,6 +51744,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.later(state);
     },
   });
+  /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
+     The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.
+     Update all writes the selected instance over the others (one undo step), Detach makes one independent. */
   const editorBlocks = {
     OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
     OWN_ATTRIBUTES: ['id', 'data-morph', 'data-reveal-effect', 'data-reveal-step', 'data-editor-locked', 'data-editor-hidden', 'data-editor-name'],   // … its id, glide name, click effect and step, and layer marks

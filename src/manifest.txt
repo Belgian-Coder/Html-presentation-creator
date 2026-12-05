@@ -136,7 +136,7 @@ js/18-canvas-element-2.js
 js/18-canvas-buttons.js
 js/18-canvas-buttons-2.js
 js/18-canvas-controls.js
-js/19c-tables-blocks.js
+js/19c-tables.js
 js/19c-grid-data.js
 js/19c-grid.js
 js/19c-grid-window.js

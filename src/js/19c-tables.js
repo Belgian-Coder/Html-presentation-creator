@@ -672,7 +672,3 @@
       this.render();
     },
   };
-
-  /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
-     The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.
-     Update all writes the selected instance over the others (one undo step), Detach makes one independent. */
