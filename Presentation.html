@@ -164,6 +164,11 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 }
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
+/* the next slide drawn ahead (js 8 slideWarmUp): for two frames it is painted under the live slide at 1%, its click items shown, so its
+   pictures, text and click items are ready before it comes on; nothing moves (no transitions) and nothing can be pressed */
+.scene.is-warming:not(.is-active):not(.is-leaving) { content-visibility: visible; visibility: visible; opacity: .01; z-index: -1; pointer-events: none; }
+.scene.is-warming [data-reveal-step] { transition: none !important; }
+.scene.is-warm-show [data-reveal-step] { opacity: 1 !important; }
 .stage[data-direction="forward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(48px); }
 .stage[data-direction="backward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(-48px); }
 .stage[data-direction="forward"] .scene.is-leaving { transform: translateX(-48px); }
@@ -194,9 +199,11 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 /* rise: in from below, out upwards · blur: in and out of focus · flip: a slight turn, like a page (editor, Slide tab) */
 .stage[data-transition="rise"] .scene:not(.is-active):not(.is-leaving) { transform: translateY(60px); }
 .stage[data-transition="rise"] .scene.is-leaving { transform: translateY(-40px); }
-.stage[data-transition="blur"] .scene:not(.is-active):not(.is-leaving), .stage[data-transition="blur"] .scene.is-leaving { transform: none; filter: blur(18px); }
+/* (blur: only the old slide is blurred, lightly; a blur of the whole stage on the way in froze frames. The new one fades in from a hair larger) */
+.stage[data-transition="blur"] .scene:not(.is-active):not(.is-leaving) { transform: scale(1.03); }
+.stage[data-transition="blur"] .scene.is-leaving { transform: none; filter: blur(8px); }
 .stage[data-transition="blur"] .scene.is-leaving { transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), filter var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast)); }
-.stage[data-transition="blur"] .scene.is-active { transition: opacity var(--scene-in-fade, .4s) var(--ease-out) .2s, filter var(--scene-in-move, .5s) var(--ease-out) .2s, scale .35s var(--ease-out), transform-origin .12s linear; }
+.stage[data-transition="blur"] .scene.is-active { transition: opacity var(--scene-in-fade, .4s) var(--ease-out) .2s, transform var(--scene-in-move, .5s) var(--ease-out) .2s, scale .35s var(--ease-out), transform-origin .12s linear; }
 .stage[data-transition="flip"] .scene:not(.is-active):not(.is-leaving) { transform: perspective(1800px) rotateY(-16deg) scale(.95); }
 .stage[data-transition="flip"] .scene.is-leaving { transform: perspective(1800px) rotateY(16deg) scale(.95); }
 /* push: the new slide comes in from the side and pushes the old one out (both whole, no fade; Back: the other way) */
@@ -1730,6 +1737,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
 /* the slam plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-slam 460ms cubic-bezier(.2, .9, .25, 1) var(--fx-at) both; }
+/* (round 156: from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
+.fx-kinetic.fx-kinetic-playing .split-part { will-change: transform, opacity; }
 /* the key word also jolts (translate and rotate add to the slam's transform) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .key .split-part {
   animation-name: fx-kinetic-slam, fx-kinetic-jolt;
@@ -1739,7 +1748,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   animation-fill-mode: both, none;
 }
 @keyframes fx-kinetic-slam {
-  0% { opacity: 0; transform: scale(3.6); filter: blur(24px); }
+  0% { opacity: 0; transform: scale(1.8); filter: blur(5px); }
   55% { opacity: 1; transform: scale(.9); filter: none; }
   78% { transform: scale(1.05); }
   100% { opacity: 1; transform: none; filter: none; }
@@ -1824,8 +1833,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .still-slide .fx-swap .fx-swap-old[data-reveal-step]:not(.is-previewing) { opacity: 0 !important; }
 
 /* ---- fx-fill-text: one giant word filled with a slowly moving gradient and a shine sweep on enter ---- */
-@property --fx-fill-flow { syntax: '<number>'; inherits: false; initial-value: 0; }
-@property --fx-fill-shine { syntax: '<number>'; inherits: false; initial-value: 0; }
 .fx-fill-text { display: grid; gap: 24px; justify-items: start; }
 .fx-fill-text .fx-fill-word {
   margin: 0; padding: .05em .04em .14em; font-family: var(--font-display); font-size: calc(14rem * var(--title-scale, 1)); font-weight: 900; line-height: .95; letter-spacing: var(--title-tracking);
@@ -1840,16 +1847,23 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
       linear-gradient(90deg, var(--color-accent) 0%, var(--color-rose) 16.67%, var(--color-violet) 33.33%, var(--color-accent) 50%, var(--color-rose) 66.67%, var(--color-violet) 83.33%, var(--color-accent) 100%);
     background-size: 300% 100%, 200% 100%;
     background-repeat: no-repeat, repeat-x;
-    background-position: calc(var(--fx-fill-shine) * 1%) 0, calc(var(--fx-fill-flow) * 1%) 0;
+    background-position: 0% 0, 0% 0;
   }
 }
 .scene.is-visible .fx-fill-text .fx-fill-word {
   --fx-at: calc(var(--order, 2) * var(--reveal-stagger) + var(--scene-enter-delay));
-  animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-shine 1800ms var(--ease-in-out) calc(var(--fx-at) + 800ms) both, fx-fill-flow 10s linear .3 forwards;   /* (round 26B: the colours flow for about 3 s, then rest) */
+  animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-move 2600ms linear var(--fx-at) both;
 }
 @keyframes fx-fill-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-@keyframes fx-fill-shine { from { --fx-fill-shine: 100; } to { --fx-fill-shine: 0; } }
-@keyframes fx-fill-flow { from { --fx-fill-flow: 0; } to { --fx-fill-flow: 100; } }
+/* one animation of background-position moves both layers (round 156: custom properties in the gradients repainted slowly): the colours
+   flow for 2.6 s and rest (round 26B), the shine sweeps across in the last 1.8 s */
+@keyframes fx-fill-move {
+  0% { background-position: 100% 0, 0% 0; }
+  31% { background-position: 100% 0, 9% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+  100% { background-position: 0% 0, 30% 0; }
+}
+/* calm motion: the shine only, the colours stay */
+@keyframes fx-fill-shine { 0%, 31% { background-position: 100% 0, 0% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); } 100% { background-position: 0% 0, 0% 0; } }
 
 /* ---- fx-word-cloud: words of different sizes; they fly in, settle, and float ---- */
 .fx-word-cloud { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
@@ -4754,7 +4768,7 @@ html.calm-motion :is(.scene img[data-ken-burns], .scene[data-background-drift], 
 html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-card::after, html.calm-motion .fx-zoom-detail .zd-spot::after, html.calm-motion .fx-fireworks .fx-fireworks-title::before { animation: none !important; }
 html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
 html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
-html.calm-motion .fx-fill-text .fx-fill-word { animation-iteration-count: 1, 1, 0 !important; }
+html.calm-motion .fx-fill-text .fx-fill-word { animation-name: fx-fill-in, fx-fill-shine !important; }
 html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s !important; }
 html.calm-motion .scene.is-finished .missed .missed-word { animation: none !important; }
 /* ==== Accessibility baseline (round 29B) ====
@@ -15691,6 +15705,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,
+    warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
     slowTransitionFactor: 2,
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700 },   // (withSlideMs: after it starts to rise in with the slide)   // (settleMs: after its click effect, then it bursts)       // 🎉 Confetti on its click (data-confetti, section 6)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
@@ -17577,7 +17592,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!focused.length) {
       if (!scene.classList.contains('has-focus')) return;
       scene.classList.remove('has-focus');
-      scene.focusTimer = setTimeout(() => clearFocus(scene), CONFIG.focusFadeMs);   // brightens first (CSS), then the marks go
+      if (motion.reduced) clearFocus(scene);   // (no brightening to wait for: the marks go with the click, as they come with it)
+      else scene.focusTimer = setTimeout(() => clearFocus(scene), CONFIG.focusFadeMs);   // brightens first (CSS), then the marks go
       return;
     }
     const keep = new Set();
@@ -21713,6 +21729,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     el._fx.timers = [];
     el._fx.anims.forEach(animation => animation.cancel());
     el._fx.anims = [];
+    el.classList.remove('fx-kinetic-playing');
   }
   /** One camera shake and a light flash of the line; `strength` is 1 for a word and 2 for the key word. */
   function kineticHit(el, strength) {
@@ -21752,6 +21769,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hits.forEach((isKey, number) => {
         state.timers.push(setTimeout(() => kineticHit(el, isKey ? 2 : 1), base + number * stagger + 250));
       });
+      el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they slam; css)
+      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + Math.max(0, ...hits.keys()) * stagger + 800));
     },
     /** The slide goes: stop everything and go back to the start state. */
     leave(el) {
@@ -26467,6 +26486,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenterTimer.onSlideChange(index);
     logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)
     clearSlideTimeouts();
+    slideWarmUp.stop(scenes[index]);   // (a slide being warmed is put back first)
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
@@ -26519,6 +26539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
     screenReader.slide(scene, index);   // (title and place, said once)
+    slideWarmUp.after(index);   // the next slide is drawn ahead, unseen (below)
   }
 
   /** What each hidden slide paused when it was reset (see quietHiddenSlide). */
@@ -26554,6 +26575,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pausedInHiddenSlides.delete(scene);
     paused.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
   }
+
+  /** The next slide is drawn once, unseen, while the current one rests (round 156): its pictures decoded, its text and
+      click items painted under the live slide at 1% for two frames (css/04 .is-warming), so its first entrance and first
+      click do not freeze on work the browser can do ahead. Once per slide; never in the editor or a hidden window. */
+  const slideWarmUp = {
+    timer: 0, warmed: new WeakSet(), scene: null,
+    /** After slide `index` has come on: the slide Next goes to is warmed once the page is idle. */
+    after(index) {
+      clearTimeout(this.timer);
+      const next = nextSlideIndex(index);
+      if (next < 0 || this.warmed.has(scenes[next])) return;
+      this.timer = setTimeout(() => whenIdle(() => this.warm(scenes[next]), 2000), CONFIG.warmUpAfterMs);
+    },
+    /** Decodes the slide's pictures and paints it once, unseen. */
+    warm(scene) {
+      if (!scene || this.scene || this.warmed.has(scene) || scene.matches('.is-active, .is-leaving') || deck.classList.contains('is-editing') || document.hidden || !stage.getClientRects().length) return;
+      this.warmed.add(scene);
+      scene.querySelectorAll('img[src]').forEach(picture => { if (picture.decode) picture.decode().catch(() => {}); });
+      this.scene = scene;
+      scene.classList.add('is-warming', 'is-warm-show');
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => this.stop(scene), 50)));
+    },
+    /** Puts a warmed slide back as it was: its click items hide without a transition (css/04), then it waits unseen again. */
+    stop(scene) {
+      if (!scene || this.scene !== scene) return;
+      this.scene = null;
+      scene.classList.remove('is-warm-show');
+      forceReflow(scene);
+      scene.classList.remove('is-warming');
+    },
+  };
 
   /** Puts every finite CSS animation and transition of a slide at its end at once: a quiet arrival (a snapshot, Back to where I was). */
   function finishQuietly(scene) {
@@ -29369,7 +29421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
     copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());
     copy.querySelectorAll('.is-text-target').forEach(element => element.classList.remove('is-text-target'));   // the Texts drawer's outline
-    copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning');
+    copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning', 'is-warming', 'is-warm-show');
     copy.classList.add('is-active');
     copy.inert = true;
     copy.setAttribute('aria-hidden', 'true');

@@ -18,7 +18,7 @@ html.calm-motion :is(.scene img[data-ken-burns], .scene[data-background-drift], 
 html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-card::after, html.calm-motion .fx-zoom-detail .zd-spot::after, html.calm-motion .fx-fireworks .fx-fireworks-title::before { animation: none !important; }
 html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
 html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
-html.calm-motion .fx-fill-text .fx-fill-word { animation-iteration-count: 1, 1, 0 !important; }
+html.calm-motion .fx-fill-text .fx-fill-word { animation-name: fx-fill-in, fx-fill-shine !important; }
 html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s !important; }
 html.calm-motion .scene.is-finished .missed .missed-word { animation: none !important; }
 /* ==== Accessibility baseline (round 29B) ====
