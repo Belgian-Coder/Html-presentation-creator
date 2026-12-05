@@ -479,10 +479,10 @@
     element.classList.add('is-leaving');
     setTimeout(() => element.remove(), CONFIG.leaveMs);
   }
-  /** Plays a CSS animation again from its start (the class goes off, the page lays out once, the class goes on). */
+  /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on). */
   function playAgain(element, className) {
     element.classList.remove(className);
-    void element.offsetWidth;
+    void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles, round 156)
     element.classList.add(className);
   }
 

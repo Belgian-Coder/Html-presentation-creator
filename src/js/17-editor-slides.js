@@ -243,11 +243,14 @@
     /** After a move the lines glide from their old places to the new ones (the lines are drawn in the new order at once). */
     glideSlideList(tops) {
       if (motion.reduced) return;
-      const scenes = this.modelScenes();
-      Array.from(this.element.querySelector('.editor-slide-list').children).forEach(item => {
-        const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), shift = from === undefined ? 0 : from - item.getBoundingClientRect().top;
-        if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' });
-      });
+      const scenes = this.modelScenes(), list = this.element.querySelector('.editor-slide-list'), view = list.getBoundingClientRect();
+      // every place is read first, then the glides start (a read after an animate() would lay the page out again: once a line); a line
+      // that is out of view before and after the move does not glide (nobody sees it, round 156)
+      const seen = top => top + 200 > view.top && top < view.bottom;
+      Array.from(list.children).map(item => {
+        const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), to = from === undefined ? 0 : item.getBoundingClientRect().top;
+        return [item, from === undefined || (!seen(from) && !seen(to)) ? 0 : from - to];
+      }).forEach(([item, shift]) => { if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' }); });
     },
     moveSelectedBy(steps) {
       const list = this.modelScenes();
