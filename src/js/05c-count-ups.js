@@ -17,26 +17,32 @@
     const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
     return fraction === undefined ? grouped : grouped + mark + fraction;
   }
+  /** Where a count-up starts and ends: { from (data-from, else 0), target (data-to) }. */
+  function countUpRange(element) {
+    const from = parseFloat(element.dataset.from);
+    return { from: Number.isFinite(from) ? from : 0, target: parseFloat(element.dataset.to) };
+  }
+  /** Starts a new run of a count-up, which stops a count that may still run; returns the run's number. */
+  function stopCountUp(element) { return (element.countUpRun = (element.countUpRun || 0) + 1); }
+
   /** Starts the count-ups of a slide (or of one click item); at once at their end with reduced motion or the end state. */
   function animateCountUps(scene, showEndState, onClick) {
     const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
     // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
     // read once, before any number is written (a read after each write makes the browser work out the styles again: a stutter)
-    const cssMs = name => { const value = items.length ? getComputedStyle(items[0]).getPropertyValue(name).trim() : ''; return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
     const counting = items.length && !motion.reduced && !showEndState;
-    const stagger = counting ? cssMs('--reveal-stagger') : NaN, enter = counting ? cssMs('--scene-enter-delay') : NaN;
+    const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
-      const target = parseFloat(element.dataset.to);
-      const from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
+      const { from, target } = countUpRange(element);
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
-        element.countUpRun = (element.countUpRun || 0) + 1;    // stops a count that may still run
+        stopCountUp(element);
         element.textContent = countUpText(element, target);
         return;
       }
       element.textContent = countUpText(element, from);
-      if (waiting) { element.countUpRun = (element.countUpRun || 0) + 1; return; }
-      const run = element.countUpRun = (element.countUpRun || 0) + 1;
+      if (waiting) { stopCountUp(element); return; }
+      const run = stopCountUp(element);
       const duration = parseFloat(element.dataset.duration) > 0 ? parseFloat(element.dataset.duration) : CONFIG.countUp.durationMs;
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)

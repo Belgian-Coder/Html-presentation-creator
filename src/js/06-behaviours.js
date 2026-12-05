@@ -140,8 +140,7 @@
   function celebrateWithSlide(scene, showEndState) {
     if (showEndState || motion.reduced) return;
     scene.querySelectorAll('.reveal[data-confetti]:not([data-reveal-step]):not([data-reveal-step] *)').forEach(element => {   // (only what rises in)
-      const cssMs = name => { const value = getComputedStyle(element).getPropertyValue(name).trim(); return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
-      const stagger = cssMs('--reveal-stagger'), enter = cssMs('--scene-enter-delay');
+      const stagger = cssTimeMs(element, '--reveal-stagger'), enter = cssTimeMs(element, '--scene-enter-delay');
       const wait = revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter : CONFIG.countUp.enterDelayMs) + CONFIG.confetti.withSlideMs;
       const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * CONFIG.confetti.lingerFactor);
       slideTimeout(() => { slideDecoration.release(planned); if (scene.classList.contains('is-active') && scene.classList.contains('is-visible') && narratedLesson.allowsCelebration(element)) burstConfettiNow(element); }, wait);   // (cleared when the slide changes: no burst from an earlier visit)
@@ -297,10 +296,10 @@
   /** The numbers that count on their click, as they read once it is done: the end number, or the start number in a click item not shown yet. */
   function settleCountUps(scene) {
     scene.querySelectorAll('.count-up').forEach(element => {
-      const target = parseFloat(element.dataset.to), from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
+      const { from, target } = countUpRange(element);
       if (!Number.isFinite(target)) return;
       const waiting = target !== from && cueAccess.hidden(element);
-      element.countUpRun = (element.countUpRun || 0) + 1;   // (stops a count that may still run)
+      stopCountUp(element);
       element.textContent = countUpText(element, waiting ? from : target);
     });
   }

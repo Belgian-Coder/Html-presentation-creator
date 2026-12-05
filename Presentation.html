@@ -16300,6 +16300,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return minutes * 60 + seconds;
   }
 
+  /** A CSS time of an element (a custom property such as --reveal-stagger: "130ms" or ".3s") in ms; NaN when it has none or no unit. */
+  function cssTimeMs(element, name) {
+    const value = getComputedStyle(element).getPropertyValue(name).trim();
+    return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN;
+  }
+
   /** A colour token (e.g. '--color-accent') as rgba() with the given transparency, for script animations. */
   function colorWithAlpha(token, alpha) {
     const hex = getComputedStyle(root).getPropertyValue(token).trim().replace('#', '');
@@ -16385,9 +16391,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (recorder.state === 'inactive') return;
     try { recorder.stop(); } catch (error) { /* it had stopped */ }
   }
+  /** The browser's AudioContext class (webkitAudioContext in older Safari), or undefined where there is none. */
+  function audioContextClass() { return window.AudioContext || window.webkitAudioContext; }
   /** Calls onLevel(0..1) with how loud the stream is, every frame, until the returned function is called (a level meter). */
   function listenToLevel(stream, onLevel) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context = audioContextClass();
     if (!Context) return () => {};
     let frame = 0;
     const context = new Context(), analyser = context.createAnalyser(), data = new Uint8Array(1024);
@@ -16403,7 +16411,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** The loudness of a sound (a data: URL) in `bins` slices, each 0..1; [] when this browser cannot read it. */
   async function soundPeaks(url, bins) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context = audioContextClass();
     try {
       const context = new Context();
       const buffer = await context.decodeAudioData(await (await fetch(url)).arrayBuffer());
@@ -17555,26 +17563,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
     return fraction === undefined ? grouped : grouped + mark + fraction;
   }
+  /** Where a count-up starts and ends: { from (data-from, else 0), target (data-to) }. */
+  function countUpRange(element) {
+    const from = parseFloat(element.dataset.from);
+    return { from: Number.isFinite(from) ? from : 0, target: parseFloat(element.dataset.to) };
+  }
+  /** Starts a new run of a count-up, which stops a count that may still run; returns the run's number. */
+  function stopCountUp(element) { return (element.countUpRun = (element.countUpRun || 0) + 1); }
+
   /** Starts the count-ups of a slide (or of one click item); at once at their end with reduced motion or the end state. */
   function animateCountUps(scene, showEndState, onClick) {
     const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
     // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
     // read once, before any number is written (a read after each write makes the browser work out the styles again: a stutter)
-    const cssMs = name => { const value = items.length ? getComputedStyle(items[0]).getPropertyValue(name).trim() : ''; return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
     const counting = items.length && !motion.reduced && !showEndState;
-    const stagger = counting ? cssMs('--reveal-stagger') : NaN, enter = counting ? cssMs('--scene-enter-delay') : NaN;
+    const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
-      const target = parseFloat(element.dataset.to);
-      const from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
+      const { from, target } = countUpRange(element);
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
-        element.countUpRun = (element.countUpRun || 0) + 1;    // stops a count that may still run
+        stopCountUp(element);
         element.textContent = countUpText(element, target);
         return;
       }
       element.textContent = countUpText(element, from);
-      if (waiting) { element.countUpRun = (element.countUpRun || 0) + 1; return; }
-      const run = element.countUpRun = (element.countUpRun || 0) + 1;
+      if (waiting) { stopCountUp(element); return; }
+      const run = stopCountUp(element);
       const duration = parseFloat(element.dataset.duration) > 0 ? parseFloat(element.dataset.duration) : CONFIG.countUp.durationMs;
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
@@ -17807,8 +17821,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function celebrateWithSlide(scene, showEndState) {
     if (showEndState || motion.reduced) return;
     scene.querySelectorAll('.reveal[data-confetti]:not([data-reveal-step]):not([data-reveal-step] *)').forEach(element => {   // (only what rises in)
-      const cssMs = name => { const value = getComputedStyle(element).getPropertyValue(name).trim(); return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
-      const stagger = cssMs('--reveal-stagger'), enter = cssMs('--scene-enter-delay');
+      const stagger = cssTimeMs(element, '--reveal-stagger'), enter = cssTimeMs(element, '--scene-enter-delay');
       const wait = revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter : CONFIG.countUp.enterDelayMs) + CONFIG.confetti.withSlideMs;
       const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * CONFIG.confetti.lingerFactor);
       slideTimeout(() => { slideDecoration.release(planned); if (scene.classList.contains('is-active') && scene.classList.contains('is-visible') && narratedLesson.allowsCelebration(element)) burstConfettiNow(element); }, wait);   // (cleared when the slide changes: no burst from an earlier visit)
@@ -17964,10 +17977,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The numbers that count on their click, as they read once it is done: the end number, or the start number in a click item not shown yet. */
   function settleCountUps(scene) {
     scene.querySelectorAll('.count-up').forEach(element => {
-      const target = parseFloat(element.dataset.to), from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
+      const { from, target } = countUpRange(element);
       if (!Number.isFinite(target)) return;
       const waiting = target !== from && cueAccess.hidden(element);
-      element.countUpRun = (element.countUpRun || 0) + 1;   // (stops a count that may still run)
+      stopCountUp(element);
       element.textContent = countUpText(element, waiting ? from : target);
     });
   }

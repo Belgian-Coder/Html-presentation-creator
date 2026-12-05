@@ -120,6 +120,12 @@
     return minutes * 60 + seconds;
   }
 
+  /** A CSS time of an element (a custom property such as --reveal-stagger: "130ms" or ".3s") in ms; NaN when it has none or no unit. */
+  function cssTimeMs(element, name) {
+    const value = getComputedStyle(element).getPropertyValue(name).trim();
+    return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN;
+  }
+
   /** A colour token (e.g. '--color-accent') as rgba() with the given transparency, for script animations. */
   function colorWithAlpha(token, alpha) {
     const hex = getComputedStyle(root).getPropertyValue(token).trim().replace('#', '');
@@ -205,9 +211,11 @@
     if (recorder.state === 'inactive') return;
     try { recorder.stop(); } catch (error) { /* it had stopped */ }
   }
+  /** The browser's AudioContext class (webkitAudioContext in older Safari), or undefined where there is none. */
+  function audioContextClass() { return window.AudioContext || window.webkitAudioContext; }
   /** Calls onLevel(0..1) with how loud the stream is, every frame, until the returned function is called (a level meter). */
   function listenToLevel(stream, onLevel) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context = audioContextClass();
     if (!Context) return () => {};
     let frame = 0;
     const context = new Context(), analyser = context.createAnalyser(), data = new Uint8Array(1024);
@@ -223,7 +231,7 @@
   }
   /** The loudness of a sound (a data: URL) in `bins` slices, each 0..1; [] when this browser cannot read it. */
   async function soundPeaks(url, bins) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context = audioContextClass();
     try {
       const context = new Context();
       const buffer = await context.decodeAudioData(await (await fetch(url)).arrayBuffer());

@@ -38,14 +38,14 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/tables-blocks.html: deckTables, deckBlocks
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/02-state.js: byId, root, deckAssets, assetUrl, resolveAssets, deck, stage, chapterBar, slideCounter, SHOW_TEMPLATES, allScenes, scenes, mainSlideCount, DEFAULT_TITLE, +5 more
-- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +27 more
+- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +29 more
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, showToast, fadeOut, playAgain, +4 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, ui, shownTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, deckLanguages
 - js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, +11 more
 - js/05b-numbers.js: documentDecimalMark, writtenDecimalSign, numberLanguage, percentText, parseWrittenNumber, formatWrittenNumber
-- js/05c-count-ups.js: countUpText, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
+- js/05c-count-ups.js: countUpText, countUpRange, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, countOnClick, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, +5 more
 - js/07-components-charts.js: qrEncoder, qrShortLink, followQrLink, drawQrCode, CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartRowsText, chartSeriesLastStep, parseChartNumber, effectNumber, pollVotes, pollFigures, +37 more
 - js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, chartStepNow, +11 more
