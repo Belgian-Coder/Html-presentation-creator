@@ -106,6 +106,10 @@
     buttonHtml(spec) {
       return '<button type="button" class="editor-grid-open" data-action="edit-grid" data-grid="' + escapeHtml(JSON.stringify(spec)) + '">' + uiIcon('table') + escapeHtml(ui('grid.open')) + '</button>';
     },
+    /** The shape of a chart's Rows field: label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
+    chartSpec(figure) {
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, heads: ['grid.label'] } : { mode: 'pair', flag: '*', min: 1, max: 12 };
+    },
     /** One line of the field as { flag, cells }. */
     split(line, spec) {
       const flag = !!spec.flag && line.startsWith(spec.flag), text = flag ? line.slice(spec.flag.length).trim() : line.trim();
@@ -148,8 +152,8 @@
         if (!paste) return;
         paste.lines.forEach((line, offset) => {
           const at = paste.row + offset;
-          while (state.rows.length <= at && state.rows.length < (spec.max || 99)) state.rows.push({ flag: false, cells: new Array(columns).fill('') });
-          if (state.rows[at]) line.forEach((value, step) => { if (paste.column + step < columns) state.rows[at].cells[paste.column + step] = value; });
+          while (state.rows.length <= at && state.rows.length < (spec.max || 99)) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
+          if (state.rows[at]) line.forEach((value, step) => { if (paste.column + step < state.columns) state.rows[at].cells[paste.column + step] = value; });
         });
         this.render(state, { row: paste.row, column: paste.column });
       });
@@ -157,10 +161,21 @@
         const act = event.target.closest('[data-grid-act]');
         if (!act) return;
         if (act.dataset.gridAct === 'add') this.addRow(state, true);
+        else if (act.dataset.gridAct === 'add-series') this.changeSeries(state, 1);
+        else if (act.dataset.gridAct === 'remove-series') this.changeSeries(state, -1);
         else { state.rows.splice(Number(act.dataset.r), 1); this.render(state, { row: Math.min(Number(act.dataset.r), state.rows.length - 1), column: 0 }); }
       });
       dialog.querySelector('.editor-template-grid').whenClosed = () => this.apply(state);   // (as the Data tables window: the changes stay, Undo takes them back)
       this.render(state, editorTouch.on ? null : { row: 0, column: 0 });   // (a tablet: no keyboard coming up by itself)
+    },
+    /** A series column more or less (a chart with several series): the header cell of a new one is named, the cells of the rows start empty. */
+    changeSeries(state, step) {
+      const columns = clamp(state.columns + step, 3, 8);
+      if (columns === state.columns) return;
+      state.rows.forEach((row, at) => { row.cells.length = columns; for (let c = state.columns; c < columns; c++) row.cells[c] = at === 0 ? ui('chart.seriesName', { n: c }) : '0'; });
+      state.columns = columns;
+      state.heads = Array.from({ length: columns }, (x, at) => state.heads[at] || String.fromCharCode(65 + at));
+      this.render(state, { row: 0, column: columns - 1 });
     },
     /** A new empty row at the end (when the field allows one more), its first cell ready to type in. */
     addRow(state, focus) {
@@ -170,7 +185,7 @@
     },
     /** Draws the grid and the buttons; `at`: the cell to put the typing in. */
     render(state, at) {
-      const { spec, rows, columns } = state, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
+      const { spec, rows } = state, columns = state.columns, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
       const cell = (row, column) => '<td><input size="1" data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p><div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
         state.heads.map(head => '<th>' + escapeHtml(head) + '</th>').join('') + (spec.flag ? '<th class="data-flag">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
@@ -178,7 +193,8 @@
           state.heads.map((head, c) => cell(r, c)).join('') +
           (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
-        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button></div>';
+        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button>' +
+          (spec.series ? '<button type="button" data-grid-act="add-series"' + (columns >= 8 ? ' disabled' : '') + '>' + escapeHtml(ui('grid.addSeries')) + '</button><button type="button" data-grid-act="remove-series"' + (columns <= 3 ? ' disabled' : '') + '>' + escapeHtml(ui('grid.removeSeries')) + '</button>' : '') + '</div>';
       const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) this.goTo(target);
     },

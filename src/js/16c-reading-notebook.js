@@ -276,15 +276,16 @@
     },
     /** A chart (figure.chart): its rows as a table, under the kind of chart. */
     chartHtml(figure) {
-      const rows = chartRowsOf(figure);
+      const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows), many = series.length > 1 && figure.getAttribute('data-chart') !== 'pie';
       const unit = chartUnitOf(figure, rows);
       const kind = figure.getAttribute('data-chart') || 'bar';
-      const kindName = ui(kind === 'line' ? 'chart.kindLine' : kind === 'pie' ? 'chart.kindPie' : kind === 'hbar' ? 'chart.kindBarsH' : 'chart.kindBar');
+      const kindName = ui({ line: 'chart.kindLine', pie: 'chart.kindPie', hbar: 'chart.kindBarsH', stacked: 'chart.kindStacked', area: 'chart.kindArea' }[kind] || 'chart.kindBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
-      const columns = [ui('reading.colItem'), ui('reading.colValue') + (unit ? ' (' + unit + ')' : '')].concat(kind === 'pie' ? [ui('reading.colShare')] : []);
+      const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
+      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []);
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.valueText].concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : [])));
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => value.valueText) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : [])));
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
