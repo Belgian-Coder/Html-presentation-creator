@@ -370,11 +370,12 @@
       }
       return (!patternsOnly && this.samples.layoutTexts.has(text)) || this.samples.patterns.some(pattern => pattern.test(text));
     },
-    /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample. */
-    markLayoutSamples(scene) {
+    /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample (`written`: whole texts a starter put in on purpose, never examples). */
+    markLayoutSamples(scene, written) {
       let marked = false;
       scene.querySelectorAll('*').forEach(element => {
         if (element.children.length || element.closest('.speaker-notes, svg, script, style, .quiz-correct')) return;   // (a quiz's ✓ Correct mark is no example text)
+        if (written && written.has(element.textContent.trim())) return;
         if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)

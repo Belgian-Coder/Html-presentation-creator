@@ -190,8 +190,18 @@
     /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them. */
     placeCountUpWords(number, parts) {
       const after = parts.after.trim(), before = parts.before.trim();
-      if (after && !(number.nextSibling ? number.nextSibling.textContent : '').trimStart().startsWith(after)) number.after(parts.after);
-      if (before && !(number.previousSibling ? number.previousSibling.textContent : '').trimEnd().endsWith(before)) number.before(parts.before);
+      const unitOnly = node => !!node && /^[^\s\d]{1,5}$/.test(node.textContent.trim());   // ("%", "M", "k", "€": a unit alone, which a typed unit replaces: "1,2 mln", not "1,2 mln%")
+      const place = (neighbour, typed, words, side) => {
+        if (!words) return;
+        const text = neighbour ? neighbour.textContent : '';
+        if (side === 'after' ? text.trimStart().startsWith(words) : text.trimEnd().endsWith(words)) return;
+        const past = neighbour && neighbour.nodeType === 3 && !text.trim() ? neighbour[side === 'after' ? 'nextSibling' : 'previousSibling'] : null;   // (a space between them: the unit after it)
+        if (unitOnly(neighbour)) neighbour.textContent = typed;
+        else if (unitOnly(past)) { past.textContent = typed.trim(); }
+        else if (side === 'after') number.after(typed); else number.before(typed);
+      };
+      place(number.nextSibling, parts.after, after, 'after');
+      place(number.previousSibling, parts.before, before, 'before');
     },
     /** "That is not a number", with the decimal sign of this presentation (as the Number field's note). */
     badNumberText() { return ui(documentDecimalMark() === ',' ? 'editor.badNumberComma' : 'editor.badNumber'); },

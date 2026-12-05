@@ -16,6 +16,14 @@
       }
     },
     selectedIndex() { return this.modelScenes().indexOf(this.selected); },
+    /** Whether a heading of a slide just made from a layout still holds the layout's example words (each text in it is one, in English or the slide language). */
+    isSampleHeading(heading) {
+      const known = new Set();
+      Object.entries(this.sampleWords().words).forEach(([key, row]) => { known.add(key.split('|').pop()); if (Array.isArray(row)) row.forEach(word => { if (typeof word === 'string') known.add(word.trim()); }); });
+      const walker = heading.ownerDocument.createTreeWalker(heading, NodeFilter.SHOW_TEXT), texts = [];
+      while (walker.nextNode()) { const text = walker.currentNode.nodeValue.replace(/\s+/g, ' ').trim(); if (text) texts.push(text); }
+      return texts.length > 0 && texts.every(text => known.has(text) || editorTools.isSampleText(text));
+    },
     insertSlide(source, after) {
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
@@ -28,8 +36,8 @@
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
       const headingText = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';   // (a slide with a heading is named after it, as followHeading does when you retype it)
       const fromLayout = /^template-/.test(source.getAttribute('data-name') || '');   // (a copy, an import or a split keeps its own title)
-      const plainTitle = title.charAt(0).toUpperCase() + title.slice(1);
-      scene.setAttribute('data-title', (fromLayout && headingText) || (fromLayout && this.sampleWord(plainTitle, editorLanguages.originalCode())) || plainTitle);   // (a layout without a heading: its title in the deck language)
+      const ownTitle = title.charAt(0).toUpperCase() + title.slice(1), lang = editorLanguages.originalCode();
+      scene.setAttribute('data-title', (fromLayout && headingText && !this.isSampleHeading(heading) && headingText) || (fromLayout && this.sampleWord(ownTitle, lang)) || ownTitle);   // (a heading that is still the layout's example words is no title: the layout's own name, in the slide language)
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)

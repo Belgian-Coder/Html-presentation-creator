@@ -1,5 +1,5 @@
 //@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys).
-//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, uiIcon, root (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons)
+//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons)
 //@ where: shared
   /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -80,6 +80,13 @@
     if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
+  /** "Message. Button: label. Press Alt+T…" in the language of the button: the deck's when the label is one of its translated texts, else English (an editor message), never mixed. */
+  function toastButtonText(message, label) {
+    const own = interfaceTexts.translated(), local = own && Object.keys(own).some(key => own[key] === label);
+    if (local) return ui('toast.withButton', { message, label });
+    const english = interfaceTexts.file()['toast.withButton'] || ui('toast.withButton');
+    return english.replace(/\{(\w+)\}/g, (whole, name) => (name === 'message' ? message : name === 'label' ? label : whole));
+  }
   /** Shows a short message at the top of the window. */
   function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
@@ -102,7 +109,7 @@
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
-    announce(action ? ui('toast.withButton', { message, label: action.label }) : message, true);   // (a button is said, and how to reach it: Alt+T)
+    announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
     let left = action ? CONFIG.toastActionMs : CONFIG.toastMs, started = Date.now(), timer = 0;
