@@ -62,7 +62,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, mediaCaptions, +3 more
 - js/07-components-motion.js: EASINGS, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, customAnimations, +8 more
-- js/07-effects-registry.js: effects, effectsIn, runEffects, effectTriggers, effectWaitingFor, effectFirstClick, effectTitle, effectTarget, rebuildEffects, stillEffects, effectSend, receiveEffectMessage, effectInfo, slideDecoration, +6 more
+- js/07-effects-registry.js: effects, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectTitle, effectTarget, rebuildEffects, stillEffects, effectSend, receiveEffectMessage, effectInfo, +7 more
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
 - js/07-fx-charts-2.js: lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation

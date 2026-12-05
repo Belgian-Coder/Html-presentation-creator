@@ -71,6 +71,16 @@
 .fx-wheel .seg.is-winner { animation: fx-wheel-pulse .8s ease-in-out 2; }
 @keyframes fx-wheel-name { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes fx-wheel-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+/* names won before in this round: greyed, struck through (js wheel markPast) */
+.fx-wheel .seg path { transition: fill .5s var(--ease-out); }
+.fx-wheel .seg.is-past path { fill: color-mix(in srgb, var(--color-text) 14%, var(--color-background)); }
+.fx-wheel .seg.is-past text { fill: var(--color-text-muted); text-decoration: line-through; }
+/* New round: a small button under the winner, seen when the mouse is on the wheel or it has the keyboard */
+.fx-wheel .wheel-reset { margin-top: 6px; padding: 8px 20px; border-radius: 999px; border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 1.2rem; font-weight: 600; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s var(--ease-out); }
+.fx-wheel.fx-live:hover .wheel-result.is-won .wheel-reset, .fx-wheel.fx-live .wheel-result.is-won .wheel-reset:focus-visible { opacity: 1; pointer-events: auto; }
+.fx-wheel .wheel-reset:hover { border-color: var(--color-accent); }
+.still-slide .fx-wheel .wheel-reset, .editor-stage .fx-wheel .wheel-reset { display: none; }
+@media print { .fx-wheel .wheel-reset { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-wheel .seg.is-winner, html:not(.force-motion) .fx-wheel .wheel-result.is-won .wheel-name { animation: none; }
 }
@@ -115,14 +125,17 @@
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
 .fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1.3s var(--ease-out) calc(var(--i, 0) * 140ms); }
 .fx-poll.fx-live.is-grown .poll-fill { transform: scaleX(var(--w, 0)); }
-.fx-poll.fx-live :is(.poll-percent, .poll-votes) { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
+.fx-poll.fx-live .poll-votes { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
+.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .25s var(--ease-out) calc(var(--i, 0) * 140ms); }   /* (it counts up with its bar: js poll countUp) */
 .fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
 .fx-poll.fx-live.is-grown:has(> .poll-track.is-winner):not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
+.fx-poll.fx-live.is-grown:not(.is-instant) .poll-track.is-winner { animation: fx-poll-glow 1.4s ease-out 1.8s; }   /* (a short glow on the winning row once the bars stand) */
+@keyframes fx-poll-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); } 35% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 0 36px 6px color-mix(in srgb, var(--color-accent) 55%, transparent); } }
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .fx-poll .poll-label { transform-origin: 0 50%; }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-poll .poll-label { animation: none; }
+  html:not(.force-motion) .fx-poll .poll-label, html:not(.force-motion) .fx-poll .poll-track { animation: none; }
 }
 
 /* ---- fx-emoji-rain: each click lets emoji float up from the bottom, wobbling and fading ---- */

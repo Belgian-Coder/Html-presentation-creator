@@ -1,5 +1,5 @@
 //@ Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction).
-//@ uses: effects, clamp, ui, runSeed, seededRandom, effectSend, pollVotes, pollFigures (from 07-effects-registry, 03-helpers, 04-texts, 07-chart-helpers)
+//@ uses: effects, clamp, ui, runSeed, seededRandom, effectSend, pollVotes, pollFigures, percentText (from 07-effects-registry, 03-helpers, 04-texts, 07-chart-helpers, 05b-numbers)
 //@ where: shared
   /* ---- fx-timer: exercise countdown ring; real time from timestamps, rose in the last 10 s, pulse and burst at zero ---- */
   effects.push({
@@ -14,8 +14,9 @@
       /** Writes new minutes into the ring's number. */
       write(el, value) { const node = el.querySelector('.timer-minutes');
         if (node && node.firstChild) node.firstChild.nodeValue = String(clamp(Math.round(value), 1, 60)); },
-      min: 1, max: 60, step: 1, label: 'Minutes',
+      min: 1, max: 60, step: 1, label: 'fx.adjustMinutes',
     },
+    runs: new WeakMap(),   // live timer element -> { start, total }: when it started this run (memory only, never saved), so Back resumes it
     /** Adds the live ring, the MM:SS readout and the burst holder. */
     build(el) {
       if (el._fx) this.stop(el);   // an old loop of an earlier build must not survive
@@ -62,18 +63,22 @@
       const total = this.total(el);
       this.show(el, total, total);
     },
-    /** Starts counting down from now; every frame the time left comes from the clock, not from counting frames. */
+    /** Starts counting down (or goes on from the start time of this run); every frame the time left comes from the clock, not from counting frames. */
     start(el, noMotion) {
       const fx = el._fx;
       this.stop(el);
       const total = this.total(el);
-      fx.start = performance.now();
+      let run = this.runs.get(el);
+      if (!run || run.total !== total) { run = { start: performance.now(), total }; this.runs.set(el, run); }
+      fx.start = run.start;
       fx.state = 'running';
+      let first = true;
       const tick = () => {
         if (el._fx !== fx || fx.state !== 'running') return;
         let left = clamp(total - (performance.now() - fx.start), 0, total);
         if (noMotion) left = Math.min(total, Math.ceil(left / 1000) * 1000);
-        if (left <= 0) { this.finish(el, noMotion); return; }
+        if (left <= 0) { this.finish(el, noMotion || first); return; }   // (ran out while the slide was away: the end state, no burst)
+        first = false;
         this.show(el, left, total);
         fx.raf = requestAnimationFrame(tick);
       };
@@ -105,19 +110,24 @@
         ));
       }
     },
+    /** The slide comes on: from the start it forgets this run's clock; with Back it keeps it (step resumes it). */
     enter(el, scene, info) {
       this.reset(el);
-      if (info.showEndState) this.finish(el, true);
+      if (!info.showEndState) this.runs.delete(el);
     },
+    /** Click 1 starts the clock; Back onto the slide goes on with the time left (a clock never started, or a still copy: the end state). */
     step(el, step, scene, info) {
-      if (step < 1) { if (el._fx.state !== 'idle') this.reset(el); return; }
-      if (info.showEndState) { this.finish(el, true); return; }
-      if (el._fx.state === 'idle') this.start(el, info.reduced);
+      if (step < 1) { if (el._fx.state !== 'idle') { this.runs.delete(el); this.reset(el); } return; }
+      if (el._fx.state !== 'idle') return;
+      const run = this.runs.get(el);
+      if (info.showEndState && !(run && run.total === this.total(el))) { this.finish(el, true); return; }
+      this.start(el, info.reduced);
     },
     leave(el) { this.reset(el); },
   });
 
-  /* ---- fx-wheel: spin the wheel; each click spins once and lands on a name picked with seededRandom (same in both windows) ---- */
+  /* ---- fx-wheel: spin the wheel; each click spins once and lands on a name picked with seededRandom (same in both windows).
+     A name wins once a round (past winners greyed) until every name has won; New round (or the slide again from its start) opens all names again. ---- */
   const WHEEL_SPIN_MS = 3000;   // one spin; with the winner's two pulses all is settled in about 5 s
   /** A CSS colour as [r, g, b] (0-255), whatever way it is written (a 1-pixel canvas reads it); null when it is none. */
   function wheelRgbOf(css) {
@@ -147,7 +157,7 @@
     },
     /** Builds the wheel (SVG), the pointer and the result box. */
     build(el) {
-      el._fx = { timers: [], angle: 0, shown: 0, spinning: false };
+      el._fx = { timers: [], angle: 0, shown: 0, spinning: false, rounds: [{ round: 0, base: 0, angle: 0 }] };   // (rounds: memory only; each starts at click `base` and wheel angle `angle`)
       const names = this.names(el);
       const count = names.length;
       if (!count) return;
@@ -173,7 +183,11 @@
       const result = document.createElement('div');
       result.className = 'wheel-result';
       result.setAttribute('data-fx-runtime', '');
-      result.innerHTML = '<span class="wheel-status" aria-hidden="true"></span><span class="wheel-name" aria-live="polite" aria-atomic="true"></span>';
+      result.innerHTML = '<span class="wheel-status" aria-hidden="true"></span><span class="wheel-name" aria-live="polite" aria-atomic="true"></span><button type="button" class="wheel-reset"></button>';
+      const reset = result.querySelector('.wheel-reset');
+      reset.textContent = ui('fx.wheelReset');
+      reset.addEventListener('click', event => { event.stopPropagation(); this.newRound(el, true); });
+      ['pointerdown', 'dblclick', 'keydown'].forEach(type => reset.addEventListener(type, event => event.stopPropagation()));
       el.appendChild(stage);
       el.appendChild(result);
       this.clear(el);
@@ -208,20 +222,54 @@
       const status = el.querySelector('.wheel-result .wheel-status');
       if (status) status.textContent = spinning ? ui('fx.wheelSpinning') : '';
     },
-    /** The angle the wheel ends on after spin number `spin` (the pointer is at the top); and the winner. */
-    outcome(el, scene, spin) {
+    /** The angle the wheel ends on after spin number `spin` of a round (the pointer is at the top), the winner, and the names won before it in this round (`past`).
+        A name wins once until every name has won; then all are open again (but the last winner). */
+    outcome(el, scene, spin, round) {
       const names = this.names(el);
       const size = 360 / names.length;
-      let angle = 0, winner = 0;
+      let angle = round ? round.angle : 0, winner = -1, won = [];
       for (let k = 1; k <= spin; k++) {
-        const seed = runSeed.value + ' ' + scene.dataset.name + ' ' + k;   // (another run, other winners)
-        winner = Math.floor(seededRandom(seed) * names.length);
+        const seed = runSeed.value + ' ' + scene.dataset.name + (round && round.round ? ' r' + round.round : '') + ' ' + k;   // (another run, other winners)
+        if (won.length >= names.length) won = [];
+        const open = names.map((name, i) => i).filter(i => !won.includes(i) && (won.length || i !== winner || names.length < 2));
+        winner = open[Math.floor(seededRandom(seed) * open.length)];
+        won.push(winner);
         const inside = (seededRandom(seed + ' offset') - 0.5) * 0.7 * size;
         const wanted = (((-(winner + 0.5) * size + inside) % 360) + 360) % 360;
         const delta = (((wanted - angle) % 360) + 360) % 360;
         angle += 360 * 5 + delta;
       }
-      return { angle, winner, name: names[winner] };
+      return { angle, winner, name: names[winner], past: won.slice(0, -1) };
+    },
+    /** Greys the pieces of the names that won before in this round. */
+    markPast(el, past) {
+      el.querySelectorAll('.wheel-svg .seg').forEach((seg, i) => seg.classList.toggle('is-past', past.includes(i)));
+    },
+    /** New round: every name can win again, from where the wheel stands (the other window does the same). */
+    newRound(el, fromHere) {
+      const fx = el._fx;
+      if (!fx || !el.querySelector('.wheel-rot')) return;
+      fx.timers.forEach(clearTimeout);
+      fx.timers = [];
+      if (fx.spinning) this.turn(el, fx.angle, false);
+      fx.spinning = false;
+      const last = fx.rounds[fx.rounds.length - 1];
+      if (fx.shown > last.base) fx.rounds.push({ round: last.round + 1, base: fx.shown, angle: fx.angle });
+      this.markPast(el, []);
+      this.showEmpty(el);
+      if (fromHere) this.tell(el, { type: 'round' });
+    },
+    /** Tells the other window about a new round (not when this came from the other window). */
+    tell(el, data) { if (typeof effectSend === 'function') effectSend(el, data); },
+    /** The other window started a new round. */
+    message(el, data) { if (data && data.type === 'round') this.newRound(el, false); },
+    /** No winner shown: the wheel at rest, no name. */
+    showEmpty(el) {
+      el.querySelectorAll('.seg.is-winner').forEach(seg => seg.classList.remove('is-winner'));
+      this.orient(el, el._fx ? el._fx.angle : 0);
+      this.status(el, false);
+      const result = el.querySelector('.wheel-result');
+      if (result) { result.classList.remove('is-won'); result.querySelector('.wheel-name').textContent = ''; }
     },
     /** Puts the wheel back to the start: no winner shown. */
     clear(el) {
@@ -233,14 +281,8 @@
       fx.angle = 0;
       fx.shown = 0;
       this.turn(el, 0, false);
-      this.orient(el, 0);
-      this.status(el, false);
-      el.querySelectorAll('.seg.is-winner').forEach(seg => seg.classList.remove('is-winner'));
-      const result = el.querySelector('.wheel-result');
-      if (result) {
-        result.classList.remove('is-won');
-        result.querySelector('.wheel-name').textContent = '';
-      }
+      this.markPast(el, []);
+      this.showEmpty(el);
     },
     /** Turns the wheel to an angle, with the slow ease-out spin or at once. */
     turn(el, angle, animated) {
@@ -263,30 +305,44 @@
       void result.offsetWidth;
       result.classList.add('is-won');
     },
-    enter(el) { this.clear(el); this.inks(el); },
+    /** The slide comes on: from its start every name is open again; with Back the rounds of this visit stay. */
+    enter(el, scene, info) {
+      if (el._fx && !(info && info.showEndState)) el._fx.rounds = [{ round: 0, base: 0, angle: 0 }];
+      this.clear(el);
+      this.inks(el);
+    },
     step(el, step, scene, info) {
       const fx = el._fx;
       if (!fx || !el.querySelector('.wheel-rot')) return;
+      while (fx.rounds.length > 1 && step < fx.rounds[fx.rounds.length - 1].base) fx.rounds.pop();   // (Back before a New round: that round is undone)
       if (step === fx.shown) return;
       fx.timers.forEach(clearTimeout);
       fx.timers = [];
       const spinningBefore = fx.spinning;
       fx.spinning = false;
       if (step < 1) { this.clear(el); return; }
-      const result = this.outcome(el, scene, step);
+      const round = fx.rounds[fx.rounds.length - 1];
+      if (step <= round.base) {   // (the click a New round came at: the wheel at rest, all names open)
+        fx.shown = step;
+        fx.angle = round.angle;
+        this.turn(el, round.angle, false);
+        this.markPast(el, []);
+        this.showEmpty(el);
+        return;
+      }
+      const result = this.outcome(el, scene, step - round.base, round);
       const instant = info.showEndState || info.reduced || step < fx.shown;
       if (spinningBefore) this.turn(el, fx.angle, false);   // an unfinished spin jumps to where it was going
       void el.offsetWidth;
       fx.shown = step;
       fx.angle = result.angle;
+      this.markPast(el, result.past);
       if (instant) {
         this.turn(el, result.angle, false);
         this.showWinner(el, result.winner, result.name);
         return;
       }
-      const resultBox = el.querySelector('.wheel-result');
-      el.querySelectorAll('.seg.is-winner').forEach(seg => seg.classList.remove('is-winner'));
-      if (resultBox) { resultBox.classList.remove('is-won'); resultBox.querySelector('.wheel-name').textContent = ''; }
+      this.showEmpty(el);
       fx.spinning = true;
       this.status(el, true);
       this.turn(el, result.angle, true);
@@ -473,6 +529,11 @@
   effects.push({
     name: 'poll',
     selector: '.fx-poll',
+    cue: 'cue.fx.poll',
+    /** The click that grows the bars: an empty click item beside the rows (poll-go), not inside one. */
+    triggers(el) {
+      return el.parentElement ? Array.from(el.parentElement.children).filter(item => item.hasAttribute('data-reveal-step') && !item.children.length && !item.textContent.trim()) : [];
+    },
     adjust: {
       /** The vote count written in the row. */
       read(el) { const node = el.querySelector('.poll-votes'); return pollVotes(node && node.textContent); },
@@ -483,7 +544,7 @@
         const effect = effects.find(item => item.name === 'poll');
         if (effect) effect.refreshRows(el);
       },
-      min: 0, max: 9999, step: 1, label: 'Votes',
+      min: 0, max: 9999, step: 1, label: 'fx.adjustVotes',
     },
     /** The vote count of a row. */
     votes(row) { return this.adjust.read(row); },
@@ -515,20 +576,47 @@
         track.style.setProperty('--w', String(figures.shares[i]));
         track.style.setProperty('--i', String(i));
         percent.style.setProperty('--i', String(i));
-        percent.textContent = figures.percents[i] + '%';
+        percent.dataset.value = String(figures.percents[i]);
+        if (!(row._fx && row._fx.raf)) percent.textContent = percentText(figures.percents[i]);   // (a count running: it ends on this number itself)
         track.classList.toggle('is-winner', figures.winners[i]);   // the mark sits on a run-time part, never on the authored row
         percent.classList.toggle('is-winner', figures.winners[i]);
       });
     },
+    /** Counts the row's percent up from 0 while its bar grows (same delay and length as the bar's CSS). */
+    countUp(el) {
+      const percent = el.querySelector(':scope > .poll-percent');
+      if (!percent) return;
+      const fx = el._fx || (el._fx = { raf: 0 });
+      cancelAnimationFrame(fx.raf);
+      const target = Number(percent.dataset.value) || 0, delay = (Number(percent.style.getPropertyValue('--i')) || 0) * 140, begin = performance.now();
+      const frame = now => {
+        const part = clamp((now - begin - delay) / 1300, 0, 1);
+        percent.textContent = percentText(part < 1 ? Math.round(target * (1 - Math.pow(1 - part, 3))) : target);
+        fx.raf = part < 1 ? requestAnimationFrame(frame) : 0;
+      };
+      frame(begin);
+    },
+    /** Stops a count and writes the final percent. */
+    stopCount(el) {
+      if (el._fx) { cancelAnimationFrame(el._fx.raf); el._fx.raf = 0; }
+      const percent = el.querySelector(':scope > .poll-percent');
+      if (percent && percent.dataset.value !== undefined) percent.textContent = percentText(Number(percent.dataset.value) || 0);
+    },
     enter(el, scene, info) {
+      this.stopCount(el);
       el.classList.remove('is-grown');
       el.classList.toggle('is-instant', !!(info.showEndState || info.reduced));
       void el.offsetWidth;   // the empty start is painted first, so the bar can grow from it
     },
+    /** Click 1 grows the bars; the percents count up with them (at once with Back or less motion). */
     step(el, step) {
+      const grown = el.classList.contains('is-grown');
       el.classList.toggle('is-grown', step >= 1);
+      if (step >= 1 && !grown && !el.classList.contains('is-instant')) this.countUp(el);
+      else if (step < 1) this.stopCount(el);
     },
     leave(el) {
+      this.stopCount(el);
       el.classList.remove('is-grown', 'is-instant');
     },
   });
@@ -570,13 +658,14 @@
         if (layer.children.length > 140) return;
         const item = document.createElement('span');
         item.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-        const size = 44 + Math.random() * 56;
-        const x = 20 + Math.random() * (width - 100);
+        const size = calm ? 64 : 44 + Math.random() * 56;
+        const x = calm ? (width * (i + 1) / (count + 1)) - size / 2 : 20 + Math.random() * (width - 100);   // (less motion: a tidy row across the box)
         const wobble = 30 + Math.random() * 50;
         const turn = (Math.random() - 0.5) * 50;
         const rise = height * (0.75 + Math.random() * 0.45);
         item.style.fontSize = size + 'px';
         item.style.left = x + 'px';
+        if (calm) { item.textContent = emojis[i % emojis.length]; item.style.bottom = (height - size) / 2 + 'px'; }
         layer.appendChild(item);
         const keys = calm
           ? [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }]
@@ -587,7 +676,7 @@
             { offset: 0.65, opacity: 1, transform: 'translate(' + (-wobble) + 'px, ' + (-rise * 0.65) + 'px) scale(1) rotate(' + (-turn) + 'deg)' },
             { opacity: 0, transform: 'translate(' + (wobble * 0.5) + 'px, ' + (-rise) + 'px) scale(.9) rotate(' + (turn * 0.5) + 'deg)' },
           ];
-        const animation = item.animate(keys, { duration: calm ? 1800 : 2800 + Math.random() * 1600, delay: delay + Math.random() * 500, easing: 'ease-out', fill: 'both' });
+        const animation = item.animate(keys, { duration: calm ? 1800 : 2800 + Math.random() * 1600, delay: calm ? delay : delay + Math.random() * 500, easing: 'ease-out', fill: 'both' });
         el._fx.anims.push(animation);
         animation.onfinish = () => {
           item.remove();
