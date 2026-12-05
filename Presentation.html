@@ -416,7 +416,22 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .count-roll-space { visibility: hidden; }
 .count-roll-strip { position: absolute; inset: 0 auto auto 0; width: 100%; display: flex; flex-direction: column; }
 .count-roll-strip > span { display: block; text-align: center; }
-.image-placeholder { aspect-ratio: 16 / 10; display: grid; place-items: center; padding: 24px; text-align: center; border: 2px dashed var(--card-edge, var(--color-line)); border-radius: calc(18px * var(--radius-scale)); color: var(--color-text-muted); font-family: var(--font-mono); font-size: 1.4rem; background: linear-gradient(160deg, color-mix(in srgb, var(--color-surface) 70%, transparent), transparent); }
+/* a place for a picture: an abstract scene in the theme's colours (a sun, two hills, a soft glow) with a small hint; a click in the editor chooses the picture */
+.image-placeholder { --ph-a: var(--color-accent); --ph-b: var(--color-teal); --ph-c: var(--color-violet); position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 10; display: grid; place-items: start; padding: 20px 24px; text-align: left; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); border-radius: calc(18px * var(--radius-scale)); color: color-mix(in srgb, var(--color-text) 80%, var(--color-surface)); font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .04em; background: linear-gradient(165deg, color-mix(in srgb, var(--color-surface) 88%, var(--color-text)), var(--color-surface)); }
+.image-placeholder::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 62% 40% at 22% 106%, color-mix(in srgb, var(--ph-b) 34%, var(--color-surface)) 97%, transparent 100%),
+    radial-gradient(ellipse 72% 50% at 84% 112%, color-mix(in srgb, var(--ph-c) 24%, var(--color-surface)) 97%, transparent 100%),
+    radial-gradient(ellipse 8.1% 13% at 70% 38%, color-mix(in srgb, var(--ph-a) 62%, var(--color-surface)) 90%, transparent 100%),
+    radial-gradient(ellipse 42% 58% at 70% 36%, color-mix(in srgb, var(--ph-a) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 70% at 8% 0%, color-mix(in srgb, var(--ph-c) 18%, transparent), transparent 70%); }
+/* a person's picture (a team card): an abstract portrait in a disc, one theme colour per card, the hint in the corner */
+.card > .image-placeholder { --ph-tone: var(--color-accent); place-items: end; padding: 10px 14px; font-size: 1.1rem; }
+.card > .image-placeholder::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse 55% 75% at 50% 48%, color-mix(in srgb, var(--ph-tone) 22%, transparent), transparent 72%); }
+.card > .image-placeholder::before { inset: 11% auto auto 50%; height: 78%; aspect-ratio: 1; transform: translateX(-50%); background: linear-gradient(150deg, color-mix(in srgb, var(--ph-tone) 88%, #fff), color-mix(in srgb, var(--ph-tone) 60%, var(--color-violet))); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+.card:nth-child(4n+2) > .image-placeholder { --ph-tone: var(--color-teal); }
+.card:nth-child(4n+3) > .image-placeholder { --ph-tone: var(--color-violet); }
+.card:nth-child(4n+4) > .image-placeholder { --ph-tone: var(--color-rose); }
 .quote { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: calc(5.2rem * var(--title-scale, 1)); line-height: 1.16; text-wrap: balance; }
 .quote::before { content: "\201C"; color: var(--color-accent); }
 .quote::after { content: "\201D"; color: var(--color-accent); }
@@ -3366,7 +3381,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* a quote: its opening mark hangs in the margin, so the words themselves line up with the title grid; an empty picture's hint reads from a distance */
 .quote { position: relative; }
 .quote::before { position: absolute; right: 100%; }   /* (the mark ends where the words start, whatever its width in the font: the first line lines up with the second) */
-.image-placeholder { font-size: 1.6rem; }
 /* the thank-you slide: the two words stay on one line where the column is wide enough (else they wrap evenly), and the line under them has air */
 .thanks-contact > div:first-child { container-type: inline-size; }   /* (the column the title fits: 6 em of the widest theme's "Thank you" is 5.5 em) */
 .thanks-contact h1 { font-size: min(calc(10rem * var(--title-scale, 1)), calc(100cqw / 6)); text-wrap: balance; }
@@ -7351,7 +7365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 01 · title ==================== -->
   <section class="scene" data-name="title" data-title="Title" data-estimate="30">
     <div class="content hero">
-      <div class="eyebrow reveal" style="--order:0">Event or team · date</div>
+      <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
       <h1 class="template-title reveal" style="--order:1" data-split="word">Title of your talk</h1>
       <div class="tagline reveal" style="--order:4">A promise in <span class="highlight">one line</span></div>
       <p class="subtitle reveal" style="--order:6">Your name · your role</p>
@@ -7361,7 +7375,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 02 · big-letters ==================== -->
   <section class="scene" data-name="big-letters" data-title="Title in big letters" data-estimate="30">
     <div class="content hero">
-      <div class="eyebrow reveal" style="--order:0">Event or team · date</div>
+      <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
       <h1 aria-label="IDEA"><span style="--order:0">I</span><span style="--order:1">D</span><span style="--order:2">E</span><span style="--order:3">A</span></h1>
       <div class="tagline reveal" style="--order:5">How we <span class="missed"><span class="highlight missed-word">crossed out</span></span> one word</div>
       <p class="subtitle reveal" style="--order:7">A short line about the talk.</p>
@@ -7480,7 +7494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 10 · four-cards ==================== -->
   <section class="scene" data-name="four-cards" data-title="Four cards" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <div class="eyebrow reveal" style="--order:0">Essentials</div>
       <h2 class="reveal" style="--order:1">Four things <span class="highlight">to know</span></h2>
       <div class="cards cols-4 has-frame draw-icons"><svg class="context-frame" aria-hidden="true"><rect pathLength="1"/></svg>
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line of text</span></div>
@@ -7581,7 +7595,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 16 · chart ==================== -->
   <section class="scene" data-name="chart" data-title="Chart" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <div class="eyebrow reveal" style="--order:0">Growth</div>
       <h2 class="reveal" style="--order:1">A trend <span class="highlight">over time</span></h2>
       <figure class="chart reveal" style="--order:2" data-chart="bar" data-unit="%">
         <figcaption>What the numbers show, in one line</figcaption>
@@ -7650,7 +7664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 20 · process ==================== -->
   <section class="scene" data-name="process" data-title="How it works" data-estimate="45">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <div class="eyebrow reveal" style="--order:0">Step by step</div>
       <h2 class="reveal" style="--order:1">How it works</h2>
       <ol class="process-steps">
         <li data-reveal-step="1"><b>Step one</b><span>What happens here</span></li>
@@ -7664,7 +7678,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 21 · compare ==================== -->
   <section class="scene" data-name="compare" data-title="Before and after" data-estimate="45">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <div class="eyebrow reveal" style="--order:0">What changed</div>
       <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
       <div class="compare-columns">
         <div class="compare-column before reveal" style="--order:2"><h3>Before</h3><ul><li>How it was</li><li>What it cost</li></ul></div>
@@ -7692,7 +7706,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 23 · image ==================== -->
   <section class="scene" data-name="image" data-title="Image and text" data-estimate="45">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <div class="eyebrow reveal" style="--order:0">In the field</div>
       <h2 class="reveal" style="--order:1">Image with a story</h2>
       <div class="two-columns">
         <p class="subtitle reveal" style="--order:2">Two or three lines that explain what the audience sees on the right.</p>
@@ -7720,7 +7734,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 25 · docs ==================== -->
   <section class="scene" data-name="docs" data-title="A title that types itself" data-estimate="35">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <div class="eyebrow reveal" style="--order:0">Typewriter</div>
       <h2 class="reveal" style="--order:1; --split-stagger: 60ms" data-split="letter" data-split-effect="typewriter">A title that <span class="highlight">types itself</span></h2>
       <div class="cards cols-5 draw-icons">
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line</span></div>
@@ -7789,7 +7803,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== TEMPLATE SLIDE 30 · principles ==================== -->
   <section class="scene" data-name="principles" data-title="Principles" data-estimate="35">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <div class="eyebrow reveal" style="--order:0">Our principles</div>
       <h2 class="reveal" style="--order:1">A statement, <span class="highlight">underlined</span></h2>
       <ul class="big-list wipe-in">
         <li class="reveal" style="--order:2">First principle</li>
@@ -7815,13 +7829,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0">The people behind it</div>
       <h2 class="reveal" style="--order:1">Meet the <span class="highlight">team</span></h2>
       <div class="cards cols-4">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
+        <div class="card reveal" style="--order:2"><div class="image-placeholder">Photo</div><b>Lena Martens</b><span>Product lead</span></div>
+        <div class="card reveal" style="--order:3"><div class="image-placeholder">Photo</div><b>Omar Haddad</b><span>Engineering lead</span></div>
+        <div class="card reveal" style="--order:4"><div class="image-placeholder">Photo</div><b>Sofie Claes</b><span>Design lead</span></div>
+        <div class="card reveal" style="--order:5"><div class="image-placeholder">Photo</div><b>Tom Peeters</b><span>Customer success</span></div>
       </div>
     </div>
-    <aside class="speaker-notes"></aside>
+    <aside class="speaker-notes"><p>Introduce each person in one sentence: who they are and what they did. In the editor, click a picture place to choose a photo.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 33 · takeaways ==================== -->
   <section class="scene" data-name="takeaways" data-title="Key takeaways" data-estimate="50">
@@ -7879,8 +7893,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0">Your opinion counts</div>
       <h2 class="reveal" style="--order:1">Scan to <span class="highlight">vote</span> or give feedback</h2>
       <div class="qr-block">
-        <div class="qr-code reveal" style="--order:2" data-qr="https://example.com/feedback" data-edit-attr="data-qr"></div>
-        <p class="subtitle reveal" style="--order:3">Or type the link: <span class="qr-link">example.com/feedback</span></p>
+        <div class="qr-code reveal" style="--order:2" data-qr="Your link" data-edit-attr="data-qr"></div>
+        <p class="subtitle reveal" style="--order:3">Or type the link: <span class="qr-link">Your link</span></p>
       </div>
     </div>
     <aside class="speaker-notes"><p>Put the link of your poll or form in the QR code (editor, Element tab).</p></aside>
@@ -7889,15 +7903,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <section class="scene" data-name="thanks" data-title="Thank you" data-estimate="30">
     <div class="content wide closing thanks-contact">
       <div>
-        <div class="eyebrow reveal" style="--order:0">Event or team · date</div>
+        <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
         <h1 class="drop-in-words" aria-label="Thank you"><span style="--order:0">Thank</span> <span class="highlight" style="--order:1">you</span></h1>
         <p class="subtitle reveal" style="--order:2">Questions?</p>
-        <p class="contact-mail reveal" style="--order:3">name@example.com</p>
+        <p class="contact-mail reveal" style="--order:3">hello@yourteam.com</p>
       </div>
       <figure class="thanks-qr reveal" style="--order:4">
-        <div class="qr-code" data-qr="https://example.com" data-edit-attr="data-qr"></div>
+        <div class="qr-code" data-qr="Your link" data-edit-attr="data-qr"></div>
         <figcaption>Scan for the slides</figcaption>
-        <p class="qr-link">example.com</p>
+        <p class="qr-link">Your link</p>
       </figure>
     </div>
     <aside class="speaker-notes"><p>Change the QR link in the editor (Element tab) or in the Texts drawer.</p></aside>
@@ -7920,7 +7934,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · title slide -->
     <section class="scene" data-name="template-title" data-category="basics" data-keywords="start opening cover welcome intro logo closing thank you" data-title="Template: title slide" data-estimate="30">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic · date</div>
+        <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
         <h1 class="template-title reveal" style="--order:1">Big title of the talk</h1>
         <p class="subtitle reveal" style="--order:2">One line that says what this is about.</p>
       </div>
@@ -7953,7 +7967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · bullet points, one per click (click-reveal helper) -->
     <section class="scene" data-name="template-bullets" data-category="basics" data-keywords="list points bullets one by one build" data-title="Template: bullet points, one per click" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Key points</div>
         <h2 class="reveal" style="--order:1">Three points, <span class="highlight">one per click</span></h2>
         <ul class="big-list">
           <li data-reveal-step="1"><span>First point <small>optional small note</small></span></li>
@@ -7974,7 +7988,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · cards with icons (use cards cols-4 or cols-5 for more) -->
     <section class="scene" data-name="template-cards" data-category="basics" data-keywords="three options points features benefits icons compare" data-title="Template: cards" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Essentials</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-cards">Three things to know</h2>
         <div class="cards draw-icons">
           <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line of text</span></div>
@@ -7987,7 +8001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · numbers that count up (key-figure = amber and flashes) -->
     <section class="scene" data-name="template-stats" data-category="numbers" data-keywords="numbers kpi figures metrics results data table" data-title="Template: numbers" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">At a glance</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-stats">The numbers</h2>
         <div class="stats">
           <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="42">42</span></div><div class="stat-label">what the number means</div></div>
@@ -8002,7 +8016,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
          (put the file in the img folder; the README shows the exact code). -->
     <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot narrative logo bullets list points" data-title="Template: image and text" data-estimate="45">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">In the field</div>
         <h2 class="reveal" style="--order:1">Image with a story</h2>
         <div class="two-columns">
           <ul class="big-list reveal" style="--order:2">
@@ -8026,7 +8040,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · before and after -->
     <section class="scene" data-name="template-compare" data-category="compare" data-keywords="before after compare change difference" data-title="Template: before and after" data-estimate="45">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">What changed</div>
         <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
         <div class="compare-columns">
           <div class="compare-column before reveal" style="--order:2"><h3>Before</h3><ul><li>Manual step</li><li>Takes days</li></ul></div>
@@ -8060,7 +8074,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · process in steps, one per click -->
     <section class="scene" data-name="template-process" data-category="diagrams" data-keywords="steps process how flow stages timeline roadmap milestones" data-title="Template: steps, one per click" data-estimate="45">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Step by step</div>
         <h2 class="reveal" style="--order:1">How it works</h2>
         <ol class="process-steps">
           <li data-reveal-step="1"><b>Step one</b><span>What happens here</span></li>
@@ -8094,7 +8108,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
          fade-out, highlight, strike, leave (disappears): the item is there from the start and its click changes it. -->
     <section class="scene" data-name="template-effects" data-category="text" data-keywords="click highlight emphasis text" data-title="Template: click effects" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Showcase</div>
         <h2 class="reveal" style="--order:1">One effect <span class="highlight">per click</span></h2>
         <ul class="big-list">
           <li data-reveal-step="1" data-reveal-effect="pop"><span>Pops in with a spring</span></li>
@@ -8112,7 +8126,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
          Change the rows of the table (or the numbers in the Texts drawer); class="is-highlight" = amber. -->
     <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth excel spreadsheet csv table kpi" data-title="Template: chart" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Growth</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-chart">A chart</h2>
         <figure class="chart reveal" style="--order:2" data-chart="bar" data-unit="%">
           <figcaption>What the numbers show, in one line</figcaption>
@@ -8275,11 +8289,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
          Change the link in the Texts drawer too ("QR code link"). -->
     <section class="scene" data-name="template-qr" data-category="audience" data-keywords="qr code link scan phone url contact" data-title="Template: QR code" data-estimate="20">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Slides and links</div>
         <h2 class="reveal" style="--order:1">Scan for the <span class="highlight">slides</span></h2>
         <div class="qr-block">
-          <div class="qr-code reveal" style="--order:2" data-qr="https://example.com/feedback" data-edit-attr="data-qr"></div>
-          <p class="subtitle reveal" style="--order:3">Or type the link: <span class="qr-link">example.com/feedback</span></p>
+          <div class="qr-code reveal" style="--order:2" data-qr="Your link" data-edit-attr="data-qr"></div>
+          <p class="subtitle reveal" style="--order:3">Or type the link: <span class="qr-link">Your link</span></p>
         </div>
       </div>
     </section>
@@ -8377,15 +8391,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <section class="scene" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end last final questions contact qr code finish goodbye" data-title="Template: thank you" data-estimate="30">
       <div class="content wide closing thanks-contact">
         <div>
-          <div class="eyebrow reveal" style="--order:0">Event or team · date</div>
+          <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
           <h1 class="drop-in-words" aria-label="Thank you"><span style="--order:0">Thank</span> <span class="highlight" style="--order:1">you</span></h1>
           <p class="subtitle reveal" style="--order:2">Questions?</p>
-          <p class="contact-mail reveal" style="--order:3">name@example.com</p>
+          <p class="contact-mail reveal" style="--order:3">hello@yourteam.com</p>
         </div>
         <figure class="thanks-qr reveal" style="--order:4">
-          <div class="qr-code" data-qr="https://example.com" data-edit-attr="data-qr"></div>
+          <div class="qr-code" data-qr="Your link" data-edit-attr="data-qr"></div>
           <figcaption>Scan for the slides</figcaption>
-          <p class="qr-link">example.com</p>
+          <p class="qr-link">Your link</p>
         </figure>
       </div>
       <aside class="speaker-notes"><p>Change the QR link in the editor (Element tab) or in the Texts drawer.</p></aside>
@@ -8543,7 +8557,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · mind map: type the centre idea and one list item per branch (5 or 6 fit best); each Next click grows one branch (give the items data-reveal-step 1, 2, 3 …) -->
     <section class="scene" data-name="template-mind-map" data-category="diagrams" data-keywords="mind map ideas brainstorm" data-title="Template: Mind map" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Brainstorm</div>
         <h2 class="reveal" style="--order:1">One idea, many branches</h2>
         <div class="fx-mind-map">
           <p class="mm-center">Our idea</p>
@@ -8656,7 +8670,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 <!-- TEMPLATE · iceberg: type the visible items in the first list and the hidden items in the second list; click 1 dives below the water -->
     <section class="scene" data-name="template-iceberg" data-category="diagrams" data-keywords="iceberg hidden below surface" data-title="Template: Iceberg" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Below the surface</div>
         <h2 class="reveal" style="--order:1">What you see is only <span class="highlight">the tip</span></h2>
         <div class="fx-iceberg reveal" style="--order:2">
           <span class="fx-step" data-reveal-step="1"></span>
@@ -8694,7 +8708,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <section class="scene" data-name="template-matrix" data-category="diagrams" data-keywords="matrix 2x2 quadrant priority" data-title="Template: 2x2 matrix" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Prioritising</div>
-        <h2 class="reveal" style="--order:1">Where does each idea <span class="highlight">land</span>?</h2>
+        <h2 class="reveal" style="--order:1">Which ideas come <span class="highlight">first</span>?</h2>
         <div class="fx-matrix reveal" style="--order:2">
           <span class="fx-axis fx-axis-y">Impact</span>
           <div class="fx-plot">
@@ -8796,10 +8810,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="eyebrow reveal" style="--order:0">The people behind it</div>
         <h2 class="reveal" style="--order:1">Meet the <span class="highlight">team</span></h2>
         <div class="cards cols-4">
-          <div class="card reveal" style="--order:2"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
-          <div class="card reveal" style="--order:3"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
-          <div class="card reveal" style="--order:4"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
-          <div class="card reveal" style="--order:5"><div class="image-placeholder">Photo</div><b>Name</b><span>Role</span></div>
+          <div class="card reveal" style="--order:2"><div class="image-placeholder">Photo</div><b>Lena Martens</b><span>Product lead</span></div>
+          <div class="card reveal" style="--order:3"><div class="image-placeholder">Photo</div><b>Omar Haddad</b><span>Engineering lead</span></div>
+          <div class="card reveal" style="--order:4"><div class="image-placeholder">Photo</div><b>Sofie Claes</b><span>Design lead</span></div>
+          <div class="card reveal" style="--order:5"><div class="image-placeholder">Photo</div><b>Tom Peeters</b><span>Customer success</span></div>
         </div>
       </div>
       <aside class="speaker-notes"><p>Introduce each person in one sentence: who they are and what they did.</p></aside>
@@ -8807,7 +8821,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · kinetic text: change the sentence; put the word that should hit hardest in <span class="key"> -->
     <section class="scene" data-name="template-kinetic" data-category="text" data-keywords="kinetic words motion wow" data-title="Template: Kinetic text" data-estimate="40">
       <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <div class="eyebrow reveal" style="--order:0">Manifesto</div>
         <h2 class="reveal" style="--order:1">Words that <span class="highlight">hit</span></h2>
         <p class="fx-kinetic" data-split="word" style="--split-stagger: 420ms">Make every word <span class="key">land</span></p>
       </div>
@@ -9743,67 +9757,67 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <script type="application/json" id="deckStarters">
 {
   "pitch": [
-    {"layout": "title", "title": "Pitch", "secs": 45, "texts": [["Topic · date", "Pitch · Your name · Date"], ["Big title of the talk", "Your company or idea in one line"], ["One line that says what this is about.", "What you do, and for whom."]], "tip": "Start with the one sentence you want them to remember, then say who you are."},
+    {"layout": "title", "title": "Pitch", "secs": 45, "texts": [["Annual kickoff · Spring edition", "Pitch · Your name · Date"], ["Big title of the talk", "Your company or idea in one line"], ["One line that says what this is about.", "What you do, and for whom."]], "tip": "Start with the one sentence you want them to remember, then say who you are."},
     {"layout": "title-bullets", "title": "The problem", "secs": 60, "texts": [["Title of this slide", "The problem your customers have"], ["First point", "Who has the problem"], ["Second point", "What it costs them today"], ["Third point", "Why nobody has fixed it yet"]], "tip": "Tell one short, true story about the problem instead of listing facts."},
-    {"layout": "cards", "title": "Our solution", "secs": 60, "texts": [["Topic", "Our solution"], ["Three things to know", "What we do about it"], ["Card title", "Benefit one"], ["One short line of text", "Why it matters to the customer"], ["Card title", "Benefit two"], ["One short line of text", "Why it matters to the customer"], ["Card title", "Benefit three"], ["One short line of text", "Why it matters to the customer"]], "tip": "Three benefits at most, each one about the customer and not about your technology."},
+    {"layout": "cards", "title": "Our solution", "secs": 60, "texts": [["Essentials", "Our solution"], ["Three things to know", "What we do about it"], ["Card title", "Benefit one"], ["One short line of text", "Why it matters to the customer"], ["Card title", "Benefit two"], ["One short line of text", "Why it matters to the customer"], ["Card title", "Benefit three"], ["One short line of text", "Why it matters to the customer"]], "tip": "Three benefits at most, each one about the customer and not about your technology."},
     {"layout": "odometer", "title": "The market", "secs": 45, "texts": [["The big number", "The opportunity"], ["Visitors this year", "How big is the market?"], ["1,284", "50"], ["+", "M"], ["people came to the open day", "potential customers (name your source)"]], "tip": "Use one number you can defend, and name where it comes from."},
     {"layout": "versus", "title": "Why us", "secs": 60, "texts": [["Head to head", "Why us"], ["Two ways,", "Us versus"], ["one choice", "the alternatives"], ["Build it", "Alternatives"], ["Fits us exactly", "What customers use today"], ["Slower to start", "Where it falls short"], ["We own the code", "What it costs them"], ["Buy it", "Us"], ["Ready this week", "What we do better"], ["Monthly fee", "Proof: a number or a name"], ["Less control", "Why it is hard to copy"]], "tip": "Be fair to the alternatives: a fair comparison is more believable."},
-    {"layout": "stats", "title": "Traction", "secs": 60, "texts": [["Topic", "Traction"], ["The numbers", "Proof that it works"], ["42", "120"], ["what the number means", "customers or users so far"], ["98.5", "35"], ["a percentage", "growth per month"], ["3", "6"], ["days", "months"], ["a number with a unit", "since the first customer"]], "tip": "Show real numbers, even small ones. A true 12 beats a vague “growing fast”."},
+    {"layout": "stats", "title": "Traction", "secs": 60, "texts": [["At a glance", "Traction"], ["The numbers", "Proof that it works"], ["42", "120"], ["what the number means", "customers or users so far"], ["98.5", "35"], ["a percentage", "growth per month"], ["3", "6"], ["days", "months"], ["a number with a unit", "since the first customer"]], "tip": "Show real numbers, even small ones. A true 12 beats a vague “growing fast”."},
     {"layout": "plans", "title": "Business model", "secs": 60, "texts": [["Options", "Business model"], ["Pick the", "How we"], ["right plan", "make money"], ["One project", "What is included"], ["Basic support", "A second benefit"], ["Weekly report", "A third benefit"], ["Ten projects", "Everything in Basic"], ["Priority support", "One more benefit"], ["Daily report", "Another benefit"], ["Unlimited projects", "Everything in Plus"], ["Named contact", "One more benefit"], ["Live dashboard", "Another benefit"], ["Starter", "Basic"], ["per month", "a month"], ["Best choice", "Most chosen"], ["Team", "Plus"], ["per month", "a month"], ["Large", "Pro"], ["per month", "a month"]], "tip": "Say which plan you want most people to choose, and why."},
-    {"layout": "process", "title": "Roadmap", "secs": 60, "texts": [["Topic", "Roadmap"], ["How it works", "Where we go next"], ["Step one", "Next 3 months"], ["What happens here", "The goal, and the proof we got there"], ["Step two", "Months 4 to 6"], ["What happens here", "The goal for this step"], ["Step three", "Months 7 to 12"], ["What happens here", "The goal for this step"], ["Step four", "Year two"], ["What happens here", "The vision"]], "tip": "Name results, not activities: people remember milestones."},
+    {"layout": "process", "title": "Roadmap", "secs": 60, "texts": [["Step by step", "Roadmap"], ["How it works", "Where we go next"], ["Step one", "Next 3 months"], ["What happens here", "The goal, and the proof we got there"], ["Step two", "Months 4 to 6"], ["What happens here", "The goal for this step"], ["Step three", "Months 7 to 12"], ["What happens here", "The goal for this step"], ["Step four", "Year two"], ["What happens here", "The vision"]], "tip": "Name results, not activities: people remember milestones."},
     {"layout": "quote", "title": "What customers say", "secs": 45, "texts": [["One sentence the audience should remember.", "“A real sentence from a real customer.”"], ["Name, role", "Customer name, company"]], "tip": "Use a real quote with a real name, ideally from someone your audience knows."},
     {"layout": "title-bullets", "title": "The ask", "secs": 60, "texts": [["Title of this slide", "What we ask of you"], ["First point", "The amount, partner or introduction we need"], ["Second point", "What you get in return"], ["Third point", "The next step, with a date"]], "tip": "Say the ask clearly, then stop talking and let them answer."},
-    {"layout": "fireworks", "title": "Thank you", "secs": 45, "texts": [["The end", "Thank you for listening"], ["Questions, ideas,", "Your contact:"], ["feedback?", "name@example.com"], ["Thank you", "Questions?"]], "tip": "End on your contact details, not on a slide that says nothing."}
+    {"layout": "fireworks", "title": "Thank you", "secs": 45, "texts": [["The end", "Thank you for listening"], ["Questions, ideas,", "Your contact:"], ["feedback?", "hello@yourteam.com"], ["Thank you", "Questions?"]], "tip": "End on your contact details, not on a slide that says nothing."}
   ],
   "team-update": [
-    {"layout": "title", "title": "Team update", "secs": 45, "texts": [["Topic · date", "Team update · Month"], ["Big title of the talk", "What the team did, and what comes next"], ["One line that says what this is about.", "Prepared by your name."]], "tip": "Say the period you cover and how long you will take."},
+    {"layout": "title", "title": "Team update", "secs": 45, "texts": [["Annual kickoff · Spring edition", "Team update · Month"], ["Big title of the talk", "What the team did, and what comes next"], ["One line that says what this is about.", "Prepared by your name."]], "tip": "Say the period you cover and how long you will take."},
     {"layout": "title-bullets", "title": "Highlights", "secs": 90, "texts": [["Title of this slide", "What went well"], ["First point", "A result we are proud of"], ["Second point", "A problem we solved"], ["Third point", "Someone to thank"]], "tip": "Start with good news, it sets the tone. Be honest about the rest later."},
-    {"layout": "stats", "title": "Key numbers", "secs": 90, "texts": [["Topic", "Key numbers"], ["The numbers", "How we did against our goals"], ["42", "85"], ["what the number means", "your first number, and its goal"], ["98.5", "97"], ["a percentage", "your second number, in percent"], ["3", "12"], ["days", "days per release"], ["a number with a unit", "your third number, with its unit"]], "tip": "Three numbers at most. For each one, say whether it is good or bad."},
+    {"layout": "stats", "title": "Key numbers", "secs": 90, "texts": [["At a glance", "Key numbers"], ["The numbers", "How we did against our goals"], ["42", "85"], ["what the number means", "your first number, and its goal"], ["98.5", "97"], ["a percentage", "your second number, in percent"], ["3", "12"], ["days", "days per release"], ["a number with a unit", "your third number, with its unit"]], "tip": "Three numbers at most. For each one, say whether it is good or bad."},
     {"layout": "kanban", "title": "Status of the work", "secs": 120, "texts": [["Workflow", "Status"], ["Work moves", "Where"], ["left to right", "the work stands"], ["Write the outline", "Task one"], ["Draft the slides", "Task two"], ["Review with the team", "Task three"], ["Fix the feedback", "Task four"], ["Present it", "Task five"], ["To do", "Not started"], ["Doing", "In progress"], ["Done", "Finished"]], "tip": "Click through the board and say one sentence per card."},
-    {"layout": "chart", "title": "Trend", "secs": 90, "texts": [["Topic", "Trend"], ["A chart", "How the main number moved"], ["What the numbers show, in one line", "Your main number per quarter, in percent of the goal"], ["2023", "Q1"], ["34", "60"], ["2024", "Q2"], ["51", "72"], ["2025", "Q3"], ["68", "85"], ["2026", "Q4"], ["92", "90"]], "tip": "Say what the trend means for the team, not only what it is."},
-    {"layout": "compare", "title": "What changed", "secs": 90, "texts": [["Topic", "What changed"], ["Before and", "Since last"], ["after", "period"], ["Before", "Last period"], ["Manual step", "How it was"], ["Takes days", "A second detail"], ["After", "This period"], ["Automated", "How it is now"], ["Takes minutes", "A second detail"]], "tip": "One change per side is enough: say what is different and why it matters."},
+    {"layout": "chart", "title": "Trend", "secs": 90, "texts": [["Growth", "Trend"], ["A chart", "How the main number moved"], ["What the numbers show, in one line", "Your main number per quarter, in percent of the goal"], ["2023", "Q1"], ["34", "60"], ["2024", "Q2"], ["51", "72"], ["2025", "Q3"], ["68", "85"], ["2026", "Q4"], ["92", "90"]], "tip": "Say what the trend means for the team, not only what it is."},
+    {"layout": "compare", "title": "What changed", "secs": 90, "texts": [["What changed", "What changed"], ["Before and", "Since last"], ["after", "period"], ["Before", "Last period"], ["Manual step", "How it was"], ["Takes days", "A second detail"], ["After", "This period"], ["Automated", "How it is now"], ["Takes minutes", "A second detail"]], "tip": "One change per side is enough: say what is different and why it matters."},
     {"layout": "title-bullets", "title": "Challenges", "secs": 120, "texts": [["Title of this slide", "Challenges and risks"], ["First point", "The biggest problem right now"], ["Second point", "What we are doing about it"], ["Third point", "Where we need help"]], "tip": "Name the problem plainly: people trust a team that says what is hard."},
-    {"layout": "cards", "title": "Priorities", "secs": 90, "texts": [["Topic", "Next period"], ["Three things to know", "Our three priorities"], ["Card title", "Priority one"], ["One short line of text", "What done looks like, and who owns it"], ["Card title", "Priority two"], ["One short line of text", "What done looks like, and who owns it"], ["Card title", "Priority three"], ["One short line of text", "What done looks like, and who owns it"]], "tip": "Three priorities, each with one owner and one date."},
+    {"layout": "cards", "title": "Priorities", "secs": 90, "texts": [["Essentials", "Next period"], ["Three things to know", "Our three priorities"], ["Card title", "Priority one"], ["One short line of text", "What done looks like, and who owns it"], ["Card title", "Priority two"], ["One short line of text", "What done looks like, and who owns it"], ["Card title", "Priority three"], ["One short line of text", "What done looks like, and who owns it"]], "tip": "Three priorities, each with one owner and one date."},
     {"layout": "question", "title": "Discussion", "secs": 120, "texts": [["Question", "Discussion"], ["What do you think happens next?", "What should we stop, start or change?"], ["Answer:", "Write down:"], ["the answer appears on the next click.", "what the team says, and who follows up."]], "tip": "Ask the question, then wait. Count to ten before you fill the silence."},
-    {"layout": "title", "title": "Thank you", "secs": 45, "texts": [["Topic · date", "Questions and ideas"], ["Big title of the talk", "Thank you, team"], ["One line that says what this is about.", "Reach me at name@example.com or in the team chat."]], "tip": "Say who to ask for what, so questions after the meeting reach the right person."}
+    {"layout": "title", "title": "Thank you", "secs": 45, "texts": [["Annual kickoff · Spring edition", "Questions and ideas"], ["Big title of the talk", "Thank you, team"], ["One line that says what this is about.", "Reach me at hello@yourteam.com or in the team chat."]], "tip": "Say who to ask for what, so questions after the meeting reach the right person."}
   ],
   "training": [
-    {"layout": "title", "title": "Training", "secs": 60, "texts": [["Topic · date", "Training · Your name · Date"], ["Big title of the talk", "Name of the training"], ["One line that says what this is about.", "Who it is for, and what they will be able to do."]], "tip": "Say who you are and why you can teach this, in two sentences."},
+    {"layout": "title", "title": "Training", "secs": 60, "texts": [["Annual kickoff · Spring edition", "Training · Your name · Date"], ["Big title of the talk", "Name of the training"], ["One line that says what this is about.", "Who it is for, and what they will be able to do."]], "tip": "Say who you are and why you can teach this, in two sentences."},
     {"layout": "title-bullets", "title": "Goals", "secs": 120, "texts": [["Title of this slide", "After this training you can…"], ["First point", "Do the first thing"], ["Second point", "Explain the second thing"], ["Third point", "Avoid the usual mistake"]], "tip": "Write goals as things people can do, not as things you will talk about."},
-    {"layout": "process", "title": "Agenda", "secs": 90, "texts": [["Topic", "Agenda"], ["How it works", "What we do today"], ["Step one", "Part 1: Basics"], ["What happens here", "Time and topic"], ["Step two", "Part 2: Practice"], ["What happens here", "Time and topic"], ["Step three", "Check"], ["What happens here", "Time and topic"], ["Step four", "Wrap-up"], ["What happens here", "Time and topic"]], "tip": "Show the plan with times, and say when the breaks are."},
+    {"layout": "process", "title": "Agenda", "secs": 90, "texts": [["Step by step", "Agenda"], ["How it works", "What we do today"], ["Step one", "Part 1: Basics"], ["What happens here", "Time and topic"], ["Step two", "Part 2: Practice"], ["What happens here", "Time and topic"], ["Step three", "Check"], ["What happens here", "Time and topic"], ["Step four", "Wrap-up"], ["What happens here", "Time and topic"]], "tip": "Show the plan with times, and say when the breaks are."},
     {"layout": "section", "title": "Part 1: Basics", "secs": 15, "texts": [["02", "01"], ["Name of the next", "Part 1:"], ["chapter", "The basics"]], "tip": "A short pause between parts helps people follow the structure."},
-    {"layout": "cards", "title": "Key ideas", "secs": 180, "texts": [["Topic", "Part 1"], ["Three things to know", "Three key ideas"], ["Card title", "Key idea one"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea two"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea three"], ["One short line of text", "Explain it in one line, with an example"]], "tip": "Give one example for each idea before you move on."},
-    {"layout": "process", "title": "Step by step", "secs": 240, "texts": [["Topic", "Part 1"], ["How it works", "How to do it, step by step"], ["Step one", "Start with…"], ["What happens here", "What to do, and what to watch for"], ["Step two", "Then…"], ["What happens here", "What to do, and what to watch for"], ["Step three", "Check that…"], ["What happens here", "What to do, and what to watch for"], ["Step four", "Finish with…"], ["What happens here", "What to do, and what to watch for"]], "tip": "Show it once yourself, then let people repeat each step."},
-    {"layout": "compare", "title": "Do and don't", "secs": 180, "texts": [["Topic", "Good practice"], ["Before and", "Don't and"], ["after", "do"], ["Before", "Don't"], ["Manual step", "A common mistake"], ["Takes days", "Why it hurts"], ["After", "Do"], ["Automated", "The better way"], ["Takes minutes", "Why it works"]], "tip": "Use real mistakes you have seen: it is memorable and honest."},
+    {"layout": "cards", "title": "Key ideas", "secs": 180, "texts": [["Essentials", "Part 1"], ["Three things to know", "Three key ideas"], ["Card title", "Key idea one"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea two"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea three"], ["One short line of text", "Explain it in one line, with an example"]], "tip": "Give one example for each idea before you move on."},
+    {"layout": "process", "title": "Step by step", "secs": 240, "texts": [["Step by step", "Part 1"], ["How it works", "How to do it, step by step"], ["Step one", "Start with…"], ["What happens here", "What to do, and what to watch for"], ["Step two", "Then…"], ["What happens here", "What to do, and what to watch for"], ["Step three", "Check that…"], ["What happens here", "What to do, and what to watch for"], ["Step four", "Finish with…"], ["What happens here", "What to do, and what to watch for"]], "tip": "Show it once yourself, then let people repeat each step."},
+    {"layout": "compare", "title": "Do and don't", "secs": 180, "texts": [["What changed", "Good practice"], ["Before and", "Don't and"], ["after", "do"], ["Before", "Don't"], ["Manual step", "A common mistake"], ["Takes days", "Why it hurts"], ["After", "Do"], ["Automated", "The better way"], ["Takes minutes", "Why it works"]], "tip": "Use real mistakes you have seen: it is memorable and honest."},
     {"layout": "section", "title": "Part 2: Practice", "secs": 15, "texts": [["Name of the next", "Part 2:"], ["chapter", "Practice time"]], "tip": "Say what people will do in the next part, so they come ready."},
     {"layout": "timer", "title": "Exercise", "secs": 600, "texts": [["Exercise", "Practice round"], ["Try it", "Do the exercise"], ["yourself", "on your own"], ["5", "10"], ["minutes to try it", "minutes for the exercise"]], "tip": "Give the task on paper or on the slide before you start the clock. Walk around and help."},
     {"layout": "question", "title": "Check", "secs": 180, "texts": [["Question", "Check your understanding"], ["What do you think happens next?", "A question about what you just practised?"], ["Answer:", "The answer:"], ["the answer appears on the next click.", "the answer and the reason, on the next click."]], "tip": "Ask first, let people answer in pairs, then click for the answer."},
     {"layout": "checklist", "title": "Summary", "secs": 90, "texts": [["Before launch", "Summary"], ["Ready to", "What to"], ["go", "remember"], ["?", "."], ["Content reviewed", "Key idea one"], ["Slides tested on the big screen", "Key idea two"], ["Handouts printed", "The step to remember"], ["Questions prepared", "The mistake to avoid"], ["Backup copy saved", "Where to find help"]], "tip": "Let the group name the points before you click each one."},
-    {"layout": "qr", "title": "Feedback", "secs": 30, "texts": [["Topic", "Your feedback"], ["Scan for the", "Scan to give"], ["slides", "feedback"], ["example.com/feedback", "example.com/your-link"]], "tip": "Replace the example link with your own, in the code and in the text, and test it with your phone."}
+    {"layout": "qr", "title": "Feedback", "secs": 30, "texts": [["Slides and links", "Your feedback"], ["Scan for the", "Scan to give"], ["slides", "feedback"]], "tip": "Replace the example link with your own, in the code and in the text, and test it with your phone."}
   ],
   "workshop": [
-    {"layout": "title", "title": "Workshop", "secs": 60, "texts": [["Topic · date", "Workshop · Date"], ["Big title of the talk", "Name of the workshop"], ["One line that says what this is about.", "The question we answer together today."]], "tip": "Greet people as they arrive. Say this is a working session, not a lecture."},
+    {"layout": "title", "title": "Workshop", "secs": 60, "texts": [["Annual kickoff · Spring edition", "Workshop · Date"], ["Big title of the talk", "Name of the workshop"], ["One line that says what this is about.", "The question we answer together today."]], "tip": "Greet people as they arrive. Say this is a working session, not a lecture."},
     {"layout": "title-bullets", "title": "Goal and rules", "secs": 180, "texts": [["Title of this slide", "Our goal and how we work"], ["First point", "The result we want by the end"], ["Second point", "Everyone speaks, everyone listens"], ["Third point", "Phones away, laptops for the task"]], "tip": "Say the rules out loud and ask if anyone wants to add one."},
-    {"layout": "process", "title": "Agenda", "secs": 120, "texts": [["Topic", "Agenda"], ["How it works", "The plan for today"], ["Step one", "Warm-up"], ["What happens here", "Time and what we do"], ["Step two", "Exercise one"], ["What happens here", "Time and what we do"], ["Step three", "Break"], ["What happens here", "Time and what we do"], ["Step four", "Exercise two"], ["What happens here", "Time and what we do"]], "tip": "Show where the break is: people relax once they know when it comes."},
+    {"layout": "process", "title": "Agenda", "secs": 120, "texts": [["Step by step", "Agenda"], ["How it works", "The plan for today"], ["Step one", "Warm-up"], ["What happens here", "Time and what we do"], ["Step two", "Exercise one"], ["What happens here", "Time and what we do"], ["Step three", "Break"], ["What happens here", "Time and what we do"], ["Step four", "Exercise two"], ["What happens here", "Time and what we do"]], "tip": "Show where the break is: people relax once they know when it comes."},
     {"layout": "question", "title": "Warm-up", "secs": 180, "texts": [["Question", "Warm-up"], ["What do you think happens next?", "A question everyone can answer in one sentence"], ["Answer:", "Your turn:"], ["the answer appears on the next click.", "go around the room and let everyone answer."]], "tip": "Pick a question with no wrong answer, so everyone speaks in the first 10 minutes."},
     {"layout": "timer", "title": "Exercise 1", "secs": 600, "texts": [["Exercise", "Exercise 1"], ["Try it", "Work in groups,"], ["yourself", "together"], ["5", "8"], ["minutes to try it", "minutes to work on the task"]], "tip": "Write the task, the group size and the result to hand in on the slide before the clock starts."},
-    {"layout": "matrix", "title": "Sort the ideas", "secs": 300, "texts": [["Prioritising", "Sort the ideas"], ["Idea one", "An idea from the group"], ["Idea two", "An idea from the group"], ["Idea three", "An idea from the group"], ["Idea four", "An idea from the group"], ["Idea five", "An idea from the group"], ["land", "belong"], ["Impact", "Value"], ["Effort", "Work"], ["Quick wins", "Do first"], ["Big bets", "Plan for"], ["Fill-ins", "If time"], ["Skip", "Drop"]], "tip": "Let the groups place their own ideas and explain why."},
+    {"layout": "matrix", "title": "Sort the ideas", "secs": 300, "texts": [["Prioritising", "Sort the ideas"], ["Idea one", "An idea from the group"], ["Idea two", "An idea from the group"], ["Idea three", "An idea from the group"], ["Idea four", "An idea from the group"], ["Idea five", "An idea from the group"], ["Which ideas come", "Where does each idea"], ["first", "belong"], ["Impact", "Value"], ["Effort", "Work"], ["Quick wins", "Do first"], ["Big bets", "Plan for"], ["Fill-ins", "If time"], ["Skip", "Drop"]], "tip": "Let the groups place their own ideas and explain why."},
     {"layout": "break", "title": "Break", "secs": 600, "texts": [["Short break", "Break"]], "tip": "Say exactly when you restart, and start on time."},
     {"layout": "timer", "title": "Exercise 2", "secs": 360, "texts": [["Exercise", "Exercise 2"], ["Try it", "Turn ideas into"], ["yourself", "actions"], ["5", "5"], ["minutes to try it", "minutes to agree on actions"]], "tip": "Ask for actions, not ideas: who does what."},
     {"layout": "kanban", "title": "Action plan", "secs": 180, "texts": [["Workflow", "Action plan"], ["Work moves", "Who does"], ["left to right", "what, by when"], ["Write the outline", "Action one: who, by when"], ["Draft the slides", "Action two: who, by when"], ["Review with the team", "Action three: who, by when"], ["Fix the feedback", "Action four: who, by when"], ["Present it", "Action five: who, by when"], ["To do", "Not started"], ["Doing", "In progress"], ["Done", "Finished"]], "tip": "End with a name and a date for every action. No name, no action."},
     {"layout": "title-bullets", "title": "Next steps", "secs": 120, "texts": [["Title of this slide", "What happens next"], ["First point", "Who sends the notes, and when"], ["Second point", "When we meet again"], ["Third point", "Please tell us what to improve"]], "tip": "Ask for one thing that went well and one to improve before people leave."}
   ],
   "product-demo": [
-    {"layout": "title", "title": "Product demo", "secs": 60, "texts": [["Topic · date", "Product demo · Date"], ["Big title of the talk", "Product name"], ["One line that says what this is about.", "What it does, for whom, in one line."]], "tip": "Open with the result the product gives, not with a list of features."},
+    {"layout": "title", "title": "Product demo", "secs": 60, "texts": [["Annual kickoff · Spring edition", "Product demo · Date"], ["Big title of the talk", "Product name"], ["One line that says what this is about.", "What it does, for whom, in one line."]], "tip": "Open with the result the product gives, not with a list of features."},
     {"layout": "title-bullets", "title": "The problem", "secs": 90, "texts": [["Title of this slide", "The problem we solve"], ["First point", "Who has it"], ["Second point", "What they do today"], ["Third point", "Why that is not good enough"]], "tip": "One short story of a real user shows the problem better than a list."},
     {"layout": "device", "title": "Every screen", "secs": 90, "texts": [["Product", "Your product"], ["Same page,", "Your product,"], ["every screen", "on every screen"]], "tip": "If you have real screenshots, put them in place of the drawn screens."},
-    {"layout": "process", "title": "How it works", "secs": 120, "texts": [["Topic", "How it works, in short"], ["How it works", "Three steps to a result"], ["Step one", "Connect"], ["What happens here", "What the user does"], ["Step two", "Set up"], ["What happens here", "What the user does"], ["Step three", "Use it"], ["What happens here", "What the user does"], ["Step four", "See the result"], ["What happens here", "What the user gets"]], "tip": "Keep to the steps a new user really takes."},
+    {"layout": "process", "title": "How it works", "secs": 120, "texts": [["Step by step", "How it works, in short"], ["How it works", "Three steps to a result"], ["Step one", "Connect"], ["What happens here", "What the user does"], ["Step two", "Set up"], ["What happens here", "What the user does"], ["Step three", "Use it"], ["What happens here", "What the user does"], ["Step four", "See the result"], ["What happens here", "What the user gets"]], "tip": "Keep to the steps a new user really takes."},
     {"layout": "browser", "title": "Live demo", "secs": 360, "texts": [["Demo", "Live product demo"], ["From address to", "See the product"], ["page", "in action"], ["example.com/launch", "yourproduct.com"]], "tip": "Switch to the real product here. Rehearse the path, and keep a screenshot as a backup."},
-    {"layout": "cards", "title": "Key features", "secs": 120, "texts": [["Topic", "Features"], ["Three things to know", "What you can do with it"], ["Card title", "Feature one"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature two"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature three"], ["One short line of text", "The result for the user, in one line"]], "tip": "Show each feature as a result for the user, not as a button."},
-    {"layout": "stats", "title": "Results", "secs": 90, "texts": [["Topic", "Results"], ["The numbers", "What customers get"], ["42", "12"], ["what the number means", "hours saved per week"], ["98.5", "95"], ["a percentage", "of customers who stay"], ["3", "5"], ["days", "minutes"], ["a number with a unit", "to get started"]], "tip": "Use numbers from real customers and say where they come from."},
+    {"layout": "cards", "title": "Key features", "secs": 120, "texts": [["Essentials", "Features"], ["Three things to know", "What you can do with it"], ["Card title", "Feature one"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature two"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature three"], ["One short line of text", "The result for the user, in one line"]], "tip": "Show each feature as a result for the user, not as a button."},
+    {"layout": "stats", "title": "Results", "secs": 90, "texts": [["At a glance", "Results"], ["The numbers", "What customers get"], ["42", "12"], ["what the number means", "hours saved per week"], ["98.5", "95"], ["a percentage", "of customers who stay"], ["3", "5"], ["days", "minutes"], ["a number with a unit", "to get started"]], "tip": "Use numbers from real customers and say where they come from."},
     {"layout": "plans", "title": "Pricing", "secs": 90, "texts": [["Options", "Pricing"], ["Pick the", "Simple"], ["right plan", "prices"], ["One project", "What is included"], ["Basic support", "A second benefit"], ["Weekly report", "A third benefit"], ["Ten projects", "Everything in Basic"], ["Priority support", "One more benefit"], ["Daily report", "Another benefit"], ["Unlimited projects", "Everything in Plus"], ["Named contact", "One more benefit"], ["Live dashboard", "Another benefit"], ["Starter", "Basic"], ["per month", "a month"], ["Best choice", "Most chosen"], ["Team", "Plus"], ["per month", "a month"], ["Large", "Pro"], ["per month", "a month"]], "tip": "Say which plan most people choose, and why."},
     {"layout": "quote", "title": "What customers say", "secs": 60, "texts": [["One sentence the audience should remember.", "“A real sentence from a real customer.”"], ["Name, role", "Customer name, company"]], "tip": "A real quote with a real name is worth more than any claim."},
-    {"layout": "qr", "title": "Try it", "secs": 120, "texts": [["Topic", "Next step"], ["Scan for the", "Try it"], ["slides", "today"], ["example.com/feedback", "yourproduct.com/trial"]], "tip": "Make the next step one thing: scan, click or sign up. Replace the example link and test it."}
+    {"layout": "qr", "title": "Try it", "secs": 120, "texts": [["Slides and links", "Next step"], ["Scan for the", "Try it"], ["slides", "today"]], "tip": "Make the next step one thing: scan, click or sign up. Replace the example link and test it."}
   ]
 }
 </script>
@@ -9997,8 +10011,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     "Surprises": ["Surprises", "Verrassingen"],
     "Prioritising": ["Prioriser", "Prioriteiten"],
     "Where does each idea": ["Où chaque idée va-t-elle", "Waar hoort elk idee"],
-    "Where does each idea|land": ["atterrir", "thuis"],
-    "land": ["porter", "aankomen"],
+    "Which ideas come": ["Quelles idées passent", "Welke ideeën komen"],
+    "Which ideas come|first": ["en premier", "eerst"],
     "belong": ["se ranger", "thuis"],
     "Quick wins": ["Gains rapides", "Snelle winst"],
     "Idea one": ["Idée un", "Idee een"],
@@ -10042,6 +10056,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     "Meet the": ["Voici", "Maak kennis met het"],
     "team": ["l’équipe", "team"],
     "Photo": ["Photo", "Foto"],
+    "Brainstorm": ["Remue-méninges", "Brainstorm"],
+    "Below the surface": ["Sous la surface", "Onder de oppervlakte"],
+    "Manifesto": ["Manifeste", "Manifest"],
+    "Annual kickoff · Spring edition": ["Lancement annuel · Édition de printemps", "Jaarlijkse kick-off · Voorjaarseditie"],
+    "Key points": ["Points clés", "Kernpunten"],
+    "Essentials": ["L’essentiel", "De essentie"],
+    "At a glance": ["En un coup d’œil", "In één oogopslag"],
+    "In the field": ["Sur le terrain", "In de praktijk"],
+    "Showcase": ["Vitrine", "In de kijker"],
+    "Slides and links": ["Diapos et liens", "Slides en links"],
+    "Your link": ["Votre lien", "Jouw link"],
+    "Product lead": ["Responsable produit", "Productverantwoordelijke"],
+    "Engineering lead": ["Responsable technique", "Hoofd engineering"],
+    "Design lead": ["Responsable design", "Hoofd design"],
+    "Customer success": ["Succès client", "Klantsucces"],
+    "Our principles": ["Nos principes", "Onze principes"],
+    "Typewriter": ["Machine à écrire", "Typemachine"],
     "Name": ["Nom", "Naam"],
     "Role": ["Rôle", "Rol"],
     "Words that": ["Des mots qui", "Woorden die"],
@@ -10628,7 +10659,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     "Ask the question, then wait. Count to ten before you fill the silence.": ["Posez la question, puis attendez. Comptez jusqu’à dix avant de combler le silence.", "Stel de vraag en wacht. Tel tot tien voor je de stilte opvult."],
     "Questions and ideas": ["Questions et idées", "Vragen en ideeën"],
     "Thank you, team": ["Merci à l’équipe", "Bedankt, team"],
-    "Reach me at name@example.com or in the team chat.": ["Joignez-moi à name@example.com ou dans le chat de l’équipe.", "Bereik me via name@example.com of in de teamchat."],
+    "Reach me at hello@yourteam.com or in the team chat.": ["Joignez-moi à hello@yourteam.com ou dans le chat de l’équipe.", "Bereik me via hello@yourteam.com of in de teamchat."],
     "Say who to ask for what, so questions after the meeting reach the right person.": ["Dites à qui s’adresser pour quoi, pour que les questions après la réunion arrivent à la bonne personne.", "Zeg wie je waarvoor kunt aanspreken, zodat vragen na de vergadering bij de juiste persoon komen."],
     "Training · Your name · Date": ["Formation · Votre nom · Date", "Opleiding · Je naam · Datum"],
     "Name of the training": ["Nom de la formation", "Naam van de opleiding"],
