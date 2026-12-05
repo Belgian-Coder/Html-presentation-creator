@@ -23,6 +23,9 @@
       bar.addEventListener('click', event => { const button = event.target.closest('[data-menu-id]'); if (button) { if (this.menu && this.menu.id === button.dataset.menuId) this.closeMenu(); else this.openMenu(button.dataset.menuId); } });
       bar.addEventListener('pointerover', event => { const button = event.target.closest('[data-menu-id]'); if (button && event.pointerType !== 'touch' && this.menu && this.menu.id !== button.dataset.menuId) this.openMenu(button.dataset.menuId); });   // one open: the pointer moves between them
       bar.addEventListener('keydown', event => this.onMenubarKey(event));
+      // one Tab stop for the whole bar (the arrow keys go along it): the button that had the keyboard last
+      bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });
+      bar.addEventListener('focusin', event => { const now = event.target.closest('[data-menu-id]'); if (now) bar.querySelectorAll('[data-menu-id]').forEach(button => { button.tabIndex = button === now ? 0 : -1; }); });
       // Alt alone (pressed and let go, nothing else in between) or F10: the keyboard on the menu bar
       window.addEventListener('keydown', event => { this.altAlone = event.key === 'Alt' && !event.repeat; }, true);
       window.addEventListener('pointermove', () => { this.altAlone = false; }, true);
@@ -219,7 +222,7 @@
     /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
     menuRowHtml(row) {
       if (row === '-') return '<hr>';
-      if (row.heading) return '<p class="editor-menu-heading">' + escapeHtml(ui(row.heading)) + '</p>';
+      if (row.heading) return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>';
       if (Array.isArray(row)) {
         const rows = row[1].map(inner => this.menuRowHtml(inner)).join('');
         return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
@@ -320,6 +323,8 @@
       const index = buttons.indexOf(document.activeElement);
       if (index < 0) return;
       if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); buttons[(index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length].focus(); }
+      else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); buttons[event.key === 'Home' ? 0 : buttons.length - 1].focus(); }
+      else if (event.key === 'Tab') this.closeMenu();   // (the open menu closes; the keyboard moves on past the bar)
       else if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         const box = this.openMenu(buttons[index].dataset.menuId);
@@ -336,6 +341,13 @@
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
       else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1].focus(); }   // the first / last row
       else if (event.key === 'Escape') { event.preventDefault(); this.closeMenu(true); }
+      else if (event.key === 'Tab') this.closeMenu(true);   // (back on its bar button, then the Tab moves on)
+      else if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {   // typeahead: the next row that starts with this letter
+        event.preventDefault();
+        const starts = row => (row.querySelector('.menu-label') || row).textContent.trim().toLowerCase().startsWith(event.key.toLowerCase());
+        const next = items.slice(index + 1).concat(items.slice(0, index + 1)).find(starts);
+        if (next) next.focus();
+      }
       else if (event.key === 'ArrowRight' && head) { event.preventDefault(); this.toggleSubmenu(head, true); head.nextElementSibling.querySelector('[data-command]').focus(); }   // (→ opens a submenu)
       else if (event.key === 'ArrowLeft' && inside) { event.preventDefault(); this.toggleSubmenu(inside.previousElementSibling, false); inside.previousElementSibling.focus(); }   // (← folds it)
       else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {

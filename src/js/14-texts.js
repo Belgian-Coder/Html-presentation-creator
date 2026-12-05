@@ -237,7 +237,7 @@
       this.renderedFor = '';
       container.innerHTML =
         '<div class="presenter-label"><span data-ui="texts.title"></span> <small data-ui="texts.hint"></small></div>' +
-        '<div class="texts-tabs" role="tablist">' +
+        '<div class="texts-tabs" role="tablist" data-ui-aria-label="texts.tabsLabel">' +
           '<button role="tab" data-tab="slide" data-ui="texts.tabThisSlide"></button>' +
           '<button role="tab" data-tab="all" data-ui="texts.tabAllSlides"></button>' +
           '<button role="tab" data-tab="interface" data-ui="texts.tabInterface"></button>' +

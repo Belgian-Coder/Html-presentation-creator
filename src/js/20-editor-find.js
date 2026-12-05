@@ -35,8 +35,7 @@
       if (!this.isOpen()) return;
       this.element.hidden = true;
       this.clearLights();
-      const target = editorForm.on ? editorForm.element : editor.element.querySelector('.editor-canvas');
-      if (target && target.focus) target.focus({ preventScroll: true });
+      if (editorForm.on) editorForm.element.focus({ preventScroll: true }); else editor.focusRegion(0, true);
     },
     /** Once: the bar's box and what it listens to. */
     build() {

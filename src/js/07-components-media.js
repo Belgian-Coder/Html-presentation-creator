@@ -139,6 +139,20 @@
     },
   };
 
+  /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
+  const mediaKey = {
+    videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
+    available() { return this.videos().length > 0; },
+    /** One playing video pauses; else the first one plays (from its start when it has ended). */
+    toggle() {
+      const videos = this.videos(), playing = videos.filter(video => !video.paused);
+      videos.forEach(video => { video.playRequested = true; });   // (a pause made here stays: the next click does not start it again, updateVideos)
+      if (playing.length) { playing.forEach(video => video.pause()); return; }
+      const video = videos[0], started = video.play();
+      if (started && started.catch) started.catch(() => { video.playRequested = false; });
+    },
+  };
+
   /* ---- The voice of Play narrated and the clips of the audience window (round 31B) ----
      The presenter window plays the voice, the audience window (when open) plays the sound of the slide's own videos and sounds. So the
      "goes quiet while the voice speaks" policy is applied there too: the presenter says "narrationmix" with a volume (or none: back to normal). */

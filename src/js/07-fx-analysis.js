@@ -545,6 +545,11 @@
       });
       svg.appendChild(bandLayer); svg.appendChild(traceLayer); svg.appendChild(nodeLayer);
       el.appendChild(svg);
+      const said = document.createElement('ul');   // (the flows as words for screen readers; the drawing is hidden from them)
+      said.className = 'sr-only';
+      said.setAttribute('data-fx-runtime', '');
+      flows.forEach(flow => { const item = document.createElement('li'); item.textContent = flow.from + ' to ' + flow.to + ': ' + flow.value; said.appendChild(item); });
+      el.appendChild(said);
     },
     /** The slide comes on screen: the bands wipe in from the left (or stand finished with Back or less motion). */
     enter(el, scene, info) {

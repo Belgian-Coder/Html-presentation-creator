@@ -521,7 +521,7 @@
       const table = tables.find(other => other.name === this.selected) || tables[0] || null;
       this.selected = table ? table.name : '';
       const button = (act, label, extra) => '<button type="button" data-dt-act="' + act + '"' + (extra || '') + '>' + escapeHtml(ui(label)) + '</button>';
-      let html = '<p class="editor-note">' + escapeHtml(ui('data.windowNote')) + '</p><div class="data-tabs" role="tablist">' +
+      let html = '<p class="editor-note">' + escapeHtml(ui('data.windowNote')) + '</p><div class="data-tabs" role="tablist" aria-label="' + escapeHtml(ui('data.tabsLabel')) + '">' +
         tables.map(other => '<button type="button" role="tab" data-dt-pick="' + escapeHtml(other.name) + '" aria-selected="' + (other === table) + '"><b>' + escapeHtml(other.name) + '</b><small>' +
           escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
       if (table) {

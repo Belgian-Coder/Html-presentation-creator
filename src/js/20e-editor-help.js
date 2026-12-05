@@ -70,12 +70,21 @@
       card.innerHTML = '<h3 id="helpNewTitle">' + escapeHtml(ui('editor.whatsNewTitle')) + '</h3><p>' + escapeHtml(ui('editor.newIntro')) + '</p><ul>' +
         WHATS_NEW.map(([icon, name]) => '<li>' + uiIcon(icon) + '<span><b>' + escapeHtml(ui('editor.new' + name)) + '</b> ' + escapeHtml(keyWords(ui('editor.new' + name + 'Text'))) + '</span></li>').join('') + '</ul>' +
         '<div class="help-new-foot"><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
-      card.querySelector('.help-new-ok').addEventListener('click', () => fadeOut(card));
+      card.querySelector('.help-new-ok').addEventListener('click', () => this.closeNew());
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
-      card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); fadeOut(card); } });
-      editor.element.appendChild(card);
+      card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
+      editor.element.querySelector('.editor-canvas').appendChild(card);   // (over the slide area, so the panel stays in view)
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
       try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }
+    },
+    /** Esc: closes the What's new card when it shows (the keyboard goes back to the slide if it was on the card). True when it was open. */
+    closeNew() {
+      const card = editor.element.querySelector('.help-new:not(.is-leaving)');
+      if (!card) return false;
+      const had = card.contains(document.activeElement);
+      fadeOut(card);
+      if (had) editor.focusRegion(0, true);
+      return true;
     },
     /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update. */
     onOpen() {
@@ -90,9 +99,15 @@
     /** After the panel is drawn: each explanation gets an ⓘ (shown with Tips off): a field's small text, a note as "About this". */
     markHelp(body) {
       this.hideHelp();
-      const label = ui('editor.helpWhat');
+      let counter = 0;
+      body.querySelectorAll('.editor-field').forEach(field => {   // (a field is named by its label text only, not by its note, buttons and ⓘ)
+        const name = field.querySelector(':scope > span');
+        if (!name) return;
+        name.id = name.id || 'fieldName' + (++counter) + '-' + Math.random().toString(36).slice(2, 6);
+        field.querySelectorAll('input, select, textarea').forEach(input => { if (!input.hasAttribute('aria-label')) input.setAttribute('aria-labelledby', name.id); });
+      });
       body.querySelectorAll('.editor-field > small').forEach(note => {
-        const field = note.parentElement;
+        const field = note.parentElement, name = field.querySelector(':scope > span'), label = name ? ui('editor.helpField', { field: name.textContent.trim() }) : ui('editor.helpWhat');
         field.classList.add('has-help');
         field.removeAttribute('title');   // (the pop-up is the explanation now, not the browser's tooltip too)
         field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">' + uiIcon('info') + '</i>');

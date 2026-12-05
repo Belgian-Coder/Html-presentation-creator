@@ -35,7 +35,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, isReply, +18 more
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, zoomOnStep, +4 more
 - js/07-components-charts.js: qrEncoder, qrShortLink, followQrLink, drawQrCode, CHART_SIZE, chartRowsOf, parseChartNumber, effectNumber, pollVotes, pollFigures, CHART_LABEL, chartMeasureContext, chartBodyFonts, svgTextMeters, +15 more
-- js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, narrationMix, mediaCaptions, agenda, slideMorph, stageBoxOf
+- js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, narrationMix, mediaCaptions, agenda, slideMorph, +1 more
 - js/07-components-motion.js: EASINGS, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, customAnimations, +28 more
 - js/07-fx-charts.js: lineDrawCount. Effects: odometer, donut, bar-race, waffle, gauge, line-draw
 - js/07-fx-diagrams.js: Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation

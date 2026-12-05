@@ -291,7 +291,7 @@
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
             '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></span></div>' +
-          '<div class="editor-tabs" role="tablist">' +
+          '<div class="editor-tabs" role="tablist" data-ui-aria-label="editor.tabsLabel">' +
             '<button role="tab" data-tab="element" data-ui-title="editor.tabElement">' + uiIcon('element') + '<span class="tab-label" data-ui="editor.tabElement"></span></button>' +
             '<button role="tab" data-tab="layers" data-ui-title="editor.tabLayers">' + uiIcon('layers') + '<span class="tab-label" data-ui="editor.tabLayers"></span></button>' +
             '<button role="tab" data-tab="animations" data-ui-title="editor.tabAnimations">' + uiIcon('animations') + '<span class="tab-label" data-ui="editor.tabAnimations"></span></button>' +
@@ -349,20 +349,8 @@
         const tab = event.target.closest('.editor-tabs button[data-tab]');
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
-      // the panel's tabs: ← → go to the next tab and open it (as tabs do everywhere)
+      // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
       element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
-      element.querySelector('.editor-tabs').addEventListener('keydown', event => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
-        const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]'));
-        const index = tabs.indexOf(document.activeElement);
-        if (index < 0) return;
-        event.preventDefault();
-        event.stopPropagation();   // (the arrows must not also move the selected element)
-        const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-        next.focus();
-        this.panelTab = next.dataset.tab;
-        this.renderPanel();
-      });
       this.setUpSlideList();
       editorCanvas.setUp(element);
       editorTools.setUp();
@@ -679,19 +667,20 @@
       return runs;
     },
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
-        2 the panel, 3 the menu bar. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
+        2 the panel, 3 the menu bar, 4 the What's new card (when it shows). A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
     cycleRegion(back) {
       const active = document.activeElement;
-      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : 0;
-      for (let step = 1; step <= 4; step++) {
-        const region = (now + (back ? -step : step) + 4) % 4;
+      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : active && active.closest('.help-new') ? 4 : 0;
+      for (let step = 1; step <= 5; step++) {
+        const region = (now + (back ? -step : step) + 5) % 5;
         if (this.focusRegion(region)) return;
       }
     },
-    focusRegion(region) {
+    focusRegion(region, quiet) {
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')
         : region === 3 ? this.element.querySelector('.editor-menubar button')
+        : region === 4 ? this.element.querySelector('.help-new .help-new-ok')
         : this.element.querySelector('.editor-canvas');
       if (!target || !target.getClientRects().length) return false;
       const dock = target.closest('.editor-dock');
@@ -704,7 +693,7 @@
         if (!sliding) return false;
         setTimeout(() => target.focus({ preventScroll: region !== 1 }), 160);   // (it becomes visible as it slides in: .14 s, css/13)
       }
-      showToast(ui('editor.regionNow', { region: ui(['editor.regionSlide', 'editor.slides', 'editor.dockPanel', 'editor.menubar'][region]) }));
+      if (!quiet) showToast(ui('editor.regionNow', { region: ui(['editor.regionSlide', 'editor.slides', 'editor.dockPanel', 'editor.menubar', 'editor.whatsNewTitle'][region]) }));
       return true;
     },
     /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn

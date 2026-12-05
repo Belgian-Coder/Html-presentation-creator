@@ -484,7 +484,9 @@
     /** True when the menu was open. */
     closeMenu() {
       if (!this.menu || this.menu.hidden) return false;
+      const hadFocus = this.menu.contains(document.activeElement);
       this.menu.hidden = true;
+      if (hadFocus) editor.focusRegion(0, true);   // (the keyboard stays on the slide, not on the page)
       return true;
     },
     /** Right-click on an empty spot: a text box or shape there, or paste. */

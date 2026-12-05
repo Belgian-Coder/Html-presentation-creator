@@ -486,7 +486,7 @@
         return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
           escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
-      let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist">' +
+      let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
         tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
         routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
         '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +

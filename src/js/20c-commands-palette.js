@@ -253,7 +253,7 @@
       if (!state) return;
       if (!state.rows.length) { state.input.removeAttribute('aria-activedescendant'); return; }   // (nothing found: no row to point at)
       state.index = clamp(index, 0, state.rows.length - 1);
-      state.list.querySelectorAll('.palette-row').forEach(row => row.classList.toggle('is-current', Number(row.dataset.index) === state.index));
+      state.list.querySelectorAll('.palette-row').forEach(row => { const on = Number(row.dataset.index) === state.index; row.classList.toggle('is-current', on); if (on) row.setAttribute('aria-selected', 'true'); else row.removeAttribute('aria-selected'); });
       const current = state.list.querySelector('#paletteRow' + state.index);
       if (current) { if (state.index) current.scrollIntoView({ block: 'nearest' }); else state.list.scrollTop = 0; state.input.setAttribute('aria-activedescendant', current.id); }   // (the first row: its heading shows too)
     },

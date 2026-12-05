@@ -75,7 +75,7 @@
       const dialog = editor.openDialog(ui(mode === 'replace' ? 'editor.iconReplaceTitle' : 'editor.iconTitle'), { icon: 'shapes' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="icon-picker">' +
-        '<div class="icon-picker-tabs" role="tablist"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
+        '<div class="icon-picker-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.iconTabsLabel')) + '"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
         '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + '</button></div>' +
         '<div class="icon-pane" data-icon-pane="builtin"><div class="icon-picker-bar"><input type="search" data-icon-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
         '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +

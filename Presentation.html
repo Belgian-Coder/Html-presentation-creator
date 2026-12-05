@@ -880,7 +880,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-bar-race th, .fx-bar-race td { padding: 8px 14px; border-bottom: 1px solid var(--color-line); text-align: right; font-weight: 500; }
 .fx-bar-race th:first-child { text-align: left; }
 .fx-bar-race tr:first-child th { font-family: var(--font-mono); font-weight: 600; color: var(--color-text-muted); }
-.fx-bar-race.fx-live > table, .fx-bar-race.fx-still > table { display: none; }
+.fx-bar-race.fx-live > table, .fx-bar-race.fx-still > table { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the table stays for screen readers: the drawn chart is aria-hidden; same look as .sr-only) */
 .fx-bar-race .fx-br-click { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 /* the chart (made by the script): every row sits at --rank rows from the top, its bar is --v of the longest */
 .fx-bar-race:not(.fx-live):not(.fx-still) .fx-br-chart { display: none; }
@@ -4902,7 +4902,9 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* a section heading folds its section (17: foldSections): an arrow down open, right folded */
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }
 .editor-panel-body .editor-section-head::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn arrow, as on the Presentation tab cards) */
-.editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -45deg; }
+.editor-panel-body .editor-section-head[data-folded]::before { rotate: -45deg; }
+.editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; cursor: pointer; border-radius: 6px; }   /* (the heading's button: looks like the heading) */
+.editor-panel-body.is-cards .editor-section-head[data-folded]::after { rotate: -45deg; translate: -30% -50%; }   /* (the card arrow of a folded section) */
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
@@ -9737,6 +9739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "countdown.left": "left",
   "countdown.over": "over",
   "chapters.title": "Chapters",
+  "presenter.sideLabel": "Presenter tools",
   "chapters.hint": "hover here, or C to keep open",
   "chapters.planned": "Planned {time}",
   "chapters.took": "took {time}",
@@ -13161,6 +13164,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.linkMap": "Links between slides…",
   "controls.captions": "Captions of the video or sound (C)",
   "controls.narrated": "Play or pause the narration (Space)",
+  "keys.mediaPlay": "Pause or play the video of the slide (on a slide that has one; there K does not open this list: use ?)",
   "keys.mediaCaptions": "Captions of a video or sound (on a slide that has them; there C does not open the chapters: use Shift+C)",
   "keys.chaptersShift": "Chapters, also on a slide where C is captions",
   "media.blocks": "In a reusable block",
@@ -13471,6 +13475,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.keysPaletteTip": "Looking for an action, not a key? Press {keys} and type what you want.",
   "editor.helpWhat": "What is this?",
   "editor.helpAbout": "About this",
+  "editor.tabsLabel": "Panel tabs",
+  "editor.layoutTabsLabel": "Layout categories",
+  "texts.tabsLabel": "Text lists",
+  "route.tabsLabel": "Versions",
+  "editor.iconTabsLabel": "Icon sources",
+  "data.tabsLabel": "Tables",
+  "editor.insertTabsLabel": "Insert categories",
+  "editor.helpField": "About {field}",
   "cmd.whatsNew": "What's new",
   "editor.whatsNewTitle": "What's new",
   "editor.newIntro": "Small changes that make editing smoother.",
@@ -14730,9 +14742,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
-    // the button takes the keyboard (so Enter works at once) unless the person is typing somewhere
-    const typing = document.activeElement;
-    if (button && (!typing || typing === document.body || typing.matches('.editor-canvas'))) button.focus();
     setTimeout(() => fadeOut(toast), action ? CONFIG.toastActionMs : CONFIG.toastMs);
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
@@ -14848,6 +14857,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
 
+
+  /* ---- Tabs: ← → Home End go along the tabs of every role="tablist" and open the tab they reach (one handler for all) ---- */
+  document.addEventListener('keydown', event => {
+    const tab = event.target.closest && event.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
+    if (!list || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length);
+    const at = tabs.indexOf(tab);
+    if (at < 0) return;
+    event.preventDefault();
+    event.stopPropagation();   // (the arrows must not also move the selected element or the slide)
+    const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    const place = tabs.indexOf(next), kind = list.className;
+    next.focus();
+    next.click();
+    setTimeout(() => {   // (a part that draws its tabs again: the keyboard goes to the same place in the new row)
+      if (document.activeElement && document.activeElement.closest('[role="tab"]')) return;
+      const again = Array.from(document.querySelectorAll('[role="tablist"]')).find(each => each.className === kind);
+      const fresh = again && Array.from(again.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length)[place];
+      if (fresh) fresh.focus();
+    }, 60);
+  }, true);
   /* ===========================================================================
      4. INTERFACE TEXTS
      Every text of the presenter view, the settings panel, the drawers and the
@@ -15695,9 +15725,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      click and stay readable. data-cue-hidden remembers what was added ("inert", or "inert aria") so it is taken off
      again exactly, and never reaches a saved file or a still copy (cleanCopy, makeStillCopy). */
   /** Click items whose layout keeps them on screen before their click (their own parts do the moving): the plan cards, the versus screen, the ranking rows, the zoom spots. They stay readable and reachable for everyone. */
-  const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot';
+  const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot, .fx-marker .mk, .fx-cycle .cy-steps > li, .fx-multiples > ol > li, .fx-code-diff > .fx-hunk';
   /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil. */
-  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer';
+  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer, .fx-code-diff .fx-hunk:not(.is-revealed) .add, .fx-code-diff .fx-hunk.is-revealed .del';
   const cueAccess = {
     observer: null,
     /** Whether the cue state keeps an element off the slide now (it, or a click item it sits in, is hidden, or it is held back until its click): the one answer the reading view, the screen reader, the quiz choices, the agenda and the celebration ask. */
@@ -16591,6 +16621,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const playing = video.play();
         if (playing && playing.catch) playing.catch(() => { video.playRequested = false; });
       } else if (!payload.playing && !video.paused) video.pause();
+    },
+  };
+
+  /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
+  const mediaKey = {
+    videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
+    available() { return this.videos().length > 0; },
+    /** One playing video pauses; else the first one plays (from its start when it has ended). */
+    toggle() {
+      const videos = this.videos(), playing = videos.filter(video => !video.paused);
+      videos.forEach(video => { video.playRequested = true; });   // (a pause made here stays: the next click does not start it again, updateVideos)
+      if (playing.length) { playing.forEach(video => video.pause()); return; }
+      const video = videos[0], started = video.play();
+      if (started && started.catch) started.catch(() => { video.playRequested = false; });
     },
   };
 
@@ -21746,6 +21790,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       svg.appendChild(bandLayer); svg.appendChild(traceLayer); svg.appendChild(nodeLayer);
       el.appendChild(svg);
+      const said = document.createElement('ul');   // (the flows as words for screen readers; the drawing is hidden from them)
+      said.className = 'sr-only';
+      said.setAttribute('data-fx-runtime', '');
+      flows.forEach(flow => { const item = document.createElement('li'); item.textContent = flow.from + ' to ' + flow.to + ': ' + flow.value; said.appendChild(item); });
+      el.appendChild(said);
     },
     /** The slide comes on screen: the bands wipe in from the left (or stand finished with Back or less motion). */
     enter(el, scene, info) {
@@ -24326,6 +24375,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
     chaptersShift: ['Shift+C'],          // presenter view: the chapter list also with Shift+C (the way to it on a slide whose C is captions; checked by hand, not by isKey)
     hold: ['Shift+H'],                   // the audience window shows a hold screen; again: the current slide (checked by hand: H alone is the highlighter)
+    mediaPlay: ['k', 'K'],               // pauses or plays the video of the slide on screen (on a slide that has one; there K does not open the key list: use ?)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
     slideGrid: ['g', 'G'],               // presenter view: keep the Slides drawer (all slides as pictures) open
     texts: ['t', 'T'],                   // presenter view: keep the Texts drawer open
@@ -24610,6 +24660,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
+    else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
     else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
     else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
     else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
@@ -26459,6 +26510,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const isPast = index !== state.currentIndex && spentMs > 0;   // a slide already shown (also after going Back)
       const isOverTime = !isBackupSlide(index) && spentMs > estimateMs + CONFIG.pace.slideMarginMs;   // backup slides have no plan
       const row = chapterRows[index];
+      row.tabIndex = index === state.currentIndex ? 0 : -1;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
       const time = row.querySelector('.chapter-time');
       time.textContent = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
       time.classList.toggle('is-on-time', isPast && !isOverTime);
@@ -26828,7 +26880,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // the texts come from the interface texts (data-ui, see section 4)
     panel.innerHTML =
       '<div class="presenter-main"></div>' +
-      '<aside class="presenter-side">' +
+      '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
@@ -26954,6 +27006,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       chapterList.appendChild(button);
     });
     updateChapterListTitles();
+    chapterList.addEventListener('keydown', event => {   // ↑ ↓ Home End go along the chapters (the slide keys do not also fire)
+      if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) || !event.target.closest('button')) return;
+      const rows = chapterListButtons().filter(row => row.getClientRects().length), at = rows.indexOf(event.target.closest('button'));
+      event.preventDefault();
+      event.stopPropagation();
+      if (at >= 0) rows[event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
+    });
     panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
     reorderChapterList();
     textEditor.build(panel.querySelector('.texts-editor'));
@@ -27512,7 +27571,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
-    'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions', 'chaptersShift', 'hold'];
+    'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
   function showLastKey(event) {
@@ -31639,7 +31698,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderedFor = '';
       container.innerHTML =
         '<div class="presenter-label"><span data-ui="texts.title"></span> <small data-ui="texts.hint"></small></div>' +
-        '<div class="texts-tabs" role="tablist">' +
+        '<div class="texts-tabs" role="tablist" data-ui-aria-label="texts.tabsLabel">' +
           '<button role="tab" data-tab="slide" data-ui="texts.tabThisSlide"></button>' +
           '<button role="tab" data-tab="all" data-ui="texts.tabAllSlides"></button>' +
           '<button role="tab" data-tab="interface" data-ui="texts.tabInterface"></button>' +
@@ -35413,7 +35472,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
           escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
-      let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist">' +
+      let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
         tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
         routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
         '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +
@@ -36867,7 +36926,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
             '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></span></div>' +
-          '<div class="editor-tabs" role="tablist">' +
+          '<div class="editor-tabs" role="tablist" data-ui-aria-label="editor.tabsLabel">' +
             '<button role="tab" data-tab="element" data-ui-title="editor.tabElement">' + uiIcon('element') + '<span class="tab-label" data-ui="editor.tabElement"></span></button>' +
             '<button role="tab" data-tab="layers" data-ui-title="editor.tabLayers">' + uiIcon('layers') + '<span class="tab-label" data-ui="editor.tabLayers"></span></button>' +
             '<button role="tab" data-tab="animations" data-ui-title="editor.tabAnimations">' + uiIcon('animations') + '<span class="tab-label" data-ui="editor.tabAnimations"></span></button>' +
@@ -36925,20 +36984,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const tab = event.target.closest('.editor-tabs button[data-tab]');
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
-      // the panel's tabs: ← → go to the next tab and open it (as tabs do everywhere)
+      // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
       element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
-      element.querySelector('.editor-tabs').addEventListener('keydown', event => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
-        const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]'));
-        const index = tabs.indexOf(document.activeElement);
-        if (index < 0) return;
-        event.preventDefault();
-        event.stopPropagation();   // (the arrows must not also move the selected element)
-        const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-        next.focus();
-        this.panelTab = next.dataset.tab;
-        this.renderPanel();
-      });
       this.setUpSlideList();
       editorCanvas.setUp(element);
       editorTools.setUp();
@@ -37255,19 +37302,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return runs;
     },
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
-        2 the panel, 3 the menu bar. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
+        2 the panel, 3 the menu bar, 4 the What's new card (when it shows). A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
     cycleRegion(back) {
       const active = document.activeElement;
-      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : 0;
-      for (let step = 1; step <= 4; step++) {
-        const region = (now + (back ? -step : step) + 4) % 4;
+      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : active && active.closest('.help-new') ? 4 : 0;
+      for (let step = 1; step <= 5; step++) {
+        const region = (now + (back ? -step : step) + 5) % 5;
         if (this.focusRegion(region)) return;
       }
     },
-    focusRegion(region) {
+    focusRegion(region, quiet) {
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')
         : region === 3 ? this.element.querySelector('.editor-menubar button')
+        : region === 4 ? this.element.querySelector('.help-new .help-new-ok')
         : this.element.querySelector('.editor-canvas');
       if (!target || !target.getClientRects().length) return false;
       const dock = target.closest('.editor-dock');
@@ -37280,7 +37328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!sliding) return false;
         setTimeout(() => target.focus({ preventScroll: region !== 1 }), 160);   // (it becomes visible as it slides in: .14 s, css/13)
       }
-      showToast(ui('editor.regionNow', { region: ui(['editor.regionSlide', 'editor.slides', 'editor.dockPanel', 'editor.menubar'][region]) }));
+      if (!quiet) showToast(ui('editor.regionNow', { region: ui(['editor.regionSlide', 'editor.slides', 'editor.dockPanel', 'editor.menubar', 'editor.whatsNewTitle'][region]) }));
       return true;
     },
     /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn
@@ -37543,6 +37591,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tabs = document.createElement('div');
       tabs.className = 'editor-template-tabs';
       tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', ui('editor.layoutTabsLabel'));
       const segments = document.createElement('div');   // (a segmented control: its mark slides to the chosen tab, placeSegmentMark)
       segments.className = 'editor-segments';
       tabs.appendChild(segments);
@@ -37714,8 +37763,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         head.classList.add('editor-section-head');
         if (!cards) { head.dataset.icon = this.SECTION_ICONS[key] || 'deck'; head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon)); }   // (a section's small picture: Element tab)
-        head.setAttribute('role', 'button');
-        head.tabIndex = 0;
+        const toggle = document.createElement('button');   // (a heading that holds one button: a heading to find, a button to press)
+        toggle.type = 'button';
+        toggle.className = 'editor-section-toggle';
+        if (head.hasAttribute('data-ui')) { toggle.setAttribute('data-ui', head.getAttribute('data-ui')); head.removeAttribute('data-ui'); }
+        toggle.append(...Array.from(head.childNodes).filter(node => !(node.nodeType === 1 && node.matches('.ic'))));
+        head.append(toggle);
         head.dataset.section = key;
         this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));
       });
@@ -37725,7 +37778,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
     setFolded(head, folded) {
-      head.setAttribute('aria-expanded', String(!folded));
+      head.querySelector(':scope > button').setAttribute('aria-expanded', String(!folded));
+      head.toggleAttribute('data-folded', folded);
       if (head.nextElementSibling && head.nextElementSibling.matches('.editor-section')) head.nextElementSibling.hidden = folded;
     },
     foldedSections() {
@@ -37733,7 +37787,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
-      const folded = head.getAttribute('aria-expanded') === 'true';
+      const folded = head.querySelector(':scope > button').getAttribute('aria-expanded') === 'true';
       this.setFolded(head, folded);
       const all = this.foldedSections();
       all[head.dataset.section] = folded;
@@ -38091,6 +38145,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
         if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
         if (editorLayers.closeHistory()) return;   // the History list
+        if (editorHelp.closeNew()) return;   // the What's new card
         if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
         if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
         else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
@@ -38099,7 +38154,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
         else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
         else if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); }   // Esc in the style name: no style
+        else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
         else if (editorCanvas.selected) editorCanvas.selectElement(null);
         else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
         else if (escapeArmed) this.close();
@@ -46149,7 +46204,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const table = tables.find(other => other.name === this.selected) || tables[0] || null;
       this.selected = table ? table.name : '';
       const button = (act, label, extra) => '<button type="button" data-dt-act="' + act + '"' + (extra || '') + '>' + escapeHtml(ui(label)) + '</button>';
-      let html = '<p class="editor-note">' + escapeHtml(ui('data.windowNote')) + '</p><div class="data-tabs" role="tablist">' +
+      let html = '<p class="editor-note">' + escapeHtml(ui('data.windowNote')) + '</p><div class="data-tabs" role="tablist" aria-label="' + escapeHtml(ui('data.tabsLabel')) + '">' +
         tables.map(other => '<button type="button" role="tab" data-dt-pick="' + escapeHtml(other.name) + '" aria-selected="' + (other === table) + '"><b>' + escapeHtml(other.name) + '</b><small>' +
           escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
       if (table) {
@@ -47029,7 +47084,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = editor.openDialog(ui(mode === 'replace' ? 'editor.iconReplaceTitle' : 'editor.iconTitle'), { icon: 'shapes' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="icon-picker">' +
-        '<div class="icon-picker-tabs" role="tablist"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
+        '<div class="icon-picker-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.iconTabsLabel')) + '"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
         '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + '</button></div>' +
         '<div class="icon-pane" data-icon-pane="builtin"><div class="icon-picker-bar"><input type="search" data-icon-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
         '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
@@ -51105,7 +51160,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when the menu was open. */
     closeMenu() {
       if (!this.menu || this.menu.hidden) return false;
+      const hadFocus = this.menu.contains(document.activeElement);
       this.menu.hidden = true;
+      if (hadFocus) editor.focusRegion(0, true);   // (the keyboard stays on the slide, not on the page)
       return true;
     },
     /** Right-click on an empty spot: a text box or shape there, or paste. */
@@ -52719,7 +52776,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
       editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        '<div class="editor-segments insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
+        '<div class="editor-segments insert-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.insertTabsLabel')) + '">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
       if (!list) return;
@@ -53080,8 +53137,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.isOpen()) return;
       this.element.hidden = true;
       this.clearLights();
-      const target = editorForm.on ? editorForm.element : editor.element.querySelector('.editor-canvas');
-      if (target && target.focus) target.focus({ preventScroll: true });
+      if (editorForm.on) editorForm.element.focus({ preventScroll: true }); else editor.focusRegion(0, true);
     },
     /** Once: the bar's box and what it listens to. */
     build() {
@@ -55304,6 +55360,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.addEventListener('click', event => { const button = event.target.closest('[data-menu-id]'); if (button) { if (this.menu && this.menu.id === button.dataset.menuId) this.closeMenu(); else this.openMenu(button.dataset.menuId); } });
       bar.addEventListener('pointerover', event => { const button = event.target.closest('[data-menu-id]'); if (button && event.pointerType !== 'touch' && this.menu && this.menu.id !== button.dataset.menuId) this.openMenu(button.dataset.menuId); });   // one open: the pointer moves between them
       bar.addEventListener('keydown', event => this.onMenubarKey(event));
+      // one Tab stop for the whole bar (the arrow keys go along it): the button that had the keyboard last
+      bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });
+      bar.addEventListener('focusin', event => { const now = event.target.closest('[data-menu-id]'); if (now) bar.querySelectorAll('[data-menu-id]').forEach(button => { button.tabIndex = button === now ? 0 : -1; }); });
       // Alt alone (pressed and let go, nothing else in between) or F10: the keyboard on the menu bar
       window.addEventListener('keydown', event => { this.altAlone = event.key === 'Alt' && !event.repeat; }, true);
       window.addEventListener('pointermove', () => { this.altAlone = false; }, true);
@@ -55500,7 +55559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
     menuRowHtml(row) {
       if (row === '-') return '<hr>';
-      if (row.heading) return '<p class="editor-menu-heading">' + escapeHtml(ui(row.heading)) + '</p>';
+      if (row.heading) return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>';
       if (Array.isArray(row)) {
         const rows = row[1].map(inner => this.menuRowHtml(inner)).join('');
         return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
@@ -55601,6 +55660,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const index = buttons.indexOf(document.activeElement);
       if (index < 0) return;
       if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); buttons[(index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length].focus(); }
+      else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); buttons[event.key === 'Home' ? 0 : buttons.length - 1].focus(); }
+      else if (event.key === 'Tab') this.closeMenu();   // (the open menu closes; the keyboard moves on past the bar)
       else if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         const box = this.openMenu(buttons[index].dataset.menuId);
@@ -55617,6 +55678,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
       else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1].focus(); }   // the first / last row
       else if (event.key === 'Escape') { event.preventDefault(); this.closeMenu(true); }
+      else if (event.key === 'Tab') this.closeMenu(true);   // (back on its bar button, then the Tab moves on)
+      else if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {   // typeahead: the next row that starts with this letter
+        event.preventDefault();
+        const starts = row => (row.querySelector('.menu-label') || row).textContent.trim().toLowerCase().startsWith(event.key.toLowerCase());
+        const next = items.slice(index + 1).concat(items.slice(0, index + 1)).find(starts);
+        if (next) next.focus();
+      }
       else if (event.key === 'ArrowRight' && head) { event.preventDefault(); this.toggleSubmenu(head, true); head.nextElementSibling.querySelector('[data-command]').focus(); }   // (→ opens a submenu)
       else if (event.key === 'ArrowLeft' && inside) { event.preventDefault(); this.toggleSubmenu(inside.previousElementSibling, false); inside.previousElementSibling.focus(); }   // (← folds it)
       else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
@@ -56079,7 +56147,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!state) return;
       if (!state.rows.length) { state.input.removeAttribute('aria-activedescendant'); return; }   // (nothing found: no row to point at)
       state.index = clamp(index, 0, state.rows.length - 1);
-      state.list.querySelectorAll('.palette-row').forEach(row => row.classList.toggle('is-current', Number(row.dataset.index) === state.index));
+      state.list.querySelectorAll('.palette-row').forEach(row => { const on = Number(row.dataset.index) === state.index; row.classList.toggle('is-current', on); if (on) row.setAttribute('aria-selected', 'true'); else row.removeAttribute('aria-selected'); });
       const current = state.list.querySelector('#paletteRow' + state.index);
       if (current) { if (state.index) current.scrollIntoView({ block: 'nearest' }); else state.list.scrollTop = 0; state.input.setAttribute('aria-activedescendant', current.id); }   // (the first row: its heading shows too)
     },
@@ -58169,12 +58237,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       card.innerHTML = '<h3 id="helpNewTitle">' + escapeHtml(ui('editor.whatsNewTitle')) + '</h3><p>' + escapeHtml(ui('editor.newIntro')) + '</p><ul>' +
         WHATS_NEW.map(([icon, name]) => '<li>' + uiIcon(icon) + '<span><b>' + escapeHtml(ui('editor.new' + name)) + '</b> ' + escapeHtml(keyWords(ui('editor.new' + name + 'Text'))) + '</span></li>').join('') + '</ul>' +
         '<div class="help-new-foot"><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
-      card.querySelector('.help-new-ok').addEventListener('click', () => fadeOut(card));
+      card.querySelector('.help-new-ok').addEventListener('click', () => this.closeNew());
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
-      card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); fadeOut(card); } });
-      editor.element.appendChild(card);
+      card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
+      editor.element.querySelector('.editor-canvas').appendChild(card);   // (over the slide area, so the panel stays in view)
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
       try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }
+    },
+    /** Esc: closes the What's new card when it shows (the keyboard goes back to the slide if it was on the card). True when it was open. */
+    closeNew() {
+      const card = editor.element.querySelector('.help-new:not(.is-leaving)');
+      if (!card) return false;
+      const had = card.contains(document.activeElement);
+      fadeOut(card);
+      if (had) editor.focusRegion(0, true);
+      return true;
     },
     /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update. */
     onOpen() {
@@ -58189,9 +58266,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** After the panel is drawn: each explanation gets an ⓘ (shown with Tips off): a field's small text, a note as "About this". */
     markHelp(body) {
       this.hideHelp();
-      const label = ui('editor.helpWhat');
+      let counter = 0;
+      body.querySelectorAll('.editor-field').forEach(field => {   // (a field is named by its label text only, not by its note, buttons and ⓘ)
+        const name = field.querySelector(':scope > span');
+        if (!name) return;
+        name.id = name.id || 'fieldName' + (++counter) + '-' + Math.random().toString(36).slice(2, 6);
+        field.querySelectorAll('input, select, textarea').forEach(input => { if (!input.hasAttribute('aria-label')) input.setAttribute('aria-labelledby', name.id); });
+      });
       body.querySelectorAll('.editor-field > small').forEach(note => {
-        const field = note.parentElement;
+        const field = note.parentElement, name = field.querySelector(':scope > span'), label = name ? ui('editor.helpField', { field: name.textContent.trim() }) : ui('editor.helpWhat');
         field.classList.add('has-help');
         field.removeAttribute('title');   // (the pop-up is the explanation now, not the browser's tooltip too)
         field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">' + uiIcon('info') + '</i>');

@@ -461,9 +461,6 @@
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
-    // the button takes the keyboard (so Enter works at once) unless the person is typing somewhere
-    const typing = document.activeElement;
-    if (button && (!typing || typing === document.body || typing.matches('.editor-canvas'))) button.focus();
     setTimeout(() => fadeOut(toast), action ? CONFIG.toastActionMs : CONFIG.toastMs);
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
@@ -579,3 +576,24 @@
     });
   }
 
+
+  /* ---- Tabs: ← → Home End go along the tabs of every role="tablist" and open the tab they reach (one handler for all) ---- */
+  document.addEventListener('keydown', event => {
+    const tab = event.target.closest && event.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
+    if (!list || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length);
+    const at = tabs.indexOf(tab);
+    if (at < 0) return;
+    event.preventDefault();
+    event.stopPropagation();   // (the arrows must not also move the selected element or the slide)
+    const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    const place = tabs.indexOf(next), kind = list.className;
+    next.focus();
+    next.click();
+    setTimeout(() => {   // (a part that draws its tabs again: the keyboard goes to the same place in the new row)
+      if (document.activeElement && document.activeElement.closest('[role="tab"]')) return;
+      const again = Array.from(document.querySelectorAll('[role="tablist"]')).find(each => each.className === kind);
+      const fresh = again && Array.from(again.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length)[place];
+      if (fresh) fresh.focus();
+    }, 60);
+  }, true);

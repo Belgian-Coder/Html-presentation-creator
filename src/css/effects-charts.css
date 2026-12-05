@@ -91,7 +91,7 @@
 .fx-bar-race th, .fx-bar-race td { padding: 8px 14px; border-bottom: 1px solid var(--color-line); text-align: right; font-weight: 500; }
 .fx-bar-race th:first-child { text-align: left; }
 .fx-bar-race tr:first-child th { font-family: var(--font-mono); font-weight: 600; color: var(--color-text-muted); }
-.fx-bar-race.fx-live > table, .fx-bar-race.fx-still > table { display: none; }
+.fx-bar-race.fx-live > table, .fx-bar-race.fx-still > table { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the table stays for screen readers: the drawn chart is aria-hidden; same look as .sr-only) */
 .fx-bar-race .fx-br-click { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 /* the chart (made by the script): every row sits at --rank rows from the top, its bar is --v of the longest */
 .fx-bar-race:not(.fx-live):not(.fx-still) .fx-br-chart { display: none; }

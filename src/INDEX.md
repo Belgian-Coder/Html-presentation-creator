@@ -39,7 +39,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 344 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check
 - css/print.css, 74 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 472 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles, panel basics
+- css/editor-core.css [editor], 474 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles, panel basics
 - css/editor-dialogs.css [editor], 526 lines: Section 13: editor dialogs and windows (versions, routes, tables, + Slide, export, captions, languages, narration)
 - css/editor-panels.css [editor], 856 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker
 - css/editor-element.css [editor], 119 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
@@ -54,7 +54,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4251 lines, 252 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 4261 lines, 253 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -63,13 +63,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 167 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/02-state.js, 79 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
-- js/03-helpers.js, 581 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
+- js/03-helpers.js, 599 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/04-texts.js, 96 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 133 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 581 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/06-behaviours.js, 296 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
 - js/07-components-charts.js, 517 lines: Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
-- js/07-components-media.js, 546 lines: Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides
+- js/07-components-media.js, 560 lines: Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides
 - js/07-components-motion.js, 601 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line, the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 888 lines: Effects: odometer, donut, bar race, waffle, gauge, line draw (number and chart effects). Starts the EFFECTS block
 - js/07-fx-diagrams.js, 572 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
@@ -77,18 +77,18 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-compare-media.js, 374 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - js/07-fx-audience.js, 677 lines: Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction)
 - js/07-fx-special.js, 562 lines: Effects: particles, parallax, cube, zoom detail, fireworks
-- js/07-fx-analysis.js, 661 lines: Effects: waterfall, small multiples, sankey, decision tree (shared chart helpers first)
+- js/07-fx-analysis.js, 666 lines: Effects: waterfall, small multiples, sankey, decision tree (shared chart helpers first)
 - js/07-fx-what-if.js, 575 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 747 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-cover-title.js, 128 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
 - js/08-navigation.js, 362 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/09-controls-bar.js, 467 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 183 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
-- js/09-controls-input.js, 446 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
+- js/09-controls-input.js, 448 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
 - js/10-timer-rehearsals.js, 659 lines: Section 10: presenter timer, time plan, pace tracker, rehearsals (kept runs)
 - js/10-timer-rehearsal-audio.js, 468 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-timer-routes-stills.js, 555 lines: Section 10: talk versions (talkRoutes), speakers, production cues, makeStillCopy, cue parity, printSlides
-- js/10b-presenter-view.js [presenter], 717 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
+- js/10b-presenter-view.js [presenter], 725 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-more.js [presenter], 344 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/11-presenter-drawers.js [presenter], 140 lines: Section 11: the four drawers of the presenter view
 - js/11b-private-preview.js [presenter], 315 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
@@ -113,8 +113,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-routes.js [editor], 636 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-core.js [editor], 442 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts
 - js/17-editor-save.js [editor], 582 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, exports), new presentation, PDF, cue sheet
-- js/17-editor-slides.js [editor], 735 lines: Section 17: editor methods for slides (select, insert, change layout, move), the screen and the slide list
-- js/17-editor-panel.js [editor], 866 lines: Section 17: editor methods to add a slide, the right panel (Slide and Presentation tabs) and editor keys. Closes `editor`
+- js/17-editor-slides.js [editor], 724 lines: Section 17: editor methods for slides (select, insert, change layout, move), the screen and the slide list
+- js/17-editor-panel.js [editor], 873 lines: Section 17: editor methods to add a slide, the right panel (Slide and Presentation tabs) and editor keys. Closes `editor`
 - js/17-editor-layouts.js [editor], 461 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
 - js/17-editor-outline-pictures.js [editor], 699 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-export.js [editor], 550 lines: Section 17: exportScope, editorShowPack, readingVersion (shared copies)
@@ -138,22 +138,22 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-check-findings.js [editor], 568 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts
 - js/19-tools-panel.js [editor], 704 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours, changes from the panel, buttons, inserted blocks
 - js/19-tools-clipboard.js [editor], 756 lines: Section 19: editorTools methods for clipboard and keys, and several elements (align, spread, move)
-- js/19-tools-groups.js [editor], 538 lines: Section 19: editorTools methods for groups, stagger, zoom, timeline drag, right-click menu, find and replace. Closes `editorTools`
+- js/19-tools-groups.js [editor], 540 lines: Section 19: editorTools methods for groups, stagger, zoom, timeline drag, right-click menu, find and replace. Closes `editorTools`
 - js/20-editor-extras.js [editor], 490 lines: Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names
 - js/20-extras-style-appearance.js [editor], 362 lines: Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing
 - js/20-extras-canvas-slides.js [editor], 472 lines: Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list
 - js/20-editor-gallery.js [editor], 196 lines: Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step)
 - js/20-insert-gallery.js [editor], 192 lines: Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide
 - js/20-editor-comments.js [editor], 197 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
-- js/20-editor-find.js [editor], 280 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
+- js/20-editor-find.js [editor], 279 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
 - js/20b-editor-motion.js [editor], 585 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, timeline
 - js/20b-motion-path.js [editor], 786 lines: Section 20b: editorMotion methods for Record, the easing window, motion path, draw a path, morph pairing
 - js/20c-editor-commands.js [editor], 598 lines: Section 20c: COMMANDS table, COMMAND_WORDS, editorTour (guided tour), editorA11y
-- js/20c-commands-menus.js [editor], 549 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
+- js/20c-commands-menus.js [editor], 561 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 623 lines: Section 20c: editorCommands methods for find an action, selection bar, number labels, empty slide. Closes `editorCommands`
 - js/20d-editor-timeline.js [editor], 918 lines: Section 20d: editorTimeline, the animation panel along the bottom
 - js/20e-editor-code.js [editor], 741 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)
-- js/20e-editor-help.js [editor], 142 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
+- js/20e-editor-help.js [editor], 157 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-welcome.js [editor], 120 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
 - js/20e-editor-share.js [editor], 122 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20f-editor-touch.js [editor], 960 lines: Section 20f: editorTouch, tablets and phones

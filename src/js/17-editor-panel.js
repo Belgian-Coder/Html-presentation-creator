@@ -236,6 +236,7 @@
       const tabs = document.createElement('div');
       tabs.className = 'editor-template-tabs';
       tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', ui('editor.layoutTabsLabel'));
       const segments = document.createElement('div');   // (a segmented control: its mark slides to the chosen tab, placeSegmentMark)
       segments.className = 'editor-segments';
       tabs.appendChild(segments);
@@ -407,8 +408,12 @@
         }
         head.classList.add('editor-section-head');
         if (!cards) { head.dataset.icon = this.SECTION_ICONS[key] || 'deck'; head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon)); }   // (a section's small picture: Element tab)
-        head.setAttribute('role', 'button');
-        head.tabIndex = 0;
+        const toggle = document.createElement('button');   // (a heading that holds one button: a heading to find, a button to press)
+        toggle.type = 'button';
+        toggle.className = 'editor-section-toggle';
+        if (head.hasAttribute('data-ui')) { toggle.setAttribute('data-ui', head.getAttribute('data-ui')); head.removeAttribute('data-ui'); }
+        toggle.append(...Array.from(head.childNodes).filter(node => !(node.nodeType === 1 && node.matches('.ic'))));
+        head.append(toggle);
         head.dataset.section = key;
         this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));
       });
@@ -418,7 +423,8 @@
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
     setFolded(head, folded) {
-      head.setAttribute('aria-expanded', String(!folded));
+      head.querySelector(':scope > button').setAttribute('aria-expanded', String(!folded));
+      head.toggleAttribute('data-folded', folded);
       if (head.nextElementSibling && head.nextElementSibling.matches('.editor-section')) head.nextElementSibling.hidden = folded;
     },
     foldedSections() {
@@ -426,7 +432,7 @@
     },
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
-      const folded = head.getAttribute('aria-expanded') === 'true';
+      const folded = head.querySelector(':scope > button').getAttribute('aria-expanded') === 'true';
       this.setFolded(head, folded);
       const all = this.foldedSections();
       all[head.dataset.section] = folded;
@@ -784,6 +790,7 @@
         if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
         if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
         if (editorLayers.closeHistory()) return;   // the History list
+        if (editorHelp.closeNew()) return;   // the What's new card
         if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
         if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
         else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
@@ -792,7 +799,7 @@
         else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
         else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
         else if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); }   // Esc in the style name: no style
+        else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
         else if (editorCanvas.selected) editorCanvas.selectElement(null);
         else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
         else if (escapeArmed) this.close();

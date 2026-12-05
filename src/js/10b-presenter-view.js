@@ -40,6 +40,7 @@
       const isPast = index !== state.currentIndex && spentMs > 0;   // a slide already shown (also after going Back)
       const isOverTime = !isBackupSlide(index) && spentMs > estimateMs + CONFIG.pace.slideMarginMs;   // backup slides have no plan
       const row = chapterRows[index];
+      row.tabIndex = index === state.currentIndex ? 0 : -1;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
       const time = row.querySelector('.chapter-time');
       time.textContent = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
       time.classList.toggle('is-on-time', isPast && !isOverTime);
@@ -409,7 +410,7 @@
     // the texts come from the interface texts (data-ui, see section 4)
     panel.innerHTML =
       '<div class="presenter-main"></div>' +
-      '<aside class="presenter-side">' +
+      '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
@@ -535,6 +536,13 @@
       chapterList.appendChild(button);
     });
     updateChapterListTitles();
+    chapterList.addEventListener('keydown', event => {   // ↑ ↓ Home End go along the chapters (the slide keys do not also fire)
+      if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) || !event.target.closest('button')) return;
+      const rows = chapterListButtons().filter(row => row.getClientRects().length), at = rows.indexOf(event.target.closest('button'));
+      event.preventDefault();
+      event.stopPropagation();
+      if (at >= 0) rows[event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
+    });
     panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
     reorderChapterList();
     textEditor.build(panel.querySelector('.texts-editor'));
