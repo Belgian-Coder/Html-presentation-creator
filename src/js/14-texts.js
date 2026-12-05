@@ -77,6 +77,12 @@
     const read = readCountUpValue(text);
     return read ? read.value : null;
   }
+  /** A number typed for a count-up with words around it ("1,2 Md €", "€ 40", "50 %"): { before, number, value, after } (value in data-to's form), or null when there is no one number in it. */
+  function splitCountUpTyped(text) {
+    const match = String(text).trim().match(/^(\D*?)([-\u2212]?\d(?:[\d.,\s\u00a0\u202f]*\d)?)(\D*)$/);
+    const value = match ? parseCountUpValue(match[2]) : null;
+    return value === null ? null : { before: match[1], number: match[2], value, after: match[3] };
+  }
   /** A count-up keeps the decimal sign that was typed: a comma always, a point when it would otherwise show a comma. */
   function keepCountUpMark(element, text) {
     const read = readCountUpValue(text);

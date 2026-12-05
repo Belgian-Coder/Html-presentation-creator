@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for keyframe editor and the Element tab, second half of 18-canvas-element.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element)
-//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast (from 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations-2, 03c-interface)
+//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast, splitCountUpTyped (from 14-texts, 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations-2, 03c-interface)
 //@ where: editor-only
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);
@@ -120,9 +120,10 @@
         autoplay: () => { if (value) media.removeAttribute('data-play-step'); else media.setAttribute('data-play-step', '1'); },   // with the slide, or on its first click (the number is chosen next to it)
         soundHidden: () => { element.toggleAttribute('data-badge-hidden', !!value); },   // its speaker not shown while presenting (css/05)
         countUp: () => {
-          const number = parseCountUpValue(value);
-          if (number === null) { showToast(ui('editor.badNumber')); return; }
-          writeTextItem({ kind: 'number', element: numberElement, typed: value }, number);
+          const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
+          if (!parts) { showToast(this.badNumberText()); return; }
+          writeTextItem({ kind: 'number', element: numberElement, typed: parts.number }, parts.value);
+          this.placeCountUpWords(numberElement, parts);
         },
         countFrom: () => { const from = parseFloat(value); if (Number.isFinite(from) && from !== 0) numberElement.setAttribute('data-from', String(from)); else numberElement.removeAttribute('data-from'); },
         countDuration: () => { const ms = clamp(parseInt(value, 10) || 0, 0, 20000); if (ms && ms !== CONFIG.countUp.durationMs) numberElement.setAttribute('data-duration', String(ms)); else numberElement.removeAttribute('data-duration'); },

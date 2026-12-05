@@ -457,7 +457,7 @@
       let value = input.value;
       if (setting.type === 'number' || setting.type === 'clicks') {
         const number = parseFloat(value);
-        if (!Number.isFinite(number)) { showToast(ui('editor.badNumber')); editor.renderPanel(); return; }
+        if (!Number.isFinite(number)) { showToast(editorCanvas.badNumberText()); editor.renderPanel(); return; }
         value = clamp((setting.step || 1) < 1 ? Math.round(number * 100) / 100 : Math.round(number), setting.min, setting.max);
       } else if (setting.type === 'list') {
         value = String(value).split('\n').map(line => line.trim()).filter(Boolean);

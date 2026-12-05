@@ -9785,6 +9785,928 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ]
 }
 </script>
+  <!-- SAMPLE WORDS: the English texts of the starters and the layouts in other slide languages. "words": "English text":
+       [one text per language in "languages"]. A starter, New presentation's title and a layout added with + Slide use them when
+       the slides are written in that language (<html lang>); a text node is matched whole (spaces trimmed). A key
+       "previous text|text" is used before "text" when the text node before it in the same heading or paragraph is "previous text". -->
+  <script type="application/json" id="deckSampleWords">
+{
+  "languages": ["fr", "nl"],
+  "words": {
+    "New presentation": ["Présentation", "Presentatie"],
+    "?": [" ?", "?"],
+    "Over time": ["Au fil du temps", "Door de tijd"],
+    "Who leads, year by year": ["Qui mène, année après année", "Wie leidt, jaar na jaar"],
+    "Item": ["Élément", "Item"],
+    "Out of every 100": ["Sur 100", "Op elke 100"],
+    "How many people said yes": ["Combien de personnes ont dit oui", "Hoeveel mensen ja zeiden"],
+    "of 100": ["sur 100", "op 100"],
+    "answered yes in the survey": ["ont répondu oui à l’enquête", "antwoordden ja in de enquête"],
+    "Where we stand": ["Où nous en sommes", "Waar we staan"],
+    "Customer satisfaction": ["Satisfaction client", "Klanttevredenheid"],
+    "of customers are happy": ["des clients sont satisfaits", "van de klanten is tevreden"],
+    "Growth": ["Croissance", "Groei"],
+    "Users,": ["Utilisateurs,", "Gebruikers,"],
+    "month by month": ["mois par mois", "maand per maand"],
+    "Jan": ["janv", "jan"],
+    "Feb": ["févr", "feb"],
+    "Mar": ["mars", "mrt"],
+    "Apr": ["avr", "apr"],
+    "May": ["mai", "mei"],
+    "Jun": ["juin", "jun"],
+    "Jul": ["juil", "jul"],
+    "Aug": ["août", "aug"],
+    "Conversion": ["Conversion", "Conversie"],
+    "From visitor to": ["Du visiteur au", "Van bezoeker tot"],
+    "customer": ["client", "klant"],
+    "Visitors": ["Visiteurs", "Bezoekers"],
+    "Sign-ups": ["Inscriptions", "Inschrijvingen"],
+    "Trials": ["Essais", "Proefperiodes"],
+    "Customers": ["Clients", "Klanten"],
+    "Activity": ["Activité", "Activiteit"],
+    "Twenty weeks,": ["Vingt semaines,", "Twintig weken,"],
+    "getting busier": ["de plus en plus chargées", "steeds drukker"],
+    "Less": ["Moins", "Minder"],
+    "More": ["Plus", "Meer"],
+    "Where we are": ["Où nous sommes", "Waar we zijn"],
+    "Six places,": ["Six lieux,", "Zes plaatsen,"],
+    "one team": ["une équipe", "één team"],
+    "Brussels": ["Bruxelles", "Brussel"],
+    "Singapore": ["Singapour", "Singapore"],
+    "The formula": ["La formule", "De formule"],
+    "How good things": ["Comment les bonnes choses", "Hoe goede dingen"],
+    "come together": ["se rejoignent", "samenkomen"],
+    "A clear idea": ["Une idée claire", "Een helder idee"],
+    "The right team": ["La bonne équipe", "Het juiste team"],
+    "A product people love": ["Un produit qu’on adore", "Een product waar mensen van houden"],
+    "Topic": ["Sujet", "Onderwerp"],
+    "One idea, many branches": ["Une idée, plusieurs branches", "Eén idee, veel takken"],
+    "Our idea": ["Notre idée", "Ons idee"],
+    "Audience": ["Public", "Publiek"],
+    "Goals": ["Objectifs", "Doelen"],
+    "Timeline": ["Calendrier", "Tijdlijn"],
+    "Risks": ["Risques", "Risico’s"],
+    "Team": ["Équipe", "Team"],
+    "Structure": ["Structure", "Structuur"],
+    "Who does what": ["Qui fait quoi", "Wie doet wat"],
+    "Director": ["Direction", "Directeur"],
+    "Engineering": ["Ingénierie", "Engineering"],
+    "Design": ["Design", "Ontwerp"],
+    "Research": ["Recherche", "Onderzoek"],
+    "Operations": ["Opérations", "Operaties"],
+    "Where they meet": ["Là où elles se rejoignent", "Waar ze samenkomen"],
+    "Three skills, one sweet spot": ["Trois compétences, un point idéal", "Drie vaardigheden, één ideale plek"],
+    "People": ["Humain", "Mensen"],
+    "Sweet spot": ["Point idéal", "Ideale plek"],
+    "Process": ["Processus", "Proces"],
+    "A loop that never stops": ["Une boucle sans fin", "Een lus die nooit stopt"],
+    "Keep improving": ["Toujours s’améliorer", "Blijf verbeteren"],
+    "Plan": ["Planifier", "Plannen"],
+    "Build": ["Construire", "Bouwen"],
+    "Test": ["Tester", "Testen"],
+    "Learn": ["Apprendre", "Leren"],
+    "Share": ["Partager", "Delen"],
+    "Levels": ["Niveaux", "Niveaus"],
+    "Built layer by layer": ["Construit couche par couche", "Laag per laag gebouwd"],
+    "Vision": ["Vision", "Visie"],
+    "The goal everyone shares": ["L’objectif commun", "Het doel dat iedereen deelt"],
+    "Strategy": ["Stratégie", "Strategie"],
+    "How we plan to get there": ["Comment nous comptons y arriver", "Hoe we er willen komen"],
+    "Projects": ["Projets", "Projecten"],
+    "The work in progress": ["Le travail en cours", "Het werk dat loopt"],
+    "Habits": ["Habitudes", "Gewoontes"],
+    "What we do every week": ["Ce que nous faisons chaque semaine", "Wat we elke week doen"],
+    "Basics": ["Bases", "Basis"],
+    "The solid ground below": ["Le socle solide", "De stevige grond eronder"],
+    "What you see is only": ["Ce que vous voyez n’est que", "Wat je ziet, is maar"],
+    "the tip": ["la partie visible", "het topje"],
+    "Visible item": ["Élément visible", "Zichtbaar item"],
+    "Another one": ["Un autre", "Nog een"],
+    "A third": ["Un troisième", "Een derde"],
+    "Hidden item": ["Élément caché", "Verborgen item"],
+    "Another hidden one": ["Un autre caché", "Nog een verborgen"],
+    "Deeper still": ["Plus profond encore", "Nog dieper"],
+    "The real cost": ["Le vrai coût", "De echte kost"],
+    "Old habits": ["Vieilles habitudes", "Oude gewoontes"],
+    "Surprises": ["Surprises", "Verrassingen"],
+    "Prioritising": ["Prioriser", "Prioriteiten"],
+    "Where does each idea": ["Où chaque idée va-t-elle", "Waar hoort elk idee"],
+    "Where does each idea|land": ["atterrir", "thuis"],
+    "land": ["porter", "aankomen"],
+    "belong": ["se ranger", "thuis"],
+    "Quick wins": ["Gains rapides", "Snelle winst"],
+    "Idea one": ["Idée un", "Idee een"],
+    "Big bets": ["Grands paris", "Grote gokken"],
+    "Idea two": ["Idée deux", "Idee twee"],
+    "Idea three": ["Idée trois", "Idee drie"],
+    "Fill-ins": ["Bouche-trous", "Opvullers"],
+    "Idea four": ["Idée quatre", "Idee vier"],
+    "Skip": ["À laisser", "Overslaan"],
+    "Idea five": ["Idée cinq", "Idee vijf"],
+    "Effort": ["Effort", "Inspanning"],
+    "Workflow": ["Flux de travail", "Werkstroom"],
+    "Work moves": ["Le travail avance", "Het werk schuift"],
+    "left to right": ["de gauche à droite", "van links naar rechts"],
+    "To do": ["À faire", "Te doen"],
+    "Doing": ["En cours", "Bezig"],
+    "Done": ["Fait", "Klaar"],
+    "Write the outline": ["Écrire le plan", "De opbouw schrijven"],
+    "Draft the slides": ["Ébaucher les diapos", "De slides opmaken"],
+    "Review with the team": ["Relire avec l’équipe", "Nalezen met het team"],
+    "Fix the feedback": ["Traiter les retours", "De feedback verwerken"],
+    "Present it": ["Présenter", "Presenteren"],
+    "The big picture": ["Vue d’ensemble", "Het grote plaatje"],
+    "Everything circles": ["Tout tourne autour", "Alles draait rond"],
+    "one idea": ["d’une idée", "één idee"],
+    "Core idea": ["Idée centrale", "Kernidee"],
+    "Who does the work and who benefits": ["Qui fait le travail et qui en profite", "Wie het werk doet en wie er baat bij heeft"],
+    "How the work flows from start to end": ["Comment le travail avance du début à la fin", "Hoe het werk loopt van begin tot eind"],
+    "Tools": ["Outils", "Tools"],
+    "What makes the work faster and safer": ["Ce qui rend le travail plus rapide et plus sûr", "Wat het werk sneller en veiliger maakt"],
+    "Data": ["Données", "Data"],
+    "What we measure to know it works": ["Ce que nous mesurons pour savoir que ça marche", "Wat we meten om te weten dat het werkt"],
+    "Culture": ["Culture", "Cultuur"],
+    "The habits that keep it going": ["Les habitudes qui font durer", "De gewoontes die het gaande houden"],
+    "A new idea": ["Une nouvelle idée", "Een nieuw idee"],
+    "Connect the dots,": ["Reliez les points,", "Verbind de punten,"],
+    "see the idea": ["voyez l’idée", "zie het idee"],
+    "A bright idea": ["Une idée lumineuse", "Een helder idee"],
+    "One short line about it": ["Une ligne courte à son sujet", "Eén korte regel erover"],
+    "The people behind it": ["Les personnes derrière", "De mensen erachter"],
+    "Meet the": ["Voici", "Maak kennis met het"],
+    "team": ["l’équipe", "team"],
+    "Photo": ["Photo", "Foto"],
+    "Name": ["Nom", "Naam"],
+    "Role": ["Rôle", "Rol"],
+    "Words that": ["Des mots qui", "Woorden die"],
+    "hit": ["frappent", "raken"],
+    "Make every word": ["Chaque mot doit", "Laat elk woord"],
+    "Incoming": ["Nouveau", "Binnenkomend"],
+    "A message": ["Un message", "Er verschijnt"],
+    "appears": ["apparaît", "een bericht"],
+    "The signal beats the noise": ["Le signal plutôt que le bruit", "Het signaal wint van de ruis"],
+    "Say it once, say it clearly.": ["Dites-le une fois, dites-le clairement.", "Zeg het één keer, zeg het duidelijk."],
+    "Departures": ["Départs", "Vertrek"],
+    "Next stop:": ["Prochain arrêt :", "Volgende halte:"],
+    "the point": ["l’essentiel", "de kern"],
+    "Next stop: Clarity": ["Prochain arrêt : Clarté", "Volgende halte: Helderheid"],
+    "Gate 12 · Boarding": ["Porte 12 · Embarquement", "Gate 12 · Instappen"],
+    "Departs in 5 minutes": ["Départ dans 5 minutes", "Vertrekt over 5 minuten"],
+    "Remember": ["À retenir", "Onthoud"],
+    "Three phrases,": ["Trois phrases,", "Drie zinnen,"],
+    "one per click": ["une par clic", "één per klik"],
+    "A good slide": ["Une bonne diapo", "Een goede slide"],
+    "says one thing": ["dit une seule chose", "zegt één ding"],
+    ", says it": [", la dit", ", zegt het"],
+    "plainly": ["simplement", "eenvoudig"],
+    ", and then": [", puis", ", en gaat dan"],
+    "steps aside": ["s’efface", "opzij"],
+    "Before and after": ["Avant et après", "Voor en na"],
+    "One word": ["Un mot", "Eén woord"],
+    "changes": ["change", "verandert"],
+    "Presenting is": ["Présenter, c’est", "Presenteren is"],
+    "hard": ["difficile", "moeilijk"],
+    "easy": ["facile", "makkelijk"],
+    "Say it": ["Dites-le", "Zeg het"],
+    "big": ["en grand", "groot"],
+    "Momentum": ["Élan", "Vaart"],
+    "The colours keep moving, and a light sweeps across once.": ["Les couleurs bougent sans cesse, et une lumière passe une fois.", "De kleuren blijven bewegen, en één keer schuift er een licht over."],
+    "Themes": ["Thèmes", "Thema’s"],
+    "What good talks": ["Ce que les bons exposés", "Wat goede presentaties"],
+    "share": ["ont en commun", "gemeen hebben"],
+    "Pause": ["Pause", "Pauze"],
+    "Clarity": ["Clarté", "Helderheid"],
+    "Notes": ["Notes", "Notities"],
+    "Humour": ["Humour", "Humor"],
+    "Story": ["Histoire", "Verhaal"],
+    "Rhythm": ["Rythme", "Ritme"],
+    "Eye contact": ["Regard", "Oogcontact"],
+    "Pace": ["Tempo", "Tempo"],
+    "Breath": ["Souffle", "Adem"],
+    "Visuals": ["Visuels", "Beeld"],
+    "Voice": ["Voix", "Stem"],
+    "Slides": ["Diapos", "Slides"],
+    "Contrast": ["Contraste", "Contrast"],
+    "Practice": ["Pratique", "Oefening"],
+    "Questions": ["Questions", "Vragen"],
+    "Energy": ["Énergie", "Energie"],
+    "Live demo": ["Démo en direct", "Live demo"],
+    "Three commands,": ["Trois commandes,", "Drie commando’s,"],
+    "three clicks": ["trois clics", "drie klikken"],
+    "Compare": ["Comparer", "Vergelijken"],
+    "Before and": ["Avant et", "Voor en"],
+    "after": ["après", "na"],
+    "Before": ["Avant", "Voor"],
+    "Slow and messy": ["Lent et désordonné", "Traag en rommelig"],
+    "After": ["Après", "Na"],
+    "Clean and fast": ["Net et rapide", "Netjes en snel"],
+    "Decision": ["Décision", "Beslissing"],
+    "Worth the": ["Un bon", "Het"],
+    "trade-off": ["compromis", "compromis waard"],
+    "Quick to set up": ["Vite installé", "Snel opgezet"],
+    "Saves hours": ["Fait gagner des heures", "Bespaart uren"],
+    "Easy to learn": ["Facile à apprendre", "Makkelijk te leren"],
+    "Pros": ["Pour", "Voordelen"],
+    "Monthly fee": ["Abonnement mensuel", "Maandelijkse kost"],
+    "Needs training": ["Demande une formation", "Vraagt opleiding"],
+    "Cons": ["Contre", "Nadelen"],
+    "Head to head": ["Face à face", "Rechtstreeks vergeleken"],
+    "Two ways,": ["Deux voies,", "Twee wegen,"],
+    "one choice": ["un choix", "één keuze"],
+    "Build it": ["Le développer", "Zelf bouwen"],
+    "Fits us exactly": ["Exactement adapté", "Past precies"],
+    "Slower to start": ["Plus lent au départ", "Trager om te starten"],
+    "We own the code": ["Le code est à nous", "De code is van ons"],
+    "Buy it": ["L’acheter", "Kopen"],
+    "Ready this week": ["Prêt cette semaine", "Klaar deze week"],
+    "Less control": ["Moins de contrôle", "Minder controle"],
+    "Options": ["Options", "Opties"],
+    "Pick the": ["Choisissez la", "Kies het"],
+    "right plan": ["bonne formule", "juiste plan"],
+    "Starter": ["Débutant", "Starter"],
+    "per month": ["par mois", "per maand"],
+    "One project": ["Un projet", "Eén project"],
+    "Basic support": ["Support de base", "Basisondersteuning"],
+    "Weekly report": ["Rapport hebdomadaire", "Wekelijks rapport"],
+    "Best choice": ["Meilleur choix", "Beste keuze"],
+    "Ten projects": ["Dix projets", "Tien projecten"],
+    "Priority support": ["Support prioritaire", "Voorrang bij ondersteuning"],
+    "Daily report": ["Rapport quotidien", "Dagelijks rapport"],
+    "Large": ["Grand", "Groot"],
+    "Unlimited projects": ["Projets illimités", "Onbeperkt projecten"],
+    "Named contact": ["Contact attitré", "Vaste contactpersoon"],
+    "Live dashboard": ["Tableau de bord en direct", "Live dashboard"],
+    "Ranking": ["Classement", "Rangschikking"],
+    "Our": ["Notre", "Onze"],
+    "top five": ["top cinq", "top vijf"],
+    "Ease of use": ["Facilité d’utilisation", "Gebruiksgemak"],
+    "Anyone can start": ["Tout le monde peut commencer", "Iedereen kan starten"],
+    "Speed": ["Vitesse", "Snelheid"],
+    "Fast every day": ["Rapide chaque jour", "Elke dag snel"],
+    "Price": ["Prix", "Prijs"],
+    "Fair for what it does": ["Juste pour ce qu’il fait", "Eerlijk voor wat het doet"],
+    "Support": ["Support", "Ondersteuning"],
+    "Answers within a day": ["Réponse en un jour", "Antwoord binnen een dag"],
+    "Looks": ["Apparence", "Uitzicht"],
+    "Nice, but not vital": ["Agréable, mais pas vital", "Mooi, maar niet essentieel"],
+    "Product": ["Produit", "Product"],
+    "Same page,": ["Même page,", "Dezelfde pagina,"],
+    "every screen": ["tous les écrans", "elk scherm"],
+    "Demo": ["Démo", "Demo"],
+    "From address to": ["De l’adresse à la", "Van adres tot"],
+    "page": ["page", "pagina"],
+    "Revenue bridge": ["Pont des revenus", "Omzetbrug"],
+    "From 120 to": ["De 120 à", "Van 120 naar"],
+    ", step by step": [", étape par étape", ", stap voor stap"],
+    "Start": ["Départ", "Start"],
+    "Last year's revenue, in thousands.": ["Revenus de l’an dernier, en milliers.", "Omzet van vorig jaar, in duizenden."],
+    "New customers": ["Nouveaux clients", "Nieuwe klanten"],
+    "The new pricing page brought 35 more.": ["La nouvelle page des tarifs en a apporté 35 de plus.", "De nieuwe prijspagina bracht er 35 meer op."],
+    "Upsell": ["Montée en gamme", "Upsell"],
+    "Existing customers moved to bigger plans.": ["Des clients existants sont passés à des formules plus grandes.", "Bestaande klanten stapten over naar grotere plannen."],
+    "Churn": ["Départs", "Verloop"],
+    "Eighteen left, most of them in the first month.": ["Dix-huit sont partis, surtout le premier mois.", "Achttien vertrokken, de meesten in de eerste maand."],
+    "Discounts": ["Remises", "Kortingen"],
+    "The spring offer cost nine.": ["L’offre de printemps en a coûté neuf.", "De lenteactie kostte er negen."],
+    "Total": ["Total", "Totaal"],
+    "A net gain of 30, and a quarter to build on.": ["Un gain net de 30, et un trimestre sur lequel bâtir.", "Een nettowinst van 30, en een kwartaal om op te bouwen."],
+    "Vendor comparison": ["Comparaison des fournisseurs", "Leveranciers vergeleken"],
+    "ahead": ["en tête", "voorop"],
+    "The road|ahead": ["devant nous", "voor ons"],
+    "Quality": ["Qualité", "Kwaliteit"],
+    "Reach": ["Portée", "Bereik"],
+    "Security": ["Sécurité", "Veiligheid"],
+    "Rival A": ["Concurrent A", "Concurrent A"],
+    "Rival B": ["Concurrent B", "Concurrent B"],
+    "Rival C": ["Concurrent C", "Concurrent C"],
+    "climbed": ["en hausse", "stijgt"],
+    ", pricing slipped": [", prix en baisse", ", prijs zakt"],
+    "Onboarding": ["Prise en main", "Opstart"],
+    "Reliability": ["Fiabilité", "Betrouwbaarheid"],
+    "Docs": ["Documentation", "Documentatie"],
+    "Pricing": ["Tarifs", "Prijzen"],
+    "Mobile app": ["Appli mobile", "Mobiele app"],
+    "Us against the market": ["Nous face au marché", "Wij tegenover de markt"],
+    "Ahead on five,": ["En tête sur cinq,", "Voorop op vijf,"],
+    "behind on price": ["derrière sur le prix", "achter op prijs"],
+    "Warranty": ["Garantie", "Garantie"],
+    "Delivery": ["Livraison", "Levering"],
+    "Brand": ["Marque", "Merk"],
+    "Markets": ["Marchés", "Markten"],
+    "Spend, retention and": ["Dépenses, fidélité et", "Uitgaven, trouw en"],
+    "size": ["taille", "grootte"],
+    "Nordics": ["Pays nordiques", "Noordse landen"],
+    "France": ["France", "Frankrijk"],
+    "Iberia": ["Péninsule ibérique", "Iberië"],
+    "Italy": ["Italie", "Italië"],
+    "Poland": ["Pologne", "Polen"],
+    "Regions": ["Régions", "Regio’s"],
+    "Six regions,": ["Six régions,", "Zes regio’s,"],
+    "one scale": ["une échelle", "één schaal"],
+    "North": ["Nord", "Noord"],
+    "South": ["Sud", "Zuid"],
+    "East": ["Est", "Oost"],
+    "West": ["Ouest", "West"],
+    "Online": ["En ligne", "Online"],
+    "Stores": ["Magasins", "Winkels"],
+    "Where customers come from": ["D’où viennent les clients", "Waar klanten vandaan komen"],
+    "From channel to": ["Du canal au", "Van kanaal tot"],
+    "Channel": ["Canal", "Kanaal"],
+    "Stage": ["Étape", "Fase"],
+    "Result": ["Résultat", "Resultaat"],
+    "Which way,": ["Quelle voie,", "Welke weg,"],
+    "and why": ["et pourquoi", "en waarom"],
+    "Where should we host it?": ["Où l’héberger ?", "Waar hosten we het?"],
+    "Our own servers": ["Nos propres serveurs", "Onze eigen servers"],
+    "Full control, but we run everything": ["Contrôle total, mais nous gérons tout", "Volledige controle, maar we beheren alles"],
+    "Public cloud": ["Cloud public", "Publieke cloud"],
+    "Fast to start, we pay as we grow": ["Rapide à lancer, on paie selon la croissance", "Snel gestart, we betalen naargelang we groeien"],
+    "Hybrid": ["Hybride", "Hybride"],
+    "The best of both, and the most to manage": ["Le meilleur des deux, et le plus à gérer", "Het beste van beide, en het meeste beheer"],
+    "Conversation": ["Conversation", "Gesprek"],
+    "A chat,": ["Une conversation,", "Een chat,"],
+    "message by message": ["message par message", "bericht per bericht"],
+    "online": ["en ligne", "online"],
+    "Did the new release go out?": ["La nouvelle version est sortie ?", "Is de nieuwe versie uit?"],
+    "Yes, an hour ago. Nothing broke.": ["Oui, il y a une heure. Rien n’a cassé.", "Ja, een uur geleden. Niets kapot."],
+    "Great. Any feedback from the first users?": ["Super. Des retours des premiers utilisateurs ?", "Top. Al feedback van de eerste gebruikers?"],
+    "A few messages already. People like the faster start.": ["Quelques messages déjà. Les gens aiment le démarrage plus rapide.", "Al een paar berichten. Mensen vinden de snellere start fijn."],
+    "Nice. Can you send me the numbers?": ["Bien. Vous pouvez m’envoyer les chiffres ?", "Fijn. Kun je me de cijfers sturen?"],
+    "Sending them now.": ["Je les envoie.", "Ik stuur ze nu."],
+    "Right now": ["En ce moment", "Nu meteen"],
+    "The day starts with": ["La journée commence par", "De dag begint met"],
+    "a buzz": ["une vibration", "een zoem"],
+    "Tuesday, 12 March": ["Mardi 12 mars", "Dinsdag 12 maart"],
+    "9 min ago": ["il y a 9 min", "9 min geleden"],
+    "Your report is ready to read.": ["Votre rapport est prêt.", "Je rapport is klaar om te lezen."],
+    "Calendar": ["Agenda", "Agenda"],
+    "5 min ago": ["il y a 5 min", "5 min geleden"],
+    "Team meeting starts in 15 minutes.": ["La réunion d’équipe commence dans 15 minutes.", "Het teamoverleg begint over 15 minuten."],
+    "Messages": ["Messages", "Berichten"],
+    "2 min ago": ["il y a 2 min", "2 min geleden"],
+    "Are we still on for lunch at noon?": ["On déjeune toujours à midi ?", "Gaan we nog altijd middageten om twaalf uur?"],
+    "Reminders": ["Rappels", "Herinneringen"],
+    "now": ["maintenant", "nu"],
+    "Send the slides before the talk.": ["Envoyer les diapos avant l’exposé.", "De slides sturen voor de presentatie."],
+    "Code change": ["Modification du code", "Codewijziging"],
+    "One change": ["Un changement", "Eén wijziging"],
+    "at a time": ["à la fois", "tegelijk"],
+    "Memories": ["Souvenirs", "Herinneringen"],
+    "A pile of": ["Une pile de", "Een stapel"],
+    "moments": ["moments", "momenten"],
+    "Summer trip": ["Voyage d’été", "Zomerreis"],
+    "Lake at dawn": ["Lac à l’aube", "Meer bij dageraad"],
+    "Market day": ["Jour de marché", "Marktdag"],
+    "New friends": ["Nouveaux amis", "Nieuwe vrienden"],
+    "Long road": ["Longue route", "Lange weg"],
+    "Home again": ["De retour", "Weer thuis"],
+    "Exercise": ["Exercice", "Oefening"],
+    "Try it": ["Essayez", "Probeer het"],
+    "yourself": ["vous-même", "zelf"],
+    "minutes to try it": ["minutes pour essayer", "minuten om het te proberen"],
+    "Your turn": ["À vous", "Jouw beurt"],
+    "Spin the": ["Faites tourner la", "Draai aan het"],
+    "wheel": ["roue", "rad"],
+    "Planning": ["Planification", "Planning"],
+    "Testing": ["Tests", "Testen"],
+    "Feedback": ["Retours", "Feedback"],
+    "Launch": ["Lancement", "Lancering"],
+    "Training": ["Formation", "Opleiding"],
+    "Guess first": ["Devinez d’abord", "Raad eerst"],
+    "What is": ["Qu’est-ce qui est", "Wat zit hier"],
+    "hidden": ["caché", "verborgen"],
+    "here?": ["ici ?", "?"],
+    "The answer": ["La réponse", "Het antwoord"],
+    "Scratch me": ["Grattez-moi", "Kras me open"],
+    "Live poll": ["Sondage en direct", "Live peiling"],
+    "What do you use": ["Qu’utilisez-vous", "Wat gebruik je"],
+    "most": ["le plus", "het meest"],
+    "Whiteboard": ["Tableau blanc", "Whiteboard"],
+    "Handouts": ["Documents", "Hand-outs"],
+    "Reactions": ["Réactions", "Reacties"],
+    "Show some": ["Montrez un peu", "Toon wat"],
+    "love": ["d’amour", "liefde"],
+    "Send a reaction!": ["Envoyez une réaction !", "Stuur een reactie!"],
+    "Before launch": ["Avant le lancement", "Voor de lancering"],
+    "Ready to": ["Prêt à", "Klaar om te"],
+    "go": ["partir", "starten"],
+    "Content reviewed": ["Contenu relu", "Inhoud nagelezen"],
+    "Slides tested on the big screen": ["Diapos testées sur grand écran", "Slides getest op het grote scherm"],
+    "Handouts printed": ["Documents imprimés", "Hand-outs afgedrukt"],
+    "Questions prepared": ["Questions préparées", "Vragen voorbereid"],
+    "Backup copy saved": ["Copie de secours enregistrée", "Reservekopie bewaard"],
+    "Watch closely": ["Regardez bien", "Kijk goed"],
+    "Words made of": ["Des mots faits de", "Woorden van"],
+    "particles": ["particules", "deeltjes"],
+    "Ideas take shape": ["Les idées prennent forme", "Ideeën krijgen vorm"],
+    "Then they move on": ["Puis elles avancent", "Dan gaan ze verder"],
+    "Depth": ["Profondeur", "Diepte"],
+    "A scene with": ["Une scène avec de la", "Een scène met"],
+    "depth": ["profondeur", "diepte"],
+    "Reach the summit": ["Atteindre le sommet", "Bereik de top"],
+    "One step at a time": ["Un pas à la fois", "Stap voor stap"],
+    "Four topics": ["Quatre sujets", "Vier onderwerpen"],
+    "One cube,": ["Un cube,", "Eén kubus,"],
+    "four faces": ["quatre faces", "vier zijden"],
+    "Decide what matters most.": ["Décidez ce qui compte le plus.", "Beslis wat het belangrijkst is."],
+    "Make the smallest useful thing.": ["Faites la plus petite chose utile.", "Maak het kleinste nuttige ding."],
+    "Learn from real people.": ["Apprenez de vraies personnes.", "Leer van echte mensen."],
+    "Tell the story clearly.": ["Racontez l’histoire clairement.", "Vertel het verhaal helder."],
+    "Look closer": ["Regardez de plus près", "Kijk van dichterbij"],
+    "The dashboard,": ["Le tableau de bord,", "Het dashboard,"],
+    "up close": ["de près", "van dichtbij"],
+    "Sales": ["Ventes", "Verkoop"],
+    "Rating": ["Note", "Score"],
+    "The headline number": ["Le chiffre clé", "Het hoofdcijfer"],
+    "Growth over eight weeks": ["Croissance sur huit semaines", "Groei over acht weken"],
+    "The newest orders": ["Les dernières commandes", "De nieuwste bestellingen"],
+    "Three spots tell the story: one number, one trend, one list.": ["Trois zones racontent l’histoire : un chiffre, une tendance, une liste.", "Drie plekken vertellen het verhaal: één cijfer, één trend, één lijst."],
+    "The end": ["Fin", "Einde"],
+    "Questions, ideas,": ["Questions, idées,", "Vragen, ideeën,"],
+    "feedback?": ["remarques ?", "feedback?"],
+    "Thank you": ["Merci", "Bedankt"],
+    "What if": ["Et si", "Wat als"],
+    "Move the price,": ["Changez le prix,", "Verschuif de prijs,"],
+    "watch the profit": ["voyez le bénéfice", "zie de winst"],
+    "Units sold": ["Unités vendues", "Verkochte stuks"],
+    "Revenue": ["Revenus", "Omzet"],
+    "Margin": ["Marge", "Marge"],
+    "Cheap": ["Bon marché", "Goedkoop"],
+    "Today": ["Aujourd’hui", "Vandaag"],
+    "Change in conversion, percentage points": ["Évolution de la conversion, en points de pourcentage", "Verandering in conversie, in procentpunten"],
+    "Did it": ["Est-ce que ça", "Heeft het"],
+    "move the needle?": ["a fait bouger les choses ?", "verschil gemaakt?"],
+    "Search": ["Recherche", "Zoeken"],
+    "Checkout": ["Paiement", "Afrekenen"],
+    "Website": ["Site web", "Website"],
+    "Topic · date": ["Sujet · date", "Onderwerp · datum"],
+    "Big title of the talk": ["Grand titre de l’exposé", "Grote titel van de presentatie"],
+    "One line that says what this is about.": ["Une ligne qui dit de quoi il s’agit.", "Eén regel die zegt waarover het gaat."],
+    "Name of the next": ["Nom du prochain", "Naam van het volgende"],
+    "chapter": ["chapitre", "hoofdstuk"],
+    "Title of this slide": ["Titre de cette diapo", "Titel van deze slide"],
+    "First point": ["Premier point", "Eerste punt"],
+    "Second point": ["Deuxième point", "Tweede punt"],
+    "Third point": ["Troisième point", "Derde punt"],
+    "Three points,": ["Trois points,", "Drie punten,"],
+    "optional small note": ["petite note facultative", "optionele kleine noot"],
+    "Three things to know": ["Trois choses à savoir", "Drie dingen om te weten"],
+    "Card title": ["Titre de la carte", "Titel van de kaart"],
+    "One short line of text": ["Une ligne de texte courte", "Eén korte regel tekst"],
+    "The numbers": ["Les chiffres", "De cijfers"],
+    "what the number means": ["ce que le chiffre signifie", "wat het cijfer betekent"],
+    "a percentage": ["un pourcentage", "een percentage"],
+    "days": ["jours", "dagen"],
+    "a number with a unit": ["un chiffre avec une unité", "een getal met een eenheid"],
+    "Image with a story": ["Une image qui raconte", "Een beeld met een verhaal"],
+    "First point about the picture": ["Premier point sur l’image", "Eerste punt over het beeld"],
+    "Your image here": ["Votre image ici", "Je beeld hier"],
+    "One sentence the audience should remember.": ["Une phrase que le public doit retenir.", "Eén zin die het publiek moet onthouden."],
+    "Name, role": ["Nom, fonction", "Naam, functie"],
+    "Manual step": ["Étape manuelle", "Manuele stap"],
+    "Takes days": ["Prend des jours", "Duurt dagen"],
+    "Automated": ["Automatisé", "Geautomatiseerd"],
+    "Takes minutes": ["Prend quelques minutes", "Duurt minuten"],
+    "Question": ["Question", "Vraag"],
+    "What do you think happens next?": ["À votre avis, que se passe-t-il ensuite ?", "Wat denk je dat er nu gebeurt?"],
+    "Answer:": ["Réponse :", "Antwoord:"],
+    "the answer appears on the next click.": ["la réponse apparaît au clic suivant.", "het antwoord verschijnt bij de volgende klik."],
+    "Quick quiz": ["Petit quiz", "Snelle quiz"],
+    "Which answer is": ["Quelle réponse est", "Welk antwoord is"],
+    "right": ["la bonne", "juist"],
+    "A plausible answer": ["Une réponse plausible", "Een aannemelijk antwoord"],
+    "The right answer": ["La bonne réponse", "Het juiste antwoord"],
+    "✓ Correct": ["✓ Correct", "✓ Juist"],
+    "A tempting answer": ["Une réponse tentante", "Een verleidelijk antwoord"],
+    "How it works": ["Comment ça marche", "Hoe het werkt"],
+    "Step one": ["Étape un", "Stap een"],
+    "What happens here": ["Ce qui se passe ici", "Wat hier gebeurt"],
+    "Step two": ["Étape deux", "Stap twee"],
+    "Step three": ["Étape trois", "Stap drie"],
+    "Step four": ["Étape quatre", "Stap vier"],
+    "Agenda · click a chapter": ["Programme · cliquez sur un chapitre", "Agenda · klik op een hoofdstuk"],
+    "What this talk": ["Ce que cet exposé", "Wat deze presentatie"],
+    "covers": ["aborde", "behandelt"],
+    "cards with icons": ["des cartes avec icônes", "kaarten met iconen"],
+    "numbers that count up": ["des chiffres qui défilent", "cijfers die optellen"],
+    "A chart": ["Un graphique", "Een grafiek"],
+    "bars from a small table": ["des barres tirées d’un petit tableau", "staven uit een kleine tabel"],
+    "One effect": ["Un effet", "Eén effect"],
+    "per click": ["par clic", "per klik"],
+    "Pops in with a spring": ["Surgit avec un rebond", "Springt erin met een veer"],
+    "Slides in from the left": ["Glisse depuis la gauche", "Schuift in van links"],
+    "Comes into focus": ["Devient net", "Wordt scherp"],
+    "Lights up in amber": ["S’allume en ambre", "Licht amber op"],
+    "Gets crossed out": ["Est barré", "Wordt doorgestreept"],
+    "Fades away": ["S’estompe", "Vervaagt"],
+    "Disappears": ["Disparaît", "Verdwijnt"],
+    "What the numbers show, in one line": ["Ce que montrent les chiffres, en une ligne", "Wat de cijfers tonen, in één regel"],
+    "Benchmark": ["Banc d’essai", "Benchmark"],
+    "Ahead on": ["En tête sur", "Voorop bij"],
+    "every test": ["chaque test", "elke test"],
+    "Score on four tests, higher is better": ["Score sur quatre tests, plus haut c’est mieux", "Score op vier tests, hoger is beter"],
+    "Ours": ["Nous", "Wij"],
+    "Accuracy": ["Précision", "Nauwkeurigheid"],
+    "Cost efficiency": ["Rentabilité", "Kostenefficiëntie"],
+    "Trends": ["Tendances", "Trends"],
+    "Growing": ["Une croissance", "Groeit"],
+    "faster": ["plus rapide", "sneller"],
+    "than the rest": ["que les autres", "dan de rest"],
+    "Monthly active users, in thousands": ["Utilisateurs actifs par mois, en milliers", "Maandelijks actieve gebruikers, in duizenden"],
+    "Over the years": ["Au fil des ans", "Door de jaren heen"],
+    "Who": ["Qui", "Wie"],
+    "overtook": ["a dépassé", "haalde"],
+    "whom": ["qui", "wie in"],
+    "Active users by product, in thousands. Each click moves to the next year.": ["Utilisateurs actifs par produit, en milliers. Chaque clic passe à l’année suivante.", "Actieve gebruikers per product, in duizenden. Elke klik gaat naar het volgende jaar."],
+    "Breakdown": ["Répartition", "Opdeling"],
+    "Revenue by": ["Revenus par", "Omzet per"],
+    "line of business": ["activité", "bedrijfsonderdeel"],
+    "Revenue per quarter, in millions": ["Revenus par trimestre, en millions", "Omzet per kwartaal, in miljoenen"],
+    "Hardware": ["Matériel", "Hardware"],
+    "Software": ["Logiciel", "Software"],
+    "Services": ["Services", "Diensten"],
+    "Performance": ["Performance", "Prestaties"],
+    "Every release is": ["Chaque version est", "Elke versie is"],
+    "Response time per release, in milliseconds. Each click adds a phase.": ["Temps de réponse par version, en millisecondes. Chaque clic ajoute une phase.", "Reactietijd per versie, in milliseconden. Elke klik voegt een fase toe."],
+    "Network": ["Réseau", "Netwerk"],
+    "Server": ["Serveur", "Server"],
+    "Render": ["Rendu", "Weergave"],
+    "Most points on": ["Le plus de points sur", "De meeste punten bij"],
+    "Points per test, 100 at most": ["Points par test, 100 au maximum", "Punten per test, maximaal 100"],
+    "Cost": ["Coût", "Kost"],
+    "Morph between slides": ["Morphing entre diapos", "Morph tussen slides"],
+    "Small": ["Petit", "Klein"],
+    "moves and grows": ["se déplace et grandit", "beweegt en groeit"],
+    "Second": ["Second", "Tweede"],
+    "moves to the left": ["va vers la gauche", "gaat naar links"],
+    "A short": ["Un court", "Een korte"],
+    "screen recording": ["enregistrement d’écran", "schermopname"],
+    "Scan for the": ["Scannez pour les", "Scan voor de"],
+    "slides": ["diapos", "slides"],
+    "Or type the link:": ["Ou tapez le lien :", "Of typ de link:"],
+    "Short break": ["Courte pause", "Korte pauze"],
+    "Back at": ["Retour à", "Terug om"],
+    "Backup": ["Réserve", "Reserve"],
+    "Details for": ["Détails pour les", "Details voor"],
+    "questions": ["questions", "vragen"],
+    "Only shown when someone asks.": ["Affiché seulement si quelqu’un le demande.", "Alleen getoond als iemand ernaar vraagt."],
+    "Detail": ["Détail", "Detail"],
+    "Value": ["Valeur", "Waarde"],
+    "Source": ["Source", "Bron"],
+    "First detail": ["Premier détail", "Eerste detail"],
+    "Where it comes from": ["D’où ça vient", "Waar het vandaan komt"],
+    "Second detail": ["Deuxième détail", "Tweede detail"],
+    "Third detail": ["Troisième détail", "Derde detail"],
+    "The big number": ["Le grand chiffre", "Het grote getal"],
+    "Visitors this year": ["Visiteurs cette année", "Bezoekers dit jaar"],
+    "people came to the open day": ["personnes à la journée portes ouvertes", "mensen kwamen naar de opendeurdag"],
+    "Share of the total": ["Part du total", "Aandeel in het totaal"],
+    "Where the budget goes": ["Où va le budget", "Waar het budget naartoe gaat"],
+    "Budget by area, in thousands": ["Budget par domaine, en milliers", "Budget per domein, in duizenden"],
+    "Travel": ["Déplacements", "Reizen"],
+    "Other": ["Autre", "Andere"],
+    "The one number to remember": ["Le seul chiffre à retenir", "Het ene getal om te onthouden"],
+    "of what? Say it in": ["de quoi ? Dites-le en", "van wat? Zeg het in"],
+    "one line": ["une ligne", "één regel"],
+    "Why it matters, on the next click.": ["Pourquoi c’est important, au clic suivant.", "Waarom het telt, bij de volgende klik."],
+    "Roadmap": ["Feuille de route", "Stappenplan"],
+    "The road": ["La route", "De weg"],
+    "First milestone": ["Première étape", "Eerste mijlpaal"],
+    "What it delivers": ["Ce qu’elle apporte", "Wat het oplevert"],
+    "Second milestone": ["Deuxième étape", "Tweede mijlpaal"],
+    "Third milestone": ["Troisième étape", "Derde mijlpaal"],
+    "The launch": ["Le lancement", "De lancering"],
+    "Event or team · date": ["Événement ou équipe · date", "Evenement of team · datum"],
+    "Thank": ["Merci", "Dank"],
+    "you": ["beaucoup", "je"],
+    "Questions?": ["Des questions ?", "Vragen?"],
+    "Scan for the slides": ["Scannez pour les diapos", "Scan voor de slides"],
+    "Pitch · Your name · Date": ["Pitch · Votre nom · Date", "Pitch · Je naam · Datum"],
+    "Your company or idea in one line": ["Votre entreprise ou idée en une ligne", "Je bedrijf of idee in één regel"],
+    "What you do, and for whom.": ["Ce que vous faites, et pour qui.", "Wat je doet, en voor wie."],
+    "Start with the one sentence you want them to remember, then say who you are.": ["Commencez par la phrase que vous voulez qu’on retienne, puis dites qui vous êtes.", "Begin met de ene zin die ze moeten onthouden, zeg dan wie je bent."],
+    "The problem": ["Le problème", "Het probleem"],
+    "The problem your customers have": ["Le problème de vos clients", "Het probleem van je klanten"],
+    "Who has the problem": ["Qui a ce problème", "Wie het probleem heeft"],
+    "What it costs them today": ["Ce qu’il leur coûte aujourd’hui", "Wat het hen vandaag kost"],
+    "Why nobody has fixed it yet": ["Pourquoi personne ne l’a encore résolu", "Waarom niemand het al heeft opgelost"],
+    "Tell one short, true story about the problem instead of listing facts.": ["Racontez une histoire courte et vraie sur le problème au lieu d’énumérer des faits.", "Vertel één kort, waar verhaal over het probleem in plaats van feiten op te sommen."],
+    "Our solution": ["Notre solution", "Onze oplossing"],
+    "What we do about it": ["Ce que nous y faisons", "Wat we eraan doen"],
+    "Benefit one": ["Avantage un", "Voordeel een"],
+    "Why it matters to the customer": ["Pourquoi c’est important pour le client", "Waarom het telt voor de klant"],
+    "Benefit two": ["Avantage deux", "Voordeel twee"],
+    "Benefit three": ["Avantage trois", "Voordeel drie"],
+    "Three benefits at most, each one about the customer and not about your technology.": ["Trois avantages au plus, chacun sur le client et non sur votre technologie.", "Hoogstens drie voordelen, telkens over de klant en niet over je technologie."],
+    "The market": ["Le marché", "De markt"],
+    "The opportunity": ["L’opportunité", "De kans"],
+    "How big is the market?": ["Quelle est la taille du marché ?", "Hoe groot is de markt?"],
+    "potential customers (name your source)": ["clients potentiels (citez votre source)", "potentiële klanten (noem je bron)"],
+    "Use one number you can defend, and name where it comes from.": ["Utilisez un seul chiffre que vous pouvez défendre, et dites d’où il vient.", "Gebruik één getal dat je kunt verdedigen, en zeg waar het vandaan komt."],
+    "Why us": ["Pourquoi nous", "Waarom wij"],
+    "Us versus": ["Nous face", "Wij tegenover"],
+    "the alternatives": ["aux alternatives", "de alternatieven"],
+    "Alternatives": ["Alternatives", "Alternatieven"],
+    "What customers use today": ["Ce que les clients utilisent aujourd’hui", "Wat klanten vandaag gebruiken"],
+    "Where it falls short": ["Où ça ne suffit pas", "Waar het tekortschiet"],
+    "What it costs them": ["Ce que ça leur coûte", "Wat het hen kost"],
+    "Us": ["Nous", "Wij"],
+    "What we do better": ["Ce que nous faisons mieux", "Wat wij beter doen"],
+    "Proof: a number or a name": ["La preuve : un chiffre ou un nom", "Bewijs: een cijfer of een naam"],
+    "Why it is hard to copy": ["Pourquoi c’est difficile à copier", "Waarom het moeilijk te kopiëren is"],
+    "Be fair to the alternatives: a fair comparison is more believable.": ["Soyez juste envers les alternatives : une comparaison honnête est plus crédible.", "Wees eerlijk tegenover de alternatieven: een eerlijke vergelijking is geloofwaardiger."],
+    "Traction": ["Traction", "Tractie"],
+    "Proof that it works": ["La preuve que ça marche", "Bewijs dat het werkt"],
+    "customers or users so far": ["clients ou utilisateurs à ce jour", "klanten of gebruikers tot nu toe"],
+    "growth per month": ["de croissance par mois", "groei per maand"],
+    "months": ["mois", "maanden"],
+    "since the first customer": ["depuis le premier client", "sinds de eerste klant"],
+    "Show real numbers, even small ones. A true 12 beats a vague “growing fast”.": ["Montrez de vrais chiffres, même petits. Un vrai 12 vaut mieux qu’un vague « croissance rapide ».", "Toon echte cijfers, ook kleine. Een echte 12 is beter dan een vaag ‘we groeien snel’."],
+    "Business model": ["Modèle économique", "Verdienmodel"],
+    "How we": ["Comment nous", "Hoe we"],
+    "make money": ["gagnons de l’argent", "geld verdienen"],
+    "What is included": ["Ce qui est inclus", "Wat erin zit"],
+    "A second benefit": ["Un deuxième avantage", "Een tweede voordeel"],
+    "A third benefit": ["Un troisième avantage", "Een derde voordeel"],
+    "Everything in Basic": ["Tout ce qu’offre Basic", "Alles van Basic"],
+    "One more benefit": ["Un avantage de plus", "Nog een voordeel"],
+    "Another benefit": ["Un autre avantage", "Een ander voordeel"],
+    "Everything in Plus": ["Tout ce qu’offre Plus", "Alles van Plus"],
+    "a month": ["par mois", "per maand"],
+    "Most chosen": ["Le plus choisi", "Meest gekozen"],
+    "Say which plan you want most people to choose, and why.": ["Dites quelle formule vous voulez que la plupart choisissent, et pourquoi.", "Zeg welk plan je de meeste mensen wilt laten kiezen, en waarom."],
+    "Where we go next": ["Où nous allons", "Waar we naartoe gaan"],
+    "Next 3 months": ["Les 3 prochains mois", "Volgende 3 maanden"],
+    "The goal, and the proof we got there": ["L’objectif, et la preuve que nous l’avons atteint", "Het doel, en het bewijs dat we er zijn"],
+    "Months 4 to 6": ["Mois 4 à 6", "Maand 4 tot 6"],
+    "The goal for this step": ["L’objectif de cette étape", "Het doel van deze stap"],
+    "Months 7 to 12": ["Mois 7 à 12", "Maand 7 tot 12"],
+    "Year two": ["Deuxième année", "Jaar twee"],
+    "The vision": ["La vision", "De visie"],
+    "Name results, not activities: people remember milestones.": ["Citez des résultats, pas des activités : on retient les étapes clés.", "Noem resultaten, geen activiteiten: mensen onthouden mijlpalen."],
+    "What customers say": ["Ce que disent les clients", "Wat klanten zeggen"],
+    "“A real sentence from a real customer.”": ["« Une vraie phrase d’un vrai client. »", "‘Een echte zin van een echte klant.’"],
+    "Customer name, company": ["Nom du client, entreprise", "Naam van de klant, bedrijf"],
+    "Use a real quote with a real name, ideally from someone your audience knows.": ["Utilisez une vraie citation avec un vrai nom, idéalement de quelqu’un que votre public connaît.", "Gebruik een echt citaat met een echte naam, liefst van iemand die je publiek kent."],
+    "The ask": ["La demande", "De vraag"],
+    "What we ask of you": ["Ce que nous vous demandons", "Wat we van je vragen"],
+    "The amount, partner or introduction we need": ["Le montant, le partenaire ou la mise en relation qu’il nous faut", "Het bedrag, de partner of de introductie die we nodig hebben"],
+    "What you get in return": ["Ce que vous recevez en retour", "Wat je ervoor terugkrijgt"],
+    "The next step, with a date": ["La prochaine étape, avec une date", "De volgende stap, met een datum"],
+    "Say the ask clearly, then stop talking and let them answer.": ["Formulez la demande clairement, puis taisez-vous et laissez-les répondre.", "Zeg de vraag duidelijk, zwijg dan en laat hen antwoorden."],
+    "Thank you for listening": ["Merci de votre attention", "Bedankt om te luisteren"],
+    "Your contact:": ["Votre contact :", "Je contact:"],
+    "End on your contact details, not on a slide that says nothing.": ["Terminez sur vos coordonnées, pas sur une diapo qui ne dit rien.", "Eindig met je contactgegevens, niet met een slide die niets zegt."],
+    "Team update": ["Point d’équipe", "Teamupdate"],
+    "Team update · Month": ["Point d’équipe · Mois", "Teamupdate · Maand"],
+    "What the team did, and what comes next": ["Ce que l’équipe a fait, et la suite", "Wat het team deed, en wat er komt"],
+    "Prepared by your name.": ["Préparé par votre nom.", "Voorbereid door je naam."],
+    "Say the period you cover and how long you will take.": ["Dites quelle période vous couvrez et combien de temps vous prendrez.", "Zeg over welke periode het gaat en hoelang je nodig hebt."],
+    "Highlights": ["Temps forts", "Hoogtepunten"],
+    "What went well": ["Ce qui a bien marché", "Wat goed ging"],
+    "A result we are proud of": ["Un résultat dont nous sommes fiers", "Een resultaat waar we trots op zijn"],
+    "A problem we solved": ["Un problème que nous avons résolu", "Een probleem dat we oplosten"],
+    "Someone to thank": ["Quelqu’un à remercier", "Iemand om te bedanken"],
+    "Start with good news, it sets the tone. Be honest about the rest later.": ["Commencez par les bonnes nouvelles, elles donnent le ton. Soyez honnête sur le reste ensuite.", "Begin met goed nieuws, dat zet de toon. Wees daarna eerlijk over de rest."],
+    "Key numbers": ["Chiffres clés", "Kerncijfers"],
+    "How we did against our goals": ["Nos résultats face à nos objectifs", "Hoe we het deden tegenover onze doelen"],
+    "your first number, and its goal": ["votre premier chiffre, et son objectif", "je eerste cijfer, en het doel ervan"],
+    "your second number, in percent": ["votre deuxième chiffre, en pour cent", "je tweede cijfer, in procent"],
+    "days per release": ["jours par version", "dagen per versie"],
+    "your third number, with its unit": ["votre troisième chiffre, avec son unité", "je derde cijfer, met de eenheid"],
+    "Three numbers at most. For each one, say whether it is good or bad.": ["Trois chiffres au plus. Pour chacun, dites s’il est bon ou mauvais.", "Hoogstens drie cijfers. Zeg bij elk of het goed of slecht is."],
+    "Status of the work": ["État du travail", "Stand van het werk"],
+    "Status": ["État", "Stand"],
+    "Where": ["Où en est", "Waar"],
+    "the work stands": ["le travail", "het werk staat"],
+    "Task one": ["Tâche un", "Taak een"],
+    "Task two": ["Tâche deux", "Taak twee"],
+    "Task three": ["Tâche trois", "Taak drie"],
+    "Task four": ["Tâche quatre", "Taak vier"],
+    "Task five": ["Tâche cinq", "Taak vijf"],
+    "Not started": ["Pas commencé", "Niet gestart"],
+    "In progress": ["En cours", "Bezig"],
+    "Finished": ["Terminé", "Klaar"],
+    "Click through the board and say one sentence per card.": ["Parcourez le tableau et dites une phrase par carte.", "Klik door het bord en zeg één zin per kaart."],
+    "Trend": ["Tendance", "Trend"],
+    "How the main number moved": ["Comment le chiffre principal a évolué", "Hoe het hoofdcijfer evolueerde"],
+    "Your main number per quarter, in percent of the goal": ["Votre chiffre principal par trimestre, en pour cent de l’objectif", "Je hoofdcijfer per kwartaal, in procent van het doel"],
+    "Say what the trend means for the team, not only what it is.": ["Dites ce que la tendance signifie pour l’équipe, pas seulement ce qu’elle est.", "Zeg wat de trend betekent voor het team, niet alleen wat hij is."],
+    "What changed": ["Ce qui a changé", "Wat veranderde"],
+    "Since last": ["Depuis la", "Sinds de vorige"],
+    "period": ["dernière période", "periode"],
+    "Last period": ["Période précédente", "Vorige periode"],
+    "How it was": ["Comment c’était", "Hoe het was"],
+    "A second detail": ["Un deuxième détail", "Een tweede detail"],
+    "This period": ["Cette période", "Deze periode"],
+    "How it is now": ["Comment c’est maintenant", "Hoe het nu is"],
+    "One change per side is enough: say what is different and why it matters.": ["Un changement par côté suffit : dites ce qui diffère et pourquoi c’est important.", "Eén verandering per kant volstaat: zeg wat anders is en waarom het telt."],
+    "Challenges": ["Défis", "Uitdagingen"],
+    "Challenges and risks": ["Défis et risques", "Uitdagingen en risico’s"],
+    "The biggest problem right now": ["Le plus gros problème en ce moment", "Het grootste probleem op dit moment"],
+    "What we are doing about it": ["Ce que nous faisons pour y remédier", "Wat we eraan doen"],
+    "Where we need help": ["Là où nous avons besoin d’aide", "Waar we hulp nodig hebben"],
+    "Name the problem plainly: people trust a team that says what is hard.": ["Nommez le problème simplement : on fait confiance à une équipe qui dit ce qui est difficile.", "Benoem het probleem gewoon: mensen vertrouwen een team dat zegt wat moeilijk is."],
+    "Priorities": ["Priorités", "Prioriteiten"],
+    "Next period": ["Période suivante", "Volgende periode"],
+    "Our three priorities": ["Nos trois priorités", "Onze drie prioriteiten"],
+    "Priority one": ["Priorité un", "Prioriteit een"],
+    "What done looks like, and who owns it": ["À quoi ressemble « fini », et qui en est responsable", "Wanneer het klaar is, en wie het trekt"],
+    "Priority two": ["Priorité deux", "Prioriteit twee"],
+    "Priority three": ["Priorité trois", "Prioriteit drie"],
+    "Three priorities, each with one owner and one date.": ["Trois priorités, chacune avec un responsable et une date.", "Drie prioriteiten, elk met één trekker en één datum."],
+    "Discussion": ["Discussion", "Bespreking"],
+    "What should we stop, start or change?": ["Que devons-nous arrêter, commencer ou changer ?", "Wat moeten we stoppen, starten of veranderen?"],
+    "Write down:": ["À noter :", "Noteer:"],
+    "what the team says, and who follows up.": ["ce que dit l’équipe, et qui assure le suivi.", "wat het team zegt, en wie het opvolgt."],
+    "Ask the question, then wait. Count to ten before you fill the silence.": ["Posez la question, puis attendez. Comptez jusqu’à dix avant de combler le silence.", "Stel de vraag en wacht. Tel tot tien voor je de stilte opvult."],
+    "Questions and ideas": ["Questions et idées", "Vragen en ideeën"],
+    "Thank you, team": ["Merci à l’équipe", "Bedankt, team"],
+    "Reach me at name@example.com or in the team chat.": ["Joignez-moi à name@example.com ou dans le chat de l’équipe.", "Bereik me via name@example.com of in de teamchat."],
+    "Say who to ask for what, so questions after the meeting reach the right person.": ["Dites à qui s’adresser pour quoi, pour que les questions après la réunion arrivent à la bonne personne.", "Zeg wie je waarvoor kunt aanspreken, zodat vragen na de vergadering bij de juiste persoon komen."],
+    "Training · Your name · Date": ["Formation · Votre nom · Date", "Opleiding · Je naam · Datum"],
+    "Name of the training": ["Nom de la formation", "Naam van de opleiding"],
+    "Who it is for, and what they will be able to do.": ["Pour qui, et ce qu’ils sauront faire ensuite.", "Voor wie, en wat ze daarna kunnen."],
+    "Say who you are and why you can teach this, in two sentences.": ["Dites qui vous êtes et pourquoi vous pouvez enseigner ceci, en deux phrases.", "Zeg wie je bent en waarom je dit kunt aanleren, in twee zinnen."],
+    "After this training you can…": ["Après cette formation, vous savez…", "Na deze opleiding kun je…"],
+    "Do the first thing": ["Faire la première chose", "Het eerste doen"],
+    "Explain the second thing": ["Expliquer la deuxième chose", "Het tweede uitleggen"],
+    "Avoid the usual mistake": ["Éviter l’erreur habituelle", "De gebruikelijke fout vermijden"],
+    "Write goals as things people can do, not as things you will talk about.": ["Formulez les objectifs comme des choses que les gens savent faire, pas comme des sujets dont vous parlerez.", "Schrijf doelen als dingen die mensen kunnen doen, niet als dingen waarover je gaat praten."],
+    "Agenda": ["Programme", "Agenda"],
+    "What we do today": ["Ce que nous faisons aujourd’hui", "Wat we vandaag doen"],
+    "Part 1: Basics": ["Partie 1 : Les bases", "Deel 1: De basis"],
+    "Time and topic": ["Horaire et sujet", "Tijd en onderwerp"],
+    "Part 2: Practice": ["Partie 2 : Pratique", "Deel 2: Oefenen"],
+    "Check": ["Vérification", "Controle"],
+    "Wrap-up": ["Conclusion", "Afronding"],
+    "Show the plan with times, and say when the breaks are.": ["Montrez le programme avec les horaires, et dites quand sont les pauses.", "Toon het plan met de tijden, en zeg wanneer de pauzes zijn."],
+    "Part 1:": ["Partie 1 :", "Deel 1:"],
+    "The basics": ["Les bases", "De basis"],
+    "A short pause between parts helps people follow the structure.": ["Une courte pause entre les parties aide à suivre la structure.", "Een korte pauze tussen de delen helpt om de structuur te volgen."],
+    "Key ideas": ["Idées clés", "Kernideeën"],
+    "Part 1": ["Partie 1", "Deel 1"],
+    "Three key ideas": ["Trois idées clés", "Drie kernideeën"],
+    "Key idea one": ["Idée clé un", "Kernidee een"],
+    "Explain it in one line, with an example": ["Expliquez-la en une ligne, avec un exemple", "Leg het uit in één regel, met een voorbeeld"],
+    "Key idea two": ["Idée clé deux", "Kernidee twee"],
+    "Key idea three": ["Idée clé trois", "Kernidee drie"],
+    "Give one example for each idea before you move on.": ["Donnez un exemple pour chaque idée avant de passer à la suite.", "Geef bij elk idee één voorbeeld voor je verdergaat."],
+    "Step by step": ["Pas à pas", "Stap voor stap"],
+    "How to do it, step by step": ["Comment faire, pas à pas", "Hoe je het doet, stap voor stap"],
+    "Start with…": ["Commencez par…", "Begin met…"],
+    "What to do, and what to watch for": ["Que faire, et à quoi faire attention", "Wat je doet, en waar je op let"],
+    "Then…": ["Ensuite…", "Daarna…"],
+    "Check that…": ["Vérifiez que…", "Controleer of…"],
+    "Finish with…": ["Terminez par…", "Eindig met…"],
+    "Show it once yourself, then let people repeat each step.": ["Montrez-le une fois vous-même, puis faites répéter chaque étape.", "Toon het één keer zelf en laat mensen dan elke stap herhalen."],
+    "Do and don't": ["À faire, à éviter", "Wel en niet doen"],
+    "Good practice": ["Bonnes pratiques", "Goede praktijk"],
+    "Don't and": ["À éviter et", "Niet doen en"],
+    "do": ["à faire", "wel doen"],
+    "Don't": ["À éviter", "Niet doen"],
+    "A common mistake": ["Une erreur fréquente", "Een veelgemaakte fout"],
+    "Why it hurts": ["Pourquoi ça coince", "Waarom het pijn doet"],
+    "Do": ["À faire", "Wel doen"],
+    "The better way": ["La meilleure façon", "De betere manier"],
+    "Why it works": ["Pourquoi ça marche", "Waarom het werkt"],
+    "Use real mistakes you have seen: it is memorable and honest.": ["Prenez de vraies erreurs que vous avez vues : c’est mémorable et honnête.", "Gebruik echte fouten die je hebt gezien: dat blijft hangen en is eerlijk."],
+    "Part 2:": ["Partie 2 :", "Deel 2:"],
+    "Practice time": ["Place à la pratique", "Tijd om te oefenen"],
+    "Say what people will do in the next part, so they come ready.": ["Dites ce que les gens feront dans la partie suivante, pour qu’ils arrivent prêts.", "Zeg wat mensen in het volgende deel gaan doen, zodat ze klaar zijn."],
+    "Practice round": ["Tour d’exercice", "Oefenronde"],
+    "Do the exercise": ["Faites l’exercice", "Doe de oefening"],
+    "on your own": ["en solo", "alleen"],
+    "minutes for the exercise": ["minutes pour l’exercice", "minuten voor de oefening"],
+    "Give the task on paper or on the slide before you start the clock. Walk around and help.": ["Donnez la consigne sur papier ou sur la diapo avant de lancer le chrono. Circulez et aidez.", "Geef de opdracht op papier of op de slide voor je de klok start. Loop rond en help."],
+    "Check your understanding": ["Vérifiez votre compréhension", "Test je begrip"],
+    "A question about what you just practised?": ["Une question sur ce que vous venez de pratiquer ?", "Een vraag over wat je net oefende?"],
+    "The answer:": ["La réponse :", "Het antwoord:"],
+    "the answer and the reason, on the next click.": ["la réponse et la raison, au clic suivant.", "het antwoord en de reden, bij de volgende klik."],
+    "Ask first, let people answer in pairs, then click for the answer.": ["Posez d’abord la question, laissez répondre par deux, puis cliquez pour la réponse.", "Vraag eerst, laat mensen per twee antwoorden, en klik dan voor het antwoord."],
+    "Summary": ["Résumé", "Samenvatting"],
+    "What to": ["Ce qu’il faut", "Wat je moet"],
+    "remember": ["retenir", "onthouden"],
+    "The step to remember": ["L’étape à retenir", "De stap om te onthouden"],
+    "The mistake to avoid": ["L’erreur à éviter", "De fout om te vermijden"],
+    "Where to find help": ["Où trouver de l’aide", "Waar je hulp vindt"],
+    "Let the group name the points before you click each one.": ["Laissez le groupe citer les points avant de cliquer sur chacun.", "Laat de groep de punten noemen voor je op elk punt klikt."],
+    "Your feedback": ["Votre avis", "Je feedback"],
+    "Scan to give": ["Scannez pour donner", "Scan om"],
+    "feedback": ["votre avis", "feedback te geven"],
+    "Replace the example link with your own, in the code and in the text, and test it with your phone.": ["Remplacez le lien d’exemple par le vôtre, dans le code et dans le texte, et testez-le avec votre téléphone.", "Vervang de voorbeeldlink door je eigen link, in de code en in de tekst, en test hem met je telefoon."],
+    "Workshop": ["Atelier", "Workshop"],
+    "Workshop · Date": ["Atelier · Date", "Workshop · Datum"],
+    "Name of the workshop": ["Nom de l’atelier", "Naam van de workshop"],
+    "The question we answer together today.": ["La question à laquelle nous répondons ensemble aujourd’hui.", "De vraag die we vandaag samen beantwoorden."],
+    "Greet people as they arrive. Say this is a working session, not a lecture.": ["Accueillez les gens à leur arrivée. Dites que c’est une séance de travail, pas un cours.", "Begroet mensen als ze binnenkomen. Zeg dat dit een werksessie is, geen lezing."],
+    "Goal and rules": ["Objectif et règles", "Doel en afspraken"],
+    "Our goal and how we work": ["Notre objectif et notre façon de travailler", "Ons doel en hoe we werken"],
+    "The result we want by the end": ["Le résultat que nous voulons à la fin", "Het resultaat dat we op het einde willen"],
+    "Everyone speaks, everyone listens": ["Chacun parle, chacun écoute", "Iedereen spreekt, iedereen luistert"],
+    "Phones away, laptops for the task": ["Téléphones rangés, ordinateurs pour la tâche", "Gsm’s weg, laptops voor de opdracht"],
+    "Say the rules out loud and ask if anyone wants to add one.": ["Dites les règles à voix haute et demandez si quelqu’un veut en ajouter une.", "Zeg de afspraken luidop en vraag of iemand er een wil toevoegen."],
+    "The plan for today": ["Le programme du jour", "Het plan voor vandaag"],
+    "Warm-up": ["Échauffement", "Opwarmer"],
+    "Time and what we do": ["Horaire et activité", "Tijd en wat we doen"],
+    "Exercise one": ["Exercice un", "Oefening een"],
+    "Break": ["Pause", "Pauze"],
+    "Exercise two": ["Exercice deux", "Oefening twee"],
+    "Show where the break is: people relax once they know when it comes.": ["Montrez où se trouve la pause : les gens se détendent quand ils savent quand elle arrive.", "Toon waar de pauze valt: mensen ontspannen als ze weten wanneer die komt."],
+    "A question everyone can answer in one sentence": ["Une question à laquelle chacun peut répondre en une phrase", "Een vraag die iedereen in één zin kan beantwoorden"],
+    "Your turn:": ["À vous :", "Jouw beurt:"],
+    "go around the room and let everyone answer.": ["faites le tour de la salle et laissez chacun répondre.", "ga de zaal rond en laat iedereen antwoorden."],
+    "Pick a question with no wrong answer, so everyone speaks in the first 10 minutes.": ["Choisissez une question sans mauvaise réponse, pour que chacun parle dans les 10 premières minutes.", "Kies een vraag zonder fout antwoord, zodat iedereen in de eerste 10 minuten spreekt."],
+    "Exercise 1": ["Exercice 1", "Oefening 1"],
+    "Work in groups,": ["Travaillez en groupe,", "Werk in groepjes,"],
+    "together": ["ensemble", "samen"],
+    "minutes to work on the task": ["minutes pour la tâche", "minuten voor de opdracht"],
+    "Write the task, the group size and the result to hand in on the slide before the clock starts.": ["Écrivez la tâche, la taille des groupes et le résultat à rendre sur la diapo avant de lancer le chrono.", "Schrijf de opdracht, de groepsgrootte en het resultaat dat ze moeten inleveren op de slide voor de klok start."],
+    "Sort the ideas": ["Triez les idées", "Sorteer de ideeën"],
+    "An idea from the group": ["Une idée du groupe", "Een idee van de groep"],
+    "Work": ["Travail", "Werk"],
+    "Do first": ["À faire d’abord", "Eerst doen"],
+    "Plan for": ["À planifier", "Inplannen"],
+    "If time": ["Si le temps le permet", "Als er tijd is"],
+    "Drop": ["À abandonner", "Schrappen"],
+    "Let the groups place their own ideas and explain why.": ["Laissez les groupes placer leurs idées et expliquer pourquoi.", "Laat de groepen hun eigen ideeën plaatsen en uitleggen waarom."],
+    "Say exactly when you restart, and start on time.": ["Dites exactement quand vous reprenez, et reprenez à l’heure.", "Zeg precies wanneer je herbegint, en begin op tijd."],
+    "Exercise 2": ["Exercice 2", "Oefening 2"],
+    "Turn ideas into": ["Des idées aux", "Van ideeën naar"],
+    "actions": ["actions", "acties"],
+    "minutes to agree on actions": ["minutes pour s’accorder sur les actions", "minuten om acties af te spreken"],
+    "Ask for actions, not ideas: who does what.": ["Demandez des actions, pas des idées : qui fait quoi.", "Vraag acties, geen ideeën: wie doet wat."],
+    "Action plan": ["Plan d’action", "Actieplan"],
+    "Who does": ["Qui fait", "Wie doet"],
+    "what, by when": ["quoi, pour quand", "wat, tegen wanneer"],
+    "Action one: who, by when": ["Action un : qui, pour quand", "Actie een: wie, tegen wanneer"],
+    "Action two: who, by when": ["Action deux : qui, pour quand", "Actie twee: wie, tegen wanneer"],
+    "Action three: who, by when": ["Action trois : qui, pour quand", "Actie drie: wie, tegen wanneer"],
+    "Action four: who, by when": ["Action quatre : qui, pour quand", "Actie vier: wie, tegen wanneer"],
+    "Action five: who, by when": ["Action cinq : qui, pour quand", "Actie vijf: wie, tegen wanneer"],
+    "End with a name and a date for every action. No name, no action.": ["Terminez avec un nom et une date pour chaque action. Pas de nom, pas d’action.", "Eindig met een naam en een datum voor elke actie. Geen naam, geen actie."],
+    "Next steps": ["Prochaines étapes", "Volgende stappen"],
+    "What happens next": ["La suite", "Wat er nu gebeurt"],
+    "Who sends the notes, and when": ["Qui envoie le compte rendu, et quand", "Wie het verslag stuurt, en wanneer"],
+    "When we meet again": ["Quand nous nous revoyons", "Wanneer we weer samenkomen"],
+    "Please tell us what to improve": ["Dites-nous ce qu’il faut améliorer", "Zeg ons wat beter kan"],
+    "Ask for one thing that went well and one to improve before people leave.": ["Demandez une chose qui a bien marché et une à améliorer avant que les gens partent.", "Vraag één ding dat goed ging en één dat beter kan voor mensen vertrekken."],
+    "Product demo": ["Démo produit", "Productdemo"],
+    "Product demo · Date": ["Démo produit · Date", "Productdemo · Datum"],
+    "Product name": ["Nom du produit", "Productnaam"],
+    "What it does, for whom, in one line.": ["Ce qu’il fait, pour qui, en une ligne.", "Wat het doet, voor wie, in één regel."],
+    "Open with the result the product gives, not with a list of features.": ["Ouvrez sur le résultat que donne le produit, pas sur une liste de fonctions.", "Open met het resultaat dat het product geeft, niet met een lijst functies."],
+    "The problem we solve": ["Le problème que nous résolvons", "Het probleem dat we oplossen"],
+    "Who has it": ["Qui l’a", "Wie het heeft"],
+    "What they do today": ["Ce qu’ils font aujourd’hui", "Wat ze vandaag doen"],
+    "Why that is not good enough": ["Pourquoi ça ne suffit pas", "Waarom dat niet goed genoeg is"],
+    "One short story of a real user shows the problem better than a list.": ["Une courte histoire d’un vrai utilisateur montre le problème mieux qu’une liste.", "Eén kort verhaal van een echte gebruiker toont het probleem beter dan een lijst."],
+    "Every screen": ["Tous les écrans", "Elk scherm"],
+    "Your product": ["Votre produit", "Je product"],
+    "Your product,": ["Votre produit,", "Je product,"],
+    "on every screen": ["sur tous les écrans", "op elk scherm"],
+    "If you have real screenshots, put them in place of the drawn screens.": ["Si vous avez de vraies captures d’écran, mettez-les à la place des écrans dessinés.", "Heb je echte schermafbeeldingen, zet ze dan in de plaats van de getekende schermen."],
+    "How it works, in short": ["Comment ça marche, en bref", "Hoe het werkt, in het kort"],
+    "Three steps to a result": ["Trois étapes vers un résultat", "Drie stappen naar een resultaat"],
+    "Connect": ["Connecter", "Verbinden"],
+    "What the user does": ["Ce que fait l’utilisateur", "Wat de gebruiker doet"],
+    "Set up": ["Configurer", "Instellen"],
+    "Use it": ["L’utiliser", "Gebruiken"],
+    "See the result": ["Voir le résultat", "Het resultaat zien"],
+    "What the user gets": ["Ce que l’utilisateur obtient", "Wat de gebruiker krijgt"],
+    "Keep to the steps a new user really takes.": ["Tenez-vous aux étapes qu’un nouvel utilisateur suit vraiment.", "Hou je bij de stappen die een nieuwe gebruiker echt zet."],
+    "Live product demo": ["Démo du produit en direct", "Live productdemo"],
+    "See the product": ["Voyez le produit", "Zie het product"],
+    "in action": ["en action", "in actie"],
+    "Switch to the real product here. Rehearse the path, and keep a screenshot as a backup.": ["Passez ici au vrai produit. Répétez le parcours, et gardez une capture d’écran en secours.", "Schakel hier over naar het echte product. Oefen het pad, en hou een schermafbeelding als reserve."],
+    "Key features": ["Fonctions clés", "Belangrijkste functies"],
+    "Features": ["Fonctions", "Functies"],
+    "What you can do with it": ["Ce que vous pouvez en faire", "Wat je ermee kunt doen"],
+    "Feature one": ["Fonction un", "Functie een"],
+    "The result for the user, in one line": ["Le résultat pour l’utilisateur, en une ligne", "Het resultaat voor de gebruiker, in één regel"],
+    "Feature two": ["Fonction deux", "Functie twee"],
+    "Feature three": ["Fonction trois", "Functie drie"],
+    "Show each feature as a result for the user, not as a button.": ["Présentez chaque fonction comme un résultat pour l’utilisateur, pas comme un bouton.", "Toon elke functie als een resultaat voor de gebruiker, niet als een knop."],
+    "Results": ["Résultats", "Resultaten"],
+    "What customers get": ["Ce que les clients obtiennent", "Wat klanten krijgen"],
+    "hours saved per week": ["heures gagnées par semaine", "uur bespaard per week"],
+    "of customers who stay": ["des clients restent", "van de klanten blijft"],
+    "minutes": ["minutes", "minuten"],
+    "to get started": ["pour démarrer", "om te starten"],
+    "Use numbers from real customers and say where they come from.": ["Utilisez des chiffres de vrais clients et dites d’où ils viennent.", "Gebruik cijfers van echte klanten en zeg waar ze vandaan komen."],
+    "Simple": ["Des prix", "Eenvoudige"],
+    "prices": ["simples", "prijzen"],
+    "Say which plan most people choose, and why.": ["Dites quelle formule la plupart choisissent, et pourquoi.", "Zeg welk plan de meeste mensen kiezen, en waarom."],
+    "A real quote with a real name is worth more than any claim.": ["Une vraie citation avec un vrai nom vaut plus que n’importe quelle affirmation.", "Een echt citaat met een echte naam is meer waard dan eender welke bewering."],
+    "Next step": ["Prochaine étape", "Volgende stap"],
+    "today": ["aujourd’hui", "vandaag"],
+    "Make the next step one thing: scan, click or sign up. Replace the example link and test it.": ["Faites de l’étape suivante une seule action : scanner, cliquer ou s’inscrire. Remplacez le lien d’exemple et testez-le.", "Maak van de volgende stap één ding: scannen, klikken of inschrijven. Vervang de voorbeeldlink en test hem."],
+    "$9": ["9 €", "€ 9"],
+    "$29": ["29 €", "€ 29"],
+    "$99": ["99 €", "€ 99"]
+  }
+}
+</script>
   <!-- ==================== ICON LIBRARY (editor only) ====================
        The icons of Insert > Icon from the library: Lucide, 2124 icons, inline SVG of a 24 x 24 box.
        Lucide is under the ISC licence (https://lucide.dev); its notice must stay with these icons:
@@ -11667,6 +12589,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.nameTaken": "Another slide already has that name.",
   "editor.badTime": "Write the time as 1:30 or 90.",
   "editor.badNumber": "That is not a number (use a point for decimals, e.g. 52.5).",
+  "editor.badNumberComma": "That is not a number (use a comma for decimals, e.g. 52,5).",
   "editor.newTitle": "New presentation",
   "editor.draftAsk": "There are editor changes from {time} that were not saved.",
   "editor.draftAskOlder": "{count} older unsaved versions are kept as well.",
@@ -36358,6 +37281,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const read = readCountUpValue(text);
     return read ? read.value : null;
   }
+  /** A number typed for a count-up with words around it ("1,2 Md €", "€ 40", "50 %"): { before, number, value, after } (value in data-to's form), or null when there is no one number in it. */
+  function splitCountUpTyped(text) {
+    const match = String(text).trim().match(/^(\D*?)([-\u2212]?\d(?:[\d.,\s\u00a0\u202f]*\d)?)(\D*)$/);
+    const value = match ? parseCountUpValue(match[2]) : null;
+    return value === null ? null : { before: match[1], number: match[2], value, after: match[3] };
+  }
   /** A count-up keeps the decimal sign that was typed: a comma always, a point when it would otherwise show a comma. */
   function keepCountUpMark(element, text) {
     const read = readCountUpValue(text);
@@ -41557,6 +42486,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.stopPropagation();
         this.starterLang = chip.dataset.lang;
         langs.querySelectorAll('.starter-lang').forEach(other => { other.setAttribute('aria-checked', String(other === chip)); other.tabIndex = other === chip ? 0 : -1; });
+        redraw();
       });
       langs.addEventListener('keydown', event => {   // ← →: the next language (as radio buttons do)
         const chips = Array.from(langs.querySelectorAll('.starter-lang')), at = chips.indexOf(event.target), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -41576,7 +42506,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
         if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
         strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
-        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : title); });
+        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : blank); });
         this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
       });
       strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
@@ -41591,7 +42521,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
-      if (title) add('', [title], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
+      let blank = title ? blankScene() : null;
+      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every picture again, in it
+        const id = tile.dataset.starter;
+        if (!id) { blank = blankScene(); show(tile, blank); return; }
+        const scenes = this.starterScenes(this.model, id);
+        if (!scenes.length) return;
+        if (scenes.length > 1) decks.set(id, scenes);
+        show(tile, scenes[0]);
+      }));
       Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
@@ -41628,6 +42568,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const templates = doc.getElementById('slideTemplates');
       const used = new Set();
       const scenes = [];
+      const lang = this.starterLang;   // the language chosen in the New presentation window: its words from the SAMPLE WORDS block
       (this.starters()[id] || []).forEach(spec => runSafely('starter ' + id, () => {   // (a slide that cannot be made is reported and left out)
         const source = templates && templates.content.querySelector('section[data-name="template-' + spec.layout + '"]');
         if (!source) { console.error('Starter ' + id + ': no layout named ' + spec.layout); return; }
@@ -41635,8 +42576,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let name = fileSlug(spec.title) || 'slide';
         for (let n = 2; used.has(name); n++) name = name.replace(/-\d+$/, '') + '-' + n;
         used.add(name);
-        scene.setAttribute('data-name', name);
-        scene.setAttribute('data-title', spec.title);
+        scene.setAttribute('data-name', name);   // (the name stays English: it is an id)
+        scene.setAttribute('data-title', this.sampleWord(spec.title, lang) || spec.title);
         scene.setAttribute('data-estimate', String(spec.secs));
         scene.removeAttribute('data-category');
         scene.removeAttribute('data-keywords');
@@ -41646,7 +42587,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const notes = doc.createElement('aside');
         notes.className = 'speaker-notes';
         const tip = doc.createElement('p');
-        tip.textContent = spec.tip;
+        tip.textContent = this.sampleWord(spec.tip, lang) || spec.tip;
         notes.appendChild(tip);
         scene.appendChild(doc.createTextNode('  '));
         scene.appendChild(notes);
@@ -41654,6 +42595,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const walker = doc.createTreeWalker(scene, NodeFilter.SHOW_TEXT);   // templates sit 2 spaces deeper in the file than slides
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
         this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
+        this.translateSamples(scene, lang);
         editorTools.markLayoutSamples(scene);   // (the layout's texts it kept: examples until typed over)
         scenes.push(scene);
       }));
@@ -41683,6 +42625,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return missing;
     },
+    /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
+    sampleWords() {
+      const block = this.model.getElementById('deckSampleWords');
+      if (!this.sampleWordsRead || this.sampleWordsRead.block !== block) {
+        const data = parseJsonOr(block && block.textContent, {}) || {};
+        this.sampleWordsRead = { block, languages: Array.isArray(data.languages) ? data.languages : [], words: data.words && typeof data.words === 'object' ? data.words : {} };
+      }
+      return this.sampleWordsRead;
+    },
+    /** The English sample text `text` in the slide language `code` (`before`: the text just before it in the same line, for a word that depends on it); null when there is none. */
+    sampleWord(text, code, before) {
+      const { languages, words } = this.sampleWords(), at = languages.indexOf(String(code || '').split('-')[0]);
+      if (at < 0) return null;
+      const key = String(text).replace(/\s+/g, ' ').trim();
+      const row = (before && words[before + '|' + key]) || words[key];
+      return Array.isArray(row) && typeof row[at] === 'string' ? row[at] : null;
+    },
+    /** Every text of `root` (a slide made from a layout or a starter) that is an English sample text is written in the slide language `code` (its spaces kept). */
+    translateSamples(root, code) {
+      if (!root || this.sampleWords().languages.indexOf(String(code || '').split('-')[0]) < 0) return;
+      const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walker.nextNode()) if (walker.currentNode.nodeValue.trim() && !walker.currentNode.parentElement.closest('style, script, svg, code, pre, .speaker-notes')) nodes.push(walker.currentNode);
+      const lineOf = node => node.parentElement.closest('h1, h2, h3, h4, p, li, figcaption, blockquote, td, th, div');
+      let previous = null;
+      nodes.forEach(node => {
+        const english = node.nodeValue.replace(/\s+/g, ' ').trim();
+        const word = this.sampleWord(english, code, previous && previous.line === lineOf(node) ? previous.english : '');
+        if (word !== null) node.nodeValue = (/^[?!.,:;]/.test(word) ? '' : node.nodeValue.match(/^\s*/)[0]) + word + node.nodeValue.match(/\s*$/)[0];   // ("?" right after the word before it)
+        previous = { english, line: lineOf(node) };
+      });
+    },
+    /** The title of a new presentation in the language chosen for its slides. */
+    newDeckTitle() { return this.sampleWord('New presentation', this.starterLang) || ui('editor.newTitle'); },
     /** The slides of a starter made in the document doc; Blank (or a starter that gives none) is one title slide. */
     startSlides(doc, starterId) {
       let slides = starterId ? this.starterScenes(doc, starterId) : [];
@@ -41690,8 +42665,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const title = doc.getElementById('slideTemplates') && doc.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
         const first = title ? doc.importNode(title, true) : doc.createElement('section');
         first.setAttribute('data-name', 'title');
-        first.setAttribute('data-title', ui('editor.newTitle'));
+        first.setAttribute('data-title', this.newDeckTitle());
         first.classList.add('scene');
+        this.translateSamples(first, this.starterLang);
         editorTools.markLayoutSamples(first);
         slides = [first];
       }
@@ -41755,7 +42731,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const slides = this.startSlides(copy, starterId);
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
-        copy.title = ui('editor.newTitle');
+        copy.title = this.newDeckTitle();
         this.useStarterLang(copy);
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
@@ -41841,6 +42817,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
       if (/^template-/.test(source.getAttribute('data-name') || '')) scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });
+      if (/^template-/.test(source.getAttribute('data-name') || '')) this.translateSamples(scene, editorLanguages.originalCode());   // (a French or Dutch deck: the layout's example words in its language)
       const name = freeSlideName(source.getAttribute('data-name'), this.model);
       scene.setAttribute('data-name', name);
       const title = (scene.getAttribute('data-title') || '').replace(/^Template: /, '');
@@ -48609,6 +49586,58 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (grid) { grid.click(); return; }   // (a chart or an effect with a list: its numbers in the grid, not the raw rows)
       if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
     },
+    /** A counted number typed in on the slide (a double-click on it): Enter, Tab or a click elsewhere sets its end value, Esc leaves it as it was.
+        Only the number itself is editable, so the words beside it (a "%", a unit) are never typed in by accident. */
+    editNumberInPlace(number) {
+      const block = number.closest('.stat') || number;
+      if (block !== this.selected) this.selectElement(block);
+      const was = number.textContent, editable = number.getAttribute('contenteditable');
+      let done = false;
+      const finish = keep => {
+        if (done) return;
+        done = true;
+        number.removeEventListener('keydown', onKey);
+        number.removeEventListener('blur', onBlur);
+        number.removeEventListener('input', onInput);
+        number.removeEventListener('paste', onPaste);
+        const typed = number.textContent;
+        if (editable === null) number.removeAttribute('contenteditable'); else number.setAttribute('contenteditable', editable);
+        number.removeAttribute('spellcheck');
+        number.textContent = was;
+        if (!keep || typed.trim() === was.trim()) return;
+        const parts = splitCountUpTyped(typed);
+        if (!parts) { showToast(this.badNumberText()); return; }
+        this.change(() => { writeTextItem({ kind: 'number', element: number, typed: parts.number }, parts.value); this.placeCountUpWords(number, parts); });
+      };
+      const onKey = event => {
+        if (!['Enter', 'Tab', 'Escape'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        finish(event.key !== 'Escape');
+      };
+      const onBlur = () => finish(true);
+      const onInput = event => event.stopPropagation();   // (not the canvas's typing: one change when it is done)
+      const onPaste = event => { event.preventDefault(); event.stopPropagation(); document.execCommand('insertText', false, (event.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ').trim()); };
+      number.setAttribute('contenteditable', 'true');
+      number.setAttribute('spellcheck', 'false');
+      number.addEventListener('keydown', onKey);
+      number.addEventListener('blur', onBlur);
+      number.addEventListener('input', onInput);
+      number.addEventListener('paste', onPaste);
+      number.focus({ preventScroll: true });
+      const range = document.createRange(), selection = window.getSelection();
+      range.selectNodeContents(number);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    },
+    /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them. */
+    placeCountUpWords(number, parts) {
+      const after = parts.after.trim(), before = parts.before.trim();
+      if (after && !(number.nextSibling ? number.nextSibling.textContent : '').trimStart().startsWith(after)) number.after(parts.after);
+      if (before && !(number.previousSibling ? number.previousSibling.textContent : '').trimEnd().endsWith(before)) number.before(parts.before);
+    },
+    /** "That is not a number", with the decimal sign of this presentation (as the Number field's note). */
+    badNumberText() { return ui(documentDecimalMark() === ',' ? 'editor.badNumberComma' : 'editor.badNumber'); },
     /** A double-click on an empty spot of the slide: a text box there, ready to type in. */
     /** A picture placeholder (the "image and text" layout): a picture chosen for it takes its place (same place in the
         layout, same way of appearing), one undo step. `file`: one already given (dropped or pasted on it), no file chooser. */
@@ -48675,6 +49704,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && this.dataOf(event.target, true);   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
       if (data) {
         event.preventDefault();
+        if (data.matches('.count-up') && !data.children.length && !editorLayers.isLocked(data)) { this.editNumberInPlace(data); return; }   // (a number: typed in on the slide)
         this.openNumbers(data.matches('.chart') ? data : (data.closest('.stat') || data));
         return;
       }
@@ -49916,9 +50946,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         autoplay: () => { if (value) media.removeAttribute('data-play-step'); else media.setAttribute('data-play-step', '1'); },   // with the slide, or on its first click (the number is chosen next to it)
         soundHidden: () => { element.toggleAttribute('data-badge-hidden', !!value); },   // its speaker not shown while presenting (css/05)
         countUp: () => {
-          const number = parseCountUpValue(value);
-          if (number === null) { showToast(ui('editor.badNumber')); return; }
-          writeTextItem({ kind: 'number', element: numberElement, typed: value }, number);
+          const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
+          if (!parts) { showToast(this.badNumberText()); return; }
+          writeTextItem({ kind: 'number', element: numberElement, typed: parts.number }, parts.value);
+          this.placeCountUpWords(numberElement, parts);
         },
         countFrom: () => { const from = parseFloat(value); if (Number.isFinite(from) && from !== 0) numberElement.setAttribute('data-from', String(from)); else numberElement.removeAttribute('data-from'); },
         countDuration: () => { const ms = clamp(parseInt(value, 10) || 0, 0, 20000); if (ms && ms !== CONFIG.countUp.durationMs) numberElement.setAttribute('data-duration', String(ms)); else numberElement.removeAttribute('data-duration'); },
@@ -51183,7 +52214,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let value = input.value;
       if (setting.type === 'number' || setting.type === 'clicks') {
         const number = parseFloat(value);
-        if (!Number.isFinite(number)) { showToast(ui('editor.badNumber')); editor.renderPanel(); return; }
+        if (!Number.isFinite(number)) { showToast(editorCanvas.badNumberText()); editor.renderPanel(); return; }
         value = clamp((setting.step || 1) < 1 ? Math.round(number * 100) / 100 : Math.round(number), setting.min, setting.max);
       } else if (setting.type === 'list') {
         value = String(value).split('\n').map(line => line.trim()).filter(Boolean);
@@ -55200,6 +56231,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const words = element.textContent.trim();
           if (words.length >= 3 && !/^[\d\s.,:%+-]+$/.test(words)) layoutTexts.add(words);   // (not a bare number: real numbers look like that)
         }));
+        Object.entries(editor.sampleWords().words).forEach(([key, row]) => {   // the same examples in French or Dutch (+ Slide in a deck in that language)
+          if (layoutTexts.has(key.split('|').pop()) && Array.isArray(row)) row.forEach(word => { if (typeof word === 'string' && word.trim().length >= 3) layoutTexts.add(word.trim()); });
+        });
         this.samples = { model: editor.model, layoutTexts, patterns: this.placeholderPatterns() };
       }
       return (!patternsOnly && this.samples.layoutTexts.has(text)) || this.samples.patterns.some(pattern => pattern.test(text));

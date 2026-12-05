@@ -20,6 +20,7 @@
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
       if (/^template-/.test(source.getAttribute('data-name') || '')) scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });
+      if (/^template-/.test(source.getAttribute('data-name') || '')) this.translateSamples(scene, editorLanguages.originalCode());   // (a French or Dutch deck: the layout's example words in its language)
       const name = freeSlideName(source.getAttribute('data-name'), this.model);
       scene.setAttribute('data-name', name);
       const title = (scene.getAttribute('data-title') || '').replace(/^Template: /, '');

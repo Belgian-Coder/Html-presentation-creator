@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides).
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas-2)
-//@ uses: editor, editorTools, editorLayers, CONFIG, editorMotion, stage, showToast, editorCommands (from 17-editor-core, 19-tools-animations-2, 20-editor-extras, 01-config, 20b-editor-motion, 02-state, 03c-interface, 20c-commands-menus)
+//@ uses: editor, editorTools, editorLayers, CONFIG, editorMotion, stage, showToast, editorCommands, splitCountUpTyped, writeTextItem, documentDecimalMark (from 14-texts, 05b-numbers, 17-editor-core, 19-tools-animations-2, 20-editor-extras, 01-config, 20b-editor-motion, 02-state, 03c-interface, 20c-commands-menus)
 //@ where: editor-only
     /* ---- Selecting ---- */
     /** The element a click selects: the clicked element, or the nearest that is not inline text formatting. */
@@ -143,6 +143,58 @@
       if (grid) { grid.click(); return; }   // (a chart or an effect with a list: its numbers in the grid, not the raw rows)
       if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
     },
+    /** A counted number typed in on the slide (a double-click on it): Enter, Tab or a click elsewhere sets its end value, Esc leaves it as it was.
+        Only the number itself is editable, so the words beside it (a "%", a unit) are never typed in by accident. */
+    editNumberInPlace(number) {
+      const block = number.closest('.stat') || number;
+      if (block !== this.selected) this.selectElement(block);
+      const was = number.textContent, editable = number.getAttribute('contenteditable');
+      let done = false;
+      const finish = keep => {
+        if (done) return;
+        done = true;
+        number.removeEventListener('keydown', onKey);
+        number.removeEventListener('blur', onBlur);
+        number.removeEventListener('input', onInput);
+        number.removeEventListener('paste', onPaste);
+        const typed = number.textContent;
+        if (editable === null) number.removeAttribute('contenteditable'); else number.setAttribute('contenteditable', editable);
+        number.removeAttribute('spellcheck');
+        number.textContent = was;
+        if (!keep || typed.trim() === was.trim()) return;
+        const parts = splitCountUpTyped(typed);
+        if (!parts) { showToast(this.badNumberText()); return; }
+        this.change(() => { writeTextItem({ kind: 'number', element: number, typed: parts.number }, parts.value); this.placeCountUpWords(number, parts); });
+      };
+      const onKey = event => {
+        if (!['Enter', 'Tab', 'Escape'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        finish(event.key !== 'Escape');
+      };
+      const onBlur = () => finish(true);
+      const onInput = event => event.stopPropagation();   // (not the canvas's typing: one change when it is done)
+      const onPaste = event => { event.preventDefault(); event.stopPropagation(); document.execCommand('insertText', false, (event.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ').trim()); };
+      number.setAttribute('contenteditable', 'true');
+      number.setAttribute('spellcheck', 'false');
+      number.addEventListener('keydown', onKey);
+      number.addEventListener('blur', onBlur);
+      number.addEventListener('input', onInput);
+      number.addEventListener('paste', onPaste);
+      number.focus({ preventScroll: true });
+      const range = document.createRange(), selection = window.getSelection();
+      range.selectNodeContents(number);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    },
+    /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them. */
+    placeCountUpWords(number, parts) {
+      const after = parts.after.trim(), before = parts.before.trim();
+      if (after && !(number.nextSibling ? number.nextSibling.textContent : '').trimStart().startsWith(after)) number.after(parts.after);
+      if (before && !(number.previousSibling ? number.previousSibling.textContent : '').trimEnd().endsWith(before)) number.before(parts.before);
+    },
+    /** "That is not a number", with the decimal sign of this presentation (as the Number field's note). */
+    badNumberText() { return ui(documentDecimalMark() === ',' ? 'editor.badNumberComma' : 'editor.badNumber'); },
     /** A double-click on an empty spot of the slide: a text box there, ready to type in. */
     /** A picture placeholder (the "image and text" layout): a picture chosen for it takes its place (same place in the
         layout, same way of appearing), one undo step. `file`: one already given (dropped or pasted on it), no file chooser. */
@@ -209,6 +261,7 @@
       const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && this.dataOf(event.target, true);   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
       if (data) {
         event.preventDefault();
+        if (data.matches('.count-up') && !data.children.length && !editorLayers.isLocked(data)) { this.editNumberInPlace(data); return; }   // (a number: typed in on the slide)
         this.openNumbers(data.matches('.chart') ? data : (data.closest('.stat') || data));
         return;
       }
