@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click.
-//@ uses: chartTicks, chartAxisStart, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, revealStepOf, stepsOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
+//@ uses: chartTicks, chartAxisStart, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, chartCompactLocal, chartNumberText, chartGroupFrom, percentText, revealStepOf, stepsOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
 //@ where: shared
   /* ---- Charts with several series (round 150) ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -16,20 +16,31 @@
     const text = String(token || '').trim();
     return { pre: (/^[^\d\-+\u2212.]*/.exec(text) || [''])[0], post: (/[^\d.,]*$/.exec(text) || [''])[0] };
   }
-  /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands. */
+  /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands
+      (in the words of the slides' language: "1,5 mln."), `group` the digits from which thousands marks start (else the chart being drawn decides). A unit with a space before it (" k€") counts as the unit itself. */
   function chartAmount(value, token, unit, options = {}) {
-    const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit);
+    const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit), bare = String(unit || '').trim(), group = options.group || undefined;
     const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
-    const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
+    const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number, group), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
     const stepUp = options.compact && (counted ? size / counted.divide >= 1e3 : byUnit && size >= 1e3) ? /^\s?(k|K|M)\s*([$\u20ac\u00a3\u00a5])$/.exec(counted ? units.post : unit) : null;
     if (stepUp) { const real = counted ? size : size * (counted || byUnit).divide, step = options.step ? options.step * (counted ? 1 : byUnit.divide) : 0; return sign + units.pre + chartLocal(chartCompact(real, step)) + stepUp[2]; }   // (1,500 k€ on an axis becomes 1.5M€: the scale steps up, never "1,500k€")
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
-    if (byUnit) return sign + units.pre + chartNumberText(size) + (unit.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
-    const scaled = /^(k|K|M|bn)$/.test(units.post), post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
-    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post] : 0;
-    if (factor) return sign + units.pre + chartLocal(chartCompact(size * factor, options.step ? options.step * factor : 0));   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
-    if (options.compact && post === '%') return sign + units.pre + written(size) + post;   // (a percent is never shortened: "1,500%", never "1.5k%")
-    return sign + units.pre + (scaled || options.compact ? chartLocal(chartCompact(size, options.step)) : written(size)) + post;
+    if (byUnit) return sign + units.pre + chartNumberText(size, group) + (bare.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
+    const scaled = /^(k|K|M|bn)$/.test(units.post.trim()), post = scaled ? '' : [units.post, unit].find(text => text && text.trim().length <= (options.post || 99)) || '';
+    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post.trim()] : 0;
+    if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
+    if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + post;   // (a percent is never shortened: "1,500%", never "1.5k%")
+    return sign + units.pre + (scaled || options.compact ? chartCompactLocal(size, options.step) : written(size)) + post;
+  }
+  /** A step fine enough to write `value` shortened without rounding it (2450 gives 10: "2.45k"; 2000 gives 1000: "2k"). */
+  function chartExactStep(value) {
+    let step = 1;
+    while (step < 1e12 && Math.abs(value) % (step * 10) === 0 && value !== 0) step *= 10;
+    return step;
+  }
+  /** The text of a target line: its label and the value shortened and grouped like the axis numbers ("Goal 2M" beside "1M" and "3M"), never rounded. */
+  function chartTargetText(label, value, token, unit) {
+    return (label ? label + ' ' : '') + chartAmount(value, token, unit, { compact: true, step: chartExactStep(value) });
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
   function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
@@ -56,7 +67,7 @@
     const diff = value - base, sign = diff > 0 ? '+' : diff < 0 ? '\u2212' : '', percent = Math.round(diff / Math.abs(base || 1) * 100);
     const good = (better === 'lower' ? -1 : 1) * (base > 0 && chartUnits(token).post !== '%' && unit !== '%' ? percent : diff) >= 0;
     if (chartUnits(token).post === '%' || unit === '%') return { text: sign + chartPointsText(diff), up: good };
-    if (base > 0) return { text: (percent > 0 ? '+' : percent < 0 ? '\u2212' : '') + Math.abs(percent) + '%', up: good };
+    if (base > 0) return { text: (percent > 0 ? '+' : percent < 0 ? '\u2212' : '') + percentText(Math.abs(percent)), up: good };
     return { text: sign + chartAmount(Math.abs(diff), token, unit), up: good };
   }
   /** The target as a sentence for the reading view: "Target: 80%.", or "Goal: 80%." for a label "Goal" (the label is not said twice). */
@@ -75,11 +86,11 @@
     });
     root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
   }
-  /** A stacked chart's running total (data-count-from, data-count-to, data-count-token, data-count-decimals): counted up from the sum before this section when `animate`, else its final text at once. */
+  /** A stacked chart's running total (data-count-from, data-count-to, data-count-token, data-count-decimals, data-count-group): counted up from the sum before this section when `animate`, else its final text at once. */
   function chartTotalCount(total, animate) {
     cancelAnimationFrame(total._count || 0);
     const from = Number(total.getAttribute('data-count-from')), to = Number(total.getAttribute('data-count-to')), token = total.getAttribute('data-count-token'), decimals = Number(total.getAttribute('data-count-decimals')) || 0;
-    const unit = total.getAttribute('data-count-unit') || '', write = value => { total.textContent = chartAmount(value, token, unit, { decimals }); };
+    const unit = total.getAttribute('data-count-unit') || '', group = Number(total.getAttribute('data-count-group')) || 5, write = value => { total.textContent = chartAmount(value, token, unit, { decimals, group }); };   // (the thousands marks of its own chart, as drawn)
     if (!animate || !Number.isFinite(from) || !Number.isFinite(to)) { write(to); return; }
     const began = performance.now(), length = 700;
     const tick = now => { const progress = Math.min(1, (now - began) / length); write(from + (to - from) * (1 - Math.pow(1 - progress, 3))); if (progress < 1) total._count = requestAnimationFrame(tick); };
@@ -101,7 +112,7 @@
       rows, series, unit, kind, compare: attr('data-compare') ? compare : -1, lead, colours: chartSeriesColours(series),
       labels: ['all', 'last', 'none'].includes(attr('data-labels')) ? attr('data-labels') : '',
       target: Number.isFinite(target) && attr('data-stack') !== 'percent' ? target : null,   // (shares of 100% have no absolute target)
-      targetText: (targetLabel ? targetLabel + ' ' : '') + chartAmount(target, rows[0].values[0].valueText, unit),
+      targetText: chartTargetText(targetLabel, target, rows[0].values[0].valueText, unit),
       percent: attr('data-stack') === 'percent', gap: clamp(parseFloat(attr('data-stack-gap')) || 0, 0, 12), totals: attr('data-totals') ? attr('data-totals') !== 'none' : attr('data-stack') !== 'percent',   // (stacked bars: shares of 100%, px between sections, the sum at the bar's end)
       reveal: figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1,   // (the click of the first series; each next one adds a click)
       value: (i, s) => rows[i].values[s].value,

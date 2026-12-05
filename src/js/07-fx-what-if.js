@@ -1,5 +1,5 @@
 //@ Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block.
-//@ uses: chartText, chartSvg, chartPart, clamp, parseWrittenNumber, chartInstant, documentDecimalMark, effects (from 07-fx-analysis, 03-helpers, 05-sync, 07-components-motion, 07-components-charts)
+//@ uses: chartText, chartSvg, chartPart, clamp, parseWrittenNumber, chartInstant, documentDecimalMark, effects, percentText (from 07-fx-analysis, 03-helpers, 05-sync, 07-components-motion, 07-components-charts)
 //@ where: shared
   /* ---- Layouts what-if and uncertainty chart (round 33A): a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
@@ -304,7 +304,7 @@
       entry.delta.replaceChildren(document.createTextNode(ui('fx.whatif.base', { value: entry.look.format(start, entry.decimals) })));
       entry.delta.classList.remove('is-up', 'is-down');
       if (at === base || !Number.isFinite(value) || !Number.isFinite(start)) return;
-      const change = value - start, percent = start === 0 ? '' : ' (' + (change < 0 ? '−' : '+') + String(Math.round(Math.abs(change / start) * 1000) / 10).replace('.', documentDecimalMark()) + ' %)';
+      const change = value - start, percent = start === 0 ? '' : ' (' + (change < 0 ? '−' : '+') + percentText(String(Math.round(Math.abs(change / start) * 1000) / 10).replace('.', documentDecimalMark())) + ')';
       const sign = document.createElement('b');
       sign.textContent = entry.look.format(change, entry.decimals, true) + percent;
       entry.delta.append(' · ', sign);

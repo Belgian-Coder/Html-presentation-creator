@@ -1,5 +1,5 @@
 //@ Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation.
-//@ uses: state, stage, effects, clamp, parseWrittenNumber, isCalmMotion, seededRandom (from 02-state, 07-components-motion, 03-helpers, 05-sync)
+//@ uses: state, stage, effects, clamp, parseWrittenNumber, isCalmMotion, seededRandom, percentText (from 02-state, 07-components-motion, 03-helpers, 05-sync)
 //@ where: shared
   /* ---- fx-funnel: the conversion badges between the stages (computed from the numbers), shown with the stage below ---- */
   effects.push({
@@ -22,7 +22,7 @@
         badge.setAttribute('data-fx-runtime', '');
         badge.setAttribute('aria-hidden', 'true');
         badge.style.setProperty('--i', index - 1);
-        badge.textContent = numbers[index - 1] > 0 ? Math.round(numbers[index] / numbers[index - 1] * 100) + ' %' : '–';
+        badge.textContent = numbers[index - 1] > 0 ? percentText(Math.round(numbers[index] / numbers[index - 1] * 100)) : '–';
         el.appendChild(badge);
       }
     },

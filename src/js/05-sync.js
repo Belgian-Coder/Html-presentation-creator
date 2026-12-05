@@ -411,6 +411,33 @@
     }
     return documentDecimalMark.mark;
   }
+  /** The decimal sign of a written number `body` (digits with points and commas, a minus allowed): '.', ',' or '' (none), by the rules above.
+      Charts read their cells with it too, so "1.200" is 1200 in a Dutch deck and 1.2 in an English one, wherever it is written. */
+  function writtenDecimalSign(body, deckMark = documentDecimalMark()) {
+    const digits = String(body).replace(/^[-\u2212]/, ''), lastPoint = digits.lastIndexOf('.'), lastComma = digits.lastIndexOf(',');
+    if (lastPoint >= 0 && lastComma >= 0) return lastPoint > lastComma ? '.' : ',';
+    if (lastPoint < 0 && lastComma < 0) return '';
+    const sign = lastPoint >= 0 ? '.' : ',';
+    if (digits.indexOf(sign) !== digits.lastIndexOf(sign)) return '';   // (written twice, 1.250.000: thousands)
+    const thousandsLike = (sign === '.' ? /^[1-9]\d{0,2}\.\d{3}$/ : /^[1-9]\d{0,2},\d{3}$/).test(digits);   // 12,500 / 1.500
+    return sign === deckMark || !thousandsLike ? sign : '';
+  }
+  /** The short code of the language the slides are shown in ("nl" for nl-BE; none: "en"). */
+  function numberLanguage() {
+    const lang = typeof document !== 'undefined' && document.documentElement ? document.documentElement.lang : '';
+    return (lang || 'en').toLowerCase().split('-')[0];
+  }
+  /** A number's text with a percent sign, the way the language writes it: "25%" in English and Dutch, "25 %" (a narrow space that never breaks) in French or German. */
+  function percentText(number) {
+    const lang = numberLanguage();
+    if (percentText.lang !== lang) {
+      let gap = '';
+      try { gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(lang, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch (error) { /* an unknown language: no space */ }
+      percentText.lang = lang;
+      percentText.gap = gap;
+    }
+    return number + percentText.gap + '%';
+  }
   /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). A minus is - or any of
       the dashes people type for it (hyphens, figure dash, en dash U+2013, minus sign U+2212, small and full-width minus; not the em dash, a separator). */
   function parseWrittenNumber(text) {
@@ -431,15 +458,7 @@
       body += pieces[i + 1];
     }
     body = body.replace(/[.,]+$/, '');
-    const lastPoint = body.lastIndexOf('.'), lastComma = body.lastIndexOf(',');
-    let mark = '';
-    if (lastPoint >= 0 && lastComma >= 0) mark = lastPoint > lastComma ? '.' : ',';
-    else if (lastPoint >= 0 || lastComma >= 0) {
-      const sign = lastPoint >= 0 ? '.' : ',';
-      const once = body.indexOf(sign) === body.lastIndexOf(sign);   // (written twice, 1.250.000: thousands)
-      const thousandsLike = (sign === '.' ? /^[1-9]\d{0,2}\.\d{3}$/ : /^[1-9]\d{0,2},\d{3}$/).test(body);   // 12,500 / 1.500
-      mark = once && (sign === documentDecimalMark() || !thousandsLike) ? sign : '';
-    }
+    const mark = writtenDecimalSign(body);
     const cut = mark ? body.lastIndexOf(mark) : body.length;
     const whole = body.slice(0, cut), fraction = mark ? body.slice(cut + 1) : '';
     const thousands = whole.replace(/\d/g, '').charAt(0);
