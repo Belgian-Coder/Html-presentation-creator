@@ -20,57 +20,79 @@
       });
       return { result, todo };
     },
+    /** How many slides measureScenes lays out at once. */
+    measureBatch: 8,
     /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
-        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
+        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind].
+        Measured measureBatch slides at a time, each in its own box with contain: strict: the page is laid out once per batch,
+        not once per slide (round 156). */
     measureScenes(scenes) {
       const { result, todo } = this.cachedMeasures(scenes);
       if (!todo.length) return result;
-      const cache = this.measureCache.slides, assets = editor.modelAssets();
+      const cache = this.measureCache.slides, assets = editor.modelAssets(), boxes = [];
+      try {
+        for (let start = 0; start < todo.length; start += this.measureBatch) {
+          const batch = [];
+          todo.slice(start, start + this.measureBatch).forEach(([scene, html]) => runSafely('slide check', () => {
+            const copy = editorCanvas.stillCopyOf(scene, assets);
+            if (boxes.length <= batch.length) boxes.push(this.measureBox());
+            boxes[batch.length].firstChild.replaceChildren(copy);
+            batch.push([scene, html, copy]);
+          }));
+          boxes.slice(batch.length).forEach(box => box.firstChild.replaceChildren());
+          batch.forEach(([, , copy]) => fitHeroTitles(copy));   // (a cover title as it shows when presenting; all writes first, then only reads)
+          batch.forEach(([scene, html, copy]) => runSafely('slide check', () => {
+            const found = this.measureCopy(copy, scene);
+            if (found.length) result.set(scene, found);
+            if (Array.from(copy.querySelectorAll('img')).every(image => image.complete)) cache.set(scene, { html, found });   // (a picture still loading: measured again next time)
+          }));
+        }
+      } finally { boxes.forEach(box => box.remove()); }
+      return result;
+    },
+    /** An off-screen box at the slide's full size that one slide's copy is measured in (its layout kept apart from the page's). */
+    measureBox() {
       const box = document.createElement('div');
       box.className = 'editor-thumb still-slide';
-      box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden;';
+      box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden; contain: strict;';
       box.innerHTML = '<div class="editor-thumb-stage"></div>';
       editor.element.appendChild(box);
-      try {
-        todo.forEach(([scene, html]) => runSafely('slide check', () => {
-          const copy = editorCanvas.stillCopyOf(scene, assets), found = [];
-          box.firstChild.replaceChildren(copy);
-          fitHeroTitles(copy);   // (a cover title as it shows when presenting)
-          const twin = element => this.modelTwinOf(element, copy, scene);
-          const content = copy.querySelector(':scope > .content');
-          // texts that do not fit their box or run off the slide (a freely placed one, or a block of the layout)
-          Array.from(copy.querySelectorAll(':scope > .is-free, :scope > .content > *')).forEach(block => {
-            const misfit = this.misfitOf(block);
-            if (!misfit) return;
-            const model = twin(block);
-            const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
-            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
-          });
-          // a cover title that stays too big at its smallest size (a very long title): it does not fit the room the slide leaves it
-          copy.querySelectorAll('.hero h1').forEach(title => {
-            const model = twin(title);
-            if (heroTitleTooBig(title) && !found.some(([other]) => other && other === model)) found.push([model, ui('editor.checkCoverTitle'), [], 'fit']);
-          });
-          // anything else of the layout past an edge of the slide (a picture, a chart): as before, without a Fix
-          if (content && !found.length) {
-            const off = this.blockOffSlide(copy);
-            if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
-          }
-          const overImagery = [];
-          this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
-            const words = this.textOf(element), model = twin(target);
-            found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
-          });
-          // texts over a picture or a video: their contrast cannot be measured, so a quiet row asks you to look
-          overImagery.forEach(element => {
-            const words = this.textOf(element);
-            found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
-          });
-          if (found.length) result.set(scene, found);
-          if (Array.from(copy.querySelectorAll('img')).every(image => image.complete)) cache.set(scene, { html, found });   // (a picture still loading: measured again next time)
-        }));
-      } finally { box.remove(); }
-      return result;
+      return box;
+    },
+    /** What Check my slides finds on one slide's copy (in its measuring box): [model element, text, fixes, kind] each. */
+    measureCopy(copy, scene) {
+      const found = [];
+      const twin = element => this.modelTwinOf(element, copy, scene);
+      const content = copy.querySelector(':scope > .content');
+      // texts that do not fit their box or run off the slide (a freely placed one, or a block of the layout)
+      Array.from(copy.querySelectorAll(':scope > .is-free, :scope > .content > *')).forEach(block => {
+        const misfit = this.misfitOf(block);
+        if (!misfit) return;
+        const model = twin(block);
+        const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
+        found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
+      });
+      // a cover title that stays too big at its smallest size (a very long title): it does not fit the room the slide leaves it
+      copy.querySelectorAll('.hero h1').forEach(title => {
+        const model = twin(title);
+        if (heroTitleTooBig(title) && !found.some(([other]) => other && other === model)) found.push([model, ui('editor.checkCoverTitle'), [], 'fit']);
+      });
+      // anything else of the layout past an edge of the slide (a picture, a chart): as before, without a Fix
+      if (content && !found.length) {
+        const off = this.blockOffSlide(copy);
+        if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
+      }
+      const overImagery = [];
+      this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
+        const words = this.textOf(element), model = twin(target);
+        found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
+      });
+      // texts over a picture or a video: their contrast cannot be measured, so a quiet row asks you to look
+      overImagery.forEach(element => {
+        const words = this.textOf(element);
+        found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
+      });
+      return found;
     },
     /** What every slide's measurement depends on besides its own HTML: the theme's colours and fonts, the custom CSS,
         the deck's settings and the interface language. */
@@ -98,11 +120,14 @@
     /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box).
         Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, and parts that are hidden from view. */
     textCutIn(block) {
-      const slack = 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
+      let slack = 0;
+      // (the cheap tests first: only a part that hides its overflow can cut a text, and each size read costs more than a style read)
       return Array.from(block.querySelectorAll('*')).concat(block).some(box => {
-        if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2) || box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
+        if (box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
         const style = getComputedStyle(box);
         if (!/hidden|clip/.test(style.overflowX + style.overflowY) || style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath)) return false;
+        if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2)) return false;
+        slack = slack || 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
         const area = box.getBoundingClientRect(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
         while (walker.nextNode()) {
           if (!walker.currentNode.nodeValue.trim()) continue;

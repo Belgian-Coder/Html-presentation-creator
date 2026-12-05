@@ -20,11 +20,16 @@
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
-  /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value). */
+  /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
+      The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
-    let hash = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 0x01000193) >>> 0; }
-    return text.length + ':' + hash.toString(36);
+    const last = textFingerprint.last;
+    if (last && last.text === text) return last.print;
+    let hash = 0x811c9dc5 | 0;
+    for (let i = 0, length = text.length; i < length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);   // (int32 all the way: the same value as unsigned steps, faster)
+    const print = text.length + ':' + (hash >>> 0).toString(36);
+    textFingerprint.last = { text, print };
+    return print;
   }
 
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */

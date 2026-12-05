@@ -37583,11 +37583,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
-  /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value). */
+  /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
+      The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
-    let hash = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 0x01000193) >>> 0; }
-    return text.length + ':' + hash.toString(36);
+    const last = textFingerprint.last;
+    if (last && last.text === text) return last.print;
+    let hash = 0x811c9dc5 | 0;
+    for (let i = 0, length = text.length; i < length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);   // (int32 all the way: the same value as unsigned steps, faster)
+    const print = text.length + ':' + (hash >>> 0).toString(36);
+    textFingerprint.last = { text, print };
+    return print;
   }
 
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
@@ -38159,12 +38164,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const run = async () => {
         if (this.reloading) return;   // (the save before is reopening the page)
         this.blockEdits(true);
+        // a first Check my slides still measuring in steps stops: Save comes first (the page reloads after it; otherwise it goes on below)
+        const checking = !!editorTools.checkRun && editorTools.checkOpen && !editorTools.checkedOnce;
+        if (checking) editorTools.checkRun = null;
         try {
           await work();
         } catch (error) {
           showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, { label: ui('cmd.saveAs'), run: () => editor.saveAs() });   // (Save as: another way out, and the message stays)
         } finally {
-          if (!this.reloading) this.blockEdits(false);
+          if (!this.reloading) {
+            this.blockEdits(false);
+            if (checking && editorTools.checkOpen && !editorTools.checkedOnce) runSafely('check', () => this.renderPanel());
+          }
         }
       };
       this.saveQueue = (this.saveQueue || Promise.resolve()).then(run);
@@ -38241,14 +38252,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       grid.append(note, buttons);
     },
-    /** The save window, then Save into the chosen file. Another name: asked first. The same name is not enough (another
+    /** The save window, then Save into the chosen file. Another name: a new, empty file gets the work as a separate
+        presentation; one with something in it is replaced only when you say so. The same name is not enough (another
         folder, another copy): its content decides. This file: saved. A new, empty file: a separate copy there, this page's
-        file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so. */
+        file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so
+        (askToReplace, in the editor: no browser question). */
     async pickAndSave(save) {
       const handle = await this.pickFile(currentFileName());
       if (!handle) return;
       if (handle.name !== currentFileName()) {
-        if (askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) await this.saveInto(handle, save);
+        const file = await this.readHandle(handle);
+        if (!file || file.size) { this.askToReplace(handle, ui('editor.otherFileName', { file: handle.name, current: currentFileName() })); return; }   // (its content would be lost, or cannot be read)
+        await this.saveInto(handle, save);
         return;
       }
       const intoFile = async inSave => {
@@ -38256,10 +38271,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!file || !file.size) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
         const identical = await this.isThisPage(file);   // (the same text: nothing to lose, the system already asked to replace it)
-        if (!identical && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
+        if (!identical) { this.askToReplace(handle, ui('editor.pickedOtherContent', { file: handle.name })); return; }
         await this.saveInto(handle, inSave);
       };
       await (save ? intoFile(save) : saveTransaction(intoFile, true));
+    },
+    /** The chosen file holds something else than this page (`question` says what): nothing is written until you choose Replace it with my work (a save of its own) or Cancel. */
+    askToReplace(handle, question) {
+      const dialog = this.openDialog(ui('editor.fileChangedTitle'), { icon: 'alert' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const note = document.createElement('p');
+      note.className = 'editor-note';
+      note.style.gridColumn = '1 / -1';
+      note.textContent = question;
+      const buttons = document.createElement('div');
+      buttons.className = 'editor-buttons';
+      buttons.style.gridColumn = '1 / -1';
+      [['cancel', 'editor.cancel', () => {}], ['overwrite', 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))]].forEach(([choice, key, action]) => {
+        const button = document.createElement('button');
+        button.dataset.fileChoice = choice;
+        button.classList.toggle('is-primary', choice === 'cancel');   // (the safe choice: nothing is replaced)
+        button.textContent = ui(key);
+        button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });
+        buttons.appendChild(button);
+      });
+      grid.append(note, buttons);
     },
     /** Whether Save may write into `handle` without asking: it was written in this session, or this page is the file
         that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
@@ -51375,57 +51412,79 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return { result, todo };
     },
+    /** How many slides measureScenes lays out at once. */
+    measureBatch: 8,
     /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
-        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
+        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind].
+        Measured measureBatch slides at a time, each in its own box with contain: strict: the page is laid out once per batch,
+        not once per slide (round 156). */
     measureScenes(scenes) {
       const { result, todo } = this.cachedMeasures(scenes);
       if (!todo.length) return result;
-      const cache = this.measureCache.slides, assets = editor.modelAssets();
+      const cache = this.measureCache.slides, assets = editor.modelAssets(), boxes = [];
+      try {
+        for (let start = 0; start < todo.length; start += this.measureBatch) {
+          const batch = [];
+          todo.slice(start, start + this.measureBatch).forEach(([scene, html]) => runSafely('slide check', () => {
+            const copy = editorCanvas.stillCopyOf(scene, assets);
+            if (boxes.length <= batch.length) boxes.push(this.measureBox());
+            boxes[batch.length].firstChild.replaceChildren(copy);
+            batch.push([scene, html, copy]);
+          }));
+          boxes.slice(batch.length).forEach(box => box.firstChild.replaceChildren());
+          batch.forEach(([, , copy]) => fitHeroTitles(copy));   // (a cover title as it shows when presenting; all writes first, then only reads)
+          batch.forEach(([scene, html, copy]) => runSafely('slide check', () => {
+            const found = this.measureCopy(copy, scene);
+            if (found.length) result.set(scene, found);
+            if (Array.from(copy.querySelectorAll('img')).every(image => image.complete)) cache.set(scene, { html, found });   // (a picture still loading: measured again next time)
+          }));
+        }
+      } finally { boxes.forEach(box => box.remove()); }
+      return result;
+    },
+    /** An off-screen box at the slide's full size that one slide's copy is measured in (its layout kept apart from the page's). */
+    measureBox() {
       const box = document.createElement('div');
       box.className = 'editor-thumb still-slide';
-      box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden;';
+      box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden; contain: strict;';
       box.innerHTML = '<div class="editor-thumb-stage"></div>';
       editor.element.appendChild(box);
-      try {
-        todo.forEach(([scene, html]) => runSafely('slide check', () => {
-          const copy = editorCanvas.stillCopyOf(scene, assets), found = [];
-          box.firstChild.replaceChildren(copy);
-          fitHeroTitles(copy);   // (a cover title as it shows when presenting)
-          const twin = element => this.modelTwinOf(element, copy, scene);
-          const content = copy.querySelector(':scope > .content');
-          // texts that do not fit their box or run off the slide (a freely placed one, or a block of the layout)
-          Array.from(copy.querySelectorAll(':scope > .is-free, :scope > .content > *')).forEach(block => {
-            const misfit = this.misfitOf(block);
-            if (!misfit) return;
-            const model = twin(block);
-            const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
-            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
-          });
-          // a cover title that stays too big at its smallest size (a very long title): it does not fit the room the slide leaves it
-          copy.querySelectorAll('.hero h1').forEach(title => {
-            const model = twin(title);
-            if (heroTitleTooBig(title) && !found.some(([other]) => other && other === model)) found.push([model, ui('editor.checkCoverTitle'), [], 'fit']);
-          });
-          // anything else of the layout past an edge of the slide (a picture, a chart): as before, without a Fix
-          if (content && !found.length) {
-            const off = this.blockOffSlide(copy);
-            if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
-          }
-          const overImagery = [];
-          this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
-            const words = this.textOf(element), model = twin(target);
-            found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
-          });
-          // texts over a picture or a video: their contrast cannot be measured, so a quiet row asks you to look
-          overImagery.forEach(element => {
-            const words = this.textOf(element);
-            found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
-          });
-          if (found.length) result.set(scene, found);
-          if (Array.from(copy.querySelectorAll('img')).every(image => image.complete)) cache.set(scene, { html, found });   // (a picture still loading: measured again next time)
-        }));
-      } finally { box.remove(); }
-      return result;
+      return box;
+    },
+    /** What Check my slides finds on one slide's copy (in its measuring box): [model element, text, fixes, kind] each. */
+    measureCopy(copy, scene) {
+      const found = [];
+      const twin = element => this.modelTwinOf(element, copy, scene);
+      const content = copy.querySelector(':scope > .content');
+      // texts that do not fit their box or run off the slide (a freely placed one, or a block of the layout)
+      Array.from(copy.querySelectorAll(':scope > .is-free, :scope > .content > *')).forEach(block => {
+        const misfit = this.misfitOf(block);
+        if (!misfit) return;
+        const model = twin(block);
+        const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
+        found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
+      });
+      // a cover title that stays too big at its smallest size (a very long title): it does not fit the room the slide leaves it
+      copy.querySelectorAll('.hero h1').forEach(title => {
+        const model = twin(title);
+        if (heroTitleTooBig(title) && !found.some(([other]) => other && other === model)) found.push([model, ui('editor.checkCoverTitle'), [], 'fit']);
+      });
+      // anything else of the layout past an edge of the slide (a picture, a chart): as before, without a Fix
+      if (content && !found.length) {
+        const off = this.blockOffSlide(copy);
+        if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
+      }
+      const overImagery = [];
+      this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
+        const words = this.textOf(element), model = twin(target);
+        found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
+      });
+      // texts over a picture or a video: their contrast cannot be measured, so a quiet row asks you to look
+      overImagery.forEach(element => {
+        const words = this.textOf(element);
+        found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
+      });
+      return found;
     },
     /** What every slide's measurement depends on besides its own HTML: the theme's colours and fonts, the custom CSS,
         the deck's settings and the interface language. */
@@ -51453,11 +51512,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box).
         Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, and parts that are hidden from view. */
     textCutIn(block) {
-      const slack = 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
+      let slack = 0;
+      // (the cheap tests first: only a part that hides its overflow can cut a text, and each size read costs more than a style read)
       return Array.from(block.querySelectorAll('*')).concat(block).some(box => {
-        if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2) || box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
+        if (box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
         const style = getComputedStyle(box);
         if (!/hidden|clip/.test(style.overflowX + style.overflowY) || style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath)) return false;
+        if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2)) return false;
+        slack = slack || 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
         const area = box.getBoundingClientRect(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
         while (walker.nextNode()) {
           if (!walker.currentNode.nodeValue.trim()) continue;
