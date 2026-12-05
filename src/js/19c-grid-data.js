@@ -1,0 +1,81 @@
+//@ Section 19c: the text side of the data grid (read pasted cells from Excel, CSV and TSV, numbers with local marks and units, a header row, text back out as TSV and CSV).
+//@ uses: nothing (plain functions; tests/data-grid.test.mjs runs them)
+//@ where: editor-only
+  /* ===========================================================================
+     19c. DATA GRID TEXT (round 150)
+       dataParse(text) reads cells: tab (Excel, Google Sheets), semicolon or comma (CSV), "quoted, fields".
+       dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "2k", "(4)" as { value, text } (text: the plain form "1234.5").
+       dataHasHeader(rows) tells whether the first row names the columns; dataTsv and dataCsv write cells out again.
+     =========================================================================== */
+  /** The cells of pasted or file text as { rows, mark }: tabs (Excel), else ; (when every line has one) or , (a CSV file; "quoted, text" stays whole). */
+  function dataParse(text) {
+    const clean = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+    if (!clean.trim()) return { rows: [], mark: '\t' };
+    const lines = clean.split('\n').slice(0, 6);
+    const mark = lines.some(line => line.includes('\t')) ? '\t' : (lines.every(line => line.includes(';')) ? ';' : ',');
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    for (let at = 0; at < clean.length; at++) {
+      const char = clean[at];
+      if (quoted) {
+        if (char === '"' && clean[at + 1] === '"') { cell += '"'; at++; } else if (char === '"') quoted = false; else cell += char;
+      } else if (char === '"' && !cell) quoted = true;
+      else if (char === mark) { row.push(cell.trim()); cell = ''; }
+      else if (char === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+      else cell += char;
+    }
+    row.push(cell.trim());
+    rows.push(row);
+    return { rows, mark };
+  }
+  /** A number as written in a spreadsheet: { value, text } (text: digits with a point, the unit kept: "12.5%", "€1234.5"), or null when the cell is no number.
+      `decimalComma`: a comma is the decimal mark (a ; file, a country that writes 1.234,5); else it is decided by the text. */
+  function dataNumber(cell, decimalComma) {
+    const raw = String(cell).replace(/[  ]/g, ' ').trim();
+    if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
+    const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|[kKmMbB])?\s*([€$£]?)\)?$/.exec(raw);
+    if (!match) return null;
+    const [, paren, sign1, before, sign2, body, suffix, after] = match;
+    const commas = (body.match(/,/g) || []).length, dots = (body.match(/\./g) || []).length;
+    const lastComma = body.lastIndexOf(','), lastDot = body.lastIndexOf('.');
+    let decimal = '';
+    if (commas && dots) decimal = lastComma > lastDot ? ',' : '.';
+    else if (commas === 1) decimal = (decimalComma || !/^\d{1,3},\d{3}$/.test(body.replace(/[ ']/g, ''))) ? ',' : '';
+    else if (dots === 1) decimal = decimalComma && /^\d{1,3}\.\d{3}$/.test(body.replace(/[ ']/g, '')) ? '' : '.';
+    const digits = body.replace(/[ ']/g, '');
+    const plain = decimal ? digits.split(decimal === ',' ? '.' : ',').join('').replace(decimal, '.') : digits.replace(/[.,]/g, '');
+    let value = parseFloat(plain);
+    if (!Number.isFinite(value)) return null;
+    const times = { k: 1e3, m: 1e6, b: 1e9, mn: 1e6, bn: 1e9 }[String(suffix || '').toLowerCase()];
+    if (times && suffix !== '%') value *= times;
+    const negative = /[-\u2212]/.test(sign1 + sign2) || !!paren;
+    if (negative) value = -value;
+    return { value, text: before + (negative ? '-' : '') + String(+Math.abs(value).toPrecision(12)) + (suffix === '%' ? '%' : '') + after };
+  }
+  /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there. */
+  function dataHasHeader(rows) {
+    if (rows.length < 2 || rows[0].length < 2) return false;
+    const comma = rows.some(row => row.some(cell => /^\d{1,3}(\.\d{3})*,\d+$/.test(cell)));
+    const isNumber = cell => !!cell && !!dataNumber(cell, comma);
+    const numeric = rows[0].map((x, c) => c).filter(c => {
+      const cells = rows.slice(1).map(row => row[c]).filter(Boolean);
+      return c > 0 && cells.length && cells.filter(isNumber).length * 2 > cells.length;
+    });
+    if (!numeric.length) return false;
+    const words = numeric.filter(c => rows[0][c] && !isNumber(rows[0][c])).length;
+    return words * 2 >= numeric.length;
+  }
+  /** Cells as text for the clipboard (Excel pastes it into cells): tabs between cells, lines between rows; a cell with a tab, a line break or a quote is quoted. */
+  function dataTsv(rows) {
+    return rows.map(row => row.map(cell => (/[\t\n"]/.test(cell) ? '"' + String(cell).replace(/"/g, '""') + '"' : cell)).join('\t')).join('\n');
+  }
+  /** Cells as the text of a CSV file (with the mark, "," unless told; a cell with the mark, a line break or a quote is quoted). */
+  function dataCsv(rows, mark) {
+    const sep = mark || ',';
+    return rows.map(row => row.map(cell => (cell.includes(sep) || /[\n"]/.test(cell) ? '"' + String(cell).replace(/"/g, '""') + '"' : cell)).join(sep)).join('\r\n') + '\r\n';
+  }
+  /** A file name from words ("Q3 benchmark" and "Rows" make "q3-benchmark-rows.csv"). */
+  function dataFileName(words, extension) {
+    const slug = words.filter(Boolean).join('-').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return (slug || 'data') + '.' + extension;
+  }

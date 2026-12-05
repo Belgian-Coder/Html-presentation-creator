@@ -69,6 +69,25 @@
 .data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .data-uses small { color: var(--color-text-muted); }
 .data-grid input.is-bad-number { outline: 2px solid var(--color-rose); outline-offset: -2px; background: color-mix(in srgb, var(--color-rose) 12%, transparent); }
+/* round 150: the grid window's tools, picked range, drop target, row and series tools */
+.data-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.data-tools { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1 1 18em; }
+.grid-preview { flex: 0 0 min(100%, 260px); pointer-events: none; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; }
+@media (max-width: 700px) { .grid-preview { display: none; } }
+.data-tools button { display: inline-flex; align-items: center; gap: 6px; }
+.data-tools .ic { width: 1.05em; height: 1.05em; }
+.data-box.is-drop .data-grid-wrap { outline: 2px dashed var(--color-accent); outline-offset: 2px; }
+.data-grid td.is-picked { background: color-mix(in srgb, var(--color-accent) 22%, transparent) !important; }
+.data-grid .data-corner { width: 1.6em; cursor: pointer; }
+.data-grid .data-corner:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+.data-row-tools, .data-col-tools { display: inline-flex; align-items: center; gap: 0; }
+.data-grid th .ic { width: .9em; height: .9em; }
+.data-grid th button:disabled { opacity: .3; cursor: default; }
+.data-col-tools { margin-left: 6px; }
+.grid-status { margin: 0; min-height: 1.2em; font-size: .85em; color: var(--color-text-muted); }
+.editor.is-touch .data-tools button, .editor.is-touch .data-grid th button { min-width: 44px; min-height: 44px; }
+.editor.is-touch .data-grid input { min-height: 44px; }
+.editor.is-touch .data-grid .data-rownum { width: 9em; }
 .data-paste summary { cursor: pointer; font-weight: 600; }
 .data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
 .block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

@@ -408,27 +408,8 @@
         return name;
       });
     },
-    /** The cells of pasted or typed text as lines of cells: tabs (from Excel), else ; or , (a CSV file; "quoted, text" stays whole). */
-    parseText(text) {
-      const clean = String(text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
-      if (!clean.trim()) return [];
-      const first = clean.split('\n')[0];
-      const mark = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
-      const rows = [];
-      let row = [], cell = '', quoted = false;
-      for (let at = 0; at < clean.length; at++) {
-        const char = clean[at];
-        if (quoted) {
-          if (char === '"' && clean[at + 1] === '"') { cell += '"'; at++; } else if (char === '"') quoted = false; else cell += char;
-        } else if (char === '"' && !cell) quoted = true;
-        else if (char === mark) { row.push(cell.trim()); cell = ''; }
-        else if (char === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
-        else cell += char;
-      }
-      row.push(cell.trim());
-      rows.push(row);
-      return rows;
-    },
+    /** The cells of pasted or typed text as lines of cells (see dataParse, section 19c). */
+    parseText(text) { return dataParse(text).rows; },
     /** A table from lines of cells (the first line names the columns), cut to the sizes the window allows; null for nothing. */
     fromLines(lines) {
       const width = Math.min(this.MAX_COLUMNS, Math.max(0, ...lines.map(line => line.length)));
@@ -491,7 +472,7 @@
     },
 
     /* ---- The window ---- */
-    isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .data-box'); },
+    isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .data-box:not(.is-grid-window)'); },   // (the Edit as a grid window has the same look but is not this one)
     open(name) {
       editorCanvas.finishTyping();
       if (name) this.selected = name;

@@ -573,7 +573,7 @@
   ], 'fx.hint.multiples');
 
   effectSettings('sankey', [
-    { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24,
+    { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pair', numbers: [1], heads: ['grid.flow', 'grid.value'] },
       read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)),   // (as written: a path stays a path)
       problems: el => sankeyEstimateNote(el),
       write(el, lines) {
@@ -672,7 +672,7 @@
         });
         whatIfSync(el);
       } },
-    { key: 'presets', label: 'fx.set.whatifPresets', note: 'fx.set.whatifPresetsNote', type: 'list', min: 1, max: 8,
+    { key: 'presets', label: 'fx.set.whatifPresets', note: 'fx.set.whatifPresetsNote', type: 'list', min: 1, max: 8, grid: { mode: 'pair', heads: ['grid.label', 'grid.value'] },
       read: el => whatIfParts(el).presets.map(preset => preset.label + ': ' + preset.text),
       write(el, lines) {
         const parts = whatIfParts(el), look = whatIfLook(chartText(parts.rowWritten)), slider = parts.model.slider;

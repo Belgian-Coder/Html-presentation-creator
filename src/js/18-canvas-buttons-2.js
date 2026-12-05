@@ -307,7 +307,7 @@
         const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + (fed ? ' readonly aria-readonly="true"' : '');
         let input;
         if (setting.type === 'list') {
-          const grid = setting.grid && Object.assign({ min: setting.min, max: setting.max }, setting.grid);   // (the cells of a row; rows() reads it)
+          const grid = setting.grid && Object.assign({ min: setting.min, max: setting.max }, typeof setting.grid === 'function' ? setting.grid(host) : setting.grid);   // (the cells of a row; rows() reads it)
           input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + ' data-fx-min="' + setting.min + '" data-fx-max="' + setting.max + '"' + (grid ? ' data-grid="' + escapeHtml(JSON.stringify(grid)) + '"' : '') + '>' + escapeHtml(value.join('\n')) + '</textarea>' +
             (grid && !fed ? editorGrid.buttonHtml(grid) : '');   // (Edit as a grid…)
         } else if (setting.type === 'choice') {
@@ -386,7 +386,7 @@
       const spec = area.dataset.grid ? JSON.parse(area.dataset.grid) : null;
       const cells = lines.map(line => (spec ? editorGrid.split(line, spec).cells : [line])), columns = spec ? editorGrid.columnsOf(spec, cells.map(row => row.length)) : 1;
       const locked = area.readOnly, min = Number(area.dataset.fxMin), max = Number(area.dataset.fxMax);
-      const headOf = column => (spec && spec.heads && spec.heads[column] ? ui(spec.heads[column]) : spec && spec.mode === 'pair' ? ui(['grid.label', 'grid.value', 'grid.note'][column]) : '');
+      const headOf = column => (spec ? editorGrid.headOf(spec, column) : '');
       const cell = (value, at, column) => {   // (a number cell only while it holds a plain number: "12%" stays text, nothing is lost)
         const number = spec && (spec.numbers || []).includes(column) && /^(-?\d+(\.\d+)?)?$/.test(value), head = headOf(column);
         return '<input type="' + (number ? 'number" step="any" inputmode="decimal' : 'text" spellcheck="false') + '" data-fx-row="' + at + '" data-fx-cell="' + column + '" value="' + escapeHtml(value) + '"' + (head ? ' placeholder="' + escapeHtml(head) + '"' : '') +

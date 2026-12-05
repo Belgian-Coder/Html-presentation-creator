@@ -41,7 +41,7 @@
       const text = (event.clipboardData || window.clipboardData).getData('text');
       if (!input || !/[\t\n]/.test(text.replace(/\n+$/, ''))) return null;
       event.preventDefault();
-      const lines = editorTables.parseText(text);
+      const lines = dataParse(text).rows;
       return lines.length ? { lines, row: Number(input.dataset.r), column: Number(input.dataset.c) } : null;
     },
 
@@ -108,100 +108,28 @@
     },
     /** The shape of a chart's Rows field: label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
     chartSpec(figure) {
-      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, notes: true, heads: ['grid.label'] } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true };
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7] } : { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] };
     },
     /** One line of the field as { flag, cells }. */
     split(line, spec) {
       const flag = !!spec.flag && line.startsWith(spec.flag), text = flag ? line.slice(spec.flag.length).trim() : line.trim();
       let cells;
       if (spec.mode === 'pipes') cells = fxParts(text);
+      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(row.values.split(/\s*,\s*|\s+/).filter(Boolean)); }
       else { const parts = fxParts(text), [label, value] = fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")
       return { flag, cells: split.map(part => part.value), notes: split.map(part => (part.note ? { text: part.note, step: part.step } : null)) };
     },
     /** How many cells a row of this shape has (`lengths`: the cells of each line of the field). */
-    columnsOf(spec, lengths) { return spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
+    columnsOf(spec, lengths) { return spec.mode === 'values' ? Math.max(2, spec.headTexts.length, ...lengths) : spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
     /** The cells of one row as a line of the field. */
     join(row, spec) {
       const cells = row.cells.map((cell, c) => (spec.notes ? chartCellText({ valueText: cell.trim(), note: ((row.notes || [])[c] || {}).text || '', noteStep: ((row.notes || [])[c] || {}).step || 0 }) : cell.trim()));
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
-      let line = spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
+      let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
       if (row.flag && spec.flag) line = spec.flag + line;
       return cells.some(Boolean) ? line : '';
-    },
-    /** Opens the window for a list field (its textarea): the lines as a grid; closing it (Done, Esc, Ctrl+Enter) writes the lines back through the field's own change. */
-    open(button) {
-      const field = button.closest('.editor-field').querySelector('textarea'), spec = JSON.parse(button.dataset.grid);
-      const rows = field.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => this.split(line, spec));
-      const columns = this.columnsOf(spec, rows.map(row => row.cells.length));
-      const name = field.closest('.editor-field').querySelector('span').textContent;
-      rows.forEach(row => { while (row.cells.length < columns) row.cells.push(''); row.cells.length = columns; });
-      const before = rows.map(row => this.join(row, spec)).filter(Boolean).join('\n');
-      const dialog = editor.openDialog(ui('grid.title', { name }), { icon: 'grid', done: true });
-      const box = document.createElement('div');
-      box.className = 'data-box';
-      dialog.querySelector('.editor-template-grid').replaceChildren(box);
-      const state = { spec, rows, columns, field, box, before, heads: Array.from({ length: columns }, (x, at) => spec.heads && spec.heads[at] ? ui(spec.heads[at]) : (spec.mode === 'pipes' ? String.fromCharCode(65 + at) : ui(['grid.label', 'grid.value', 'grid.note'][at]))) };
-      box.addEventListener('input', event => { const input = event.target; if (input.matches('[data-c]')) state.rows[input.dataset.r].cells[input.dataset.c] = input.value; });
-      box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) state.rows[event.target.dataset.flag].flag = event.target.checked; });
-      if (spec.notes) this.noteEvents(state);
-      box.addEventListener('keydown', event => {
-        if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) { event.stopPropagation(); return; }   // (Ctrl+Z here is the cell's own typing; the slide's undo waits until the window closes)
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); editor.closeDialog(); return; }
-        this.onKey(event, () => { this.addRow(state, true); });
-      });
-      box.addEventListener('paste', event => {
-        const paste = this.pasted(event);
-        if (!paste) return;
-        paste.lines.forEach((line, offset) => {
-          const at = paste.row + offset;
-          while (state.rows.length <= at && state.rows.length < (spec.max || 99)) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
-          if (state.rows[at]) line.forEach((value, step) => { if (paste.column + step < state.columns) state.rows[at].cells[paste.column + step] = value; });
-        });
-        this.render(state, { row: paste.row, column: paste.column });
-      });
-      box.addEventListener('click', event => {
-        const act = event.target.closest('[data-grid-act]');
-        if (!act) return;
-        if (act.dataset.gridAct === 'add') this.addRow(state, true);
-        else if (act.dataset.gridAct === 'add-series') this.changeSeries(state, 1);
-        else if (act.dataset.gridAct === 'remove-series') this.changeSeries(state, -1);
-        else { state.rows.splice(Number(act.dataset.r), 1); this.render(state, { row: Math.min(Number(act.dataset.r), state.rows.length - 1), column: 0 }); }
-      });
-      dialog.querySelector('.editor-template-grid').whenClosed = () => this.apply(state);   // (as the Data tables window: the changes stay, Undo takes them back)
-      this.render(state, editorTouch.on ? null : { row: 0, column: 0 });   // (a tablet: no keyboard coming up by itself)
-    },
-    /** A series column more or less (a chart with several series): the header cell of a new one is named, the cells of the rows start empty. */
-    changeSeries(state, step) {
-      const columns = clamp(state.columns + step, 3, 8);
-      if (columns === state.columns) return;
-      state.rows.forEach((row, at) => { row.cells.length = columns; for (let c = state.columns; c < columns; c++) row.cells[c] = at === 0 ? ui('chart.seriesName', { n: c }) : '0'; });
-      state.columns = columns;
-      state.heads = Array.from({ length: columns }, (x, at) => state.heads[at] || String.fromCharCode(65 + at));
-      this.render(state, { row: 0, column: columns - 1 });
-    },
-    /** A new empty row at the end (when the field allows one more), its first cell ready to type in. */
-    addRow(state, focus) {
-      if (state.rows.length >= (state.spec.max || 99)) { showToast(ui('grid.tooMany', { max: state.spec.max })); return; }
-      state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
-      this.render(state, focus ? { row: state.rows.length - 1, column: 0 } : null);
-    },
-    /** Draws the grid and the buttons; `at`: the cell to put the typing in. */
-    render(state, at) {
-      const { spec, rows } = state, columns = state.columns, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
-      const cell = (row, column) => '<td' + (((rows[row].notes || [])[column]) ? ' class="has-note"' : '') + '><input size="1" data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
-      state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p><div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
-        state.heads.map(head => '<th>' + escapeHtml(head) + '</th>').join('') + (spec.flag ? '<th class="data-flag">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
-        rows.map((row, r) => '<tr><th class="data-rownum"><button type="button" data-grid-act="delete" data-r="' + r + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row.cells[0] || r + 1)) + '">×</button></th>' +
-          state.heads.map((head, c) => cell(r, c)).join('') +
-          (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
-        (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
-        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button>' +
-          (spec.series ? '<button type="button" data-grid-act="add-series"' + (columns >= 8 ? ' disabled' : '') + '>' + escapeHtml(ui('grid.addSeries')) + '</button><button type="button" data-grid-act="remove-series"' + (columns <= 3 ? ' disabled' : '') + '>' + escapeHtml(ui('grid.removeSeries')) + '</button>' : '') + '</div>';
-      if (spec.notes) this.noteFormHtml(state);
-      const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');
-      if (target) this.goTo(target);
     },
     /* ---- Callouts (a chart's cell may carry a note and the click it comes with: data-note, data-note-step) ---- */
     /** True when the cell at `at` ({ r, c }) is a value cell (not a label, not a series name in the header line). */
@@ -243,13 +171,5 @@
         box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.remove('has-note');
         this.noteShow(state);
       });
-    },
-    /** The window closed: writes the rows back as the lines of the field and lets the field's own change take it (one undo step); nothing when nothing changed or too few rows are left. */
-    apply(state) {
-      const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean);
-      if (lines.join('\n') === state.before) return;
-      if (lines.length < (state.spec.min || 1)) { showToast(ui('fx.set.tooFew', { min: state.spec.min || 1 })); return; }   // (the field keeps its lines)
-      state.field.value = lines.join('\n');
-      state.field.dispatchEvent(new Event('change', { bubbles: true }));
     },
   };
