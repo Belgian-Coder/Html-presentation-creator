@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """All checks, side by side; prints the time of each step and the output of any step that fails.
 
-  python test.py            unit tests, build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
+  python test.py            unit tests (node and python), build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
                             render_check --fast (every slide, split over SHARDS browsers)
   python test.py --quick    all but the browser steps
   python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies)
@@ -43,6 +43,7 @@ def run_all(steps):
 
 
 def browser(script, label):
+    """The steps of one browser check: `script` on Presentation.html --fast, split over SHARDS browsers started a moment apart."""
     return [('%s --fast %d/%d' % (label, i + 1, SHARDS), ['node', os.path.join(SKILL, script), PAGE, '--fast', '--shard', '%d/%d' % (i, SHARDS)], i * STAGGER) for i in range(SHARDS)]
 
 
@@ -50,6 +51,7 @@ def main():
     start = time.time()
     quick = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
+        ('python unit tests', [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py']),
         ('build --check', [sys.executable, os.path.join(ROOT, 'build.py'), '--check']),
         ('index and headers current', [sys.executable, os.path.join(ROOT, 'build.py'), '--index', '--check']),
         ('unused texts, pictures, code (tools/find_unused.py)', [sys.executable, os.path.join(ROOT, 'tools', 'find_unused.py')]),

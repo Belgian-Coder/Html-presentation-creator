@@ -15,12 +15,13 @@ export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'numberLanguage', 'perc
 
 /** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation). */
 export function sourceOf(name) {
-  const start = new RegExp('^( *)(?:function ' + name + '\\(|const ' + name + ' =|' + name + '\\([^)]*\\) \\{$)');
+  const start = new RegExp('^( *)(?:function ' + name + '\\(|const ' + name + ' =|' + name + '\\([^)]*\\) \\{$|' + name + '\\([^)]*\\) \\{ .* \\},?$)');
   for (const text of files) {
     const lines = text.split('\n');
     const at = lines.findIndex(line => start.test(line));
     if (at < 0) continue;
     if (/^ *const .*;\s*$/.test(lines[at])) return lines[at];   // a one-line const
+    if (/\) \{ .* \},?$/.test(lines[at]) && !/^ *(?:function|const) /.test(lines[at])) return lines[at];   // a one-line method
     const indent = start.exec(lines[at])[1];
     const end = lines.findIndex((line, k) => k > at && new RegExp('^' + indent + '[}\\]][;,)]*$').test(line));
     return lines.slice(at, end + 1).join('\n');

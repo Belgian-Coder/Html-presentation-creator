@@ -14,7 +14,7 @@ The repository holds only:
 | Path | What |
 |---|---|
 | `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
-| `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks in order, unit tests (`node:test`), the unused-code finder |
+| `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks in order, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`), the unused-code finder |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
 | `docs/` | the user guide (`GUIDE.md`) and its screenshots |
@@ -62,6 +62,7 @@ and a line in `src/slides/order.txt`. Extract finds a part by its first lines af
   stamp into the file; extract drops both. Then `git diff src/`, `python build.py`, commit.
 - **Unit tests** (`tests/*.test.mjs`, `node --test "tests/*.test.mjs"`, never part of the build): `tests/helpers.mjs` reads a function by
   name from `src/js` and runs it in `node:vm` with a few stubs (no change to the app code). Add pure helpers there.
+  Python tests of `build.py` and `deck.py`: `tests/test_*.py` (`python -m unittest discover -s tests -p "test_*.py"`; `test.py` runs them).
 - **The skill's `deck.py` on this repo:** it edits a built file; here change `src/` instead (or run `deck.py` on a copy and take it back
   with `--extract`).
 
