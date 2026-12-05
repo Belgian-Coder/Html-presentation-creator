@@ -34,6 +34,7 @@
     zoom: ['z', 'Z'],
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
+    goToNumber: ['0–9', 'Enter'],         // type a slide number, then Enter: that slide (PowerPoint's habit; checked by hand in slideNumberEntry, not by isKey)
   };
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
   const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
@@ -205,6 +206,58 @@
     },
   };
 
+  /* ---- A slide number typed, then Enter (round 157): digits collect for a moment with a small "Go to 9" hint; Enter goes to that
+     slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
+  const slideNumberEntry = {
+    digits: '',
+    timer: 0,
+    hint: null,
+    /** True when the key belonged to the number being typed (a digit, or Enter, Backspace or Esc while one is typed). */
+    onKey(event) {
+      if (/^[0-9]$/.test(event.key) && !event.shiftKey) {
+        event.preventDefault();
+        if (this.digits.length < 4) this.digits += event.key;
+        this.show();
+        return true;
+      }
+      if (!this.digits) return false;
+      if (event.key === 'Enter') { event.preventDefault(); this.go(); return true; }
+      if (event.key === 'Escape') { event.preventDefault(); this.cancel(); return true; }
+      if (event.key === 'Backspace') { event.preventDefault(); this.digits = this.digits.slice(0, -1); if (this.digits) this.show(); else this.cancel(); return true; }
+      this.cancel();   // (any other key: the number is dropped and the key does its own job)
+      return false;
+    },
+    /** The slide index for talk number `number` (1 = the first slide of the talk), or -1. */
+    indexOf(number) {
+      if (!(number >= 1 && number <= talkLength())) return -1;
+      return talkRoutes.sequence ? talkRoutes.sequence[number - 1] : number - 1;
+    },
+    show() {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
+      if (!this.hint) {
+        this.hint = document.createElement('div');
+        this.hint.className = 'slide-number-hint';
+        this.hint.setAttribute('role', 'status');
+        deck.appendChild(this.hint);
+      }
+      const known = this.indexOf(Number(this.digits)) >= 0;
+      this.hint.textContent = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
+      this.hint.classList.toggle('is-unknown', !known);
+      this.hint.hidden = false;
+    },
+    go() {
+      const index = this.indexOf(Number(this.digits));
+      this.cancel();
+      if (index >= 0 && index !== state.currentIndex) goToSlide(index);
+    },
+    cancel() {
+      clearTimeout(this.timer);
+      this.digits = '';
+      if (this.hint) this.hint.hidden = true;
+    },
+  };
+
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
@@ -255,6 +308,7 @@
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
     if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy, round 34A)
     if (isKey(event, 'startShow')) {
       event.preventDefault();

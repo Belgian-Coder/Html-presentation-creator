@@ -17,7 +17,7 @@
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700 },   // (withSlideMs: after it starts to rise in with the slide)   // (settleMs: after its click effect, then it bursts)       // 🎉 Confetti on its click (data-confetti, section 6)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)                      // a slide that left is reset once its fade-out is done
-    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it
+    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
     countUp: {

@@ -168,6 +168,11 @@
 .presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
 .presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
 .presenter-recover { border-color: var(--color-accent); }
+/* a full side column: the speaker and recovery boxes shrink and scroll before the notes do (the notes keep about 180 px, css/presenter.css) */
+.presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: 0 1 auto; min-height: 2.6em; overflow: hidden auto; scrollbar-width: thin; }
+.presenter-view.is-crowded .presenter-hold-note[hidden] { display: none; }   /* (with the speaker, recovery or cue box shown, the reserved hold line gives its room to the notes) */
+.presenter-view.is-crowded:not(:has(.presenter-hold.is-on)) .presenter-hold-row:not(:focus-within) { display: none; }   /* (and the hold message field shows only while Hold is on or being typed in, as in a short window) */
+.presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
 .presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
 .presenter-recover-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
