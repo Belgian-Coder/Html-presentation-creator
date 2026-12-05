@@ -1,0 +1,215 @@
+//@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys).
+//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, uiIcon, root (from 03-helpers, 01-config, 02-state, 04-texts, 03b-icons)
+//@ where: shared
+  /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
+  const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
+  const MAC_KEYS = { Ctrl: '⌘', Alt: '⌥', Shift: '⇧' };
+  const KEY_NAME = 'Ctrl|Shift|Alt|Esc|Enter|Tab|Delete|Space|Page Up|Page Down|F\\d{1,2}|[A-Z]';
+  const KEYCAPS = new RegExp('(?<![\\w-])(?:' + KEY_NAME + '|[↑↓←→?])(?:\\+(?:' + KEY_NAME + '|[↑↓←→.,\\[\\]/0-9]))*(?!\\w)', 'g');
+  /** Words that name keys, as this computer calls them (a Mac: ⌘ for Ctrl, ⌥ for Alt, ⇧ for Shift). */
+  function keyWords(text) {
+    return IS_MAC ? text.replace(/\b(Ctrl|Alt|Shift)\b/g, name => MAC_KEYS[name]).replace(/([⌘⌥⇧])\+(?![a-z])/g, '$1') : text;
+  }
+  /** A shortcut text with each key as a keycap (<kbd>); the words between the keys stay words ("Shift+click"). */
+  function keycapsHtml(text) {
+    let html = '', end = 0;
+    for (const found of text.matchAll(KEYCAPS)) {
+      html += escapeHtml(keyWords(text.slice(end, found.index))) + found[0].split('+').map(key => '<kbd>' + escapeHtml(IS_MAC ? MAC_KEYS[key] || key : key) + '</kbd>').join('');
+      end = found.index + found[0].length;
+    }
+    return html + escapeHtml(keyWords(text.slice(end)));
+  }
+
+  /** Asks yes/no. Where the browser blocks dialogs (inside some web pages) confirm() returns false
+      at once; nobody can answer that fast, so then the action simply goes ahead. */
+  function askToConfirm(question) {
+    const askedAt = Date.now();
+    const answer = window.confirm(question);
+    return answer || Date.now() - askedAt < 50;
+  }
+
+  /** A tile of a gallery pane (the editor's panes, Settings › Theme): a demo over its name, the current choice marked. attrs:
+      the tile's own attributes (already escaped); current null: a command, not a choice; preview: what the pointer on it shows (the caller decides). */
+  function galleryTileHtml({ attrs, demo, name, current, disabled, preview }) {
+    return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '"' + (current === null ? '' : ' aria-pressed="' + !!current + '"') +
+      (preview ? ' data-preview="' + escapeHtml(preview) + '"' : '') + (disabled ? ' disabled' : '') + '>' + demo + '<span class="gallery-name">' + escapeHtml(name) + '</span></button>';
+  }
+  /** A gallery previews for real: the pointer (or the keyboard) on a tile with data-preview calls start(tile); what start
+      returns puts things back when the pointer leaves or another tile is reached. Gives the function that ends a preview now. */
+  function watchGalleryPreview(list, start) {
+    let hovered = null, putBack = null, restAt = null, moved = false;   // (a list opened under a resting pointer previews nothing until the pointer moves over 4 px)
+    const stop = () => {
+      hovered = null;
+      const end = putBack;
+      putBack = null;
+      if (end) runSafely('gallery preview end', end);
+    };
+    const over = event => {
+      const tile = event.target.closest && event.target.closest('[data-preview]');
+      if (tile === hovered) return;   // (still on the same one: it keeps going)
+      stop();
+      if (!tile || tile.disabled) return;
+      hovered = tile;
+      runSafely('gallery preview', () => { putBack = start(tile) || null; });
+    };
+    const pointer = event => {
+      if (!moved && event.pointerType === 'mouse') {
+        if (!restAt) { restAt = { x: event.clientX, y: event.clientY }; return; }
+        if (Math.hypot(event.clientX - restAt.x, event.clientY - restAt.y) <= 4) return;
+      }
+      moved = true;
+      over(event);
+    };
+    list.addEventListener('pointerover', pointer);
+    list.addEventListener('pointermove', event => { if (!moved) pointer(event); });
+    list.addEventListener('focusin', over);
+    list.addEventListener('pointerleave', () => { if (!glide.active) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
+    return stop;
+  }
+
+  /** The language the interface texts are written in: the text "ui.language" of the INTERFACE TEXTS (English unless the table is translated). */
+  function interfaceLanguage() {
+    const code = String(ui('ui.language') || '').trim();
+    return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code) ? code : 'en';
+  }
+  /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language
+      the slides are shown in (round 31B). Nothing when the page itself is in that language. */
+  function markInterface(element) {
+    if (!element || element.hasAttribute('lang')) return element;
+    const code = interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
+    if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
+    return element;
+  }
+  /** Shows a short message at the top of the window. */
+  function showToast(message, icon, action) {
+    deck.querySelectorAll('.toast').forEach(old => old.remove());
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    if (icon) toast.insertAdjacentHTML('afterbegin', uiIcon(icon));   // (a small picture before the words: Undo, Redo)
+    let button = null;
+    if (action) {   // a button in the message (Make smaller…): the toast takes clicks and stays longer
+      button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action.label;
+      button.addEventListener('click', () => { fadeOut(toast); action.run(); });
+      button.addEventListener('keydown', event => {   // Esc closes the message; Space is not taken (it pans a zoomed slide)
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); fadeOut(toast); }
+        else if (event.key === ' ') button.blur();
+      });
+      toast.appendChild(button);
+      toast.classList.add('has-action');
+    } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
+    markInterface(toast);
+    deck.appendChild(toast);
+    announce(action ? ui('toast.withButton', { message, label: action.label }) : message, true);   // (a button is said, and how to reach it: Alt+T)
+    if (!action) { setTimeout(() => fadeOut(toast), CONFIG.toastMs); return; }
+    let left = CONFIG.toastActionMs, started = Date.now(), timer = 0;
+    const run = () => { started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
+    const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), 2000); };
+    const resume = () => { if (!timer && !toast.matches(':hover, :focus-within') && toast.isConnected) run(); };
+    const reach = event => {   // Alt+T: the keyboard goes to the message's button
+      if (!toast.isConnected) { done(); return; }
+      if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 't') { event.preventDefault(); event.stopPropagation(); button.focus({ preventScroll: true }); }
+    };
+    const done = () => { clearTimeout(timer); window.removeEventListener('keydown', reach, true); };
+    toast.addEventListener('pointerenter', pause);
+    toast.addEventListener('focusin', pause);
+    toast.addEventListener('pointerleave', () => setTimeout(resume));
+    toast.addEventListener('focusout', () => setTimeout(resume));
+    window.addEventListener('keydown', reach, true);
+    run();
+  }
+  /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
+  function fadeOut(element) {
+    element.inert = true;
+    element.classList.add('is-leaving');
+    setTimeout(() => element.remove(), CONFIG.leaveMs);
+  }
+  /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on). */
+  function playAgain(element, className) {
+    element.classList.remove(className);
+    void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles, round 156)
+    element.classList.add(className);
+  }
+
+  /** The visually hidden live region (polite) that screen readers listen to: a message, a new slide, a click step. */
+  const announcer = { region: null, timer: 0 };
+  /** Says `message` once through the live region (the same words twice in a row are said twice: the region is emptied first). */
+  function announce(message, interfaceText) {
+    if (!announcer.region) {
+      const region = document.createElement('div');
+      region.id = 'srAnnouncer';
+      region.className = 'sr-only';
+      region.setAttribute('role', 'status');
+      region.setAttribute('aria-live', 'polite');
+      region.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(region);
+      announcer.region = region;
+    }
+    clearTimeout(announcer.timer);
+    if (interfaceText) markInterface(announcer.region); else announcer.region.removeAttribute('lang');   // (an interface message: English; a slide's words: the page's language)
+    announcer.region.textContent = '';
+    announcer.timer = setTimeout(() => { announcer.region.textContent = message; }, 80);   // (a quick run of messages: the last one is said)
+  }
+
+  /** A control that shows its state with a class only (is-current, is-selected, is-active, is-on) says it to a screen reader too, once for the whole interface:
+      aria-selected on a tab, aria-current on a button. A control that keeps one of the aria states itself is left alone. */
+  const choiceAria = {
+    pattern: /(^| )is-(current|selected|active|on)( |$)/,
+    own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
+    seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
+    start() {
+      const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => this.sync(element)); };
+      new MutationObserver(records => records.forEach(record => {
+        if (record.target.closest('#stage, .editor-stage')) return;   // (the slides change classes all the time and hold no controls)
+        if (record.type === 'attributes') this.sync(record.target); else record.addedNodes.forEach(scan);
+      }))
+        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+      scan(document.body);
+    },
+    sync(element) {
+      if (!element.matches('button, [role="tab"]') || element.closest('.scene')) return;
+      const on = this.pattern.test(element.getAttribute('class') || ''), tab = element.getAttribute('role') === 'tab';
+      if (!on && !this.seen.has(element)) { if (tab && !element.hasAttribute('aria-selected')) element.setAttribute('aria-selected', 'false'); return; }
+      if (!this.seen.has(element) && this.own.some(name => element.hasAttribute(name) && !(tab && name === 'aria-selected'))) return;
+      this.seen.add(element);
+      if (tab) element.setAttribute('aria-selected', String(on));
+      else if (on) element.setAttribute('aria-current', 'true');
+      else element.removeAttribute('aria-current');
+    },
+  };
+
+  /** Keeps Tab and Shift+Tab inside a window (round 29B): from its last control on to its first, and back; a keyboard left on the page comes in. */
+  function trapTab(container, event) {
+    const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)
+    const stops = Array.from(container.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')).filter(element =>
+      !element.disabled && element.tabIndex >= 0 && !element.closest('[hidden], [inert]') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden' && !radioOf(element));
+    if (!stops.length) { event.preventDefault(); return; }
+    const first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
+    if (!stops.includes(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) {   // (a keyboard on the page, on the window itself or on a stop-less part like a tabindex -1 card comes back in)
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+
+  /* ---- Tabs: ← → Home End go along the tabs of every role="tablist" and open the tab they reach (one handler for all) ---- */
+  document.addEventListener('keydown', event => {
+    const tab = event.target.closest && event.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
+    if (!list || list.id === 'chapterBar' || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length);
+    const at = tabs.indexOf(tab);
+    if (at < 0) return;
+    event.preventDefault();
+    event.stopPropagation();   // (the arrows must not also move the selected element or the slide)
+    const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    const place = tabs.indexOf(next), kind = list.className;
+    next.focus();
+    next.click();
+    setTimeout(() => {   // (a part that draws its tabs again: the keyboard goes to the same place in the new row)
+      if (document.activeElement && document.activeElement.closest('[role="tab"]')) return;
+      const again = Array.from(document.querySelectorAll('[role="tablist"]')).find(each => each.className === kind);
+      const fresh = again && Array.from(again.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length)[place];
+      if (fresh) fresh.focus();
+    }, 60);
+  }, true);

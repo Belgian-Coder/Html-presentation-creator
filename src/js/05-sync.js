@@ -15,10 +15,12 @@
   if (/[?&]motion=1/.test(location.search)) root.classList.add('force-motion');
   motion.reduced = motion.osPrefersReduced && !isMotionForced();
 
+  /** True while the animations are forced on (?motion=1 or the M key). */
   function isMotionForced() { return root.classList.contains('force-motion'); }
   /** True while Settings › Calm motion is on (the decorative loops made by the script stay still, round 26B). */
   function isCalmMotion() { return root.classList.contains('calm-motion'); }
 
+  /** Forces the animations on or off, whatever the system asks. */
   function setForceMotion(on) {
     root.classList.toggle('force-motion', on);
     motion.reduced = motion.osPrefersReduced && !on;
@@ -96,13 +98,14 @@
     operator: { follows: true, single: true, title: 'operator.windowTitle' },
     overlay: { follows: true, single: true, title: 'overlay.windowTitle' },
   };
-  const EXTRA_VIEW = Object.keys(WINDOW_KINDS).find(view => view && view === new URLSearchParams(location.search).get('view')) || '';
+  const PAGE_PARAMS = new URLSearchParams(location.search);   // (the page's address parameters, read once)
+  const EXTRA_VIEW = Object.keys(WINDOW_KINDS).find(view => view && view === PAGE_PARAMS.get('view')) || '';
   // what this extra window was opened for (the second window's language, the side-by-side window's pair); its hello carries it so a presenter that was reloaded finds the entry's name again
-  const EXTRA_CODE = WINDOW_KINDS[EXTRA_VIEW].code ? new URLSearchParams(location.search).get(WINDOW_KINDS[EXTRA_VIEW].code) || '' : '';
+  const EXTRA_CODE = WINDOW_KINDS[EXTRA_VIEW].code ? PAGE_PARAMS.get(WINDOW_KINDS[EXTRA_VIEW].code) || '' : '';
   const sync = {
     view: EXTRA_VIEW,
     kind: WINDOW_KINDS[EXTRA_VIEW],
-    isAudience: new URLSearchParams(location.search).has('audience') || !!EXTRA_VIEW,
+    isAudience: PAGE_PARAMS.has('audience') || !!EXTRA_VIEW,
     audienceWindow: null,        // set in the presenter window
     applyingRemoteMessage: false,
     helloReceived: false,
@@ -127,14 +130,17 @@
   const kindMessages = field => Object.values(WINDOW_KINDS).flatMap(kind => Object.keys(kind[field] || {}));
   /** What an extra window may say to the presenter besides hello and presence: the answer to a ping and the replies of the kinds (the teleprompter's, the operator's, the overlay's). */
   const isReply = type => type === 'pong' || kindMessages('reply').includes(type);
+  /** A window's greeting: hello (it just loaded) or presence (it is still here). */
+  const isGreeting = type => type === 'hello' || type === 'presence';
+  /** Sends a message to the other window (and the extra windows), unless this window must keep quiet now. */
   function sendToPeer(type, payload) {
     if (sync.applyingRemoteMessage) return;
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
-    if (sync.kind.follows && type !== 'hello' && type !== 'presence' && !isReply(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
-    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (type === 'hello' || type === 'presence' || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.kind.follows && !isGreeting(type) && !isReply(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
+    if (audienceIsHeld() && !isGreeting(type) && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (sync.isAudience && (isGreeting(type) || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
@@ -163,7 +169,7 @@
     if (extraWindowMessage(event, message)) return;   // (from an extra window of the presenter, or from the translation inside a side-by-side window: section 12c)
     let other = peerWindow();
     let relinked = false;
-    if (!other && (message.type === 'hello' || message.type === 'presence') && !sync.isAudience && isOwnAudienceWindow(event.source)) {
+    if (!other && isGreeting(message.type) && !sync.isAudience && isOwnAudienceWindow(event.source)) {
       // this page was reloaded and forgot its audience window; the window it opened says hello (or that it is here): linked again
       sync.audienceWindow = other = event.source;
       relinked = true;
@@ -172,7 +178,7 @@
     if (sync.isAudience) sync.lastFromPresenterAt = performance.now();   // (the presenter is there: no need to announce this window)
     if (sync.view === 'split') relayToFrames(message);   // (the translation inside the side-by-side window gets what this window gets)
     if (message.type === 'presence' && !relinked) return;   // (already linked: nothing to do)
-    if (message.type === 'hello' || message.type === 'presence') {
+    if (isGreeting(message.type)) {
       if (!sync.isAudience) {
         sync.helloReceived = true;
         if (hasPresenterView()) audienceConnection.onHello();   // (the checks, section 12)
@@ -384,221 +390,8 @@
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
-      const c = place.clock, clock = presenter && c && Number.isFinite(c.ms) ? { ms: Math.max(0, c.ms), paused: c.paused === true, waiting: c.waiting === true, goneMs: gone * 1000 } : null;
+      const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000 } : null;
       return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold, clock } : null;
     },
   };
-
-  /* ---- Numbers as people write them (the effects read their numbers from the slide's text) ----
-     "12.5" and "12,5" (a decimal comma), "12,500" and "1.250.000" and "12 500" (thousands), "-5" and "−5", "€ 1,200",
-     "45 %", ".5". The first number in the text counts. The rule for one point or one comma:
-       - with both, the last one is the decimal sign (1.250,75 and 1,250.75); one sign written twice is thousands (1.250.000);
-       - the decimal sign of the presentation's language (documentDecimalMark: a point in English) is always decimals;
-       - the other sign is thousands only before exactly three digits with 1 to 3 digits before it, else decimals.
-       So in English 12,500 is twelve thousand and 1.500 is one and a half; in German (<html lang="de">) the reverse.
-     A minus counts only right before the number and not after a letter or digit ("COVID-19" is 19, "2020-2024" 2020). */
-  function documentDecimalMark() {
-    // the presentation's decimal sign: #deck data-decimal="," or ".", else the language of <html lang> (none: English)
-    const deckElement = document.getElementById('deck');
-    const own = deckElement && deckElement.getAttribute('data-decimal');
-    if (own === ',' || own === '.') return own;
-    const lang = document.documentElement.lang || 'en';
-    if (documentDecimalMark.lang !== lang) {
-      let mark = '.';
-      try { mark = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
-      documentDecimalMark.lang = lang;
-      documentDecimalMark.mark = mark;
-    }
-    return documentDecimalMark.mark;
-  }
-  /** The decimal sign of a written number `body` (digits with points and commas, a minus allowed): '.', ',' or '' (none), by the rules above.
-      Charts read their cells with it too, so "1.200" is 1200 in a Dutch deck and 1.2 in an English one, wherever it is written. */
-  function writtenDecimalSign(body, deckMark = documentDecimalMark()) {
-    const digits = String(body).replace(/^[-\u2212]/, ''), lastPoint = digits.lastIndexOf('.'), lastComma = digits.lastIndexOf(',');
-    if (lastPoint >= 0 && lastComma >= 0) return lastPoint > lastComma ? '.' : ',';
-    if (lastPoint < 0 && lastComma < 0) return '';
-    const sign = lastPoint >= 0 ? '.' : ',';
-    if (digits.indexOf(sign) !== digits.lastIndexOf(sign)) return '';   // (written twice, 1.250.000: thousands)
-    const thousandsLike = (sign === '.' ? /^[1-9]\d{0,2}\.\d{3}$/ : /^[1-9]\d{0,2},\d{3}$/).test(digits);   // 12,500 / 1.500
-    return sign === deckMark || !thousandsLike ? sign : '';
-  }
-  /** The short code of the language the slides are shown in ("nl" for nl-BE; none: "en"). */
-  function numberLanguage() {
-    const lang = typeof document !== 'undefined' && document.documentElement ? document.documentElement.lang : '';
-    return (lang || 'en').toLowerCase().split('-')[0];
-  }
-  /** A number's text with a percent sign, the way the language writes it: "25%" in English and Dutch, "25 %" (a narrow space that never breaks) in French or German. */
-  function percentText(number) {
-    const lang = numberLanguage();
-    if (percentText.lang !== lang) {
-      let gap = '';
-      try { gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(lang, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch (error) { /* an unknown language: no space */ }
-      percentText.lang = lang;
-      percentText.gap = gap;
-    }
-    return number + percentText.gap + '%';
-  }
-  /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). A minus is - or any of
-      the dashes people type for it (hyphens, figure dash, en dash U+2013, minus sign U+2212, small and full-width minus; not the em dash, a separator). */
-  function parseWrittenNumber(text) {
-    const found = /(?:(?<![\p{L}\p{N}])([-\u2010-\u2013\u2212\uFE63\uFF0D])\s?)?(?:(?<![\p{L}\p{N}])([.,])(?=\d))?(\d[\d.,'\s\u00a0\u202f]*)/u.exec(String(text || ''));
-    if (!found) return { value: 0, decimals: 0, mark: '.', group: '', negative: false, ok: false };
-    if (found[2]) {   // a leading decimal sign: ".5" is 0.5
-      const digits = /^\d+/.exec(found[3])[0];
-      const size = Number('0.' + digits);
-      const minus = !!found[1] && size !== 0;
-      return { value: minus ? -size : size, decimals: digits.length, mark: found[2], group: '', negative: minus, ok: true };
-    }
-    // a space or ' is a thousands sign only before exactly three digits ("12 500"), else the number ends there ("Q1 2024")
-    const pieces = found[3].split(/([\s\u00a0\u202f']+)/);
-    let body = pieces[0], group = '';
-    for (let i = 1; i + 1 < pieces.length; i += 2) {
-      if (!/^\d{3}(?![\d])/.test(pieces[i + 1]) || /[.,]/.test(body)) break;
-      group = group || (pieces[i].includes("'") ? "'" : '\u202f');   // (written back as a narrow space, which never breaks)
-      body += pieces[i + 1];
-    }
-    body = body.replace(/[.,]+$/, '');
-    const mark = writtenDecimalSign(body);
-    const cut = mark ? body.lastIndexOf(mark) : body.length;
-    const whole = body.slice(0, cut), fraction = mark ? body.slice(cut + 1) : '';
-    const thousands = whole.replace(/\d/g, '').charAt(0);
-    if (thousands) group = thousands;
-    const magnitude = Number(whole.replace(/[.,]/g, '') + (fraction ? '.' + fraction : '')) || 0;
-    const negative = !!found[1] && magnitude !== 0;
-    return { value: negative ? -magnitude : magnitude, decimals: fraction.length, mark: mark || (group === '.' ? ',' : '.'), group, negative, ok: true };
-  }
-  /** A number written like `like` (a parseWrittenNumber result): its decimals, decimal sign and thousands sign. */
-  function formatWrittenNumber(value, like) {
-    const decimals = like ? like.decimals : 0;
-    const text = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: !!(like && like.group) });
-    const swapped = text.replace(/[.,]/g, sign => (sign === '.' ? '\u0000' : '\u0001')).replace(/\u0000/g, like ? like.mark : '.').replace(/\u0001/g, like && like.group ? like.group : ',');
-    return (value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? '\u2212' : '') + swapped;
-  }
-
-  /* ---- Count-ups --------------------------------------------------------------
-     <span class="count-up" data-to="92.2" data-decimals="1"> counts from 0 to
-     data-to once its card has risen in. Optional: data-from (where it starts), data-duration (ms),
-     data-separator="," / " " / "." (thousands: 12,500 · 12 500 · 12.500 with a decimal comma),
-     data-count-style="roll" (the digits roll up like an odometer instead of counting: rollCountUp).
-     In a click item it counts on its click (onClick: called by the click, section 6). */
-  function countUpText(element, value) {
-    const decimals = parseInt(element.dataset.decimals || '0', 10);
-    const separator = element.dataset.separator || '';
-    const fixed = (Number(Number(value).toFixed(decimals)) === 0 ? 0 : Number(value)).toFixed(decimals);   // (never "-0")
-    const mark = element.dataset.decimal || (separator === '.' ? ',' : '.');   // data-decimal="," : a decimal comma
-    const [whole, fraction] = fixed.split('.');
-    const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
-    return fraction === undefined ? grouped : grouped + mark + fraction;
-  }
-  function animateCountUps(scene, showEndState, onClick) {
-    const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
-    // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
-    // read once, before any number is written (a read after each write makes the browser work out the styles again: a stutter)
-    const cssMs = name => { const value = items.length ? getComputedStyle(items[0]).getPropertyValue(name).trim() : ''; return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
-    const counting = items.length && !motion.reduced && !showEndState;
-    const stagger = counting ? cssMs('--reveal-stagger') : NaN, enter = counting ? cssMs('--scene-enter-delay') : NaN;
-    items.forEach(element => {
-      const target = parseFloat(element.dataset.to);
-      const from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
-      const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
-      if (motion.reduced || showEndState || target === from) {
-        element.countUpRun = (element.countUpRun || 0) + 1;    // stops a count that may still run
-        element.textContent = countUpText(element, target);
-        return;
-      }
-      element.textContent = countUpText(element, from);
-      if (waiting) { element.countUpRun = (element.countUpRun || 0) + 1; return; }
-      const run = element.countUpRun = (element.countUpRun || 0) + 1;
-      const duration = parseFloat(element.dataset.duration) > 0 ? parseFloat(element.dataset.duration) : CONFIG.countUp.durationMs;
-      const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
-      // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
-      if (element.dataset.countStyle === 'roll' && !clipsTextBackground(element)) { rollCountUp(element, from, target, delay, duration, run); return; }
-      let startTime = null;
-
-      function tick(now) {
-        if (startTime === null) startTime = now;
-        const progress = clamp((now - startTime - delay) / duration, 0, 1);
-        const easedProgress = 1 - Math.pow(1 - progress, 3);   // ease out: fast first, slow at the end
-        if (run !== element.countUpRun) return;                // a newer visit (or a changed number) owns this number
-        setPlainText(element, countUpText(element, from + (target - from) * easedProgress));
-        if (progress < 1 && (element.closest('.scene') || scene).classList.contains('is-visible')) requestAnimationFrame(tick);
-        else {
-          element.textContent = countUpText(element, target);
-          if (progress >= 1) flashKeyFigure(element);
-        }
-      }
-      requestAnimationFrame(tick);
-    });
-  }
-
-  /** True when the element or a parent (up to its slide) paints its text with its background (a gradient text):
-      text in strips laid over it would not be painted. */
-  function clipsTextBackground(element) {
-    for (let node = element; node && node.nodeType === 1 && !node.classList.contains('scene'); node = node.parentElement) {
-      const style = getComputedStyle(node);
-      if (/text/.test(style.backgroundClip || '') || /text/.test(style.webkitBackgroundClip || '')) return true;
-    }
-    return false;
-  }
-  /** data-count-style="roll": every digit of the end number is a window over a strip of digits 0–9 that rolls up to
-      it, like an odometer; the digits further right turn more often (up to 3 extra turns). The separators and the
-      decimal mark stay still. When all strips have stopped, the plain number is back (the element holds text only). */
-  function rollCountUp(element, from, target, delay, duration, run) {
-    const endText = countUpText(element, target);
-    const endDigits = endText.replace(/\D/g, '');
-    const startDigits = countUpText(element, from).replace(/\D/g, '').padStart(endDigits.length, '0').slice(-endDigits.length);
-    element.textContent = '';
-    const rolls = [];
-    let index = 0;
-    Array.from(endText).forEach(character => {
-      if (!/\d/.test(character)) { element.appendChild(document.createTextNode(character)); return; }
-      const first = Number(startDigits[index]) || 0, turns = Math.min(index, 3);
-      let last = turns * 10 + Number(character);
-      if (last < first) last += 10;   // it always rolls forward
-      // the window: the end digit itself (hidden) keeps the number's width and baseline; the strip rolls over it
-      const column = document.createElement('span');
-      column.className = 'count-roll';
-      const space = document.createElement('span');
-      space.className = 'count-roll-space';
-      space.textContent = character;
-      const strip = document.createElement('span');
-      strip.className = 'count-roll-strip';
-      for (let digit = 0; digit <= last; digit += 1) {
-        const cell = document.createElement('span');
-        cell.textContent = String(digit % 10);
-        strip.appendChild(cell);
-      }
-      column.append(space, strip);
-      element.appendChild(column);
-      rolls.push({ strip, first, last, cells: last + 1, index });
-      index += 1;
-    });
-    const count = Math.max(1, rolls.length - 1);
-    const animations = rolls.map(({ strip, first, last, cells, index: position }) => strip.animate(
-      [{ transform: 'translateY(' + (-first / cells * 100) + '%)' }, { transform: 'translateY(' + (-last / cells * 100) + '%)' }],
-      { duration: duration * (.7 + .3 * position / count), delay, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'both' }));
-    Promise.all(animations.map(animation => animation.finished)).then(() => {
-      if (run !== element.countUpRun) return;   // a newer visit (or a changed number) owns this number
-      element.textContent = endText;
-      flashKeyFigure(element);
-    }).catch(() => {});   // (cancelled: the element was rewritten)
-  }
-
-  /** The --order of the nearest revealed parent (0 when there is none). */
-  function revealOrderOf(element) {
-    const host = element.closest('[style*="--order"]');
-    return host ? parseFloat(getComputedStyle(host).getPropertyValue('--order')) || 0 : 0;
-  }
-
-  /** A short amber flash on a key-figure card when its number is done. */
-  function flashKeyFigure(element) {
-    const card = element.closest('.stat.key-figure');
-    if (!card || motion.reduced) return;
-    const amber = alpha => colorWithAlpha('--color-accent', alpha);
-    card.animate([
-      { transform: 'none', boxShadow: `0 0 0 0 ${amber(0)}` },
-      { transform: 'scale(1.045)', boxShadow: `0 0 0 3px ${amber(.65)}`, offset: .35 },
-      { transform: 'none', boxShadow: `0 0 0 0 ${amber(0)}` },
-    ], { duration: 650, easing: 'ease-out' });
-  }
 

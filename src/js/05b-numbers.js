@@ -1,0 +1,89 @@
+//@ Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign, percentText).
+//@ uses: nothing
+//@ where: shared
+  /* ---- Numbers as people write them (the effects read their numbers from the slide's text) ----
+     "12.5" and "12,5" (a decimal comma), "12,500" and "1.250.000" and "12 500" (thousands), "-5" and "−5", "€ 1,200",
+     "45 %", ".5". The first number in the text counts. The rule for one point or one comma:
+       - with both, the last one is the decimal sign (1.250,75 and 1,250.75); one sign written twice is thousands (1.250.000);
+       - the decimal sign of the presentation's language (documentDecimalMark: a point in English) is always decimals;
+       - the other sign is thousands only before exactly three digits with 1 to 3 digits before it, else decimals.
+       So in English 12,500 is twelve thousand and 1.500 is one and a half; in German (<html lang="de">) the reverse.
+     A minus counts only right before the number and not after a letter or digit ("COVID-19" is 19, "2020-2024" 2020). */
+  function documentDecimalMark() {
+    // the presentation's decimal sign: #deck data-decimal="," or ".", else the language of <html lang> (none: English)
+    const deckElement = document.getElementById('deck');
+    const own = deckElement && deckElement.getAttribute('data-decimal');
+    if (own === ',' || own === '.') return own;
+    const lang = document.documentElement.lang || 'en';
+    if (documentDecimalMark.lang !== lang) {
+      let mark = '.';
+      try { mark = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
+      documentDecimalMark.lang = lang;
+      documentDecimalMark.mark = mark;
+    }
+    return documentDecimalMark.mark;
+  }
+  /** The decimal sign of a written number `body` (digits with points and commas, a minus allowed): '.', ',' or '' (none), by the rules above.
+      Charts read their cells with it too, so "1.200" is 1200 in a Dutch deck and 1.2 in an English one, wherever it is written. */
+  function writtenDecimalSign(body, deckMark = documentDecimalMark()) {
+    const digits = String(body).replace(/^[-\u2212]/, ''), lastPoint = digits.lastIndexOf('.'), lastComma = digits.lastIndexOf(',');
+    if (lastPoint >= 0 && lastComma >= 0) return lastPoint > lastComma ? '.' : ',';
+    if (lastPoint < 0 && lastComma < 0) return '';
+    const sign = lastPoint >= 0 ? '.' : ',';
+    if (digits.indexOf(sign) !== digits.lastIndexOf(sign)) return '';   // (written twice, 1.250.000: thousands)
+    const thousandsLike = (sign === '.' ? /^[1-9]\d{0,2}\.\d{3}$/ : /^[1-9]\d{0,2},\d{3}$/).test(digits);   // 12,500 / 1.500
+    return sign === deckMark || !thousandsLike ? sign : '';
+  }
+  /** The short code of the language the slides are shown in ("nl" for nl-BE; none: "en"). */
+  function numberLanguage() {
+    const lang = typeof document !== 'undefined' && document.documentElement ? document.documentElement.lang : '';
+    return (lang || 'en').toLowerCase().split('-')[0];
+  }
+  /** A number's text with a percent sign, the way the language writes it: "25%" in English and Dutch, "25 %" (a narrow space that never breaks) in French or German. */
+  function percentText(number) {
+    const lang = numberLanguage();
+    if (percentText.lang !== lang) {
+      let gap = '';
+      try { gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(lang, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch (error) { /* an unknown language: no space */ }
+      percentText.lang = lang;
+      percentText.gap = gap;
+    }
+    return number + percentText.gap + '%';
+  }
+  /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). A minus is - or any of
+      the dashes people type for it (hyphens, figure dash, en dash U+2013, minus sign U+2212, small and full-width minus; not the em dash, a separator). */
+  function parseWrittenNumber(text) {
+    const found = /(?:(?<![\p{L}\p{N}])([-\u2010-\u2013\u2212\uFE63\uFF0D])\s?)?(?:(?<![\p{L}\p{N}])([.,])(?=\d))?(\d[\d.,'\s\u00a0\u202f]*)/u.exec(String(text || ''));
+    if (!found) return { value: 0, decimals: 0, mark: '.', group: '', negative: false, ok: false };
+    if (found[2]) {   // a leading decimal sign: ".5" is 0.5
+      const digits = /^\d+/.exec(found[3])[0];
+      const size = Number('0.' + digits);
+      const minus = !!found[1] && size !== 0;
+      return { value: minus ? -size : size, decimals: digits.length, mark: found[2], group: '', negative: minus, ok: true };
+    }
+    // a space or ' is a thousands sign only before exactly three digits ("12 500"), else the number ends there ("Q1 2024")
+    const pieces = found[3].split(/([\s\u00a0\u202f']+)/);
+    let body = pieces[0], group = '';
+    for (let i = 1; i + 1 < pieces.length; i += 2) {
+      if (!/^\d{3}(?![\d])/.test(pieces[i + 1]) || /[.,]/.test(body)) break;
+      group = group || (pieces[i].includes("'") ? "'" : '\u202f');   // (written back as a narrow space, which never breaks)
+      body += pieces[i + 1];
+    }
+    body = body.replace(/[.,]+$/, '');
+    const mark = writtenDecimalSign(body);
+    const cut = mark ? body.lastIndexOf(mark) : body.length;
+    const whole = body.slice(0, cut), fraction = mark ? body.slice(cut + 1) : '';
+    const thousands = whole.replace(/\d/g, '').charAt(0);
+    if (thousands) group = thousands;
+    const magnitude = Number(whole.replace(/[.,]/g, '') + (fraction ? '.' + fraction : '')) || 0;
+    const negative = !!found[1] && magnitude !== 0;
+    return { value: negative ? -magnitude : magnitude, decimals: fraction.length, mark: mark || (group === '.' ? ',' : '.'), group, negative, ok: true };
+  }
+  /** A number written like `like` (a parseWrittenNumber result): its decimals, decimal sign and thousands sign. */
+  function formatWrittenNumber(value, like) {
+    const decimals = like ? like.decimals : 0;
+    const text = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: !!(like && like.group) });
+    const swapped = text.replace(/[.,]/g, sign => (sign === '.' ? '\u0000' : '\u0001')).replace(/\u0000/g, like ? like.mark : '.').replace(/\u0001/g, like && like.group ? like.group : ',');
+    return (value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? '\u2212' : '') + swapped;
+  }
+

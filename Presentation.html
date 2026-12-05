@@ -16188,6 +16188,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
   }
 
+  /** Counts a script error, writes it to the console and, once, shows a message in the presenter view. */
   function reportScriptError(what, error) {
     scriptErrors.count++;
     scriptErrors.last = what + ': ' + (error && error.message ? error.message : String(error));
@@ -16218,6 +16219,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     state.timeouts = [];
   }
 
+  /** `value` kept between `min` and `max`. */
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
   /** Writes a text into an element that holds only a text, changing that text in place (and not at all when it is the same):
       a number that changes every frame (textContent = replaces the text each time, which made counting slides run at half speed). */
@@ -16227,11 +16229,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else element.textContent = text;
   }
 
+  /** The slide on show. */
   function currentScene() { return scenes[state.currentIndex]; }
 
   /** Number of extra Next clicks a slide uses: data-steps or the highest data-reveal-step (the larger); 0 for most slides. */
   function stepsOf(scene) {
-    const declared = parseInt(scene.dataset.steps || '0', 10) || 0;
+    const declared = ownStepsOf(scene);
     const highestReveal = Array.from(scene.querySelectorAll('[data-reveal-step]'))
       .reduce((highest, element) => Math.max(highest, revealStepOf(element)), declared);
     // a video that starts on a click (data-play-step, section 7) counts as a step too; so does each series of a chart that shows one per click
@@ -16243,9 +16246,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The steps a slide's own behaviour handles (data-steps); reveal steps above that are only for data-reveal-step. */
   function ownStepsOf(scene) { return parseInt(scene.dataset.steps || '0', 10) || 0; }
 
-  /** The data-reveal-step number of an element; an empty or wrong value counts as 0 (always shown). */
   /** Click effects whose item is on screen before its click (the click changes it, or takes it away). */
   const SHOWN_BEFORE_CLICK = '[data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]';
+  /** The data-reveal-step number of an element; an empty or wrong value counts as 0 (always shown). */
   function revealStepOf(element) { return Math.max(0, parseInt(element.dataset.revealStep, 10) || 0); }
 
   /** Chapter title of a slide (data-title). */
@@ -16405,33 +16408,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   }
 
-  /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
-  const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
-  const MAC_KEYS = { Ctrl: '⌘', Alt: '⌥', Shift: '⇧' };
-  const KEY_NAME = 'Ctrl|Shift|Alt|Esc|Enter|Tab|Delete|Space|Page Up|Page Down|F\\d{1,2}|[A-Z]';
-  const KEYCAPS = new RegExp('(?<![\\w-])(?:' + KEY_NAME + '|[↑↓←→?])(?:\\+(?:' + KEY_NAME + '|[↑↓←→.,\\[\\]/0-9]))*(?!\\w)', 'g');
-  /** Words that name keys, as this computer calls them (a Mac: ⌘ for Ctrl, ⌥ for Alt, ⇧ for Shift). */
-  function keyWords(text) {
-    return IS_MAC ? text.replace(/\b(Ctrl|Alt|Shift)\b/g, name => MAC_KEYS[name]).replace(/([⌘⌥⇧])\+(?![a-z])/g, '$1') : text;
-  }
-  /** A shortcut text with each key as a keycap (<kbd>); the words between the keys stay words ("Shift+click"). */
-  function keycapsHtml(text) {
-    let html = '', end = 0;
-    for (const found of text.matchAll(KEYCAPS)) {
-      html += escapeHtml(keyWords(text.slice(end, found.index))) + found[0].split('+').map(key => '<kbd>' + escapeHtml(IS_MAC ? MAC_KEYS[key] || key : key) + '</kbd>').join('');
-      end = found.index + found[0].length;
-    }
-    return html + escapeHtml(keyWords(text.slice(end)));
-  }
-
-  /** Asks yes/no. Where the browser blocks dialogs (inside some web pages) confirm() returns false
-      at once; nobody can answer that fast, so then the action simply goes ahead. */
-  function askToConfirm(question) {
-    const askedAt = Date.now();
-    const answer = window.confirm(question);
-    return answer || Date.now() - askedAt < 50;
-  }
-
   /** The parts of the file between the marks of one kind ('EDITOR', 'PRESENTER'): a comment KIND-ONLY-START … KIND-ONLY-END in
       CSS and script, an HTML comment in the page. Cut out, the rest still works (README, "Leaving parts out"). */
   function markedPart(kind) {
@@ -16444,6 +16420,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** True while the editor is open. */
   function editorIsOpen() { return hasEditor() && editor.isOpen(); }
 
+  /* ---- Everything that names a slide (round 37B) ----
+     One list for rename, import, restoring one slide and the scoped copy (deck.py has the same list for its checks).
+     A reference to a slide that is not there goes; a data-rejoin becomes empty (empty means "after the quiz").
+     Talk versions (data-routes) are the editor's own. */
+  const SLIDE_REFS = [
+    'data-goto', 'data-until',      // agenda items, links, buttons; where an agenda chapter ends
+    'data-branch', 'data-rejoin',   // a quiz answer's extra help; where that help ends
+    'href',                         // <a href="#name">
+  ];
+
+  /** A written slide name as the slide address reads it: %20 decoded, spaces around it dropped. */
+  function slideNameOf(text) {
+    try { return decodeURIComponent(text).trim(); } catch (error) { return text.trim(); }
+  }
+
+  /** Every reference to a slide on `roots` and inside them, as { node, attribute, target } (an empty value names none; a link
+      to an element of the page, `#footnote` with that id in the document, is no slide link and is left alone). */
+  function slideRefs(roots) {
+    const refs = [];
+    roots.forEach(root => [root, ...root.querySelectorAll('[data-goto], [data-until], [data-branch], [data-rejoin], a[href^="#"]')].forEach(node => SLIDE_REFS.forEach(attribute => {
+      const value = node.getAttribute(attribute) || '';
+      const target = attribute === 'href' ? (node.matches('a') && value.startsWith('#') && !node.ownerDocument.getElementById(value.slice(1)) ? value.slice(1) : '') : value;
+      const name = slideNameOf(target);
+      if (name) refs.push({ node, attribute, target: name });
+    })));
+    return refs;
+  }
+
+  /** Points every reference on `roots` to `rename(target)`: another name, or '' for a slide that is not there (the reference goes; a data-rejoin becomes empty). Returns the references changed. */
+  function remapSlideRefs(roots, rename) {
+    return slideRefs(roots).filter(ref => {
+      const name = rename(ref.target);
+      if (name === ref.target) return false;
+      if (name) ref.node.setAttribute(ref.attribute, ref.attribute === 'href' ? '#' + name : name);
+      else if (ref.attribute === 'data-rejoin') ref.node.setAttribute(ref.attribute, '');
+      else ref.node.removeAttribute(ref.attribute);
+      return true;
+    });
+  }
   /** The one set of small line icons of the interface (Lucide, ISC licence, 24 x 24 box; stroke style in css/base.css `.ic`). */
   const UI_ICONS = {
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
@@ -16573,6 +16588,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
   function uiIcon(name, extraClass) { return '<svg class="ic' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
+  /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
+  const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
+  const MAC_KEYS = { Ctrl: '⌘', Alt: '⌥', Shift: '⇧' };
+  const KEY_NAME = 'Ctrl|Shift|Alt|Esc|Enter|Tab|Delete|Space|Page Up|Page Down|F\\d{1,2}|[A-Z]';
+  const KEYCAPS = new RegExp('(?<![\\w-])(?:' + KEY_NAME + '|[↑↓←→?])(?:\\+(?:' + KEY_NAME + '|[↑↓←→.,\\[\\]/0-9]))*(?!\\w)', 'g');
+  /** Words that name keys, as this computer calls them (a Mac: ⌘ for Ctrl, ⌥ for Alt, ⇧ for Shift). */
+  function keyWords(text) {
+    return IS_MAC ? text.replace(/\b(Ctrl|Alt|Shift)\b/g, name => MAC_KEYS[name]).replace(/([⌘⌥⇧])\+(?![a-z])/g, '$1') : text;
+  }
+  /** A shortcut text with each key as a keycap (<kbd>); the words between the keys stay words ("Shift+click"). */
+  function keycapsHtml(text) {
+    let html = '', end = 0;
+    for (const found of text.matchAll(KEYCAPS)) {
+      html += escapeHtml(keyWords(text.slice(end, found.index))) + found[0].split('+').map(key => '<kbd>' + escapeHtml(IS_MAC ? MAC_KEYS[key] || key : key) + '</kbd>').join('');
+      end = found.index + found[0].length;
+    }
+    return html + escapeHtml(keyWords(text.slice(end)));
+  }
+
+  /** Asks yes/no. Where the browser blocks dialogs (inside some web pages) confirm() returns false
+      at once; nobody can answer that fast, so then the action simply goes ahead. */
+  function askToConfirm(question) {
+    const askedAt = Date.now();
+    const answer = window.confirm(question);
+    return answer || Date.now() - askedAt < 50;
+  }
 
   /** A tile of a gallery pane (the editor's panes, Settings › Theme): a demo over its name, the current choice marked. attrs:
       the tile's own attributes (already escaped); current null: a command, not a choice; preview: what the pointer on it shows (the caller decides). */
@@ -16613,7 +16654,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return stop;
   }
 
-  /** Shows a short message at the top of the window. */
   /** The language the interface texts are written in: the text "ui.language" of the INTERFACE TEXTS (English unless the table is translated). */
   function interfaceLanguage() {
     const code = String(ui('ui.language') || '').trim();
@@ -16627,6 +16667,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
+  /** Shows a short message at the top of the window. */
   function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => old.remove());
     const toast = document.createElement('div');
@@ -16738,47 +16779,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       (event.shiftKey ? last : first).focus();
     }
   }
-
-  /* ---- Everything that names a slide (round 37B) ----
-     One list for rename, import, restoring one slide and the scoped copy (deck.py has the same list for its checks).
-     A reference to a slide that is not there goes; a data-rejoin becomes empty (empty means "after the quiz").
-     Talk versions (data-routes) are the editor's own. */
-  const SLIDE_REFS = [
-    'data-goto', 'data-until',      // agenda items, links, buttons; where an agenda chapter ends
-    'data-branch', 'data-rejoin',   // a quiz answer's extra help; where that help ends
-    'href',                         // <a href="#name">
-  ];
-
-  /** A written slide name as the slide address reads it: %20 decoded, spaces around it dropped. */
-  function slideNameOf(text) {
-    try { return decodeURIComponent(text).trim(); } catch (error) { return text.trim(); }
-  }
-
-  /** Every reference to a slide on `roots` and inside them, as { node, attribute, target } (an empty value names none; a link
-      to an element of the page, `#footnote` with that id in the document, is no slide link and is left alone). */
-  function slideRefs(roots) {
-    const refs = [];
-    roots.forEach(root => [root, ...root.querySelectorAll('[data-goto], [data-until], [data-branch], [data-rejoin], a[href^="#"]')].forEach(node => SLIDE_REFS.forEach(attribute => {
-      const value = node.getAttribute(attribute) || '';
-      const target = attribute === 'href' ? (node.matches('a') && value.startsWith('#') && !node.ownerDocument.getElementById(value.slice(1)) ? value.slice(1) : '') : value;
-      const name = slideNameOf(target);
-      if (name) refs.push({ node, attribute, target: name });
-    })));
-    return refs;
-  }
-
-  /** Points every reference on `roots` to `rename(target)`: another name, or '' for a slide that is not there (the reference goes; a data-rejoin becomes empty). Returns the references changed. */
-  function remapSlideRefs(roots, rename) {
-    return slideRefs(roots).filter(ref => {
-      const name = rename(ref.target);
-      if (name === ref.target) return false;
-      if (name) ref.node.setAttribute(ref.attribute, ref.attribute === 'href' ? '#' + name : name);
-      else if (ref.attribute === 'data-rejoin') ref.node.setAttribute(ref.attribute, '');
-      else ref.node.removeAttribute(ref.attribute);
-      return true;
-    });
-  }
-
 
   /* ---- Tabs: ← → Home End go along the tabs of every role="tablist" and open the tab they reach (one handler for all) ---- */
   document.addEventListener('keydown', event => {
@@ -17060,10 +17060,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   if (/[?&]motion=1/.test(location.search)) root.classList.add('force-motion');
   motion.reduced = motion.osPrefersReduced && !isMotionForced();
 
+  /** True while the animations are forced on (?motion=1 or the M key). */
   function isMotionForced() { return root.classList.contains('force-motion'); }
   /** True while Settings › Calm motion is on (the decorative loops made by the script stay still, round 26B). */
   function isCalmMotion() { return root.classList.contains('calm-motion'); }
 
+  /** Forces the animations on or off, whatever the system asks. */
   function setForceMotion(on) {
     root.classList.toggle('force-motion', on);
     motion.reduced = motion.osPrefersReduced && !on;
@@ -17141,13 +17143,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     operator: { follows: true, single: true, title: 'operator.windowTitle' },
     overlay: { follows: true, single: true, title: 'overlay.windowTitle' },
   };
-  const EXTRA_VIEW = Object.keys(WINDOW_KINDS).find(view => view && view === new URLSearchParams(location.search).get('view')) || '';
+  const PAGE_PARAMS = new URLSearchParams(location.search);   // (the page's address parameters, read once)
+  const EXTRA_VIEW = Object.keys(WINDOW_KINDS).find(view => view && view === PAGE_PARAMS.get('view')) || '';
   // what this extra window was opened for (the second window's language, the side-by-side window's pair); its hello carries it so a presenter that was reloaded finds the entry's name again
-  const EXTRA_CODE = WINDOW_KINDS[EXTRA_VIEW].code ? new URLSearchParams(location.search).get(WINDOW_KINDS[EXTRA_VIEW].code) || '' : '';
+  const EXTRA_CODE = WINDOW_KINDS[EXTRA_VIEW].code ? PAGE_PARAMS.get(WINDOW_KINDS[EXTRA_VIEW].code) || '' : '';
   const sync = {
     view: EXTRA_VIEW,
     kind: WINDOW_KINDS[EXTRA_VIEW],
-    isAudience: new URLSearchParams(location.search).has('audience') || !!EXTRA_VIEW,
+    isAudience: PAGE_PARAMS.has('audience') || !!EXTRA_VIEW,
     audienceWindow: null,        // set in the presenter window
     applyingRemoteMessage: false,
     helloReceived: false,
@@ -17172,14 +17175,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const kindMessages = field => Object.values(WINDOW_KINDS).flatMap(kind => Object.keys(kind[field] || {}));
   /** What an extra window may say to the presenter besides hello and presence: the answer to a ping and the replies of the kinds (the teleprompter's, the operator's, the overlay's). */
   const isReply = type => type === 'pong' || kindMessages('reply').includes(type);
+  /** A window's greeting: hello (it just loaded) or presence (it is still here). */
+  const isGreeting = type => type === 'hello' || type === 'presence';
+  /** Sends a message to the other window (and the extra windows), unless this window must keep quiet now. */
   function sendToPeer(type, payload) {
     if (sync.applyingRemoteMessage) return;
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
-    if (sync.kind.follows && type !== 'hello' && type !== 'presence' && !isReply(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
-    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (type === 'hello' || type === 'presence' || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.kind.follows && !isGreeting(type) && !isReply(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
+    if (audienceIsHeld() && !isGreeting(type) && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (sync.isAudience && (isGreeting(type) || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
@@ -17208,7 +17214,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (extraWindowMessage(event, message)) return;   // (from an extra window of the presenter, or from the translation inside a side-by-side window: section 12c)
     let other = peerWindow();
     let relinked = false;
-    if (!other && (message.type === 'hello' || message.type === 'presence') && !sync.isAudience && isOwnAudienceWindow(event.source)) {
+    if (!other && isGreeting(message.type) && !sync.isAudience && isOwnAudienceWindow(event.source)) {
       // this page was reloaded and forgot its audience window; the window it opened says hello (or that it is here): linked again
       sync.audienceWindow = other = event.source;
       relinked = true;
@@ -17217,7 +17223,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience) sync.lastFromPresenterAt = performance.now();   // (the presenter is there: no need to announce this window)
     if (sync.view === 'split') relayToFrames(message);   // (the translation inside the side-by-side window gets what this window gets)
     if (message.type === 'presence' && !relinked) return;   // (already linked: nothing to do)
-    if (message.type === 'hello' || message.type === 'presence') {
+    if (isGreeting(message.type)) {
       if (!sync.isAudience) {
         sync.helloReceived = true;
         if (hasPresenterView()) audienceConnection.onHello();   // (the checks, section 12)
@@ -17429,7 +17435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
-      const c = place.clock, clock = presenter && c && Number.isFinite(c.ms) ? { ms: Math.max(0, c.ms), paused: c.paused === true, waiting: c.waiting === true, goneMs: gone * 1000 } : null;
+      const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000 } : null;
       return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold, clock } : null;
     },
   };
@@ -17526,6 +17532,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      data-separator="," / " " / "." (thousands: 12,500 · 12 500 · 12.500 with a decimal comma),
      data-count-style="roll" (the digits roll up like an odometer instead of counting: rollCountUp).
      In a click item it counts on its click (onClick: called by the click, section 6). */
+  /** A count-up's number as text: its decimals, its thousands separator and its decimal sign. */
   function countUpText(element, value) {
     const decimals = parseInt(element.dataset.decimals || '0', 10);
     const separator = element.dataset.separator || '';
@@ -17535,6 +17542,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
     return fraction === undefined ? grouped : grouped + mark + fraction;
   }
+  /** Starts the count-ups of a slide (or of one click item); at once at their end with reduced motion or the end state. */
   function animateCountUps(scene, showEndState, onClick) {
     const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
     // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
