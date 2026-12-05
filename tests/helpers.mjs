@@ -5,27 +5,33 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const JS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js');
-const files = readdirSync(JS).filter(name => name.endsWith('.js')).map(name => readFileSync(join(JS, name), 'utf8'));
+const files = readdirSync(JS).filter(name => name.endsWith('.js')).map(name => ({ name, text: readFileSync(join(JS, name), 'utf8') }));
 
-/** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation). */
-export function sourceOf(name) {
+/** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
+    `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */
+export function sourceOf(name, file) {
   const start = new RegExp('^( *)(?:function ' + name + '\\(|const ' + name + ' =|' + name + '\\([^)]*\\) \\{$)');
-  for (const text of files) {
+  const oneLine = new RegExp('^ *' + name + '\\([^)]*\\) \\{ .* \\},?$');
+  for (const { name: part, text } of files) {
+    if (typeof file === 'string' && part !== file) continue;   // (not a number: .map(sourceOf) passes the index)
     const lines = text.split('\n');
-    const at = lines.findIndex(line => start.test(line));
+    const at = lines.findIndex(line => start.test(line) || oneLine.test(line));
     if (at < 0) continue;
-    if (/^ *const .*;\s*$/.test(lines[at])) return lines[at];   // a one-line const
+    if (/^ *const .*;\s*$/.test(lines[at]) || oneLine.test(lines[at])) return lines[at];   // a one-line const or method
     const indent = start.exec(lines[at])[1];
     const end = lines.findIndex((line, k) => k > at && new RegExp('^' + indent + '[}\\]][;,)]*$').test(line));
     return lines.slice(at, end + 1).join('\n');
   }
-  throw new Error('not found in src/js: ' + name);
+  throw new Error('not found in src/js' + (typeof file === 'string' ? '/' + file : '') + ': ' + name);
 }
 
-/** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals. */
-export function load(names, stubs = {}) {
-  const code = names.map(name => {
-    const text = sourceOf(name);
+/** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals.
+    A piece is a name, or [name, file] to take it from that part (see sourceOf). A method's `this` is the context: its other methods are loaded beside it. */
+export function load(pieces, stubs = {}) {
+  const names = pieces.map(piece => (Array.isArray(piece) ? piece[0] : piece));
+  const code = pieces.map(piece => {
+    const [name, file] = Array.isArray(piece) ? piece : [piece];
+    const text = sourceOf(name, file);
     return /^ *(?:function|const) /.test(text) ? text : 'globalThis.' + name + ' = ({ ' + text.trim().replace(/,$/, '') + ' }).' + name + ';';
   }).join('\n');
   const context = vm.createContext({ ...stubs });
