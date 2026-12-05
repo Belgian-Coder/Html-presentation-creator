@@ -192,6 +192,7 @@
 .editor .scene { font-size: 1rem; }
 .editor-stage .scene { cursor: default; }
 .editor-stage [contenteditable="true"] { cursor: text; outline: none; }
+.editor-stage .scene .image-placeholder { cursor: pointer; }   /* (a click on it chooses a picture: 18 fillPlaceholder) */
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
 .editor-stage .is-sample-text { text-decoration: underline dotted color-mix(in srgb, var(--color-accent) 75%, transparent); text-decoration-thickness: .06em; text-underline-offset: .18em; }
 .editor-stage [contenteditable="true"]:empty { display: inline-block; min-width: 3em; min-height: 1em; background: color-mix(in srgb, var(--color-teal) 18%, transparent); }   /* an emptied text stays clickable */

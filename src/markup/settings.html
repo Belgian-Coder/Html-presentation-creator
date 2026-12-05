@@ -117,6 +117,57 @@
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
+      <section data-group="files">
+        <h3 data-ui="settings.printHeading"></h3>
+        <p class="settings-note" data-ui="settings.printNote"></p>
+        <div class="settings-actions">
+          <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
+          <!-- PRESENTER-ONLY-START -->
+          <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
+          <!-- PRESENTER-ONLY-END -->
+        </div>
+        <!-- PRESENTER-ONLY-START -->
+        <div class="settings-actions cue-settings">
+          <button id="btnPrintCues" data-ui="settings.printCues"></button>
+          <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
+          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
+        </div>
+        <!-- PRESENTER-ONLY-END -->
+      </section>
+      <section data-group="files">
+        <h3 data-ui="settings.fileHeading"></h3>
+        <p class="settings-note" data-ui="settings.fileNote"></p>
+        <div class="settings-actions">
+          <button id="btnSaveCopy" data-ui="settings.saveCopy"></button>
+          <button id="btnShowTemplates" data-ui="settings.showTemplates"></button>
+        </div>
+        <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
+      </section>
+      <section data-group="files">
+        <h3 data-ui="settings.exportHeading"></h3>
+        <!-- PRESENTER-ONLY-START -->
+        <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
+        <div class="settings-actions">
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
+          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
+          <button id="btnImport" data-ui="settings.import"></button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="settings-note" data-ui="settings.importNote"></p>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="files">
+        <h3 data-ui="settings.textsHeading"></h3>
+        <p class="settings-note" data-ui="settings.textsNote"></p>
+        <div class="settings-actions">
+          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
+          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
       <section id="readingSection" data-group="access">
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
@@ -156,57 +207,6 @@
         <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="files">
-        <h3 data-ui="settings.exportHeading"></h3>
-        <!-- PRESENTER-ONLY-START -->
-        <p class="settings-note" id="realizedNote"></p>
-        <!-- PRESENTER-ONLY-END -->
-        <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
-          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
-          <button id="btnImport" data-ui="settings.import"></button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
-        <p class="settings-note" data-ui="settings.importNote"></p>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="files">
-        <h3 data-ui="settings.textsHeading"></h3>
-        <p class="settings-note" data-ui="settings.textsNote"></p>
-        <div class="settings-actions">
-          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
-          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
-        </div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      <section data-group="files">
-        <h3 data-ui="settings.printHeading"></h3>
-        <p class="settings-note" data-ui="settings.printNote"></p>
-        <div class="settings-actions">
-          <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
-          <!-- PRESENTER-ONLY-START -->
-          <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
-          <!-- PRESENTER-ONLY-END -->
-        </div>
-        <!-- PRESENTER-ONLY-START -->
-        <div class="settings-actions cue-settings">
-          <button id="btnPrintCues" data-ui="settings.printCues"></button>
-          <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
-          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
-        </div>
-        <!-- PRESENTER-ONLY-END -->
-      </section>
-      <section data-group="files">
-        <h3 data-ui="settings.fileHeading"></h3>
-        <p class="settings-note" data-ui="settings.fileNote"></p>
-        <div class="settings-actions">
-          <button id="btnSaveCopy" data-ui="settings.saveCopy"></button>
-          <button id="btnShowTemplates" data-ui="settings.showTemplates"></button>
-        </div>
-        <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
-      </section>
         </div>
       </div>
       <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">

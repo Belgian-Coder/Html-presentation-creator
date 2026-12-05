@@ -4441,6 +4441,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.settings-actions > button[hidden] { display: none; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
 .settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
@@ -4693,7 +4694,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .pill-group button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-text); }
 .gallery-demo.gallery-fonts { display: grid; align-content: center; gap: 2px; padding: 0 12px; aspect-ratio: 16 / 8; text-align: left; background: var(--color-background); color: var(--color-text); }
 .gallery-demo.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
-.gallery-fonts > small { font-size: .72rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gallery-fonts > small { font-size: .72rem; line-height: 1.2; color: var(--color-text-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* (the sample wraps to a second line, not cut: a narrow tile) */
 .font-pane { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 #palettePane { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 /* the live mini slide: it reads the colours and fonts that are on screen, so it follows every change */
@@ -4993,6 +4994,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor .scene { font-size: 1rem; }
 .editor-stage .scene { cursor: default; }
 .editor-stage [contenteditable="true"] { cursor: text; outline: none; }
+.editor-stage .scene .image-placeholder { cursor: pointer; }   /* (a click on it chooses a picture: 18 fillPlaceholder) */
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
 .editor-stage .is-sample-text { text-decoration: underline dotted color-mix(in srgb, var(--color-accent) 75%, transparent); text-decoration-thickness: .06em; text-underline-offset: .18em; }
 .editor-stage [contenteditable="true"]:empty { display: inline-block; min-width: 3em; min-height: 1em; background: color-mix(in srgb, var(--color-teal) 18%, transparent); }   /* an emptied text stays clickable */
@@ -5423,6 +5425,9 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .layout-tile:is(:hover, :focus-within) > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); box-shadow: 0 10px 24px color-mix(in srgb, var(--color-accent) 26%, transparent); }
 .layout-tile:is(:hover, :focus-within) .editor-thumb { scale: 1.03; box-shadow: 0 6px 16px rgb(0 0 0 / .35); }
 .layout-tile[hidden] { display: none; }
+.layout-tile.is-suggested > button[data-action="add-template"] { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }   /* (+ Slide: the layout most likely next, 17 layoutFinder.suggestion) */
+.layout-suggested-tag { position: absolute; top: 14px; left: 14px; z-index: 1; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; color: var(--color-background); background: var(--color-accent); pointer-events: none; }
+.layout-suggested-tag[hidden] { display: none; }
 /* a mouse sees the + Add / Preview / star row only on the tile it is on (a filled star stays); a finger always sees it */
 @media (hover: hover) { .layout-tile :is(.layout-add-pill, .layout-preview-pill, .layout-fav:not(.is-on)) { opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
   .layout-tile:is(:hover, :focus-within, .is-previewing) :is(.layout-add-pill, .layout-preview-pill, .layout-fav) { opacity: 1; } }
@@ -5844,7 +5849,9 @@ html.is-reopening { background: var(--color-presenter-background); }
 /* ==== New presentation (js 17 openNewDialog): the theme strip over the starters, and the how-to-start window ==== */
 .starter-themes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 4px 6px; }
 .starter-themes-label { font-size: .85rem; color: var(--color-text-muted); margin-right: 4px; }
-.editor .starter-themes .starter-swatch { width: 34px; height: 24px; min-width: 0; padding: 0; border-radius: 7px; border: 2px solid var(--color-line); background: linear-gradient(135deg, var(--sw-back) 0 62%, var(--sw-accent) 62% 100%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); cursor: pointer; }
+.editor .starter-themes .starter-swatch { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; padding: 3px 10px 3px 3px; border-radius: 9px; border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .8rem; cursor: pointer; }
+.editor .starter-themes .starter-swatch::before { content: ""; flex: none; width: 30px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, var(--sw-back) 0 62%, var(--sw-accent) 62% 100%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
+.editor .starter-themes .starter-swatch::after { content: attr(data-theme); white-space: nowrap; }   /* (the theme's name shows beside its colours: 17 New presentation) */
 .editor .starter-themes .starter-swatch:hover { border-color: var(--color-text-muted); }
 .editor .starter-themes .starter-swatch[aria-pressed="true"] { border-color: var(--color-accent); outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .reading-box .new-file-note { font-size: .85rem; }
@@ -8265,7 +8272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · thank you and questions, with contact and a QR code -->
-    <section class="scene" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end questions contact qr code finish goodbye" data-title="Template: thank you" data-estimate="30">
+    <section class="scene" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end last final questions contact qr code finish goodbye" data-title="Template: thank you" data-estimate="30">
       <div class="content wide closing thanks-contact">
         <div>
           <div class="eyebrow reveal" style="--order:0">Event or team · date</div>
@@ -9881,6 +9888,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
+      <section data-group="files">
+        <h3 data-ui="settings.printHeading"></h3>
+        <p class="settings-note" data-ui="settings.printNote"></p>
+        <div class="settings-actions">
+          <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
+          <!-- PRESENTER-ONLY-START -->
+          <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
+          <!-- PRESENTER-ONLY-END -->
+        </div>
+        <!-- PRESENTER-ONLY-START -->
+        <div class="settings-actions cue-settings">
+          <button id="btnPrintCues" data-ui="settings.printCues"></button>
+          <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
+          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
+        </div>
+        <!-- PRESENTER-ONLY-END -->
+      </section>
+      <section data-group="files">
+        <h3 data-ui="settings.fileHeading"></h3>
+        <p class="settings-note" data-ui="settings.fileNote"></p>
+        <div class="settings-actions">
+          <button id="btnSaveCopy" data-ui="settings.saveCopy"></button>
+          <button id="btnShowTemplates" data-ui="settings.showTemplates"></button>
+        </div>
+        <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
+      </section>
+      <section data-group="files">
+        <h3 data-ui="settings.exportHeading"></h3>
+        <!-- PRESENTER-ONLY-START -->
+        <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
+        <div class="settings-actions">
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
+          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
+          <button id="btnImport" data-ui="settings.import"></button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="settings-note" data-ui="settings.importNote"></p>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="files">
+        <h3 data-ui="settings.textsHeading"></h3>
+        <p class="settings-note" data-ui="settings.textsNote"></p>
+        <div class="settings-actions">
+          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
+          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
       <section id="readingSection" data-group="access">
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
@@ -9920,57 +9978,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="files">
-        <h3 data-ui="settings.exportHeading"></h3>
-        <!-- PRESENTER-ONLY-START -->
-        <p class="settings-note" id="realizedNote"></p>
-        <!-- PRESENTER-ONLY-END -->
-        <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
-          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
-          <button id="btnImport" data-ui="settings.import"></button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
-        <p class="settings-note" data-ui="settings.importNote"></p>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="files">
-        <h3 data-ui="settings.textsHeading"></h3>
-        <p class="settings-note" data-ui="settings.textsNote"></p>
-        <div class="settings-actions">
-          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
-          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
-        </div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      <section data-group="files">
-        <h3 data-ui="settings.printHeading"></h3>
-        <p class="settings-note" data-ui="settings.printNote"></p>
-        <div class="settings-actions">
-          <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
-          <!-- PRESENTER-ONLY-START -->
-          <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
-          <!-- PRESENTER-ONLY-END -->
-        </div>
-        <!-- PRESENTER-ONLY-START -->
-        <div class="settings-actions cue-settings">
-          <button id="btnPrintCues" data-ui="settings.printCues"></button>
-          <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
-          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
-        </div>
-        <!-- PRESENTER-ONLY-END -->
-      </section>
-      <section data-group="files">
-        <h3 data-ui="settings.fileHeading"></h3>
-        <p class="settings-note" data-ui="settings.fileNote"></p>
-        <div class="settings-actions">
-          <button id="btnSaveCopy" data-ui="settings.saveCopy"></button>
-          <button id="btnShowTemplates" data-ui="settings.showTemplates"></button>
-        </div>
-        <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
-      </section>
         </div>
       </div>
       <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">
@@ -11057,6 +11064,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.layoutCategoryPick": "Show",
   "editor.layoutFavouriteNamed": "Favourite: {name}",
   "editor.layoutAddNamed": "Add the layout {name}",
+  "editor.layoutAddSuggestedNamed": "Add the layout {name} (suggested: it usually comes next)",
+  "editor.layoutSuggested": "Suggested",
   "editor.layoutUseNamed": "Use the layout {name}",
   "rehearse.measuredOne": "measured {average} (1 run)",
   "rehearse.measuredMany": "measured {average} on average ({runs} runs)",
@@ -12576,6 +12585,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pictureBig": "This picture is {size}. It makes the file bigger.",
   "editor.pictureBigShrink": "Make smaller…",
   "editor.largeFile": "This file is {size} MB. It goes into the presentation file, which then becomes that much bigger. Continue?",
+  "editor.pictureCannotShow": "This picture can't be shown here. Save it as JPG or PNG.",
   "editor.notWhilePresenting": "The editor does not open while an audience window is open or booth mode runs. Close the audience window first.",
   "editor.savedOtherFile": "Saved in the file you chose. This page is an older copy, so your work is kept here as a draft too.",
   "editor.previewCopy": "This tab is a preview made by Present from this slide. Edit in the tab of the presentation file itself.",
@@ -14237,6 +14247,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.slidesDuplicated": "{count} slides copied.",
   "editor.pinNoRoom": "Pinned: it stays open once the window is wider. In this narrow window it opens from its tab at the edge, so the slide keeps its room.",
   "editor.slideDeleted": "Slide \"{title}\" deleted.",
+  "editor.lastSlideStays": "A presentation keeps at least one slide. Add another slide first, then delete this one.",
   "editor.slidesDeleted": "{count} slides deleted.",
   "cmd.insertLink": "Link to a website or slide…",
   "cmd.linkHow": "Select a few words on the slide (or an element), then Link.",
@@ -16283,7 +16294,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A gallery previews for real: the pointer (or the keyboard) on a tile with data-preview calls start(tile); what start
       returns puts things back when the pointer leaves or another tile is reached. Gives the function that ends a preview now. */
   function watchGalleryPreview(list, start) {
-    let hovered = null, putBack = null;
+    let hovered = null, putBack = null, restAt = null, moved = false;   // (a list opened under a resting pointer previews nothing until the pointer moves over 4 px)
     const stop = () => {
       hovered = null;
       const end = putBack;
@@ -16298,7 +16309,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hovered = tile;
       runSafely('gallery preview', () => { putBack = start(tile) || null; });
     };
-    list.addEventListener('pointerover', over);
+    const pointer = event => {
+      if (!moved && event.pointerType === 'mouse') {
+        if (!restAt) { restAt = { x: event.clientX, y: event.clientY }; return; }
+        if (Math.hypot(event.clientX - restAt.x, event.clientY - restAt.y) <= 4) return;
+      }
+      moved = true;
+      over(event);
+    };
+    list.addEventListener('pointerover', pointer);
+    list.addEventListener('pointermove', event => { if (!moved) pointer(event); });
     list.addEventListener('focusin', over);
     list.addEventListener('pointerleave', () => { if (!glide.active) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
     return stop;
@@ -33664,7 +33684,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- The settings panel ---- */
   /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
   const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'],
-    ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks'], ['files', 'file', 'settings.navFiles']];
+    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks']];   // (Files and print right after presenting: printing and saving a copy are used often)
   /** The picture of each card's heading, by the heading's interface text key. */
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
     'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
@@ -33750,7 +33770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         colorSettings.reset();
         showToast(ui('toast.themeDeleted', { name }), undefined, { label: ui('toast.themeUndo'), run: () => { themeLibrary.save(name, colours); colorSettings.useTheme(name); this.render(); updatePresenterView(); } });
         const undo = document.querySelector('.toast button');
-        if (undo) undo.focus({ preventScroll: true });   // (Delete is greyed now: the keyboard goes on from Undo)
+        if (undo) undo.focus({ preventScroll: true });   // (Delete is gone now: the keyboard goes on from Undo)
       });
       byId('themeName').addEventListener('keydown', event => { if (event.key === 'Enter') byId('btnSaveTheme').click(); });
       onClick('btnSaveTheme', () => {
@@ -33983,7 +34003,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
       byId('themeCurrent').textContent = ui('settings.themeLabel') + ': ' + (custom ? ui('theme.customNotSaved') : active);
-      byId('btnDeleteTheme').disabled = custom || !themeLibrary.isInBrowser(active);
+      const deletable = !custom && themeLibrary.isInBrowser(active);
+      byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)
     },
 
     /** The editing area of the Look card: swatches with contrast badges, the palette suggestions and the font pairings, in the colours on screen. */
@@ -39821,7 +39842,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scenesBefore = this.modelScenes();
       // several slides picked (Ctrl or Shift+click): they all go, in one step; at least one slide stays
       const going = this.slidePicks && this.slidePicks.size > 1 ? scenesBefore.filter(scene => this.slidePicks.has(scene.getAttribute('data-name'))) : [this.selected];
-      if (going.length >= scenesBefore.length) return;
+      if (going.length >= scenesBefore.length) { showToast(ui('editor.lastSlideStays')); return; }   // (a slide show keeps at least one slide: said, not silent)
       const index = scenesBefore.indexOf(going[0]);
       const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
       this.slidePicks = null;
@@ -40122,6 +40143,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
       this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;
+      this.element.querySelectorAll('.editor-slide-actions [data-action="delete-slide"]').forEach(button => { button.disabled = this.modelScenes().length <= 1; });   // (the only slide cannot go: the trash is off)
       this.element.dataset.undoSteps = this.history.length;   // (how many undo steps there are: lets a test see whether an action changed the work)
     },
 
@@ -41615,7 +41637,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       while (same < word.length && word[same] === other[same]) same++;
       return same >= 5 && same >= Math.min(word.length, other.length) - 2;
     },
-    /** How well a layout fits the searched words: { matched: words found, points: name 3, task word 2, category 1 }. */
+    /** How well a layout fits the searched words: { matched: words found, points: name 3, task word 2 (a bit more early in the list), category 1 }. */
     score(button, words) {
       const scene = layoutPreview.scenes.get(button);
       const label = button.querySelector(':scope > span');
@@ -41624,14 +41646,48 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const category = this.wordsOf(button.dataset.category === 'mine' ? ui('editor.category.mine') : ui('editor.category.' + button.dataset.category) + ' ' + button.dataset.category);
       let matched = 0, points = 0;
       words.forEach(word => {
-        const value = name.some(other => this.fits(word, other)) ? 3 : keywords.some(other => this.fits(word, other)) ? 2 : category.some(other => this.fits(word, other)) ? 1 : 0;
+        const at = keywords.findIndex(other => this.fits(word, other));   // (a task word early in the list is what the layout is most for: a small extra)
+        const value = name.some(other => this.fits(word, other)) ? 3 : at >= 0 ? 2 + 0.5 / (at + 1) : category.some(other => this.fits(word, other)) ? 1 : 0;
         if (value) { matched++; points += value; }
       });
       return { matched, points };
     },
-    /** At the end of addCategoryTabs' show(tab): Recent in the order used; a search shows only the best matches, best first. */
+    /** The layout most likely to come after the chosen slide (+ Slide adds after it): a title → an agenda (or a section once there
+        is one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
+        Change layout. */
+    suggestion() {
+      const scene = editor.selected, scenes = editor.modelScenes();
+      if (editor.layoutChange || !scene) return null;
+      const has = name => !!editor.templateScenes().find(template => template.getAttribute('data-name') === name);
+      const pick = (...names) => names.find(has) || null;
+      const index = scenes.indexOf(scene), number = scene.querySelector('.section-number');
+      if (scene.querySelector('.closing, .thanks-contact')) return pick('template-backup', 'template-title-bullets');
+      if (scene.querySelector('.agenda')) return pick('template-section', 'template-title-bullets');
+      if (scene.querySelector('h1.template-title') || (index === 0 && scene.querySelector('h1')))
+        return scenes.some(other => other.querySelector('.agenda')) ? pick('template-section', 'template-title-bullets') : pick('template-agenda', 'template-title-bullets');
+      if (number && !number.querySelector('.count-up')) return pick('template-title-bullets');
+      if (index === scenes.length - 1 && scenes.length >= 4) return pick('template-thanks', 'template-title-bullets');
+      return pick('template-title-bullets');
+    },
+    /** The suggested layout leads its list (All, or its own tab) with a Suggested tag; a search or another tab takes it away. */
+    markSuggested(buttons, tab) {
+      const name = this.query ? null : this.suggestion();
+      buttons.forEach(button => {
+        const on = name !== null && button.dataset.template === name && tab !== 'recent' && (tab === 'all' || this.inTab(button, tab));
+        const tile = button.parentElement, label = button.querySelector(':scope > span');
+        if (tile && tile.matches('.layout-tile')) tile.classList.toggle('is-suggested', on);
+        let tag = button.querySelector(':scope > .layout-suggested-tag');
+        if (on && !tag) { tag = document.createElement('b'); tag.className = 'layout-suggested-tag'; tag.setAttribute('aria-hidden', 'true'); tag.textContent = ui('editor.layoutSuggested'); button.appendChild(tag); }
+        if (tag) tag.hidden = !on;
+        if (label) button.setAttribute('aria-label', ui(editor.layoutChange ? 'editor.layoutUseNamed' : on ? 'editor.layoutAddSuggestedNamed' : 'editor.layoutAddNamed', { name: label.textContent }));
+        if (on) button.rank = -1;
+      });
+    },
+    /** At the end of addCategoryTabs' show(tab): Recent in the order used; a search shows only the best matches, best first;
+        without a search the suggested layout comes first. */
     filter(grid, buttons, tab) {
       buttons.forEach(button => { button.rank = 0; });
+      this.markSuggested(buttons, tab);
       if (tab === 'recent') this.recent.forEach((name, index) => { const button = buttons.find(other => other.dataset.template === name); if (button) button.rank = index + 1; });
       const head = grid.querySelector('.layout-finder');
       const count = head && head.querySelector('.layout-find-count'), none = head && head.querySelector('.layout-find-none');
@@ -41679,15 +41735,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tile.querySelectorAll(':scope > button, :scope > .layout-tile-tools > button').forEach(button => { button.tabIndex = on ? 0 : -1; });
       });
     },
-    /** In the box: ↓ to the layouts, Enter adds the first one, Esc empties the box first. */
+    /** In the box: ↓ to the layouts, Enter adds the first one (with nothing typed: the suggested one), Esc empties the box first. */
     onSearchKey(event, grid, input) {
       if (event.key === 'ArrowDown') {
         const first = this.shownTiles(grid)[0] || grid.querySelector('.layout-find-none:not([hidden]) button');   // (nothing found: the task words)
         if (first) { event.preventDefault(); first.focus(); }
       } else if (event.key === 'Enter' && !event.isComposing) {
-        const first = this.shownTiles(grid)[0];
+        const tiles = this.shownTiles(grid);
+        const first = input.value.trim() ? tiles[0] : tiles.find(button => button.parentElement.classList.contains('is-suggested')) || tiles[0];   // (an empty box: the suggested layout)
         event.preventDefault();
-        if (first && input.value.trim()) first.click();
+        if (first) first.click();
       } else if (event.key === 'Escape' && input.value) {
         event.preventDefault();
         event.stopPropagation();   // (the window stays open)
@@ -46308,9 +46365,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The chosen picture takes the placeholder's place (one undo step). */
     useForPlaceholder(placeholder, file, dataUrl, index) {
-      const probe = new Image();   // (decoded first: its height is known when it is fitted on the slide)
-      probe.src = dataUrl;
-      probe.decode().catch(() => {}).then(() => {
+      this.decodePicture(dataUrl).then(shown => {   // (decoded first: its height is known when it is fitted on the slide; one it cannot show leaves the placeholder)
+        if (!shown) return;
         const target = placeholder.isConnected ? placeholder : this.scene && index >= 0 ? this.scene.querySelectorAll('.image-placeholder')[index] : null;   // (the slide was redrawn meanwhile: the same placeholder by its place)
         if (target) { this.placeholderPicture(target, file, dataUrl); mediaShrink.offerFor(dataUrl); }   // (a phone photo: Make smaller is offered)
       });
@@ -48083,11 +48139,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     readFile(file, onDataUrl, replay) {
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const reader = new FileReader();
-      reader.onload = () => editor.whenModelFree().then(free => {   // (not while a save writes)
+      const take = () => editor.whenModelFree().then(free => {   // (not while a save writes)
         if (free) onDataUrl(reader.result);
         else editorHeldImports.hold(replay, file.name, reader.result);   // the page reloads: kept for after it
       });
+      // a picture this browser cannot show (an iPhone HEIC, a damaged PNG) is refused with a message: the placeholder or old picture stays
+      reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => { if (shown) take(); }); else take(); };
+      reader.onerror = () => showToast(ui('editor.pictureCannotShow'));
       reader.readAsDataURL(file);
+    },
+    /** True for a file that is a picture by its type or its name (also a HEIC the browser gives no type). */
+    isPictureFile(file) {
+      return /^image\//i.test(file.type || '') || /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tiff?)$/i.test(file.name || '');
+    },
+    /** Decodes a picture once: true when this browser can show it; false (and a message) when it cannot. */
+    decodePicture(dataUrl) {
+      const probe = new Image();
+      probe.src = dataUrl;
+      return probe.decode().then(() => probe.naturalWidth > 0, () => false).then(shown => {
+        if (!shown) showToast(ui('editor.pictureCannotShow'));
+        return shown;
+      });
     },
     /** A file held over a Save's reload ({ kind, slide, fileName, dataUrl, ... }, editorHeldImports) goes where it was meant, one undo
         step. False when that place is gone (the slide, the picture or the file's name changed): the person picks it again. */
@@ -48164,10 +48236,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         A picture is decoded first, so its frame can fit the slide inside the same step; one over largePictureBytes offers Make smaller…. */
     useReplacementMedia(media, file, dataUrl, captions) {
       if (!media.matches('img')) { this.applyReplacement(media, file, dataUrl, captions); return; }
-      const probe = new Image();
-      probe.src = dataUrl;
-      probe.decode().catch(() => {}).then(() => {
-        if (!media.isConnected) return;
+      this.decodePicture(dataUrl).then(shown => {
+        if (!shown || !media.isConnected) return;
         this.applyReplacement(media, file, dataUrl, captions);
         mediaShrink.offerFor(dataUrl);
       });
@@ -54033,9 +54103,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The pasted picture becomes a new image block (one undo step "Paste"). */
     pasteImageData(file, dataUrl) {
-      const probe = new Image();   // (decoded first: its size is known when it is fitted on the slide)
-      probe.src = dataUrl;
-      probe.decode().catch(() => {}).then(() => this.pasteChange(() => {
+      editorCanvas.decodePicture(dataUrl).then(shown => shown && this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-pasted');
         writeAssetsOf(editor.model, assets);
@@ -64917,12 +64985,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (hasEditor()) setTimeout(() => whenIdle(() => { editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); }))); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
-  /** After Save and the reload: the element and the panel tab you were on come back, and "Saved" shows for a moment. */
+  /** After Save and the reload: the element and the panel tab you were on come back. */
   function restoreEditorPlace(reopen) {
     if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
     if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
     editor.renderAll();
+  }
+  /** The one confirmation of a save that went well: the Saved pill names the file (and a screen reader hears it). */
+  function savedPill() {
     editor.savedPulse();
+    const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
+    if (!pulse) return;
+    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
+    pulse.removeAttribute('aria-hidden');
+    pulse.setAttribute('role', 'status');
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
@@ -64954,7 +65030,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       await editorDrafts.remove(reopen.draftKey);
     }
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
-    showToast([ui('editor.saved', { file: currentFileName() }), editorHeldImports.afterReload(true)].filter(Boolean).join(' '));   // (a file chosen while it saved goes in now)
+    savedPill();
+    const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
+    if (held) showToast(held);
   }
 
   init();

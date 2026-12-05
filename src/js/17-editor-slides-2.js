@@ -73,6 +73,7 @@
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
       this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;
+      this.element.querySelectorAll('.editor-slide-actions [data-action="delete-slide"]').forEach(button => { button.disabled = this.modelScenes().length <= 1; });   // (the only slide cannot go: the trash is off)
       this.element.dataset.undoSteps = this.history.length;   // (how many undo steps there are: lets a test see whether an action changed the work)
     },
 

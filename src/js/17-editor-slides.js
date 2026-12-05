@@ -192,7 +192,7 @@
       const scenesBefore = this.modelScenes();
       // several slides picked (Ctrl or Shift+click): they all go, in one step; at least one slide stays
       const going = this.slidePicks && this.slidePicks.size > 1 ? scenesBefore.filter(scene => this.slidePicks.has(scene.getAttribute('data-name'))) : [this.selected];
-      if (going.length >= scenesBefore.length) return;
+      if (going.length >= scenesBefore.length) { showToast(ui('editor.lastSlideStays')); return; }   // (a slide show keeps at least one slide: said, not silent)
       const index = scenesBefore.indexOf(going[0]);
       const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
       this.slidePicks = null;

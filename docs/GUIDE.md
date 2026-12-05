@@ -276,6 +276,8 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 **+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 87 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
 
+**Suggested layout.** The layout that most likely comes next leads the list with a *Suggested* tag: an agenda after the title slide, a section after the agenda, a text slide after a section or a big number, *Thank you* after the last slide. Press **Enter** in the empty search box to add it.
+
 **After a new slide.** The new slide pulses once in the slide list, and the cursor is in its title with the words selected: type to replace them. A double-click on the Layout card opens the layouts and does not pick one. One click on a picture placeholder opens the picture chooser. The editor itself always uses one plain interface font; the theme's fonts and colours only draw the slides. *Check my slides* scrolls to its result and puts the keyboard on the summary.
 
 ![+ Slide: choose a layout](editor-add-slide.png)

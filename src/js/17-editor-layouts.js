@@ -364,7 +364,7 @@
       while (same < word.length && word[same] === other[same]) same++;
       return same >= 5 && same >= Math.min(word.length, other.length) - 2;
     },
-    /** How well a layout fits the searched words: { matched: words found, points: name 3, task word 2, category 1 }. */
+    /** How well a layout fits the searched words: { matched: words found, points: name 3, task word 2 (a bit more early in the list), category 1 }. */
     score(button, words) {
       const scene = layoutPreview.scenes.get(button);
       const label = button.querySelector(':scope > span');
@@ -373,14 +373,48 @@
       const category = this.wordsOf(button.dataset.category === 'mine' ? ui('editor.category.mine') : ui('editor.category.' + button.dataset.category) + ' ' + button.dataset.category);
       let matched = 0, points = 0;
       words.forEach(word => {
-        const value = name.some(other => this.fits(word, other)) ? 3 : keywords.some(other => this.fits(word, other)) ? 2 : category.some(other => this.fits(word, other)) ? 1 : 0;
+        const at = keywords.findIndex(other => this.fits(word, other));   // (a task word early in the list is what the layout is most for: a small extra)
+        const value = name.some(other => this.fits(word, other)) ? 3 : at >= 0 ? 2 + 0.5 / (at + 1) : category.some(other => this.fits(word, other)) ? 1 : 0;
         if (value) { matched++; points += value; }
       });
       return { matched, points };
     },
-    /** At the end of addCategoryTabs' show(tab): Recent in the order used; a search shows only the best matches, best first. */
+    /** The layout most likely to come after the chosen slide (+ Slide adds after it): a title → an agenda (or a section once there
+        is one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
+        Change layout. */
+    suggestion() {
+      const scene = editor.selected, scenes = editor.modelScenes();
+      if (editor.layoutChange || !scene) return null;
+      const has = name => !!editor.templateScenes().find(template => template.getAttribute('data-name') === name);
+      const pick = (...names) => names.find(has) || null;
+      const index = scenes.indexOf(scene), number = scene.querySelector('.section-number');
+      if (scene.querySelector('.closing, .thanks-contact')) return pick('template-backup', 'template-title-bullets');
+      if (scene.querySelector('.agenda')) return pick('template-section', 'template-title-bullets');
+      if (scene.querySelector('h1.template-title') || (index === 0 && scene.querySelector('h1')))
+        return scenes.some(other => other.querySelector('.agenda')) ? pick('template-section', 'template-title-bullets') : pick('template-agenda', 'template-title-bullets');
+      if (number && !number.querySelector('.count-up')) return pick('template-title-bullets');
+      if (index === scenes.length - 1 && scenes.length >= 4) return pick('template-thanks', 'template-title-bullets');
+      return pick('template-title-bullets');
+    },
+    /** The suggested layout leads its list (All, or its own tab) with a Suggested tag; a search or another tab takes it away. */
+    markSuggested(buttons, tab) {
+      const name = this.query ? null : this.suggestion();
+      buttons.forEach(button => {
+        const on = name !== null && button.dataset.template === name && tab !== 'recent' && (tab === 'all' || this.inTab(button, tab));
+        const tile = button.parentElement, label = button.querySelector(':scope > span');
+        if (tile && tile.matches('.layout-tile')) tile.classList.toggle('is-suggested', on);
+        let tag = button.querySelector(':scope > .layout-suggested-tag');
+        if (on && !tag) { tag = document.createElement('b'); tag.className = 'layout-suggested-tag'; tag.setAttribute('aria-hidden', 'true'); tag.textContent = ui('editor.layoutSuggested'); button.appendChild(tag); }
+        if (tag) tag.hidden = !on;
+        if (label) button.setAttribute('aria-label', ui(editor.layoutChange ? 'editor.layoutUseNamed' : on ? 'editor.layoutAddSuggestedNamed' : 'editor.layoutAddNamed', { name: label.textContent }));
+        if (on) button.rank = -1;
+      });
+    },
+    /** At the end of addCategoryTabs' show(tab): Recent in the order used; a search shows only the best matches, best first;
+        without a search the suggested layout comes first. */
     filter(grid, buttons, tab) {
       buttons.forEach(button => { button.rank = 0; });
+      this.markSuggested(buttons, tab);
       if (tab === 'recent') this.recent.forEach((name, index) => { const button = buttons.find(other => other.dataset.template === name); if (button) button.rank = index + 1; });
       const head = grid.querySelector('.layout-finder');
       const count = head && head.querySelector('.layout-find-count'), none = head && head.querySelector('.layout-find-none');
@@ -428,15 +462,16 @@
         tile.querySelectorAll(':scope > button, :scope > .layout-tile-tools > button').forEach(button => { button.tabIndex = on ? 0 : -1; });
       });
     },
-    /** In the box: ↓ to the layouts, Enter adds the first one, Esc empties the box first. */
+    /** In the box: ↓ to the layouts, Enter adds the first one (with nothing typed: the suggested one), Esc empties the box first. */
     onSearchKey(event, grid, input) {
       if (event.key === 'ArrowDown') {
         const first = this.shownTiles(grid)[0] || grid.querySelector('.layout-find-none:not([hidden]) button');   // (nothing found: the task words)
         if (first) { event.preventDefault(); first.focus(); }
       } else if (event.key === 'Enter' && !event.isComposing) {
-        const first = this.shownTiles(grid)[0];
+        const tiles = this.shownTiles(grid);
+        const first = input.value.trim() ? tiles[0] : tiles.find(button => button.parentElement.classList.contains('is-suggested')) || tiles[0];   // (an empty box: the suggested layout)
         event.preventDefault();
-        if (first && input.value.trim()) first.click();
+        if (first) first.click();
       } else if (event.key === 'Escape' && input.value) {
         event.preventDefault();
         event.stopPropagation();   // (the window stays open)
