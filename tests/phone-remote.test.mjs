@@ -1,0 +1,101 @@
+// Unit tests of Phone as remote's codes (12d-phone-remote-codec.js): a description packed or deflated, split into QR chunks and joined, the typed code, the phone's messages.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+
+const { remoteCodec } = load(['remoteCodec'], { TextEncoder, TextDecoder, btoa, atob, Blob, Response, CompressionStream, DecompressionStream, Uint8Array });
+
+const FINGERPRINT = Array.from({ length: 32 }, (unused, index) => (index * 37 + 11) & 255).map(byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(':');
+// an offer as Chrome writes it for one data channel (host candidates only: no STUN)
+const OFFER = ['v=0', 'o=- 8086219425316412089 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=extmap-allow-mixed', 'a=msid-semantic: WMS',
+  'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+  'a=candidate:1467250027 1 udp 2122260223 1f4712db-ea17-4bcf-a596-105139dfd8bf.local 54321 typ host generation 0 network-id 1',
+  'a=candidate:1467250028 1 udp 2122194687 192.168.1.20 50000 typ host generation 0 network-id 2',
+  'a=candidate:435653019 1 tcp 1518280447 192.168.1.20 9 typ host tcptype active generation 0 network-id 2',
+  'a=candidate:2 1 udp 2122129151 fe80::1 50001 typ host generation 0',
+  'a=ice-ufrag:Wz7q', 'a=ice-pwd:4Qn5Kp2sW9xY1bC8dE3fG6hJ', 'a=ice-options:trickle', 'a=fingerprint:sha-256 ' + FINGERPRINT,
+  'a=setup:actpass', 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144'].join('\r\n') + '\r\n';
+
+test('remoteCodec.parseSdp keeps ICE, fingerprint, setup and the UDP host candidates', () => {
+  const info = plain(remoteCodec.parseSdp(OFFER));
+  assert.equal(info.ufrag, 'Wz7q');
+  assert.equal(info.pwd, '4Qn5Kp2sW9xY1bC8dE3fG6hJ');
+  assert.equal(info.setup, 'actpass');
+  assert.equal(info.fingerprint.length, 32);
+  assert.deepEqual(info.candidates, [{ address: '1f4712db-ea17-4bcf-a596-105139dfd8bf.local', port: 54321 }, { address: '192.168.1.20', port: 50000 }, { address: 'fe80::1', port: 50001 }]);
+});
+
+test('remoteCodec.parseSdp gives null for a description with audio or another fingerprint', () => {
+  assert.equal(remoteCodec.parseSdp(OFFER.replace('m=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'm=audio 9 UDP/TLS/RTP/SAVPF 111')), null);
+  assert.equal(remoteCodec.parseSdp(OFFER.replace('sha-256', 'sha-1')), null);
+  assert.equal(remoteCodec.parseSdp(OFFER.replace('a=mid:0', 'a=mid:data')), null);
+});
+
+test('remoteCodec.pack and unpack: the same parts back, a phone answer in under 90 bytes', () => {
+  const info = remoteCodec.parseSdp(OFFER);
+  assert.deepEqual(plain(remoteCodec.unpack(remoteCodec.pack(info))), plain(info));
+  const answer = { ...info, setup: 'active', candidates: info.candidates.slice(0, 1) };
+  assert.ok(remoteCodec.pack(answer).length < 90);
+  assert.throws(() => remoteCodec.unpack(remoteCodec.pack(info).slice(0, 20)));
+});
+
+test('remoteCodec.buildSdp writes a description that parses to the same parts', () => {
+  const info = remoteCodec.parseSdp(OFFER);
+  const again = remoteCodec.parseSdp(remoteCodec.buildSdp(info));
+  assert.deepEqual(plain(again), plain(info));
+  assert.match(remoteCodec.buildSdp(info), /^v=0\r\n[\s\S]*a=setup:actpass\r\n[\s\S]*\r\n$/);
+});
+
+test('remoteCodec.encode and decode: packed ("c") for a data channel, deflated ("z") for anything else', async () => {
+  const body = await remoteCodec.encode(OFFER);
+  assert.equal(body[0], 'c');
+  assert.match(body, /^c[A-Za-z0-9_-]+$/);
+  assert.deepEqual(plain(remoteCodec.parseSdp(await remoteCodec.decode(body))), plain(remoteCodec.parseSdp(OFFER)));
+  const odd = OFFER.replace('a=mid:0', 'a=mid:data');
+  const deflated = await remoteCodec.encode(odd);
+  assert.equal(deflated[0], 'z');
+  assert.ok(deflated.length < odd.length);
+  assert.equal(await remoteCodec.decode(deflated), odd);
+  await assert.rejects(() => remoteCodec.decode('xAAAA'));
+});
+
+test('remoteCodec.split and join: chunks of one code in any order, another code left out', async () => {
+  const body = 'c' + 'A'.repeat(250);
+  const chunks = remoteCodec.split('O', 'k3', body, 100);
+  assert.equal(chunks.length, 3);
+  assert.ok(chunks.every(chunk => chunk.startsWith('R1Ok3') && chunk.length <= 107));
+  const parsed = chunks.map(chunk => remoteCodec.parseChunk(chunk));
+  assert.equal(remoteCodec.join(parsed.slice(0, 2), 'O', 'k3'), null);
+  const stranger = remoteCodec.parseChunk(remoteCodec.split('O', 'zz', 'cBBB', 100)[0]);
+  assert.equal(remoteCodec.join([parsed[2], stranger, parsed[0], parsed[1]], 'O', 'k3'), body);
+  assert.equal(remoteCodec.split('O', 'k3', 'c' + 'A'.repeat(2000), 100), null);
+});
+
+test('remoteCodec.parseChunk reads a chunk alone or at the end of an address', () => {
+  assert.deepEqual(plain(remoteCodec.parseChunk('https://example.com/deck.html?view=remote#R1Ok312cAb_-')), { kind: 'O', id: 'k3', index: 1, count: 2, data: 'cAb_-' });
+  assert.equal(remoteCodec.parseChunk('R1Ok331cAb'), null);
+  assert.equal(remoteCodec.parseChunk('hello'), null);
+});
+
+test('remoteCodec.typedCode and bodyOfTyped: base32 in groups, typed in lower case with dashes', async () => {
+  const info = { ...remoteCodec.parseSdp(OFFER), setup: 'active' };
+  const body = 'c' + remoteCodec.toBase64url(remoteCodec.pack(info));
+  const typed = remoteCodec.typedCode(body);
+  assert.match(typed, /^[A-Z2-7]{1,4}( [A-Z2-7]{1,4})*$/);
+  assert.equal(remoteCodec.bodyOfTyped(typed.toLowerCase().replace(/ /g, '-')), body);
+  assert.equal(remoteCodec.bodyOfTyped('hello world!'), null);
+  assert.equal(remoteCodec.bodyOfTyped('AAAA'), null);
+});
+
+test('remoteCodec.action maps the phone messages and refuses the rest', () => {
+  assert.deepEqual(plain(remoteCodec.action({ t: 'next' }, 10, 1600, 900)), { kind: 'next' });
+  assert.deepEqual(plain(remoteCodec.action({ t: 'prev' }, 10, 1600, 900)), { kind: 'back' });
+  assert.deepEqual(plain(remoteCodec.action({ t: 'go', index: 3 }, 10, 1600, 900)), { kind: 'go', index: 3 });
+  assert.equal(remoteCodec.action({ t: 'go', index: 10 }, 10, 1600, 900), null);
+  assert.equal(remoteCodec.action({ t: 'go', index: '2' }, 10, 1600, 900), null);
+  assert.deepEqual(plain(remoteCodec.action({ t: 'black', on: true }, 10, 1600, 900)), { kind: 'blank', on: true });
+  assert.deepEqual(plain(remoteCodec.action({ t: 'pointer', on: true, x: 0.5, y: 2 }, 10, 1600, 900)), { kind: 'pointer', on: true, x: 800, y: 900 });
+  assert.deepEqual(plain(remoteCodec.action({ t: 'pointer', on: false }, 10, 1600, 900)), { kind: 'pointer', on: false });
+  assert.equal(remoteCodec.action({ t: 'eval', code: 'x' }, 10, 1600, 900), null);
+  assert.equal(remoteCodec.action(null, 10, 1600, 900), null);
+});

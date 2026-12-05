@@ -23,6 +23,7 @@ css/reading.css
 css/settings.css
 css/settings-rehearsals.css
 css/settings-theme-editor.css
+css/phone-remote.css
 css/print.css
 css/editor-core.css
 css/editor-core-2.css
@@ -114,6 +115,9 @@ js/12c-confidence-prompter.js
 js/12c-operator-desk.js
 js/12c-screens.js
 js/12c-broadcast-overlay.js
+js/12d-phone-remote-codec.js
+js/12d-phone-remote.js
+js/12d-phone-remote-pad.js
 js/13-themes.js
 js/13-files-import.js
 js/13-copy-policy.js

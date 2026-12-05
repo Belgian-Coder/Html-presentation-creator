@@ -24,6 +24,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL, Clicker set-up
 - css/settings-rehearsals.css: Rehearsals, Rehearsal voice, Projector check
 - css/settings-theme-editor.css: Theme editor
+- css/phone-remote.css: Phone as remote, Phone as remote
 - css/print.css: 11. REDUCED MOTION, Accessibility baseline, 12. PRINT
 - css/editor-core.css: 13. EDITOR, Speed
 - css/editor-core-2.css: Help and learning
@@ -101,6 +102,9 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/12c-operator-desk.js: operatorDesk. Methods: operatorDesk.enabled, operatorDesk.routeKey, operatorDesk.stops, operatorDesk.plan, operatorDesk.stateOf, operatorDesk.check, operatorDesk.evaluate, operatorDesk.moved, operatorDesk.note, operatorDesk.onAck, operatorDesk.payload, operatorDesk.broadcast, operatorDesk.sendTo, operatorDesk.renderLight, operatorDesk.renderRow, operatorDesk.setUp, operatorDesk.askPresenter, operatorDesk.receive, operatorDesk.put, operatorDesk.logText, operatorDesk.copyLog, operatorDesk.ackUrgent, operatorDesk.onKey, operatorDesk.refresh, operatorDesk.card
 - js/12c-screens.js: screenRect, screenWindowFeatures, screenNames, chooseScreen, screenChange, shareRegion, SHARE_PRESETS, screenPlacement. Methods: screenPlacement.supported, screenPlacement.permission, screenPlacement.load, screenPlacement.start, screenPlacement.readNames, screenPlacement.currentIndex, screenPlacement.remembered, screenPlacement.remember, screenPlacement.targetOf, screenPlacement.features, screenPlacement.windowOf, screenPlacement.sendTo, screenPlacement.showOn, screenPlacement.afterOpen, screenPlacement.offer, screenPlacement.placeAudience, screenPlacement.toastPlaced, screenPlacement.onAudienceHello, screenPlacement.onScreensChange, screenPlacement.identify, screenPlacement.shareChoice, screenPlacement.currentArea, screenPlacement.shareTarget, screenPlacement.sendShare, screenPlacement.openShare, screenPlacement.openDialog, screenPlacement.closeDialog, screenPlacement.buildDialog, screenPlacement.renderDialog
 - js/12c-broadcast-overlay.js: broadcastOverlay, sendConfidence
+- js/12d-phone-remote-codec.js: remoteCodec
+- js/12d-phone-remote.js: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, remotePairId, phoneRemoteHost
+- js/12d-phone-remote-pad.js: REMOTE_START_HASH, phoneRemotePad, phoneRemote
 - js/13-themes.js: isHexColor, isStyleValue, RESERVED_NAMES, cleanThemeName, hexToRgb, rgbToHex, hexToHsv, hsvToHex, wcagContrast, hexContrast, readableOn, paletteFrom, HARMONIES, FONT_PAIRINGS, +9 more
 - js/13-files-import.js: downloadFile, exportFileName, downloadJson, formatForSpreadsheet, buildTimePlanExport, buildRunReport, runReportToSpreadsheet, buildThemeExport, realizedSecondsByName, applyPlanSeconds, slidesOf, importTimePlan, importRunReport, importTheme, +2 more
 - js/13-copy-policy.js: buildPresentationCopy, applySlideSettingsTo, applyGlobalSettingsTo, COPY_POLICY, usedFontFaces, copyDestinations, applyCopyPolicy, giveNewDeckId, keepSpeakers, slideBannerOf, placeSlide, narrowToSlides, serializeDocument
