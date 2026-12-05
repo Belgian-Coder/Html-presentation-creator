@@ -69,6 +69,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
 - data/ui-texts.html, 4435 lines, 263 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 920 lines: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -78,7 +79,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/01-config.js, 167 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/02-state.js, 79 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 609 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
-- js/04-texts.js, 96 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
+- js/04-texts.js, 111 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 135 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 585 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/06-behaviours.js, 297 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state

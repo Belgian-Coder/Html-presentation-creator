@@ -13,9 +13,9 @@
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(printAddress) && hasPresenterView()) {   // (the editor's cue sheet, round 17B)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(printAddress)), 600));
     }
+    deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     calmMotion.init();             // Settings › Calm motion (round 26B)
-    deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts (section 4b)
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
