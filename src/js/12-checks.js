@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: CONFIG, state, sendToPeer, escapeHtml, scriptErrors, clicker, stage, peerWindow (from 01-config, 02-state, 05-sync, 03-helpers, 09-controls-input, 10-timer-rehearsals)
+//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 10b-presenter-view)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)

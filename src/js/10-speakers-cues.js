@@ -1,0 +1,161 @@
+//@ Section 10: speakers of the chapters, production cues, the cue sheet rows and table.
+//@ uses: scenes, mainSlideCount, previousSlideIndex, nextSlideIndex, timePlan, paceTracker, notesOf, CONFIG, ui, escapeHtml (from 02-state, 10-talk-routes, 10-timer, 10-stills-print, 01-config, 04-texts, 03-helpers)
+//@ where: shared
+  /* ---- Speakers (round 27B): who presents which chapter ----
+     A chapter is the slides in a row with the same data-title. It goes to a speaker with data-speaker="Anna" on its FIRST slide
+     (the editor's Slide tab › Speaker writes it there). A chapter without one stays with the speaker before it, so one name
+     covers everything up to the next name; chapters before the first name have no speaker. (A name on a later slide of a chapter
+     also starts a new speaker there: the way to hand over inside a chapter by hand.) Backup slides have none.
+     The presenter view shows who speaks and who is next (speakerPanel), the cue sheet and the rehearsal report list them. */
+  const speakers = {
+    cached: null,   // the speaker of each slide of the talk, by index in `scenes` (the slides do not change while the page runs)
+
+    /** A speaker name as kept: spaces tidied, at most 60 letters. */
+    clean(text) { return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
+    /** The speaker of each slide in `list` (slide elements of the talk in file order, as an array): an array of names ('' none). */
+    namesOf(list) {
+      let current = '';
+      return list.map(scene => {
+        const own = this.clean(scene.getAttribute('data-speaker'));
+        if (own) current = own;
+        return current;
+      });
+    },
+    /** The speaker of slide `index` ('' none, and for every backup slide). */
+    of(index) {
+      if (!this.cached) this.cached = this.namesOf(scenes.slice(0, mainSlideCount));
+      return index >= 0 && index < this.cached.length ? this.cached[index] : '';
+    },
+    /** True when the file gives any chapter to a speaker. */
+    any() { return scenes.slice(0, mainSlideCount).some(scene => this.clean(scene.getAttribute('data-speaker'))); },
+    /** The slides of the speaker's turn that slide `index` belongs to, in the talk being presented: the slides around it with the same speaker. */
+    turnOf(index) {
+      const name = this.of(index), indexes = [index];
+      for (let at = previousSlideIndex(index), guard = 0; at >= 0 && guard < scenes.length && this.of(at) === name; at = previousSlideIndex(at), guard++) indexes.unshift(at);
+      for (let at = nextSlideIndex(index), guard = 0; at >= 0 && guard < scenes.length && this.of(at) === name; at = nextSlideIndex(at), guard++) indexes.push(at);
+      return indexes;
+    },
+    /** The next handoff after slide `index`: { name, index (its first slide), away (slides from here, 1 = the next slide) }, or null. */
+    handoffAfter(index) {
+      const name = this.of(index);
+      for (let at = nextSlideIndex(index), away = 1; at >= 0 && away <= scenes.length; at = nextSlideIndex(at), away++) {
+        if (this.of(at) !== name && this.of(at)) return { name: this.of(at), index: at, away };
+      }
+      return null;
+    },
+    /** The planned seconds of these slides. */
+    planSeconds(indexes) { return indexes.reduce((sum, at) => sum + (timePlan.seconds[at] || 0), 0); },
+    /** The milliseconds spent on these slides in this run (the presenter's timer). */
+    usedMs(indexes) { return indexes.reduce((sum, at) => sum + paceTracker.spentOn(at), 0); },
+    /** A speaker's first line of notes on slide `index` ('' none): the first paragraph of its speaker notes as plain text, cut short. */
+    openingLine(index) {
+      const holder = document.createElement('div');
+      holder.innerHTML = notesOf(scenes[index]);
+      const first = Array.from(holder.querySelectorAll('p, li')).map(line => line.textContent.replace(/\s+/g, ' ').trim()).find(Boolean) || holder.textContent.replace(/\s+/g, ' ').trim();
+      return first.length > CONFIG.speakers.openingLetters ? first.slice(0, CONFIG.speakers.openingLetters - 1).trimEnd() + '…' : first;
+    },
+    /** Per speaker, in the order they first speak: [{ name, seconds }] of the planned time of the slides given (slide elements of the talk in file order; a skipped one has no time).
+        `secondsOf(scene)`: the seconds of a slide (default: its data-estimate). */
+    planOf(list, secondsOf) {
+      const names = this.namesOf(list), totals = new Map();
+      list.forEach((scene, at) => {
+        if (!names[at] || scene.hasAttribute('data-skip')) return;
+        totals.set(names[at], (totals.get(names[at]) || 0) + (secondsOf ? secondsOf(scene) : parseInt(scene.getAttribute('data-estimate'), 10) || 0));
+      });
+      return Array.from(totals, ([name, seconds]) => ({ name, seconds }));
+    },
+  };
+
+  /* ---- Production cues (round 34B): private cues for the person who runs sound, lights or a demo ----
+     A slide may carry data-cues, one cue a line (the editor's Slide tab › Production cues writes it):
+       Sound: intro music | at click 2 | stand by 1 slide before
+     The first part is "Kind: text" (the kind, such as Sound, Lights or Demo, is what stands before the first colon; a line
+     without a colon is a cue of kind Cue). Then, in any order: "at start" (default), "at click N" or "at end" says when it goes;
+     "stand by N slides before" or "stand by N clicks before" says when the operator is warned (default: 1 click before;
+     "no stand by" = no warning). A cue of kind Lower third (or Overlay) is not for the operator: it shows a lower third in the
+     broadcast overlay window; its text is "Name / Role", or empty for the chapter's speaker. The operator window and the presenter
+     view's light (js 12c operatorDesk) and the overlay (js 12c broadcastOverlay) use these; the cue sheets list them.
+     Private like the speaker notes: copies for the audience, review, narrated play and the show pack's audience copy do not carry
+     data-cues. data-speaker-roles on #deck ({"Anna": "Head of product"}) gives the speakers' roles to the overlay. This only reads. */
+  const productionCues = {
+    LOWER_THIRD: /^(lower[ -]?third|overlay)$/i,
+    /** The cues of a text, one a line: { raw, kind, text, click ('start', a number or 'end'), standN, standUnit ('click' or 'slide'), overlay (a lower third), problems: [{ key, part }] }. */
+    parse(text) {
+      return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(raw => {
+        const parts = raw.split('|').map(part => part.trim());
+        if (!parts[0]) return null;   // (a line with nothing before its first bar, such as "|||", is no cue)
+        const cue = { raw, kind: 'Cue', text: '', click: 'start', standN: 1, standUnit: 'click', overlay: false, problems: [] };
+        const first = /^([^:]{1,24}):\s*(.*)$/.exec(parts[0]);
+        if (first && /\p{L}/u.test(first[1]) && !first[1].includes('//') && !first[2].startsWith('//')) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
+        cue.overlay = this.LOWER_THIRD.test(cue.kind);
+        if (!cue.text && !cue.overlay) cue.problems.push({ key: 'cues.problemNoText', part: '' });
+        parts.slice(1).forEach(part => {
+          let match;
+          if (/^at\s+start$/i.test(part)) cue.click = 'start';
+          else if (/^at\s+end$/i.test(part)) cue.click = 'end';
+          else if ((match = /^at\s+click\s+(\d{1,3})$/i.exec(part))) cue.click = Number(match[1]);
+          else if (/^no\s+stand[ -]?by$/i.test(part)) cue.standN = 0;
+          else if ((match = /^stand[ -]?by\s+(\d{1,2})\s+(slide|click|step)s?(?:\s+before)?$/i.exec(part))) { cue.standN = Number(match[1]); cue.standUnit = match[2].toLowerCase() === 'slide' ? 'slide' : 'click'; }
+          else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
+        });
+        return cue;
+      }).filter(Boolean);
+    },
+    /** The cues of a slide element (a slide of the page or of the editor's file). */
+    of(scene) { return scene && scene.hasAttribute('data-cues') ? this.parse(scene.getAttribute('data-cues')) : []; },
+    /** True when a slide of the page has cues. */
+    any() { return scenes.some(scene => scene.hasAttribute('data-cues')); },
+    /** The cue as words: "Sound: intro music". */
+    label(cue) { return cue.kind + (cue.text ? ': ' + cue.text : ''); },
+    /** When it goes and when the operator stands by, in words: "at click 2 · stand by 1 slide before". */
+    timing(cue) {
+      const when = cue.click === 'start' ? ui('cues.timeStart') : cue.click === 'end' ? ui('cues.timeEnd') : ui('cues.timeClick', { n: cue.click });
+      let stand = ui('cues.standNone');
+      if (cue.standN > 0) stand = ui(cue.standUnit === 'slide' ? (cue.standN === 1 ? 'cues.standOneSlide' : 'cues.standSlides') : (cue.standN === 1 ? 'cues.standOneClick' : 'cues.standClicks'), { n: cue.standN });
+      return when + ' · ' + stand;
+    },
+    /** A slide's cues as an HTML list for the cue sheets ('' without cues). */
+    sheetHtml(cues) {
+      return cues.length ? '<ul class="cue-cues">' + cues.map(cue => '<li><b>' + escapeHtml(this.label(cue)) + '</b> <span>' + escapeHtml(this.timing(cue)) + '</span></li>').join('') + '</ul>' : '';
+    },
+    /** The role of a speaker ('' none), from data-speaker-roles on #deck. */
+    roleOf(name) {
+      const roles = parseJsonOr(deck.getAttribute('data-speaker-roles'), null);
+      return roles && typeof roles === 'object' && hasOwn(roles, name) && typeof roles[name] === 'string' ? roles[name] : '';
+    },
+  };
+
+  /** The rows of a cue sheet for the slides of a talk, in order: the printout and the show pack alike. `source` gives what differs between the live deck and a model copy:
+      number(scene, at), title(scene), speaker(scene), seconds(scene), clicks(scene) (words, one per click), notes(scene) (HTML), by(secondsDone) (words). */
+  function cueRowsOf(talk, source) {
+    let done = 0;
+    return talk.map((scene, at) => {
+      const seconds = source.seconds(scene);
+      done += seconds;
+      return { scene, number: source.number(scene, at), title: source.title(scene), speaker: source.speaker(scene), clicks: source.clicks(scene), cues: productionCues.of(scene), notes: source.notes(scene), seconds, doneAt: done, by: source.by(done) };
+    });
+  }
+  /** One cue for each click of a slide, in the words of wordsOf(scene, step). */
+  function stepCues(scene, wordsOf) {
+    const words = [];
+    for (let step = 1; step <= stepsOf(scene); step++) words.push(wordsOf(scene, step));
+    return words;
+  }
+
+  /** The table of a cue sheet, the printout and the show pack alike. rows: [{ number, title, speaker, clicks: [words], cues (production cues), notes (HTML), seconds, by (words) }];
+      `thumbs` adds an empty picture cell to each row (the printout fills it). */
+  function cueTableHtml(rows, thumbs) {
+    const withSpeakers = rows.some(row => row.speaker);   // (a column only when a chapter has a speaker)
+    const none = key => '<span class="cue-none">' + escapeHtml(ui(key)) + '</span>';
+    const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], withSpeakers ? ['cue-speaker', ui('cuesheet.speaker')] : null, ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
+    const body = rows.map(row => {
+      const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : none('cuesheet.noClicks');
+      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + escapeHtml(row.title) + '</td>' +
+        (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
+        '<td class="cue-notes">' + (row.notes || none('print.noNotes')) + '</td>' +
+        '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: row.by })) + '</span></td></tr>';
+    }).join('');
+    return '<table class="cue-table"><colgroup>' + columns.map(([name]) => '<col class="' + name + '-col">').join('') + '</colgroup><thead><tr>' +
+      columns.map(([name, label]) => '<th class="' + name + '">' + escapeHtml(label) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
+  }
+

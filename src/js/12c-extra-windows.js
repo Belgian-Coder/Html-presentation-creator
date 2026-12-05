@@ -1,5 +1,5 @@
 //@ Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost.
-//@ uses: presenter, deckLanguages, WINDOW_KINDS, state, stage, prompter, CONFIG, sync (from 10-timer-rehearsals, 04b-languages, 05-sync, 02-state, 12c-confidence-prompter, 01-config)
+//@ uses: deckLanguages, sync, WINDOW_KINDS, isOwnAudienceWindow, postToWindow, state, isBlank, sendSnapshot, CONFIG, ui (from 04b-languages, 05-sync, 02-state, 09-controls-bar, 01-config, 04-texts, 10-timer, 10b-presenter-view)
 //@ where: presenter-only
   /* ===========================================================================
      12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR (round 28A)

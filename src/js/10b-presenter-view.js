@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c).
-//@ uses: presenter, talkRoutes, stage, CONFIG, scenes, state, escapeHtml, presenterTimer, uiIcon (from 10-timer-rehearsals, 10-timer-routes-stills, 02-state, 01-config, 03-helpers, 12c-confidence-prompter)
+//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers, 02-state, 09-controls-bar, 01-config)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================

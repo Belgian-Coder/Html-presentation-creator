@@ -1,5 +1,5 @@
 //@ Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView.
-//@ uses: presenter, speakers, formatMinutesSeconds, escapeHtml, scenes, CONFIG, techCheck, extraWindows (from 10-timer-rehearsals, 10-timer-routes-stills, 03-helpers, 02-state, 01-config, 12-checks)
+//@ uses: storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log)
 //@ where: presenter-only
   /* ---- Phone presenter extras (round 32A) ----
      The smaller slide preview (a toggle next to A- A+, remembered) and, while an audience output is connected (the audience window or an

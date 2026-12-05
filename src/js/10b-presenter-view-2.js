@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
-//@ uses: presenter, talkRoutes, stage, CONFIG, scenes, state, escapeHtml, presenterTimer, uiIcon (from 10-timer-rehearsals, 10-timer-routes-stills, 02-state, 01-config, 03-helpers, 12c-confidence-prompter)
+//@ uses: deck, presenter, DEFAULT_TITLE, ui, narratedPlay, prompter, stage, editor, soloScreen, qaPreview (from 02-state, 10-timer, 04-texts, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview)
 //@ where: presenter-only
   function buildPresenterPanel() {
     deck.classList.add('is-presenter');

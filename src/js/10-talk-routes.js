@@ -1,0 +1,225 @@
+//@ Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order.
+//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter (from 03-helpers, 02-state, 04-texts, 05-sync, 07-components-motion, 10-stills-print, 08-navigation, 09-controls-bar)
+//@ where: shared
+  /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
+     data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
+     has a stable "id" (kept when it is renamed; the pickers, the messages between the windows and the editor use it) and a
+     name to show; it names its slides (data-name); "order": true plays them in the listed order, else in the file's order;
+     "minutes" is the length planned for it (optional). A file from before ids gets them from the names (the same ids on every
+     load) and keeps them from the next Save. Settings, the presenter view or ?route=id (or the name) in the address pick the route that is
+     presented: Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print
+     follow it; the other slides stay reachable from the slide lists ("not in this version"). Backup slides stay backup
+     slides. No route chosen: the full talk, exactly as without routes. Both windows present the same route ('route'). */
+  const talkRoutes = {
+    list: [],               // the routes in the file: [{ id, name, slides, order, minutes }]
+    active: null,           // the route presented now, or null (the full talk)
+    sequence: null,         // its slides as indexes in `scenes`, in the order presented (null: the full talk)
+    positions: new Map(),   // index in scenes -> place in the sequence
+
+    /** The routes written on a deck element (the page's, or the editor's model): checked, never throws. Each has an id: the
+        one written, else made from its name (a file from before ids), never the same twice. */
+    parse(element) {
+      const data = parseJsonOr(element && element.getAttribute('data-routes'), []);
+      if (!Array.isArray(data)) return [];
+      const seen = new Set(), taken = new Set();
+      const routes = data.map((route, source) => ({ route, source })).filter(({ route }) => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(({ route, source }) => ({
+        source,   // (its place in the written list: editorRoutes.writeIds finds its entry by it)
+        written: typeof route.id === 'string' ? route.id.trim() : '',
+        full: route.name.trim().toLowerCase(),   // (the whole name decides which versions are the same one, not its first 60 letters)
+        name: route.name.trim().slice(0, 60), slides: route.slides.filter(name => typeof name === 'string'), order: route.order === true,
+        minutes: Number.isFinite(route.minutes) && route.minutes > 0 ? Math.min(600, route.minutes) : 0,
+      })).filter(route => !seen.has(route.full) && seen.add(route.full));
+      routes.forEach(route => {   // (the ids written come first, so an id made for another version never takes one that is written)
+        if (/^[\w-]{1,32}$/.test(route.written) && !taken.has(route.written.toLowerCase())) { route.id = route.written; taken.add(route.id.toLowerCase()); }
+      });
+      routes.forEach(route => {   // (made from the whole name: two long names with the same beginning get different codes)
+        if (!route.id) { route.id = this.makeId(route.full, taken); taken.add(route.id.toLowerCase()); }
+        delete route.written;
+        delete route.full;
+      });
+      return routes;
+    },
+    /** An id for a route called `name`: "v-" and a short code of the name (the same name, the same id), made different from the `taken` ones. */
+    makeId(name, taken) {
+      let hash = 2166136261;
+      for (const character of String(name).toLowerCase()) hash = Math.imul(hash ^ character.codePointAt(0), 16777619) >>> 0;
+      let id = 'v-' + hash.toString(36);
+      while (taken.has(id.toLowerCase())) id += 'x';
+      return id;
+    },
+    /** The route with id `text`, else called `text` (any case), else whose name reads like it in an address ("10-minute-version")
+        when only one does ("Team Update" and "Team-Update" are two routes), or null. */
+    find(text, among) {
+      const wanted = String(text || '').trim(), routes = among || this.list;
+      if (!wanted) return null;
+      const exact = routes.find(route => route.id === wanted) || routes.find(route => route.name.toLowerCase() === wanted.toLowerCase());
+      if (exact) return exact;
+      const slug = value => String(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+      const like = routes.filter(route => slug(route.name) === slug(wanted));
+      return slug(wanted) && like.length === 1 ? like[0] : null;
+    },
+    /** The indexes in `scenes` of a route's slides in the order presented (slides of the talk only, each once). */
+    sequenceOf(route) {
+      const byName = new Map(scenes.slice(0, mainSlideCount).map((scene, index) => [scene.dataset.name, index]).filter(([name, index]) => !isSkipped(scenes[index])));   // (a slide marked Skip is not played in a route either)
+      const indexes = [];
+      route.slides.forEach(name => { if (byName.has(name) && !indexes.includes(byName.get(name))) indexes.push(byName.get(name)); });
+      return route.order ? indexes : indexes.sort((a, b) => a - b);
+    },
+    /** At start-up: the routes of the file, and the one named in the address (?route=name). */
+    init() {
+      const all = this.parse(deck);
+      this.list = all.filter(route => this.sequenceOf(route).length);   // (a version with no slide to present is not offered)
+      let wanted = '';
+      try { wanted = new URLSearchParams(location.search).get('route') || ''; } catch (e) { /* no address */ }
+      if (wanted && !this.find(wanted)) showToast(ui(this.find(wanted, all) ? 'route.empty' : 'route.unknown', { name: wanted }));
+      this.use(this.find(wanted));
+    },
+    use(route) {
+      const sequence = route ? this.sequenceOf(route) : [];
+      this.active = route && sequence.length ? route : null;   // (a route without slides of the talk: the full talk)
+      this.sequence = this.active ? sequence : null;
+      this.positions = new Map((this.sequence || []).map((index, at) => [index, at]));
+    },
+    activeName() { return this.active ? this.active.name : ''; },
+    /** The id of the route presented ('' : the full talk): what the windows tell each other and the address keeps. */
+    activeId() { return this.active ? this.active.id : ''; },
+    /** True for a slide of the talk that the chosen route leaves out. */
+    isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
+    /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
+    choose(name, fromPeer) {
+      this.use(this.find(name));
+      if (!fromPeer) sendToPeer('route', { id: this.activeId(), name: this.activeName() });
+      if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
+        try {
+          const url = new URL(location.href);
+          if (this.active) url.searchParams.set('route', this.active.id); else url.searchParams.delete('route');
+          history.replaceState(null, '', url.href);
+        } catch (e) { /* the address cannot be changed here */ }
+      }
+      this.refresh();
+    },
+    /** Everything that shows the order again: footers, counter, chapter bar, progress line, presenter view, settings. */
+    refresh() {
+      runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
+      this.paintBar();
+      if (state.currentIndex >= 0) {
+        slideCounter.textContent = slideCounterText(state.currentIndex);
+        progressLine.show(currentScene());
+        updateChapterBar();
+      }
+      slideJump.close(true);
+      if (hasPresenterView()) presenterView.routeChanged();
+      if (settingsPanel.isOpen()) settingsPanel.render();
+      updatePresenterView();
+    },
+    /** The chapter bar: only the route's segments, in its order, numbered along it. */
+    paintBar() {
+      chapterBarButtons().forEach((button, index) => {
+        button.classList.toggle('is-off-route', this.isLeftOut(index));
+        button.style.order = this.sequence && this.positions.has(index) ? String(this.positions.get(index)) : '';
+        button.querySelector('.chapter-tip b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
+      });
+      updateChapterBarTitles();
+    },
+    /** The slides in the order the lists show them: the route's, then the ones it leaves out, then the backup slides. */
+    listOrder() {
+      const all = scenes.map((scene, index) => index);
+      if (!this.sequence) return all;
+      return this.sequence.concat(all.filter(index => this.isLeftOut(index)), all.slice(mainSlideCount));
+    },
+    /** Print and handout: the route's slides in its order, then the backup slides (the full talk: every slide). */
+    printOrder() { return this.listOrder().filter(index => !this.isLeftOut(index) && (index >= mainSlideCount || !isSkipped(scenes[index]))); },   // (a slide marked Skip is not printed; backup slides are)
+    /** CSS order of a slide's row in a list kept in file order (the presenter view's chapter list): '' without route. */
+    rowOrder(index) {
+      if (!this.sequence) return '';
+      if (index >= mainSlideCount) return String(200001 + index);
+      return String(this.positions.has(index) ? this.positions.get(index) : 100001 + index);
+    },
+    /** Planned seconds of a route (all of the talk's slides when null) and how many slides it has. */
+    summary(route) {
+      const indexes = route ? this.sequenceOf(route) : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !isSkipped(scenes[index]));
+      return { slides: route ? indexes.length : mainSlideCount, seconds: indexes.reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) };   // (the full talk counts the slides as the counter does: a skipped one too)
+    },
+    /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers. */
+    label(route) {
+      const { slides, seconds } = this.summary(route);
+      const time = formatMinutesSeconds(seconds) + (route && route.minutes ? ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(route.minutes * 60) }) : '');
+      return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + ' · ' + time;
+    },
+    /** Fills a route picker (Settings, presenter view): hidden while the file has no routes. */
+    fillPicker(select, holder) {
+      holder.hidden = !this.list.length;
+      if (!this.list.length) return;
+      if (select === document.activeElement) return;   // (never while it is being used)
+      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.id)));
+      select.value = this.activeId();
+    },
+  };
+  /** A slide's place in the talk being presented: its index for the full talk; in a route its place there (a slide the
+      route leaves out sits just after the route's slide before it in the file; backup slides come after the end). */
+  function talkPosition(index) {
+    const sequence = talkRoutes.sequence;
+    if (!sequence || index < 0) return index;
+    if (index >= mainSlideCount) return sequence.length + index - mainSlideCount;
+    if (talkRoutes.positions.has(index)) return talkRoutes.positions.get(index);
+    let before = -1;   // the route's slide that comes last in the file before it
+    sequence.forEach((other, at) => { if (other < index && (before < 0 || other > sequence[before])) before = at; });
+    return before + .5;
+  }
+  /** Of two slides, the one later in the talk being presented (the first when level). */
+  function laterInTalk(first, second) { return talkPosition(second) > talkPosition(first) ? second : first; }
+  /** How many slides the talk being presented has (backup slides not counted). */
+  function talkLength() { return talkRoutes.sequence ? talkRoutes.sequence.length : mainSlideCount; }
+
+  /* ---- Left out for this run (round 27B, timeRecovery): slides the presenter view skipped while presenting because the talk ran late.
+     Never saved and never written anywhere: a reload, Reset or Put back brings them back. Everything that passes over a slide marked
+     Skip passes over these too (isSkipped). */
+  const runSkips = new Set();   // slide elements
+  /** True for a slide marked Skip (data-skip) or left out for this run. */
+  function isSkipped(scene) { return scene.hasAttribute('data-skip') || runSkips.has(scene); }
+  /** Brings back every slide left out for this run (the timer was reset, or Put back); a talk version is worked out again. */
+  function putBackRunSkips() {
+    if (!runSkips.size) return;
+    runSkips.clear();
+    talkRoutes.use(talkRoutes.active);
+    talkRoutes.refresh();   // (counter, chapter bar and footers show the whole talk again)
+    sendRunSkips();
+  }
+  /** Presenter: tells the audience window which slides are left out for this run (its counter and order follow). */
+  function sendRunSkips() { sendToPeer('runskips', { names: Array.from(runSkips).map(scene => scene.dataset.name) }); }
+  /** Audience window: leaves out exactly the named slides for this run (the presenter's set); nothing happens when it is the same. */
+  function applyRunSkips(names) {
+    const wanted = new Set((Array.isArray(names) ? names : []).map(String));
+    const same = wanted.size === runSkips.size && Array.from(runSkips).every(scene => wanted.has(scene.dataset.name));
+    if (same) return;
+    runSkips.clear();
+    scenes.slice(0, mainSlideCount).forEach(scene => { if (wanted.has(scene.dataset.name)) runSkips.add(scene); });
+    talkRoutes.use(talkRoutes.active);
+    talkRoutes.refresh();
+  }
+  /** The slide Next goes to after slide `index`, or -1 at the end of the talk or of the backup slides.
+      A slide of the talk with data-skip (Skip this slide, editor) is passed over; it can still be opened (Slides drawer, chapter list). */
+  function nextSlideIndex(index) {
+    if (talkRoutes.sequence && index < mainSlideCount) {   // a route: its next slide (from one it leaves out: the next after where it sits)
+      const at = index < 0 ? -1 : Math.floor(talkPosition(index));
+      return at + 1 < talkRoutes.sequence.length ? talkRoutes.sequence[at + 1] : -1;
+    }
+    if (index === mainSlideCount - 1 || index >= scenes.length - 1) return -1;
+    if (index >= mainSlideCount) return index + 1;   // the backup slides: one after another
+    for (let next = index + 1; next < mainSlideCount; next++) if (!isSkipped(scenes[next])) return next;
+    return -1;   // (only skipped slides after it: this is the end)
+  }
+  /** The first and the last slide of the talk that is not skipped (Home, End, a start again; 0 / the last when all are). */
+  function firstSlideOfTalk() { return Math.max(0, nextSlideIndex(-1)); }
+  function lastSlideOfTalk() { const last = previousSlideIndex(mainSlideCount); return last < 0 ? mainSlideCount - 1 : last; }
+  /** The slide Back goes to before slide `index` of the talk (skipped ones passed over), or -1 at its start. */
+  function previousSlideIndex(index) {
+    if (talkRoutes.sequence) {   // a route: its slide before (from one it leaves out: the route's slide it follows)
+      const sequence = talkRoutes.sequence, position = index >= mainSlideCount ? sequence.length : talkPosition(index);
+      const at = Number.isInteger(position) ? position - 1 : Math.floor(position);
+      return at >= 0 ? sequence[at] : -1;
+    }
+    for (let previous = Math.min(index, mainSlideCount) - 1; previous >= 0; previous--) if (!isSkipped(scenes[previous])) return previous;
+    return -1;
+  }
+

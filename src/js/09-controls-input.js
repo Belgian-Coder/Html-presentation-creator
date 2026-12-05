@@ -1,5 +1,5 @@
 //@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind.
-//@ uses: CONFIG, state, byId, sync, presenter, deck, modalWindow, isKey (from 01-config, 02-state, 05-sync, 10-timer-rehearsals, 09-controls-modal)
+//@ uses: presenter, motion, mediaCaptions, editor, ui, escapeHtml, byId, settingsPanel, hasPresenterView, presenterView (from 10-timer, 05-sync, 07-components-media, 17-editor-core, 04-texts, 03-helpers, 02-state, 13-settings)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */

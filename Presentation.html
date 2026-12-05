@@ -28430,6 +28430,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     parent.appendChild(node);
     return node;
   }
+  /** Next clicks left before the next slide. */
+  function clicksLeft() {
+    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
+  }
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
      Rehearse is on, or on every run once you said yes to "Keep a record of each run?" (asked once; Settings ›
@@ -29365,11 +29369,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
   }
 
-  /** Next clicks left before the next slide. */
-  function clicksLeft() {
-    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
-  }
-
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
      has a stable "id" (kept when it is renamed; the pickers, the messages between the windows and the editor use it) and a
@@ -29756,7 +29755,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
   }
 
-  /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   /** An empty 1600 x 900 deck box with the faint grid and the glows behind a slide: the picture export, print and the cue sheet put the slide in it. */
   function stillDeckBox(name) {
     const box = document.createElement('div');
@@ -29766,6 +29764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
     return box;
   }
+  /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   function makeStillCopy(index, step) {
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique

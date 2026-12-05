@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player).
-//@ uses: editor, rehearsals, showToast, byId, deck, editorIsOpen, state, formatMinutesSeconds, listenToLevel, presenter (from 17-editor-core, 10-timer-rehearsals, 03-helpers, 02-state, 01-config, 17-editor-narration)
+//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, askMicrophone, releaseMicrophone, makeRecorder, listenToLevel (from 03-helpers, 01-config, 10-rehearsals, 04-texts, 10-timer, 02-state, 17-editor-core, 17-editor-narration)
 //@ where: shared
   /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
@@ -459,10 +459,5 @@
   /** Time of day in 24-hour notation, whatever the computer's locale: "14:05". */
   function formatClockTime(date) {
     return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
-  }
-
-  /** Next clicks left before the next slide. */
-  function clicksLeft() {
-    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
   }
 

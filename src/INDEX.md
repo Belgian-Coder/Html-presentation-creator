@@ -17,7 +17,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - **Slide order in the file** (insert, move, bring back, New, copy with some slides): `placeSlide` and `slideBannerOf` (13-settings.js). Banner numbers are written when a copy is made (`renumberSlideBanners`).
 - **Cue visibility** (what the audience sees after each click): `cueAccess.hidden` and `applyCueState` (06-behaviours.js), `stepsOf` (03-helpers.js). The style sheet reads `data-cue-early` (set by `cueAccess.markEarly`) for items shown before their click; the effects are listed only in `SHOWN_BEFORE_CLICK` (03-helpers.js). Users: `readingText.read` (reading view), `productionCues.of` (cue sheets), the presenter view. Test: `python test.py --full` (cue_parity).
 - **Ctrl+S, Cancel and reload** (the save that must not overlap another): `editor.saveNow` (17-editor-save.js) runs its work in `saveTransaction` (17-editor-save-transaction.js): one save at a time in this tab, in the order asked, the file lock held until a cancelled write is over; `editor.reloadAfterSave` (17-editor-save.js) reopens the page. Test: `tests/save-transaction.test.mjs`.
-- **Cue sheet rows** (printout and show pack): `cueRowsOf` and `cueTableHtml` (10-timer-routes-stills.js); sources `cueSheet.rows` (live) and `editorShowPack.cueSheet` (model). Test: `tests/shared-helpers.test.mjs`.
+- **Cue sheet rows** (printout and show pack): `cueRowsOf` and `cueTableHtml` (10-speakers-cues.js); sources `cueSheet.rows` (live) and `editorShowPack.cueSheet` (model). Test: `tests/shared-helpers.test.mjs`.
 - **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-notebook.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-export.js).
 - **Add an effect**: `effects.push({ name, selector, build, enter, step })` in a `07-fx-*.js` part (the list `effects` is in 07-components-motion.js); its look in `css/effects-*.css`; its words for the reading version in `readingVersion.effectHtml`; a layout for it (next line). Test: `python test.py`, `theme_check.mjs` when colours change.
 - **Add a layout**: one `<section class="scene" data-name="template-NAME" data-category="..." data-keywords="...">` in `templates/layouts.html`, its CSS in `css/slides.css`. The + Slide window (`layoutFinder`, 17-editor-layouts.js) finds it by itself. Test: `python test.py`.
@@ -106,9 +106,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/09-controls-bar.js, 467 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 184 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
 - js/09-controls-input.js, 515 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
-- js/10-timer-rehearsals.js, 658 lines: Section 10: presenter timer, time plan, pace tracker, rehearsals (kept runs)
-- js/10-timer-rehearsal-audio.js, 468 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
-- js/10-timer-routes-stills.js, 567 lines: Section 10: talk versions (talkRoutes), speakers, production cues, makeStillCopy, cue parity, printSlides
+- js/10-timer.js, 187 lines: Section 10: presenter timer, time plan, pace tracker, addNode
+- js/10-rehearsals.js, 478 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
+- js/10-timer-rehearsal-audio.js, 463 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
+- js/10-talk-routes.js, 225 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
+- js/10-speakers-cues.js, 161 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
+- js/10-stills-print.js, 139 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
+- js/10-presenter-bridges.js, 51 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 446 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-view-2.js [presenter], 324 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 344 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
@@ -118,7 +122,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12b-hold-log.js [presenter], 254 lines: Section 12b: hold screen and event log
 - js/12c-extra-windows.js [presenter], 425 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 387 lines: Section 12c: confidence monitor and teleprompter windows
-- js/12c-operator-overlay.js [presenter], 571 lines: Section 12c: operatorDesk (production cues), broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
+- js/12c-operator-desk.js [presenter], 346 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
+- js/12c-broadcast-overlay.js [presenter], 228 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
 - js/13-settings.js, 694 lines: Section 13: themes, colours, files, export formats, import, COPY_POLICY (what stays private)
 - js/13-settings-panel.js, 624 lines: Section 13: settingsPanel and projectorCheck
 - js/13-colour-picker.js, 67 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field and the theme's own colours)

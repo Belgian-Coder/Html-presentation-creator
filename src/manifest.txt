@@ -79,9 +79,13 @@ js/08-navigation.js
 js/09-controls-bar.js
 js/09-controls-modal.js
 js/09-controls-input.js
-js/10-timer-rehearsals.js
+js/10-timer.js
+js/10-rehearsals.js
 js/10-timer-rehearsal-audio.js
-js/10-timer-routes-stills.js
+js/10-talk-routes.js
+js/10-speakers-cues.js
+js/10-stills-print.js
+js/10-presenter-bridges.js
 js/10b-presenter-view.js
 js/10b-presenter-view-2.js
 js/10b-presenter-more.js
@@ -91,7 +95,8 @@ js/12-checks.js
 js/12b-hold-log.js
 js/12c-extra-windows.js
 js/12c-confidence-prompter.js
-js/12c-operator-overlay.js
+js/12c-operator-desk.js
+js/12c-broadcast-overlay.js
 js/13-settings.js
 js/13-settings-panel.js
 js/13-colour-picker.js

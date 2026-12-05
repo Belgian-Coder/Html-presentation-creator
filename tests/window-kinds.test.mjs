@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { sourceOf, plain } from './helpers.mjs';
 
-const extra = readFileSync(new URL('../src/js/12c-operator-overlay.js', import.meta.url), 'utf8');
+const extra = readFileSync(new URL('../src/js/12c-broadcast-overlay.js', import.meta.url), 'utf8');
 const attached = extra.slice(extra.indexOf('const sendConfidence'), extra.indexOf('/* PRESENTER-ONLY-END */'));
 const code = ['WINDOW_KINDS', 'kindMessages', 'isReply', 'OWN_MESSAGES', 'isForwarded'].map(sourceOf).join('\n') + '\n' + attached +
   '\nglobalThis.out = { WINDOW_KINDS, isReply, isForwarded };';

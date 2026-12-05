@@ -1,5 +1,5 @@
 //@ Section 11: the four drawers of the presenter view.
-//@ uses: presenter, escapeHtml, state, talkRoutes, editor, KEYS, CONFIG, stage (from 10-timer-rehearsals, 03-helpers, 02-state, 10-timer-routes-stills, 17-editor-core, 09-controls-input)
+//@ uses: presenter, scrollChapterListTo, state, editor, motion, mediaCaptions, KEYS, hasEditor, keyRowHtml, escapeHtml (from 10-timer, 10b-presenter-view, 02-state, 17-editor-core, 05-sync, 07-components-media, 09-controls-input, 03-helpers)
 //@ where: presenter-only
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
