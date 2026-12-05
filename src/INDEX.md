@@ -28,7 +28,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 142 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 152 lines: Section 4: slide transitions
-- css/components.css, 310 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
+- css/components.css, 316 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
 - css/components-2.css, 237 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
 - css/components-3.css, 28 lines: Section 5: story charts (one state per click) and click-in callouts on charts
 - css/effects-charts.css, 331 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
@@ -68,8 +68,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4443 lines, 264 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 920 lines: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 4449 lines, 264 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 926 lines: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -83,19 +83,19 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/04b-languages.js, 135 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 604 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/06-behaviours.js, 297 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
-- js/07-components-charts.js, 634 lines: Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
+- js/07-components-charts.js, 658 lines: Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
 - js/07-components-charts-2.js, 326 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
 - js/07-components-charts-3.js, 265 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 168 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
 - js/07-components-media.js, 560 lines: Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides
 - js/07-components-motion.js, 601 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line, the effects registry (`effects`), still effects, adjustable values
-- js/07-fx-charts.js, 891 lines: Effects: odometer, donut, bar race, waffle, gauge, line draw (number and chart effects). Starts the EFFECTS block
+- js/07-fx-charts.js, 893 lines: Effects: odometer, donut, bar race, waffle, gauge, line draw (number and chart effects). Starts the EFFECTS block
 - js/07-fx-diagrams.js, 572 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js, 551 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
 - js/07-fx-compare-media.js, 379 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - js/07-fx-audience.js, 677 lines: Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction)
 - js/07-fx-special.js, 562 lines: Effects: particles, parallax, cube, zoom detail, fireworks
-- js/07-fx-analysis.js, 681 lines: Effects: waterfall, small multiples, sankey, decision tree (shared chart helpers first)
+- js/07-fx-analysis.js, 717 lines: Effects: waterfall, small multiples, sankey, decision tree (shared chart helpers first)
 - js/07-fx-charts-3.js, 270 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
 - js/07-fx-what-if.js, 580 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 375 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
@@ -128,7 +128,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-lesson-paths.js, 476 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 359 lines: Section 16: narratedTranscript and liveCaptions
 - js/16b-custom-code.js, 126 lines: Section 16b: customCode (your own JavaScript through hooks)
-- js/16c-reading-notebook.js, 403 lines: Section 16c: reading view (readingText, the start of readingView)
+- js/16c-reading-notebook.js, 430 lines: Section 16c: reading view (readingText, the start of readingView)
 - js/16c-reading-notebook-2.js, 379 lines: Section 16c: readingView settings, pause following and audienceNotebook, second half of 16c-reading-notebook
 - js/17-editor-storage.js [editor], 164 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 85 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over
@@ -144,7 +144,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-layouts.js [editor], 478 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
 - js/17-editor-outline-pictures.js [editor], 382 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-outline-pictures-2.js [editor], 316 lines: Section 17: slidePictures (File › Save slides as pictures: PNG files, zip)
-- js/17-editor-export.js [editor], 550 lines: Section 17: exportScope, editorShowPack, readingVersion (shared copies)
+- js/17-editor-export.js [editor], 542 lines: Section 17: exportScope, editorShowPack, readingVersion (shared copies)
 - js/17-editor-export-2.js [editor], 30 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
 - js/17-editor-captions.js [editor], 412 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
 - js/17-editor-languages.js [editor], 380 lines: Section 17: editorLanguages (translations, the Slide tab's fields)

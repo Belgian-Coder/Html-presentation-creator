@@ -80,7 +80,7 @@
 }
 .fx-donut .fx-donut-seg.is-lift { transform: translate(var(--dx), var(--dy)); }
 .fx-donut .fx-donut-ring.has-lift .fx-donut-seg:not(.is-lift) { opacity: .4; }
-.fx-donut .fx-donut-total { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 5.4rem; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+.fx-donut .fx-donut-total { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: var(--fx-total-size, 5.4rem); line-height: 1; white-space: nowrap; letter-spacing: -.02em; font-variant-numeric: tabular-nums; pointer-events: none; }
 /* while playing: the segments start empty and the script sweeps them in */
 .fx-donut.fx-live .fx-donut-seg { stroke-dasharray: 0 100; }
 .fx-donut.fx-live.is-done .fx-donut-seg { stroke-dasharray: var(--dash); }

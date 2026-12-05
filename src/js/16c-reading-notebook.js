@@ -120,7 +120,7 @@
       const tag = element.tagName, cx = this.cx;
       if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
       if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
-      const made = cx.effect ? cx.effect(element) : null;
+      const made = cx.effect ? cx.effect(element) : this.numbersEffectHtml(element);
       if (made !== null) return made;
       if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
       if (tag === 'svg' || tag === 'SVG') return this.svgHtml(element);
@@ -267,7 +267,34 @@
     dataTableHtml(caption, columns, rows) {
       if (!rows.length) return '';
       return '<div class="rv-table"><table><caption>' + escapeHtml(caption) + '</caption>\n<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n<tbody>\n' +
-        rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(value) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
+        rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(this.minusText(value)) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
+    },
+    /** A cell's number with a real minus sign (U+2212) in place of a hyphen before a digit. */
+    minusText(value) { return String(value == null ? '' : value).replace(/(^|[\s(])[-\u2010\u2011\u2013](?=\s?[\d.,])/g, '$1\u2212'); },
+    /** The donut and the funnel in the reading view (the reading version of the editor uses the same): null for any other element. */
+    numbersEffectHtml(element) {
+      if (element.matches('.fx-donut')) return this.donutHtml(element, effectTitle({ name: 'donut' }));
+      if (element.matches('.fx-funnel')) return this.funnelHtml(element, effectTitle({ name: 'funnel' }));
+      return null;
+    },
+    /** A donut: each part with its number and share, then the total the ring shows in its middle. */
+    donutHtml(element, name) {
+      const items = Array.from(element.querySelectorAll('.fx-donut-data > li')).filter(item => !this.skipped(item)).map(item => ({ label: this.text(item.querySelector('b')), written: this.text(item.querySelector('span')) }));
+      if (!items.length) return '';
+      const parsed = items.map(item => parseWrittenNumber(item.written)), total = parsed.reduce((sum, number) => sum + Math.max(0, number.value), 0);
+      const like = parsed.find(number => number.ok && (number.decimals || number.group)) || parsed[0];
+      const decimals = Math.max(0, ...parsed.map(number => number.decimals));
+      const totalText = formatWrittenNumber(total, { decimals, mark: like.mark, group: String(Math.floor(total)).length >= 5 ? like.group || (like.mark === ',' ? '.' : ',') : '' });
+      const rows = items.map((item, index) => [item.label, item.written, parsed[index].value < 0 ? ui('chart.negativeNotShown') : this.shareText(parsed[index].value, total)]);
+      return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.concat([[ui('reading.total'), totalText, total ? '100%' : '']]));
+    },
+    /** A funnel: each stage with its number, its share of the stage before (the badge on the slide) and of the first stage. */
+    funnelHtml(element, name) {
+      const rows = Array.from(element.querySelectorAll(':scope > ol > li, :scope > ul > li')).filter(item => !this.skipped(item)).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
+      if (!rows.length) return '';
+      const values = rows.map(row => effectNumber(row[1]));
+      return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfPrevious'), ui('reading.colOfFirst')],
+        rows.map((row, index) => row.concat([index ? this.shareText(values[index], values[index - 1]) : '', this.shareText(values[index], values[0])])));
     },
     /** "42 %" of the total, one decimal at most. */
     shareText(value, total) { return total ? (Math.round(value / total * 1000) / 10) + '%' : ''; },
@@ -281,7 +308,7 @@
       const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows), many = series.length > 1 && figure.getAttribute('data-chart') !== 'pie';
       const unit = chartUnitOf(figure, rows);
       const kind = figure.getAttribute('data-chart') || 'bar';
-      const kindName = ui({ line: 'chart.kindLine', pie: 'chart.kindPie', hbar: 'chart.kindBarsH', stacked: figure.getAttribute('data-stack') === 'percent' ? 'chart.kindStacked100' : 'chart.kindStacked', hstacked: 'chart.kindStackedH', area: 'chart.kindArea' }[kind] || 'chart.kindBar');
+      const kindName = ui({ line: 'chart.kindLine', pie: 'chart.kindPie', hbar: 'chart.kindBarsH', stacked: figure.getAttribute('data-stack') === 'percent' ? 'chart.kindStacked100' : 'chart.kindStacked', hstacked: 'chart.kindStackedH', area: 'chart.kindArea' }[kind] || (many ? 'chart.kindBar' : 'chart.kindBarOne'));
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');

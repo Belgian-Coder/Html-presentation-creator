@@ -218,6 +218,8 @@
       const total = document.createElement('div');
       total.className = 'fx-donut-total';
       total.textContent = this.format(el, fx.total);
+      const width = Array.from(total.textContent).reduce((sum, char) => sum + (/[0-9A-Za-z%€$£]/.test(char) ? 1 : 0.45), 0);
+      if (width > 4.5) total.style.setProperty('--fx-total-size', Math.max(2.4, 5.4 * 4.5 / width).toFixed(2) + 'rem');   // (a long total shrinks to fit the hole, never below 2.4rem)
       fx.totalNode = total;
       const ring = document.createElement('div');
       ring.className = 'fx-donut-ring';

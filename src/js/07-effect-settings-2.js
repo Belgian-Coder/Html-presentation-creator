@@ -204,12 +204,12 @@
 
   effectSettings('sankey', [
     { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pair', numbers: [1], bad: 'negative', heads: ['grid.flow', 'grid.value'] },
-      read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)),   // (as written: a path stays a path)
-      problems: el => sankeyEstimateNote(el),
+      read: el => sankeyLines(el.getAttribute('data-flows'), true).map(sankeyLineText),   // (as written: a path stays a path, a row of 0 or below stays as typed)
+      problems: el => sankeySkippedNote(el).concat(sankeyEstimateNote(el)),
       write(el, lines) {
-        const written = sankeyLines(lines.join(';')), flows = sankeyFlows(lines.join(';'));
+        const written = sankeyLines(lines.join(';'), true), flows = sankeyFlows(lines.join(';'));
         if (!flows.length) return;
-        el.setAttribute('data-flows', written.map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)).join('; '));
+        el.setAttribute('data-flows', written.map(sankeyLineText).join('; '));
         fxClicksSetting('', ':scope > span[data-reveal-step]', '', 24).write(el, Math.max(1, Math.min(24, sankeySources(flows).length)));   // (one click per source, up to the 24 lines the flows allow)
       } },
     fxListSetting('heads', 'fx.set.columns', 'fx.set.columnsNote', ':scope > .fx-sankey-heads > span', { min: 2, max: 5 }),
