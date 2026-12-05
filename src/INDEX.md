@@ -157,7 +157,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-reading-view.js, 266 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-notebook.js, 219 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/17-editor-storage.js [editor], 164 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
-- js/17-editor-save-transaction.js [editor], 85 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over
+- js/17-editor-save-transaction.js [editor], 146 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 399 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 377 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 263 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
@@ -168,7 +168,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-slides-2.js [editor], 332 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
 - js/17-editor-panel.js [editor], 437 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
 - js/17-editor-panel-2.js [editor], 463 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel
-- js/17-editor-layouts.js [editor], 513 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
+- js/17-editor-layouts.js [editor], 511 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
 - js/17-editor-outline-pictures.js [editor], 380 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-outline-pictures-2.js [editor], 316 lines: Section 17: slidePictures (File › Save slides as pictures: PNG files, zip)
 - js/17-editor-export.js [editor], 287 lines: Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack)
@@ -236,5 +236,5 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/21-audience-window.js, 112 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 80 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/22b-review.js, 332 lines: Section 22b: reviewMode, the comment bar of a review copy
-- js/23-startup.js, 168 lines: Section 23: init() and start-up
+- js/23-startup.js, 107 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

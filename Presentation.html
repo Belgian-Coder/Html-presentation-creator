@@ -31884,7 +31884,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   let toneContext = null;   // the one sound context of playTone
   /** A short sine tone: it rises to `peak` in `attackSeconds` (0: at once) and fades out by `seconds`. False when this browser cannot play sound. */
   function playTone(frequency, seconds, peak, attackSeconds = 0) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context = audioContextClass();
     if (!Context) return false;
     try {
       const context = toneContext || (toneContext = new Context());
@@ -35284,7 +35284,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const decimals = (value.split('.')[1] || '').length;
       item.element.setAttribute('data-to', value);
       if (decimals || item.element.hasAttribute('data-decimals')) item.element.setAttribute('data-decimals', decimals);
-      item.element.countUpRun = (item.element.countUpRun || 0) + 1;   // a count that is still running stops (section 5)
+      stopCountUp(item.element);   // a count that is still running stops (section 5)
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
       const oldValue = item.element.getAttribute(item.attribute);
@@ -38404,6 +38404,67 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (result.error) throw result.error;
     return result.value;
   }
+
+  /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
+      and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
+      editor is already open, and never this page's own draft (typed in the first seconds). */
+  function offerEarlierDrafts() {
+    setTimeout(() => whenIdle(() => {
+      editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
+        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
+      })));
+    }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
+  }
+
+  /** After Save and the reload: the element and the panel tab you were on come back. */
+  function restoreEditorPlace(reopen) {
+    if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
+    if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
+    editor.renderAll();
+  }
+  /** The one confirmation of a save that went well: the Saved pill names the file (and a screen reader hears it). */
+  function savedPill() {
+    editor.savedPulse();
+    const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
+    if (!pulse) return;
+    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
+    pulse.removeAttribute('aria-hidden');
+    pulse.setAttribute('role', 'status');
+  }
+
+  /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
+      copies of the settings are cleared (they are in the file now) and so is the draft. Otherwise nothing is
+      cleared and a message says where the save went wrong. */
+  async function finishSaveAfterReload(reopen) {
+    if (!hasEditor()) return;
+    if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
+      // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
+      // as a draft of this page (it asks to bring it back), so nothing seems lost
+      editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
+      await editor.open(reopen.slide);
+      restoreEditorPlace(reopen);
+      showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
+      return;
+    }
+    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
+    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
+      CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
+    editorLanguages.chosen = reopen.language || null;
+    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
+    restoreEditorPlace(reopen);
+    await imageSwaps.clearStore();
+    if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
+      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
+      const left = await editorDrafts.get(reopen.draftKey);
+      const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
+      if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
+      await editorDrafts.remove(reopen.draftKey);
+    }
+    whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
+    savedPill();
+    const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
+    if (held) showToast(held);
+  }
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
      (kept in sessionStorage: a Save reloads the page, and the first copy must survive that). Copies are gzip-compressed
@@ -40193,7 +40254,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
     handleBound(handle) {
       if (this.fileHandle === handle) return true;
-      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(DECK_ID + '-deck.fileBound') === stamp; } catch (error) { return false; }
+      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(SESSION_KEYS.fileBound) === stamp; } catch (error) { return false; }
     },
     /** A new file with this file's name in another place: the work goes there as a separate presentation (its own deck
         id); this page's file stays as it is and is still the one Save writes to. */
@@ -40266,7 +40327,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
+        sessionStorage.setItem(SESSION_KEYS.reopenEditor, JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
       } catch (e) { /* no session storage */ }
       this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
       await new Promise(resolve => setTimeout(resolve, 120));
@@ -42449,9 +42510,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     show(step) {
       const copy = this.copy;
       const { newlyShown } = applyCueState(copy, step, { live: true });   // (its effects had their enter in play())
-      newlyShown.forEach(element => {
-        if (!element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => animateCountUps(element, false, true));
-      });
+      newlyShown.forEach(element => countOnClick(element, true, false));
     },
     /** The next click every 1.4 s; after the last one a hold of 2 s, then from the start. */
     advance() {
@@ -46503,7 +46562,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
      (editorCanvas.replayImport), one undo step. A file too big for the storage is only named: the person chooses it again. */
   const editorHeldImports = {
-    key() { return DECK_ID + '-editor.heldImports'; },
+    key() { return SESSION_KEYS.heldImports; },
     list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
     /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
     hold(replay, fileName, dataUrl) {
@@ -53519,7 +53578,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!scene || this.playStep < 0) return;
       this.playStep++;
       const { newlyShown } = applyCueState(scene, this.playStep, { access: false, effects: false });   // (the canvas runs no effects and keeps no cue marks; Dim the rest on this click is part of it)
-      newlyShown.forEach(element => { if (!element.matches(SHOWN_BEFORE_CLICK)) runSafely('count-up', () => animateCountUps(element, false, true)); });   // its numbers count on this click
+      newlyShown.forEach(element => countOnClick(element, true, false));   // its numbers count on this click
       runSafely('confetti', () => celebrateOnStep(scene, newlyShown));   // 🎉 also in ▶ Play, as when presenting (section 6)
       runSafely('video', () => updateVideos(scene, this.playStep));
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)
@@ -66705,67 +66764,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     root.classList.remove('is-reopening');
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
-  }
-
-  /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
-      and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
-      editor is already open, and never this page's own draft (typed in the first seconds). */
-  function offerEarlierDrafts() {
-    setTimeout(() => whenIdle(() => {
-      editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
-        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
-      })));
-    }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
-  }
-
-  /** After Save and the reload: the element and the panel tab you were on come back. */
-  function restoreEditorPlace(reopen) {
-    if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
-    if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
-    editor.renderAll();
-  }
-  /** The one confirmation of a save that went well: the Saved pill names the file (and a screen reader hears it). */
-  function savedPill() {
-    editor.savedPulse();
-    const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
-    if (!pulse) return;
-    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
-    pulse.removeAttribute('aria-hidden');
-    pulse.setAttribute('role', 'status');
-  }
-
-  /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
-      copies of the settings are cleared (they are in the file now) and so is the draft. Otherwise nothing is
-      cleared and a message says where the save went wrong. */
-  async function finishSaveAfterReload(reopen) {
-    if (!hasEditor()) return;
-    if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
-      // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
-      // as a draft of this page (it asks to bring it back), so nothing seems lost
-      editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
-      await editor.open(reopen.slide);
-      restoreEditorPlace(reopen);
-      showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
-      return;
-    }
-    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
-    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
-      CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
-    editorLanguages.chosen = reopen.language || null;
-    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
-    restoreEditorPlace(reopen);
-    await imageSwaps.clearStore();
-    if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
-      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
-      const left = await editorDrafts.get(reopen.draftKey);
-      const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
-      if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
-      await editorDrafts.remove(reopen.draftKey);
-    }
-    whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
-    savedPill();
-    const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
-    if (held) showToast(held);
   }
 
   init();

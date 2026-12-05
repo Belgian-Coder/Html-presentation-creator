@@ -1,5 +1,5 @@
-//@ Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over.
-//@ uses: CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName (from 01-config, 04-texts, 03-helpers, 17-editor-core, 02-state)
+//@ Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts.
+//@ uses: CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName, deck, SESSION_KEYS, whenIdle, storage, editorDrafts, readDrafts, draftKey, isDraft, fileFingerprint, editorCanvas, editorLanguages, editorHeldImports, editorVersions, imageSwaps (from 01-config, 04-texts, 03-helpers, 17-editor-core, 02-state, 17-editor-storage, 17-editor-versions, 17-editor-languages, 17-editor-shrink, 18-editor-canvas, 15-images)
 //@ where: editor-only
   /** The latest save of this tab (the next one starts when it is released), and the texts that a cancelled write may still have put into a file. */
   const saves = { last: null, maybeLanded: new Set() };
@@ -82,4 +82,65 @@
     if (result.busy) { editor.askSaveConflict(); return; }
     if (result.error) throw result.error;
     return result.value;
+  }
+
+  /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
+      and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
+      editor is already open, and never this page's own draft (typed in the first seconds). */
+  function offerEarlierDrafts() {
+    setTimeout(() => whenIdle(() => {
+      editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
+        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
+      })));
+    }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
+  }
+
+  /** After Save and the reload: the element and the panel tab you were on come back. */
+  function restoreEditorPlace(reopen) {
+    if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
+    if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
+    editor.renderAll();
+  }
+  /** The one confirmation of a save that went well: the Saved pill names the file (and a screen reader hears it). */
+  function savedPill() {
+    editor.savedPulse();
+    const pulse = deck.querySelector('.editor-saved-pulse:last-of-type');
+    if (!pulse) return;
+    pulse.lastChild.textContent = ui('editor.saved', { file: currentFileName() }).replace(/\.$/, '');
+    pulse.removeAttribute('aria-hidden');
+    pulse.setAttribute('role', 'status');
+  }
+
+  /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
+      copies of the settings are cleared (they are in the file now) and so is the draft. Otherwise nothing is
+      cleared and a message says where the save went wrong. */
+  async function finishSaveAfterReload(reopen) {
+    if (!hasEditor()) return;
+    if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
+      // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
+      // as a draft of this page (it asks to bring it back), so nothing seems lost
+      editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
+      await editor.open(reopen.slide);
+      restoreEditorPlace(reopen);
+      showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
+      return;
+    }
+    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
+    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
+      CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
+    editorLanguages.chosen = reopen.language || null;
+    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
+    restoreEditorPlace(reopen);
+    await imageSwaps.clearStore();
+    if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
+      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
+      const left = await editorDrafts.get(reopen.draftKey);
+      const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
+      if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
+      await editorDrafts.remove(reopen.draftKey);
+    }
+    whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
+    savedPill();
+    const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
+    if (held) showToast(held);
   }

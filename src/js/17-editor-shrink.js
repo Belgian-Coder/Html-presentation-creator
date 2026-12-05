@@ -1,5 +1,5 @@
 //@ Section 17: mediaShrink (make pictures smaller) and editorHeldImports.
-//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, DECK_ID (from 17-editor-links-media, 03-helpers, 17-editor-core, 15-images, 02-state, 18-editor-canvas)
+//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS (from 17-editor-links-media, 03-helpers, 17-editor-core, 15-images, 02-state, 18-editor-canvas)
 //@ where: editor-only
   /* ---- Pictures and media › Make smaller… (round 23B) ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a
@@ -189,7 +189,7 @@
      this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
      (editorCanvas.replayImport), one undo step. A file too big for the storage is only named: the person chooses it again. */
   const editorHeldImports = {
-    key() { return DECK_ID + '-editor.heldImports'; },
+    key() { return SESSION_KEYS.heldImports; },
     list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
     /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
     hold(replay, fileName, dataUrl) {
