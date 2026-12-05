@@ -8,6 +8,7 @@
    =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
 }
 

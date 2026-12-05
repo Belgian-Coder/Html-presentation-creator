@@ -131,6 +131,8 @@
 /* a window open over the page (a dialog, Settings): the message waits under it, unseen, and comes in when it closes (js 3c windowOverPage) */
 .toast.is-waiting { visibility: hidden; animation: none; }
 .toast.is-waiting::after { animation-play-state: paused; }
+/* a message raised inside an open window: above it (over the editor's tips too), placed beside the window's card (js 3c placeToastOver) */
+.toast.is-over-window { z-index: 130; }
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */

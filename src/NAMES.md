@@ -47,7 +47,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/02-state.js: byId, root, deckAssets, assetUrl, resolveAssets, deck, stage, chapterBar, slideCounter, SHOW_TEMPLATES, allScenes, scenes, mainSlideCount, DEFAULT_TITLE, +5 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +35 more
 - js/03b-icons.js: UI_ICONS, uiIcon
-- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, showToast, windowOverPage, fadeOut, +5 more
+- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, showToast, toastPlace, openWindows, +8 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, ui, shownTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, deckLanguages
 - js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, +11 more
