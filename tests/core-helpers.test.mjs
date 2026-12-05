@@ -116,3 +116,11 @@ test('talkResume.take: a playing video went on meanwhile', () => {
   assert.ok(media[0].time >= 14 && media[0].time < 14.5, String(media[0].time));
   assert.deepEqual(media[1], { time: 5, playing: false });
 });
+
+test('toastPlace: raised in an open window it shows over it; a window opened later holds it back', () => {
+  const { toastPlace } = load(['toastPlace']);
+  assert.equal(toastPlace(true, true), 'over');
+  assert.equal(toastPlace(true, false), 'over');
+  assert.equal(toastPlace(false, true), 'wait');
+  assert.equal(toastPlace(false, false), 'show');
+});

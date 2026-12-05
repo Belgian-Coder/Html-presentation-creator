@@ -3500,6 +3500,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* a window open over the page (a dialog, Settings): the message waits under it, unseen, and comes in when it closes (js 3c windowOverPage) */
 .toast.is-waiting { visibility: hidden; animation: none; }
 .toast.is-waiting::after { animation-play-state: paused; }
+/* a message raised inside an open window: above it (over the editor's tips too), placed beside the window's card (js 3c placeToastOver) */
+.toast.is-over-window { z-index: 130; }
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
@@ -4789,6 +4791,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
    =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
 }
 
@@ -18722,19 +18725,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const run = () => { if (timer || !toast.isConnected) return; started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
     const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), action ? 2000 : 1000); };
     const resume = () => { if (!toast.classList.contains('is-waiting') && !(action && toast.matches(':hover, :focus-within'))) run(); };
-    const hold = () => {   // a window open over the page: wait under it; closed: show and go on
+    let frame = 0;
+    const hold = () => {   // a window opened over the page after the message: wait under it; closed (or gone): show and go on
+      frame = 0;
       if (!toast.isConnected) { done(); return; }
-      const wait = windowOverPage();
+      const wait = toastPlace(false, windowOverPage()) === 'wait';
       if (wait === toast.classList.contains('is-waiting')) return;
       toast.classList.toggle('is-waiting', wait);
       if (wait) pause(); else resume();
     };
-    const watch = new MutationObserver(hold);
+    const watch = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(hold); });   // (one look per frame, however many changes)
     const reach = event => {   // Alt+T: the keyboard goes to the message's button
       if (!toast.isConnected) { done(); return; }
       if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 't') { event.preventDefault(); event.stopPropagation(); button.focus({ preventScroll: true }); }
     };
-    const done = () => { clearTimeout(timer); timer = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); };
+    const done = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(frame); frame = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); };
     if (action) {
       toast.addEventListener('pointerenter', pause);
       toast.addEventListener('focusin', pause);
@@ -18743,12 +18748,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       window.addEventListener('keydown', reach, true);
     }
     toast.stopToast = done;
-    watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-modal'] });
-    if (windowOverPage()) toast.classList.add('is-waiting'); else run();
+    const windows = openWindows();
+    if (toastPlace(windows.length > 0, windows.length > 0) === 'over') { placeToastOver(toast, windows[windows.length - 1]); run(); return; }   // (raised inside a window: shown above it at once)
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'aria-modal', 'inert'] });   // (childList: a window that closes by going away; inert: one that fades out)
+    run();
   }
-  /** Whether a window that takes the page (an editor dialog, Settings, a modal window) is open: a message never covers it. */
+  /** Where a message goes: 'over' an open window when it was raised while one was open (it belongs to that window),
+      'wait' hidden under a window that opened after it, else 'show'. */
+  function toastPlace(openAtStart, openNow) {
+    return openAtStart ? 'over' : openNow ? 'wait' : 'show';
+  }
+  /** The open windows that take the page (an editor dialog, Settings, a modal window), not the ones fading out or closing. */
+  function openWindows() {
+    return Array.from(document.querySelectorAll('.editor-dialog, .settings-panel, [aria-modal="true"]'))
+      .filter(open => !open.inert && !open.closest('[hidden], .is-leaving') && open.getClientRects().length > 0);
+  }
+  /** Whether a window that takes the page is open: a message shown before it never covers it. */
   function windowOverPage() {
-    return Array.from(document.querySelectorAll('.editor-dialog, .settings-panel, [aria-modal="true"]')).some(open => !open.closest('[hidden]') && open.getClientRects().length > 0);
+    return openWindows().length > 0;
+  }
+  /** Puts a message raised inside a window above that window: over its card when there is room, else under it, else at the foot of the page (never over its head or buttons in the middle). */
+  function placeToastOver(toast, open) {
+    toast.classList.add('is-over-window');
+    const card = open.matches('.editor-dialog, .settings-panel, .draft-ask') && open.firstElementChild ? open.firstElementChild : open;
+    const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
+    if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
+    else if (page.bottom - box.bottom >= height + 2 * gap) toast.style.top = Math.round(box.bottom - page.top + gap) + 'px';
+    else { toast.style.top = 'auto'; toast.style.bottom = gap + 'px'; }
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {
