@@ -46331,6 +46331,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const ANIMATION_ORIGINS = [['', 'editor.originMiddle'], ['left top', 'editor.originTopLeft'], ['center top', 'editor.originTop'], ['right top', 'editor.originTopRight'], ['left center', 'editor.originLeft'],
     ['right center', 'editor.originRight'], ['left bottom', 'editor.originBottomLeft'], ['center bottom', 'editor.originBottom'], ['right bottom', 'editor.originBottomRight']];   // in the keyframe table only once an animation uses them (+ property)
   const EFFECTS = ['', 'grow', 'from-left', 'from-right', 'rise', 'drop', 'zoom', 'wipe', 'wipe-down', 'iris', 'spin', 'pop', 'blur', 'flip', 'highlight', 'strike', 'underline', 'circled', 'tick', 'shake', 'pulse', 'jump', 'glow', 'fade-out', 'leave'];
+  /** A click effect's name as people read it, from its interface text ("wipe-down" → editor.effectWipeDown; '' → editor.effectNone). */
+  function effectLabel(effect) { return ui('editor.effect' + (effect || 'none').replace(/(^|-)(.)/g, (whole, dash, letter) => letter.toUpperCase())); }
   /** Click effects that point at an element already on screen by moving it once (not with an animation of its own on it: it would stop it). */
   const EMPHASIS_EFFECTS = ['shake', 'pulse', 'jump', 'glow'];
 
@@ -47938,24 +47940,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (host && this.scene && this.scene.contains(host)) { document.execCommand('insertText', false, today); return; }
       this.insertBlock('textbox', undefined, today);
     },
+    /** The Element tab: every section for the selected element, from where it sits to the advanced fields (or what to do when nothing is selected). */
     elementPanelHtml() {
       const element = this.selected;
       if (!element) return emptyState('pointer', 'editor.elementEmptyTitle', 'editor.elementEmptyNext', '<div class="editor-buttons"><button data-action="select-first" data-ui="editor.selectFirst"></button><button data-action="insert-menu" data-ui="editor.insertMenu"></button></div>');   // (nothing selected: what to do next)
-      const field = (label, input, note) => editor.field(label, input, note);
       const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab: it stays where it is
-      const step = revealStepOf(element);
       const appear = element.hasAttribute('data-reveal-step') ? 'click' : element.classList.contains('reveal') ? 'slide' : 'always';
-      const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
-      // where it sits, in plain words (Slide › Cards › Card › Heading); a click on a part selects that one, its code shows on hover
-      const path = [];
-      for (let node = element, depth = 0; node && node !== this.scene; node = node.parentElement, depth++) path.unshift({ node, depth });
-      let html = '<p class="editor-path"><span>' + escapeHtml(ui('editor.partSlide')) + '</span>' + path.map(({ node, depth }) => ' › ' + (depth
-        ? '<button type="button" data-action="select-part" data-depth="' + depth + '" title="' + escapeHtml(ui('editor.pathTooltip', { name: this.partNameOf(node).toLowerCase() })) + '">' + escapeHtml(this.partNameOf(node)) + '</button>'
-        : '<b>' + escapeHtml(this.partNameOf(node)) + '</b>')).join('') + '</p>' +
-        '<div class="editor-buttons ctl-actions">' +   // the element's own actions, as icons
-          [['parent', 'editor.selectParent', 'parent'], ['up', 'editor.moveUp', 'arrowUp'], ['down', 'editor.moveDown', 'arrowDown'], ['duplicate', 'editor.duplicate', 'copy'], ['delete', 'editor.delete', 'trash']].map(([action, key, icon]) =>
-            '<button class="is-icon" data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '">' + uiIcon(icon) + '</button>').join('') +
-        '</div>';
+      let html = this.elementPathHtml(element);
       html += editorTools.groupSectionHtml();
       if (element.matches('.image-placeholder')) html += '<div class="editor-buttons"><button data-action="fill-placeholder" data-ui="editor.fillPlaceholder"></button></div>';   // (a place for a picture: choose one)
       // a text: Bold / Accent / Plain first (they work on the words selected on the slide)
@@ -47964,6 +47955,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text; also while the slide plays, contenteditable false)
       if (isText) html += textSection;
       if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
+      html += this.kindSectionHtml(element);
+      html += this.lessonSectionHtml(element);
+      html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
+      html += editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // Data table and Reusable block (round 19B)
+      html += this.tableSectionHtml(element);
+      const linkHtml = this.linkSectionHtml(element);   // (made here, shown at the end)
+      const perRowHtml = this.perRowFieldHtml(element);
+      html += this.listSectionHtml(element);
+      // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
+      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
+      html += editorTools.styleSectionHtml(element);
+      html += this.layoutSectionHtml(element, placeDisabled);
+      html += editorTools.arrangeHtml(element) + perRowHtml;
+      html += this.appearSectionHtml(element, appear);
+      html += this.appearDetailsHtml(element, appear, isText);
+      // advanced, folded at first: its own movement, gliding to another slide, a new block after this one, a link, a name and a note
+      html += (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection) +   // (a picture has no words to make bold)
+        '<h4 data-ui="editor.sectionAdvanced"></h4>' + this.advancedSectionHtml(element) + linkHtml + moreHtml;
+      return html;
+    },
+    /** The two small builders of the Element tab: a labelled field (editor.field) and an <option> marked selected when it is the current value. */
+    panelBuilders() {
+      return {
+        field: (label, input, note) => editor.field(label, input, note),
+        option: (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>',
+      };
+    },
+    /** Where the element sits, in plain words (Slide › Cards › Card › Heading) with each part a button, and its own action icons. */
+    elementPathHtml(element) {
+      // where it sits, in plain words (Slide › Cards › Card › Heading); a click on a part selects that one, its code shows on hover
+      const path = [];
+      for (let node = element, depth = 0; node && node !== this.scene; node = node.parentElement, depth++) path.unshift({ node, depth });
+      return '<p class="editor-path"><span>' + escapeHtml(ui('editor.partSlide')) + '</span>' + path.map(({ node, depth }) => ' › ' + (depth
+        ? '<button type="button" data-action="select-part" data-depth="' + depth + '" title="' + escapeHtml(ui('editor.pathTooltip', { name: this.partNameOf(node).toLowerCase() })) + '">' + escapeHtml(this.partNameOf(node)) + '</button>'
+        : '<b>' + escapeHtml(this.partNameOf(node)) + '</b>')).join('') + '</p>' +
+        '<div class="editor-buttons ctl-actions">' +   // the element's own actions, as icons
+          [['parent', 'editor.selectParent', 'parent'], ['up', 'editor.moveUp', 'arrowUp'], ['down', 'editor.moveDown', 'arrowDown'], ['duplicate', 'editor.duplicate', 'copy'], ['delete', 'editor.delete', 'trash']].map(([action, key, icon]) =>
+            '<button class="is-icon" data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '">' + uiIcon(icon) + '</button>').join('') +
+        '</div>';
+    },
+    /** The section that belongs to the element's kind: picture, video, sound, number, progress, chart, QR code, break or agenda item. */
+    kindSectionHtml(element) {
+      const { field, option } = this.panelBuilders();
+      let html = '';
       // what belongs to its kind
       const kind = this.kindOf(element);
       if (kind === 'image') {
@@ -47983,36 +48018,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.mediaTogglesHtml(audio, ['loop', 'autoplay', 'hidden']) +
           '<p class="editor-note is-tip">' + escapeHtml(ui('editor.soundNote')) + '</p>' + editorCaptions.sectionHtml(audio);
       } else if (kind === 'number') {
-        const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
-        const inText = !number.closest('.stat-value, .progress, .progress-ring');   // a number counted in a text (Count up): it can stop again
-        html += '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui('editor.numberNote')) +
-          '<div class="editor-row">' + field('editor.numberFrom', '<input type="number" step="any" data-element-field="countFrom" value="' + escapeHtml(number.getAttribute('data-from') || '0') + '">') +
-          field('editor.numberDuration', '<input type="number" min="100" max="20000" step="100" data-element-field="countDuration" value="' + escapeHtml(number.getAttribute('data-duration') || String(CONFIG.countUp.durationMs)) + '">') + '</div>' +
-          field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-separator') || '')).join('') + '</select>') +
-          field('editor.countStyle', '<select data-element-field="countStyle">' + [['', 'editor.countStyleCount'], ['roll', 'editor.countStyleRoll']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-count-style') || '')).join('') + '</select>');
+        html += this.numberSectionHtml(element);
       } else if (kind === 'progress') {   // how far the bar fills (--value) and the number next to it
         html += '<h4 data-ui="' + (element.matches('.progress-ring') ? 'editor.sectionRing' : 'editor.sectionProgress') + '"></h4>' + field('editor.progressValue', '<input type="number" min="0" max="100" step="1" data-element-field="progress" value="' + (parseFloat(element.style.getPropertyValue('--value')) || 0) + '">', ui('editor.progressNote'));
       } else if (kind === 'chart') {
-        const rows = chartRowsOf(element), series = chartSeriesOf(element, rows), type = element.getAttribute('data-chart') || 'bar', many = series.length > 1 && type !== 'pie';
-        const names = [['', ui('editor.chartNoSeries')]].concat(series.map(item => [item.name, item.name]));
-        html += '<h4 data-ui="editor.sectionChart"></h4>' +
-          field('editor.chartType', '<select data-element-field="chartType">' + [['bar', 'chart.kindBar'], ['stacked', 'chart.kindStacked'], ['stacked100', 'chart.kindStacked100'], ['hstacked', 'chart.kindStackedH'], ['hbar', 'chart.kindBarsH'], ['line', 'chart.kindLine'], ['area', 'chart.kindArea'], ['pie', 'chart.kindPie']].map(([value, label]) => option(value, ui(label), type === 'stacked' && element.getAttribute('data-stack') === 'percent' ? 'stacked100' : type)).join('') + '</select>') +
-          field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
-          (type === 'pie' ? '' : field('editor.chartSeries', '<input type="number" min="1" max="8" data-element-field="chartSeries" value="' + series.length + '">')) +
-          field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(chartRowsText(element)) + '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(element)), ui(many ? 'editor.chartSeriesNote' : 'editor.chartRowsNote')) +
-          (many && !element.hasAttribute('data-story') ? editorCanvas.chartColoursHtml(element, series) : '') +
-          (many && /^h?stacked$/.test(type) ? field('editor.chartGap', '<select data-element-field="chartGap">' + [['', 'editor.chartGapNone'], ['3', 'editor.chartGapThin'], ['7', 'editor.chartGapWide']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-stack-gap') || '')).join('') + '</select>') +
-            '<label class="editor-check"><input type="checkbox" data-element-field="chartTotals"' + ((element.getAttribute('data-totals') ? element.getAttribute('data-totals') !== 'none' : element.getAttribute('data-stack') !== 'percent') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartTotals')) + '</span></label>' : '') +
-          (type === 'pie' || element.getAttribute('data-stack') === 'percent' ? '' : '<div class="editor-row">' + field('editor.chartTarget', '<input type="number" step="any" data-element-field="chartTarget" value="' + escapeHtml(element.getAttribute('data-target') || '') + '">') + field('editor.chartTargetLabel', '<input data-element-field="chartTargetLabel" value="' + escapeHtml(element.getAttribute('data-target-label') || '') + '">') + '</div>') +   // (a target line: one or several series; not for shares of 100%)
-          (many ? field('editor.chartLabels', '<select data-element-field="chartLabels">' + [['', 'editor.chartLabelsAuto'], ['all', 'editor.chartLabelsAll'], ['last', 'editor.chartLabelsLast'], ['none', 'editor.chartLabelsNone']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-labels') || '')).join('') + '</select>') +
-            field('editor.chartLead', '<select data-element-field="chartLead">' + names.map(([value, label]) => option(value, label, (series.find(item => item.highlight) || { name: '' }).name)).join('') + '</select>') +
-            field('editor.chartCompare', '<select data-element-field="chartCompare">' + names.map(([value, label]) => option(value, label, element.getAttribute('data-compare') || '')).join('') + '</select>') +
-            field('editor.chartBetter', '<select data-element-field="chartBetter">' + [['', 'editor.chartBetterHigher'], ['lower', 'editor.chartBetterLower']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-better') || '')).join('') + '</select>') +
-            '<label class="editor-check"><input type="checkbox" data-element-field="chartRevealSeries"' + (element.hasAttribute('data-reveal-series') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartRevealSeries')) + '</span></label>' +
-            '<label class="editor-check"><input type="checkbox" data-element-field="chartStory"' + (element.hasAttribute('data-story') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartStory')) + '</span></label>' +
-            (type === 'hbar' && element.hasAttribute('data-story') ? '<label class="editor-check"><input type="checkbox" data-element-field="chartSort"' + (element.hasAttribute('data-sort') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartSort')) + '</span></label>' : '') : '') +
-          (many && chartCrowded.has(element) ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartCrowded')) + '</p>' : '') +
-          (!many && /^(bar|line)?$/.test(type) && chartColumnLabels(element, rows).tight ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartLabelsTight')) + '</p>' : '');   // (the labels had to shrink or be cut)
+        html += this.chartSectionHtml(element);
       } else if (kind === 'qr') {
         html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');
       } else if (kind === 'break') {
@@ -48024,6 +48034,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           field('editor.agendaGoto', '<select data-element-field="goto">' + slideOptions(element.getAttribute('data-goto') || '') + '</select>') +
           field('editor.agendaUntil', '<select data-element-field="until">' + slideOptions(element.getAttribute('data-until') || '') + '</select>', ui('editor.agendaUntilNote'));
       }
+      return html;
+    },
+    /** A counted number: its value, start, duration, thousands separator and count style (and Count up off for a number in a text). */
+    numberSectionHtml(element) {
+      const { field, option } = this.panelBuilders();
+      const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
+      const inText = !number.closest('.stat-value, .progress, .progress-ring');   // a number counted in a text (Count up): it can stop again
+      return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui('editor.numberNote')) +
+        '<div class="editor-row">' + field('editor.numberFrom', '<input type="number" step="any" data-element-field="countFrom" value="' + escapeHtml(number.getAttribute('data-from') || '0') + '">') +
+        field('editor.numberDuration', '<input type="number" min="100" max="20000" step="100" data-element-field="countDuration" value="' + escapeHtml(number.getAttribute('data-duration') || String(CONFIG.countUp.durationMs)) + '">') + '</div>' +
+        field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-separator') || '')).join('') + '</select>') +
+        field('editor.countStyle', '<select data-element-field="countStyle">' + [['', 'editor.countStyleCount'], ['roll', 'editor.countStyleRoll']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-count-style') || '')).join('') + '</select>');
+    },
+    /** A chart: its type, unit, series, rows (and the grid button), colours, stacking, target line, labels, lead and compare series, warnings. */
+    chartSectionHtml(element) {
+      const { field, option } = this.panelBuilders();
+      const rows = chartRowsOf(element), series = chartSeriesOf(element, rows), type = element.getAttribute('data-chart') || 'bar', many = series.length > 1 && type !== 'pie';
+      const names = [['', ui('editor.chartNoSeries')]].concat(series.map(item => [item.name, item.name]));
+      return '<h4 data-ui="editor.sectionChart"></h4>' +
+        field('editor.chartType', '<select data-element-field="chartType">' + [['bar', 'chart.kindBar'], ['stacked', 'chart.kindStacked'], ['stacked100', 'chart.kindStacked100'], ['hstacked', 'chart.kindStackedH'], ['hbar', 'chart.kindBarsH'], ['line', 'chart.kindLine'], ['area', 'chart.kindArea'], ['pie', 'chart.kindPie']].map(([value, label]) => option(value, ui(label), type === 'stacked' && element.getAttribute('data-stack') === 'percent' ? 'stacked100' : type)).join('') + '</select>') +
+        field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
+        (type === 'pie' ? '' : field('editor.chartSeries', '<input type="number" min="1" max="8" data-element-field="chartSeries" value="' + series.length + '">')) +
+        field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(chartRowsText(element)) + '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(element)), ui(many ? 'editor.chartSeriesNote' : 'editor.chartRowsNote')) +
+        (many && !element.hasAttribute('data-story') ? editorCanvas.chartColoursHtml(element, series) : '') +
+        (many && /^h?stacked$/.test(type) ? field('editor.chartGap', '<select data-element-field="chartGap">' + [['', 'editor.chartGapNone'], ['3', 'editor.chartGapThin'], ['7', 'editor.chartGapWide']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-stack-gap') || '')).join('') + '</select>') +
+          '<label class="editor-check"><input type="checkbox" data-element-field="chartTotals"' + ((element.getAttribute('data-totals') ? element.getAttribute('data-totals') !== 'none' : element.getAttribute('data-stack') !== 'percent') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartTotals')) + '</span></label>' : '') +
+        (type === 'pie' || element.getAttribute('data-stack') === 'percent' ? '' : '<div class="editor-row">' + field('editor.chartTarget', '<input type="number" step="any" data-element-field="chartTarget" value="' + escapeHtml(element.getAttribute('data-target') || '') + '">') + field('editor.chartTargetLabel', '<input data-element-field="chartTargetLabel" value="' + escapeHtml(element.getAttribute('data-target-label') || '') + '">') + '</div>') +   // (a target line: one or several series; not for shares of 100%)
+        (many ? field('editor.chartLabels', '<select data-element-field="chartLabels">' + [['', 'editor.chartLabelsAuto'], ['all', 'editor.chartLabelsAll'], ['last', 'editor.chartLabelsLast'], ['none', 'editor.chartLabelsNone']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-labels') || '')).join('') + '</select>') +
+          field('editor.chartLead', '<select data-element-field="chartLead">' + names.map(([value, label]) => option(value, label, (series.find(item => item.highlight) || { name: '' }).name)).join('') + '</select>') +
+          field('editor.chartCompare', '<select data-element-field="chartCompare">' + names.map(([value, label]) => option(value, label, element.getAttribute('data-compare') || '')).join('') + '</select>') +
+          field('editor.chartBetter', '<select data-element-field="chartBetter">' + [['', 'editor.chartBetterHigher'], ['lower', 'editor.chartBetterLower']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-better') || '')).join('') + '</select>') +
+          '<label class="editor-check"><input type="checkbox" data-element-field="chartRevealSeries"' + (element.hasAttribute('data-reveal-series') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartRevealSeries')) + '</span></label>' +
+          '<label class="editor-check"><input type="checkbox" data-element-field="chartStory"' + (element.hasAttribute('data-story') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartStory')) + '</span></label>' +
+          (type === 'hbar' && element.hasAttribute('data-story') ? '<label class="editor-check"><input type="checkbox" data-element-field="chartSort"' + (element.hasAttribute('data-sort') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartSort')) + '</span></label>' : '') : '') +
+        (many && chartCrowded.has(element) ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartCrowded')) + '</p>' : '') +
+        (!many && /^(bar|line)?$/.test(type) && chartColumnLabels(element, rows).tight ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartLabelsTight')) + '</p>' : '');   // (the labels had to shrink or be cut)
+    },
+    /** A quiz answer: the right-answer switch, what a narrated copy says when it is chosen, and where extra help goes after it. */
+    lessonSectionHtml(element) {
+      const { field } = this.panelBuilders();
+      let html = '';
       const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it (round 28B)
       if (quizAnswer && this.scene.contains(quizAnswer)) {   // the quiz answer: first the right-answer switch, then what a narrated copy says: a switch that moves the click step and the Correct mark to this answer
         html += '<h4 data-ui="editor.sectionLesson"></h4>';
@@ -48032,8 +48083,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionNarrated"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback" placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
       if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch">' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer: round 33B)
-      html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
-      html += editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // Data table and Reusable block (round 19B)
+      return html;
+    },
+    /** A table (or a cell of it): add and remove rows and columns, highlight a row, header row, style and how the rows appear. */
+    tableSectionHtml(element) {
+      const { field, option } = this.panelBuilders();
+      let html = '';
       const table = element.closest('table.data-table');   // a table (or a cell of it): rows and columns
       if (table && this.scene.contains(table)) {
         const tableButton = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
@@ -48044,7 +48099,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           field('editor.tableStyle', '<select data-element-field="tableStyle">' + ['', 'striped', 'grid'].map(value => option(value, ui('editor.tableStyle_' + (value || 'lines')), table.getAttribute('data-table-style') || '')).join('') + '</select>') +
           '<p class="editor-note">' + escapeHtml(ui('editor.tableRowsAppear')) + '</p><div class="editor-buttons">' + tableButton('table-rows-sequence', 'editor.tableRowsSequence') + tableButton('table-rows-clicks', 'editor.tableRowsClicks') + tableButton('table-rows-plain', 'editor.tableRowsPlain') + '</div>';
       }
-      // a link to a slide or a web page while presenting (section 7): lower down, near the end, folded at first unless it has one
+      return html;
+    },
+    /** A link to a slide or a web page while presenting (not for an agenda item, which has its own). */
+    linkSectionHtml(element) {
+      const { field, option } = this.panelBuilders();
       let linkHtml = '';
       if (!element.matches('.agenda-item')) {
         const goto = element.getAttribute('data-goto') || '';
@@ -48052,17 +48111,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           field('editor.linkUrl', '<input type="text" data-element-field="linkUrl" placeholder="https://…" value="' + escapeHtml(element.getAttribute('data-href') || '') + '">') +
           (goto ? '<label class="editor-check"><input type="checkbox" data-element-field="linkBack"' + (element.hasAttribute('data-goto-back') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.linkBack')) + '</span></label>' : '');
       }
+      return linkHtml;
+    },
+    /** Cards, numbers or an agenda: how many next to each other. */
+    perRowFieldHtml(element) {
+      const { field, option } = this.panelBuilders();
       let perRowHtml = '';
       if (element.matches('.cards, .stats, .agenda')) {   // how many next to each other
         const perRow = element.style.getPropertyValue('--per-row').trim();
         perRowHtml = field('editor.perRow', '<select data-element-field="perRow">' + ['', '1', '2', '3', '4', '5', '6'].map(value => option(value, value || ui('editor.perRowDefault'), perRow)).join('') + '</select>');
       }
+      return perRowHtml;
+    },
+    /** A list (or a point of it): its bullets. */
+    listSectionHtml(element) {
+      const { field, option } = this.panelBuilders();
+      let html = '';
       const list = element.closest('.big-list');   // a list (or a point of it): its bullets
       if (list && this.scene.contains(list)) html += '<h4 data-ui="editor.sectionList"></h4>' + field('editor.bullets', '<select data-element-field="bullets">' +
         LIST_BULLETS.map(value => option(value, ui('editor.bullets_' + (value || 'square')), list.getAttribute('data-bullets') || '')).join('') + '</select>', ui('editor.bulletsNote'));
-      // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
-      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
-      html += editorTools.styleSectionHtml(element);
+      return html;
+    },
+    /** Layout: Place freely, its place and size, Keep the ratio, Auto height and lining up (greyed when the element is locked). */
+    layoutSectionHtml(element, placeDisabled) {
+      const { field } = this.panelBuilders();
+      let html = '';
       // where it sits, how it turns, its layer, lined up on the slide
       html += '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
       if (this.isFree(element)) {
@@ -48072,7 +48145,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.freeValue(element, '--h') && !element.matches('.shape, .icon-art')) html += '<div class="editor-buttons"><button data-action="auto-height"' + placeDisabled + ' data-ui="editor.autoHeight" data-ui-title="editor.autoHeightTooltip"></button></div>';   // a text grows with its text again
         html += editorLayers.lineUpHtml(element, placeDisabled);   // section 20
       }
-      html += editorTools.arrangeHtml(element) + perRowHtml;
+      return html;
+    },
+    /** Appears: always, with the slide or on a click (or when its own animation plays), with the celebration, the order or the click's number, effect, Dim the rest and zoom. */
+    appearSectionHtml(element, appear) {
+      const { field, option } = this.panelBuilders();
+      const step = revealStepOf(element);
+      let html = '';
       // how it appears
       html += '<h4 data-ui="editor.sectionAppear"></h4>' +
         // an element with an animation of its own: When says whether that animation plays with the slide or on a click
@@ -48091,11 +48170,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (appear === 'click') {
         html += celebrateField +   // 🎉 right under Appears (a beginner looks for it there)
           field('editor.clickNumber', '<input type="number" min="1" max="20" data-element-field="step" value="' + (step || 1) + '">') +
-          field('editor.effect', '<select data-element-field="effect">' + EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow'].includes(effect) && !this.effectFits(element, effect))).map(effect => option(effect, ui('editor.effect' + (effect || 'none').replace(/(^|-)(.)/g, (whole, dash, letter) => letter.toUpperCase())), element.getAttribute('data-reveal-effect') || '')).join('') + '</select>') +
+          field('editor.effect', '<select data-element-field="effect">' + this.effectChoices(element).map(effect => option(effect, effectLabel(effect), element.getAttribute('data-reveal-effect') || '')).join('') + '</select>') +
           '<label class="editor-check"><input type="checkbox" data-element-field="focus"' + (element.hasAttribute('data-focus') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.focus')) + '</span></label>' +
           field('editor.stepZoomIn', '<select data-element-field="zoomIn">' + ['', '1.3', '1.6', '2', '2.5'].map(value => option(value, value ? value + ' ×' : ui('editor.stepZoomNone'), element.hasAttribute('data-zoom-in') ? element.getAttribute('data-zoom-in') : '')).join('') +
             (element.hasAttribute('data-zoom-in') && !['1.3', '1.6', '2', '2.5'].includes(element.getAttribute('data-zoom-in')) ? option(element.getAttribute('data-zoom-in'), (parseFloat(element.getAttribute('data-zoom-in')) || CONFIG.stepZoomLevel) + ' ×', element.getAttribute('data-zoom-in')) : '') + '</select>');   // (written by hand: the zoom it gives)
       }
+      return html;
+    },
+    /** Below Appears: the click-only fields greyed, speed and easing, word by word or letter by letter, how items appear, Count up and the appear buttons. */
+    appearDetailsHtml(element, appear, isText) {
+      const { field, option } = this.panelBuilders();
+      let html = '';
       // (not on a click: Dim the rest and Zoom in on it are shown greyed, with how to get them; Ctrl+K finds them too)
       if (appear !== 'click' && !element.hasAttribute('data-animation')) {
         const onlyOnClick = escapeHtml(ui('editor.clickOnlyNote'));
@@ -48117,6 +48202,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       html += this.itemsAppearHtml(element);   // a block with items: how its items appear, in one click
       if (this.countableNumberOf(element)) html += '<div class="editor-buttons"><button data-action="count-up-on" data-ui="editor.countUpOn" data-ui-title="editor.countUpOnTooltip"></button></div>';
       html += editorLayers.appearButtonsHtml();
+      return html;
+    },
+    /** Advanced: an animation with keyframes, gliding to another slide, and a new block inserted after this one. */
+    advancedSectionHtml(element) {
+      const { field, option } = this.panelBuilders();
       // animation with keyframes
       const definitions = editor.animations();
       const current = element.getAttribute('data-animation') || '';
@@ -48133,10 +48223,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         INSERT_BLOCKS.map(kindName => option(kindName, ui('editor.block' + kindName.replace(/^./, c => c.toUpperCase())), '')).join('') +
         '<optgroup label="' + escapeHtml(ui('editor.placedFreely')) + '">' + FREE_TEXTS.concat(Object.keys(SHAPES)).map(kindName => option(kindName, ui('editor.block' + kindName.replace(/^./, c => c.toUpperCase())), '')).join('') + '</optgroup>' +
         '</select><button data-action="insert" data-ui="editor.insert"></button></div>';
-      // advanced, folded at first: its own movement, gliding to another slide, a new block after this one, a link, a name and a note
-      html += (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection) +   // (a picture has no words to make bold)
-        '<h4 data-ui="editor.sectionAdvanced"></h4>' + advanced + linkHtml + moreHtml;
-      return html;
+      return advanced;
+    },
+    /** The click effects this element can have: no Leave or Fade out with a click animation, no emphasis on an element with its own animation,
+        Gets circled, Gets a tick, Blur and Glow only where they fit. */
+    effectChoices(element) {
+      return EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow'].includes(effect) && !this.effectFits(element, effect)));
     },
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);
@@ -52885,7 +52977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.hasAttribute('data-animation')) return '★ ' + animationLabel(element.getAttribute('data-animation'));
       if (element.matches(':is(video, audio)[data-play-step]')) return ui(element.matches('audio') ? 'cue.playsSound' : 'cue.playsVideo');
       const effect = element.getAttribute('data-reveal-effect');
-      if (effect) return ui('editor.effect' + effect.replace(/(^|-)(.)/g, (whole, dash, letter) => letter.toUpperCase()));
+      if (effect) return effectLabel(effect);
       return ui('editor.effectNone');
     },
     animationsPanelHtml() {

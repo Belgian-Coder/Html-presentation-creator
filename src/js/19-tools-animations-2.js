@@ -1,5 +1,5 @@
 //@ Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts.
-//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, duotone, revealStepOf, playStepOf, ELEMENT_ICONS, SHAPES (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-settings, 07-components-media, 19-tools-animations)
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, effectLabel, duotone, revealStepOf, playStepOf, ELEMENT_ICONS, SHAPES (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-settings, 07-components-media, 19-tools-animations)
 //@ where: editor-only
   const editorTools = {
     clipboard: null,      // the last copied element(s): { html, files, label } (the label ends in a unique "#id")
@@ -86,7 +86,7 @@
       if (element.hasAttribute('data-animation')) return '★ ' + animationLabel(element.getAttribute('data-animation'));
       if (element.matches(':is(video, audio)[data-play-step]')) return ui(element.matches('audio') ? 'cue.playsSound' : 'cue.playsVideo');
       const effect = element.getAttribute('data-reveal-effect');
-      if (effect) return ui('editor.effect' + effect.replace(/(^|-)(.)/g, (whole, dash, letter) => letter.toUpperCase()));
+      if (effect) return effectLabel(effect);
       return ui('editor.effectNone');
     },
     animationsPanelHtml() {
