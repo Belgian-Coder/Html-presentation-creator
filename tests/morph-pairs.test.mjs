@@ -35,10 +35,11 @@ test('pairMorphItems: empty keys never match, nothing shared gives no pairs', ()
   assert.deepEqual(plain(ctx.pairMorphItems([], [item({ text: 'b' })])), []);
 });
 
-test('smartTransitionOf: morph for a shared part, push into a new chapter, else the usual one', () => {
+test('smartTransitionOf: morph for a shared part, push into a new chapter of several slides, else the usual one', () => {
   assert.equal(ctx.smartTransitionOf([[0, 0, 'asset']], 'One', 'Two'), 'morph');
   assert.equal(ctx.smartTransitionOf([[0, 0, 'role']], 'One', 'One'), '');   // (a heading level alone is not enough)
-  assert.equal(ctx.smartTransitionOf([[0, 0, 'role']], 'One', 'Two'), 'push');
+  assert.equal(ctx.smartTransitionOf([[0, 0, 'role']], 'One', 'Two', 'Two'), 'push');
+  assert.equal(ctx.smartTransitionOf([], 'One', 'Two', 'Three'), '');   // (a chapter of one slide: no push)
   assert.equal(ctx.smartTransitionOf([], 'One', 'One'), '');
   assert.equal(ctx.smartTransitionOf([], 'One', ''), '');
 });

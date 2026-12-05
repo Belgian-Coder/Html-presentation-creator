@@ -87,10 +87,11 @@
     return pairs;
   }
   /** The transition a slide without its own gets when the deck picks them (pure): morph when the two slides share a part (a name,
-      a picture or a text; a heading level alone is not enough), a push into another chapter (data-title), else the usual one (''). */
-  function smartTransitionOf(pairs, fromTitle, toTitle) {
+      a picture or a text; a heading level alone is not enough), a push into a chapter of several slides (`nextTitle`: the title of the
+      slide after the entering one, so a deck of one-slide chapters does not push on every slide), else the usual one (''). */
+  function smartTransitionOf(pairs, fromTitle, toTitle, nextTitle) {
     if (pairs.some(pair => pair[2] !== 'role')) return 'morph';
-    return toTitle && fromTitle !== toTitle ? 'push' : '';
+    return toTitle && fromTitle !== toTitle && nextTitle === toTitle ? 'push' : '';
   }
   /** True when the deck picks the transition of slide `index` (data-smart-transitions on #deck, the slide has none of its own). */
   function picksTransition(index) { return deck.hasAttribute('data-smart-transitions') && !scenes[index].dataset.transition; }
@@ -100,7 +101,7 @@
       morphPlan (slideMorph.plan): the parts the two slides share, for a smart default. */
   function pickTransition(index, morphPlan) {
     let transition = scenes[index].dataset.transition || '';
-    if (picksTransition(index) && state.currentIndex >= 0) transition = smartTransitionOf(morphPlan ? morphPlan.pairs : [], currentScene().dataset.title || '', scenes[index].dataset.title || '');
+    if (picksTransition(index) && state.currentIndex >= 0) transition = smartTransitionOf(morphPlan ? morphPlan.pairs : [], currentScene().dataset.title || '', scenes[index].dataset.title || '', (scenes[index + 1] && scenes[index + 1].dataset.title) || '');
     if (transition === 'morph' && motion.reduced) transition = 'fade';   // (reduced motion: a plain fade)
     const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
     if (interrupted) {
