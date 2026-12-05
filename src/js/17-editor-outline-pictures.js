@@ -1,5 +1,5 @@
 //@ Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures).
-//@ uses: editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core, 02-state, 17-editor-export, 03-helpers, 18-editor-canvas, 13-settings)
+//@ uses: editor, countText, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core, 02-state, 17-editor-export, 03-helpers, 18-editor-canvas, 13-settings)
 //@ where: editor-only
   /* ---- Slide › Slides from an outline… (round 8A) ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
@@ -9,8 +9,6 @@
      titles and planned times. At most MAX slides at once. The outline is typed like an outliner: Tab and Shift+Tab change a line's
      level (chapter, slide, point), Alt+↑ ↓ move the slide the caret is in, Enter goes on with the next line's mark; the list on
      the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
-  /** A text with a count: the `one` key's text ("1 slide") when the count is 1, else the `many` key's. */
-  function countText(count, one, many, values) { return ui(count === 1 ? one : many, Object.assign({ count }, values)); }
   const outlineSlides = {
     MAX: 60,
     SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40 },

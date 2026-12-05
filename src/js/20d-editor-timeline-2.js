@@ -46,9 +46,7 @@
       menu.innerHTML = '<p class="editor-note">' + escapeHtml(ui(segments === 1 ? 'editor.tlEaseForOne' : 'editor.tlEaseFor', { count: segments })) + '</p>' +
         EASE_CHOICES.map(([value, label]) => '<button role="menuitem" data-tl-ease="' + escapeHtml(value) + '">' + easeCurveSvg(segmentEasing(value) || 'ease-out', 26) + '<span>' + escapeHtml(ui(label)) + '</span></button>').join('');
       editor.element.appendChild(menu);
-      menu.style.left = Math.min(x, window.innerWidth - menu.offsetWidth - 8) + 'px';
-      menu.style.top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
-      fitMenuOnScreen(menu);
+      placeMenuAt(menu, x, y);
       menu.addEventListener('click', event => { const item = event.target.closest('[data-tl-ease]'); if (item) { this.closeEaseMenu(); this.applyEase(targets, item.dataset.tlEase); showToast(ui('editor.tlEaseDone', { name: item.textContent.trim() })); } });
       this.easeOutside = event => { if (!menu.contains(event.target)) this.closeEaseMenu(); };
       this.easeKeys = event => {

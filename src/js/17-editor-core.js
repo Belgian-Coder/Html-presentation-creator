@@ -62,6 +62,15 @@
     if (box.bottom > window.innerHeight - 8) menu.style.top = Math.max(8, window.innerHeight - 8 - box.height) + 'px';
     if (box.top < 8) menu.style.top = '8px';
   }
+  /** Puts a menu at the screen point (x, y), kept 8 px inside the window, then fits it on the screen (fitMenuOnScreen). */
+  function placeMenuAt(menu, x, y) {
+    const width = menu.offsetWidth, height = menu.offsetHeight;
+    menu.style.left = Math.min(x, window.innerWidth - width - 8) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - height - 8)) + 'px';
+    fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
+  }
+  /** A text with a count: the `one` key's text ("1 slide") when the count is 1, else the `many` key's, both with {count} and any other values. */
+  function countText(count, one, many, values) { return ui(count === 1 ? one : many, Object.assign({ count }, values)); }
   /** All slides › Fonts: the choices for every title (data-font-headings) and all running text (data-font-text) on the
       deck; css/05 gives the slides that font ('' = as the theme has it). */
   const TRANSITION_KINDS = ['', 'fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'none'];   // the slide transitions (Slide tab)

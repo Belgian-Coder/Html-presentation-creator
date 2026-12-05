@@ -39248,6 +39248,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (box.bottom > window.innerHeight - 8) menu.style.top = Math.max(8, window.innerHeight - 8 - box.height) + 'px';
     if (box.top < 8) menu.style.top = '8px';
   }
+  /** Puts a menu at the screen point (x, y), kept 8 px inside the window, then fits it on the screen (fitMenuOnScreen). */
+  function placeMenuAt(menu, x, y) {
+    const width = menu.offsetWidth, height = menu.offsetHeight;
+    menu.style.left = Math.min(x, window.innerWidth - width - 8) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - height - 8)) + 'px';
+    fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
+  }
+  /** A text with a count: the `one` key's text ("1 slide") when the count is 1, else the `many` key's, both with {count} and any other values. */
+  function countText(count, one, many, values) { return ui(count === 1 ? one : many, Object.assign({ count }, values)); }
   /** All slides › Fonts: the choices for every title (data-font-headings) and all running text (data-font-text) on the
       deck; css/05 gives the slides that font ('' = as the theme has it). */
   const TRANSITION_KINDS = ['', 'fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'none'];   // the slide transitions (Slide tab)
@@ -42511,8 +42520,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      titles and planned times. At most MAX slides at once. The outline is typed like an outliner: Tab and Shift+Tab change a line's
      level (chapter, slide, point), Alt+↑ ↓ move the slide the caret is in, Enter goes on with the next line's mark; the list on
      the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
-  /** A text with a count: the `one` key's text ("1 slide") when the count is 1, else the `many` key's. */
-  function countText(count, one, many, values) { return ui(count === 1 ? one : many, Object.assign({ count }, values)); }
   const outlineSlides = {
     MAX: 60,
     SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40 },
@@ -54178,18 +54185,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return groups.map((group, order) => [group, order]).sort((a, b) => kinds.indexOf(a[0].kind) - kinds.indexOf(b[0].kind) || a[1] - b[1]).map(pair => pair[0]);
     },
-    /** A message of the check with a number that reads right for 1 and for more ("1 problem", "3 problems"): the text
-        under oneKey for exactly 1, else the one under manyKey, both with {count} and any other values. */
-    countText(count, oneKey, manyKey, values) {
-      return ui(count === 1 ? oneKey : manyKey, Object.assign({ count }, values));
-    },
     /** The line at the top: "4 problems, 1 comment, 2 slides without a title, 23 slides with example texts" (a missing
         title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'video']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
-      const part = (number, one, many) => this.countText(number, one, many);
+      const part = (number, one, many) => countText(number, one, many);
       const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet, round 25A)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
@@ -54270,7 +54272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return (firstSample ? '<p class="editor-check-heading">' + escapeHtml(ui('editor.checkSamplesHeading')) + '</p>' : '') +
           '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + (group.kind === 'route' && group.items.length > 1 ? '<ul class="editor-check-lines">' + group.items.map(item => '<li>' + escapeHtml(item[5]) + '</li>').join('') + '</ul>' : '') +'</p>' +
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
-          (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(this.countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
+          (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: (group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name') })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
@@ -54347,7 +54349,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const [alone, oneLeft, manyLeft] = fix === 'shrink' ? ['editor.checkShrinkLeftSingle', 'editor.checkShrinkLeftOne', 'editor.checkShrinkLeft']
             : ['editor.checkColourLeftSingle', 'editor.checkColourLeftOne', 'editor.checkColourLeft'];
           message = !left ? ui('editor.checkFixedAll', { count: targets.length })
-            : targets.length === 1 ? ui(alone) : this.countText(left, oneLeft, manyLeft, { count: targets.length, left });
+            : targets.length === 1 ? ui(alone) : countText(left, oneLeft, manyLeft, { count: targets.length, left });
         });
         editorCanvas.selectElement(null);
         if (message) showToast(message);
@@ -54461,13 +54463,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** What Remove did with empty texts, in words. */
     emptyFixMessage(done) {
-      if (!done.removed) return this.countText(done.left, 'editor.checkEmptyKeptOne', 'editor.checkEmptyKept');
-      return done.left ? this.countText(done.left, 'editor.checkEmptySomeOne', 'editor.checkEmptySome', { count: done.texts, left: done.left }) : ui('editor.checkEmptyRemoved', { count: done.texts });
+      if (!done.removed) return countText(done.left, 'editor.checkEmptyKeptOne', 'editor.checkEmptyKept');
+      return done.left ? countText(done.left, 'editor.checkEmptySomeOne', 'editor.checkEmptySome', { count: done.texts, left: done.left }) : ui('editor.checkEmptyRemoved', { count: done.texts });
     },
     /** What Remove did, in words. */
     sampleFixMessage(done) {
-      if (done.removed && done.emptied) return this.countText(done.emptied, 'editor.checkSampleBothOne', 'editor.checkSampleBoth', { removed: done.removed, emptied: done.emptied });
-      return done.emptied ? this.countText(done.emptied, 'editor.checkSampleEmptiedOne', 'editor.checkSampleEmptied') : ui('editor.checkSampleRemoved', { count: done.removed });
+      if (done.removed && done.emptied) return countText(done.emptied, 'editor.checkSampleBothOne', 'editor.checkSampleBoth', { removed: done.removed, emptied: done.emptied });
+      return done.emptied ? countText(done.emptied, 'editor.checkSampleEmptiedOne', 'editor.checkSampleEmptied') : ui('editor.checkSampleRemoved', { count: done.removed });
     },
     /** ✂ Crop (Image section, double-click a picture, right-click, Ctrl+K "crop"): crop mode on the slide itself. The whole
         picture shows over the slide with a frame on the part that stays (the rest dimmed, a rule-of-thirds grid while
@@ -56381,10 +56383,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = menu.offsetWidth, height = menu.offsetHeight;
-      menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
-      menu.style.top = Math.min(event.clientY, window.innerHeight - height - 8) + 'px';
-      fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
+      placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     },
@@ -56440,10 +56439,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item('paste', 'editor.menuPaste', !!this.clipboardItem()) + item('select-all', 'editor.menuSelectAll');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = menu.offsetWidth, height = menu.offsetHeight;
-      menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
-      menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)) + 'px';
-      fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
+      placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     },
@@ -62262,9 +62258,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       menu.innerHTML = '<p class="editor-note">' + escapeHtml(ui(segments === 1 ? 'editor.tlEaseForOne' : 'editor.tlEaseFor', { count: segments })) + '</p>' +
         EASE_CHOICES.map(([value, label]) => '<button role="menuitem" data-tl-ease="' + escapeHtml(value) + '">' + easeCurveSvg(segmentEasing(value) || 'ease-out', 26) + '<span>' + escapeHtml(ui(label)) + '</span></button>').join('');
       editor.element.appendChild(menu);
-      menu.style.left = Math.min(x, window.innerWidth - menu.offsetWidth - 8) + 'px';
-      menu.style.top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
-      fitMenuOnScreen(menu);
+      placeMenuAt(menu, x, y);
       menu.addEventListener('click', event => { const item = event.target.closest('[data-tl-ease]'); if (item) { this.closeEaseMenu(); this.applyEase(targets, item.dataset.tlEase); showToast(ui('editor.tlEaseDone', { name: item.textContent.trim() })); } });
       this.easeOutside = event => { if (!menu.contains(event.target)) this.closeEaseMenu(); };
       this.easeKeys = event => {

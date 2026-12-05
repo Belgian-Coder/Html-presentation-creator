@@ -168,6 +168,7 @@ js/20c-editor-commands.js
 js/20c-editor-commands-2.js
 js/20c-commands-menus.js
 js/20c-commands-palette.js
+js/20c-commands-bar.js
 js/20d-editor-timeline.js
 js/20d-editor-timeline-2.js
 js/20e-editor-code.js

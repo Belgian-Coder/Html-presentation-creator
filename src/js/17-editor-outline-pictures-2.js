@@ -1,5 +1,5 @@
 //@ Section 17: slidePictures (File › Save slides as pictures: PNG files, zip).
-//@ uses: editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText (from 17-editor-core, 02-state, 17-editor-export, 03-helpers, 18-editor-canvas, 13-settings, 17-editor-outline-pictures)
+//@ uses: editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText (from 17-editor-core, 02-state, 17-editor-export, 03-helpers, 18-editor-canvas, 13-settings)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
