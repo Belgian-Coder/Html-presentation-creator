@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['dataParse', 'dataDecimalMark', 'dataNumber', 'dataHasHeader', 'dataTsv', 'dataCsv', 'dataFileName']);
+const ctx = load(['dataParse', 'dataBody', 'dataLoneMark', 'dataDecimalMark', 'dataNumber', 'dataHasHeader', 'dataTsv', 'dataCsv', 'dataFileName']);
 
 test('tabs from Excel make cells', () => {
   assert.deepEqual(plain(ctx.dataParse('A\tB\r\n1\t2\r\n')), { rows: [['A', 'B'], ['1', '2']], mark: '\t' });

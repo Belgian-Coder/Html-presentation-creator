@@ -582,7 +582,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-series .chart-area { fill: color-mix(in srgb, var(--sc) 20%, transparent); }
 .chart-series :is(.chart-bar, .chart-hbar).is-segment { stroke: var(--color-background); stroke-width: 2; }
 .chart-series .chart-value.is-highlight, .chart-series .chart-delta.is-up { fill: var(--color-accent-text, var(--color-accent)); }
-.chart-series .chart-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }   /* (a halo: a target line or a gridline behind a number never cuts it) */
+.chart-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }   /* (a halo: a target line or a gridline behind a number never cuts it) */
 .chart-value.chart-total { fill: var(--color-text); }
 .chart-seg-label { fill: var(--on, var(--color-background)); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
 .chart-end { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }
@@ -851,7 +851,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .chart-note { transform: none !important; transition: opacity .2s; } html:not(.force-motion) .chart-note.is-story.is-here { animation-duration: .2s; } }
 /* stacked bars (js 07 charts 4): the number on a section is black or white, whichever reads on the section's colour; a thin section's number stands outside with a leader; gaps replace the outline */
 .chart-series { --on: var(--color-background); }
-@supports (color: oklch(from red l c h)) { .chart-series { --on: oklch(from var(--sc) clamp(0, (.62 - l) * 100, 1) 0 0); } }
+@supports (color: oklch(from red l c h)) { .chart-series { --on: oklch(from var(--sc) clamp(0, (.565 - l) * 1e6, 1) 0 0); } }
 .chart-seg-label.is-outside { fill: var(--color-text); font-weight: 600; paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }
 .chart-leader { stroke: var(--color-text-muted); stroke-width: 2; stroke-linecap: round; }
 .chart-drawing.is-gapped .is-segment { stroke: none; }
@@ -7851,7 +7851,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · image and text side by side
          Replace the placeholder with a div of class "image-frame" holding your image
          (put the file in the img folder; the README shows the exact code). -->
-    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot story logo bullets list points" data-title="Template: image and text" data-estimate="45">
+    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot narrative logo bullets list points" data-title="Template: image and text" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Image with a story</h2>
@@ -7961,7 +7961,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · chart from a table. data-chart="bar", "hbar" (horizontal bars) or "line"; data-unit is added after each value. Several value columns (and a header row) make several series: see the benchmark, trends and stacked layouts.
          Change the rows of the table (or the numbers in the Texts drawer); class="is-highlight" = amber. -->
-    <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth" data-title="Template: chart" data-estimate="40">
+    <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth excel spreadsheet csv table kpi" data-title="Template: chart" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-chart">A chart</h2>
@@ -7979,7 +7979,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · benchmark: grouped horizontal bars, one row per test and a bar per product. A header row names the series (class="is-highlight" makes
          one stand out); data-target draws a reference line, data-compare adds "+12% vs Rival A" to the highlighted series, data-labels="all|last|none". -->
-    <section class="scene" data-name="template-benchmark" data-category="numbers" data-keywords="benchmark compare products tests performance speed rivals competitors bars score" data-title="Template: benchmark" data-estimate="45">
+    <section class="scene" data-name="template-benchmark" data-category="numbers" data-keywords="benchmark compare products tests performance speed rivals competitors bars score data excel spreadsheet csv table kpi" data-title="Template: benchmark" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Benchmark</div>
         <h2 class="reveal" style="--order:1">Ahead on <span class="highlight">every test</span></h2>
@@ -7997,7 +7997,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · trends: one line per series (header row), drawn one after another with its name at its end; data-reveal-series shows one series per click. -->
-    <section class="scene" data-name="template-trends" data-category="numbers" data-keywords="trends lines graph growth over time series compare users revenue months" data-title="Template: trends" data-estimate="45">
+    <section class="scene" data-name="template-trends" data-category="numbers" data-keywords="trends lines graph growth over time series compare users revenue months data excel spreadsheet csv table kpi" data-title="Template: trends" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Trends</div>
         <h2 class="reveal" style="--order:1">Growing <span class="highlight">faster</span> than the rest</h2>
@@ -8036,7 +8036,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · stacked: stacked bars with the total on top; one column of numbers per section (header row). A section's colour: data-colour on its header cell (a theme token or a hex colour). data-stack="percent" shows shares of 100%, data-stack-gap="4" a gap between sections, data-totals="none" no totals, data-reveal-series one section per click; data-chart="hstacked" lays the bars in rows. -->
-    <section class="scene" data-name="template-stacked" data-category="numbers" data-keywords="stacked bars parts total quarters revenue breakdown split" data-title="Template: stacked" data-estimate="40">
+    <section class="scene" data-name="template-stacked" data-category="numbers" data-keywords="stacked bars parts total quarters revenue breakdown split data excel spreadsheet csv table kpi" data-title="Template: stacked" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Breakdown</div>
         <h2 class="reveal" style="--order:1">Revenue by <span class="highlight">line of business</span></h2>
@@ -8054,7 +8054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · performance breakdown: stacked bars of response time per release, split into phases (a section per click, the total grows with each, a budget line). -->
-    <section class="scene" data-name="template-performance-breakdown" data-category="numbers" data-keywords="performance breakdown response time latency phases network server render release speed budget stacked" data-title="Template: performance breakdown" data-estimate="50">
+    <section class="scene" data-name="template-performance-breakdown" data-category="numbers" data-keywords="performance breakdown response time latency phases network server render release speed budget stacked data excel spreadsheet csv table kpi" data-title="Template: performance breakdown" data-estimate="50">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Performance</div>
         <h2 class="reveal" style="--order:1">Every release is <span class="highlight">faster</span></h2>
@@ -8072,7 +8072,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · score breakdown: stacked bars in rows, one per product, split by test, with the total score at the end (a benchmark). -->
-    <section class="scene" data-name="template-score-breakdown" data-category="numbers" data-keywords="score breakdown benchmark horizontal stacked products tests points total rivals" data-title="Template: score breakdown" data-estimate="45">
+    <section class="scene" data-name="template-score-breakdown" data-category="numbers" data-keywords="score breakdown benchmark horizontal stacked products tests points total rivals data excel spreadsheet csv table kpi" data-title="Template: score breakdown" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Benchmark</div>
         <h2 class="reveal" style="--order:1">Most points on <span class="highlight">every test</span></h2>
@@ -11113,6 +11113,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.open": "Edit as a grid…",
   "grid.title": "Edit as a grid: {name}",
   "grid.hint": "Type, or paste cells from Excel, Sheets or a CSV file: rows and columns grow to fit. Arrows, Enter and Tab move; Alt and the arrows move a row; Shift and the arrows pick a range. The slide shows changes as you type, and one Undo takes them all back.",
+  "grid.hintTouch": "Tap a cell to type, or choose Paste to bring in cells from Excel or a CSV file: rows and columns grow to fit. The arrow buttons in a row or column header move it. The slide shows changes as you type, and one Undo takes them all back.",
+  "grid.readAs": "Read {cell} as {value}.",
+  "grid.switch": "Switch",
+  "grid.useHeader": "Use first row as names",
+  "grid.useData": "Use first row as data",
+  "grid.unit": "Unit",
+  "grid.unitSet": "Unit set to {unit}.",
   "grid.noteText": "Note for the chart",
   "grid.noteClick": "Comes with click",
   "grid.noteAuto": "auto",
@@ -14116,6 +14123,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.chartGapWide": "Wide",
   "editor.chartTotals": "Show the total of each bar",
   "editor.historyChartColour": "Chart section colour",
+  "editor.chartColourN": "Chart colour {n}",
   "grid.addSeries": "Add a series",
   "grid.removeSeries": "Remove the last series",
   "chart.kindArea": "Area",
@@ -16916,7 +16924,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     figure.insertAdjacentHTML('beforeend', svg);
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
-  function chartShown(row, unit) { return unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit; }
+  function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + unit; }
+  /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); text it does not understand, and a lone mark before three digits ("1.200"), stays as typed. */
+  function chartNiceText(text) {
+    const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
+    if (!match) return text;
+    const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
+    if (mark && fraction.length === 3 && whole.length <= 3) return text;
+    const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
+    return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
+  }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
   function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
   /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
@@ -16925,6 +16942,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const low = Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
     for (let k = low; k <= high; k++) list.push(k * step);
     return { low: low * step, high: high * step, list };
+  }
+  /** Where the value axis of a chart starts: 0, as bars need; a line or an area of positive numbers in a narrow range (the lowest above half the highest) starts at a rounded value near the lowest instead, so the changes show. */
+  function chartAxisStart(values, line) {
+    const low = Math.min(...values), high = Math.max(...values);
+    return line && low > 0 && low > high / 2 ? low : Math.min(0, low);
   }
   /** The gridlines of a value axis, dashed and fading in one after another (the zero line is the axis); `place(value)` gives a line's x1 x2 y1 y2. */
   function chartGridSvg(ticks, place) {
@@ -16939,7 +16961,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));
+    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value), isLine), Math.max(...rows.map(row => row.value)));
     const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
     const scale = (right - left) / (high - low), zero = left - low * scale;
@@ -16994,7 +17016,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const rows = chartRowsOf(figure);
     const unit = chartUnitOf(figure, rows);
     const series = chartSeriesOf(figure, rows);
-    if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
+    if ((series.length > 1 || (figure.hasAttribute('data-target') && /^(bar|line|area|hbar|)$/.test(figure.getAttribute('data-chart') || ''))) && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
     const kind = { stacked: 'bar', hstacked: 'hbar', area: 'line' }[figure.getAttribute('data-chart')] || figure.getAttribute('data-chart');   // (one series: stacked is a bar chart, an area a line)
     if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }
@@ -17007,7 +17029,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { low, high } = ticks;
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
-    const zeroY = yOf(0);
+    const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
     const tickTexts = ticks.list.map(value => chartCompact(value) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
@@ -17128,10 +17150,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
   }
-  /** The click the chart is at now: the slide's, when it is the one on show. */
+  /** The click the chart is at now: the slide's, when it is the one on show; a slide that is not on show (the editor's canvas, a copy) is at its end. */
   function chartStepNow(figure) {
     const scene = figure.closest('.scene');
-    return scene && scene === currentScene() ? state.step : 0;
+    if (!scene) return 0;
+    return scene === currentScene() ? state.step : stepsOf(scene);
   }
   /** Everything the drawings need to know about the figure's options and series. */
   function chartMultiSetup(figure, rows, series, unit, kind) {
@@ -17142,7 +17165,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return {
       rows, series, unit, kind, compare: attr('data-compare') ? compare : -1, lead, colours: chartSeriesColours(series),
       labels: ['all', 'last', 'none'].includes(attr('data-labels')) ? attr('data-labels') : '',
-      target: Number.isFinite(target) ? target : null,
+      target: Number.isFinite(target) && attr('data-stack') !== 'percent' ? target : null,   // (shares of 100% have no absolute target)
       targetText: (targetLabel ? targetLabel + ' ' : '') + chartShown({ valueText: formatChartNumber(target) }, unit),
       percent: attr('data-stack') === 'percent', gap: clamp(parseFloat(attr('data-stack-gap')) || 0, 0, 12), totals: attr('data-totals') ? attr('data-totals') !== 'none' : attr('data-stack') !== 'percent',   // (stacked bars: shares of 100%, px between sections, the sum at the bar's end)
       reveal: figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1,   // (the click of the first series; each next one adds a click)
@@ -17191,16 +17214,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const plotHeight = baseHeight - labelSpace - valueSpace;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
-    const { low, high, list } = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all));
+    const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
+    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
+    const slot0 = width / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
     const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
     const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
-    const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
-    const plotRight = width - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
+    const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - (width - tickRoom) / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
+    const plotRight = width - tickRoom - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
     const height = legendHeight + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
-    const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(0);
+    const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(Math.max(0, low));
     // bars: a group of bars side by side
     const slot = columnWidth * .8, barWidth = Math.min(72, (slot - (count - 1) * 6) / count), cluster = count * barWidth + (count - 1) * 6;
     const barX = (i, s) => columnWidth * (i + .5) - cluster / 2 + s * (barWidth + 6);
@@ -17210,13 +17235,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const wanted = setup.labels === 'all' || (setup.labels === '' && !isLine);
     const showValues = wanted && fit >= (setup.labels === 'all' ? 14 : 15);   // (a number under 14 px is left out, not squeezed)
     chartCrowded[wanted && !showValues || (!direct && legend.rows > 1) ? 'add' : 'delete'](figure);
-    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 }));
-    const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= columnWidth / 2 - (isLine ? 16 : cluster / 2) - 8;
+    const showTicks = !!tickRoom || tickWidth <= columnWidth / 2 - (isLine ? 16 : cluster / 2) - 8;
     const endY = direct ? chartSpread(series.map((x, s) => yOf(setup.value(n - 1, s))), 30, legendHeight + 24, legendHeight + baseHeight - labelSpace) : [];
     const stagger = chartStagger(n, .14, .7);
     const nearTarget = value => setup.target !== null && Math.abs(yOf(value) - yOf(setup.target)) < 30;
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += chartGridSvg({ list }, value => 'x1="0" x2="' + plotRight + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
+    svg += chartGridSvg({ list }, value => 'x1="0" x2="' + (plotRight + tickRoom) + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
     if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
     const lines = [], marks = [], words = [], anchors = [], avoid = [];   // (avoid: the boxes of totals, deltas, the target label and bars that a callout keeps off)
     series.forEach((item, s) => {
@@ -17267,8 +17291,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
       target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"');
     }
-    svg += chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
+    svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
+    svg += '</g>';
+    if (tickRoom) {   // (the callouts are drawn outside that shifted group: their places move with it)
+      anchors.forEach(a => { a.x += tickRoom; if (a.box) a.box = Object.assign({}, a.box, { x: a.box.x + tickRoom }); });
+      avoid.forEach(a => { a.x += tickRoom; });
+    }
     if (!direct) svg += legend.svg;
     chartShow(figure, svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);
@@ -17422,8 +17451,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     svg.querySelectorAll('.chart-note').forEach(group => {
       const found = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
       if (!found || (only && !only(group))) return;
-      const anchor = outside(found);
-      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(anchor, size, bounds, taken);
+      const first = outside(found);
+      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(first, size, bounds, taken);
+      const box = found.box, aside = box && spot.y < box.y + box.h && spot.y + spot.h > box.y;   // (after the pill is placed: the leader starts on the side of the number that faces it, never across it)
+      const anchor = !box ? first : aside ? { x: spot.x + spot.w / 2 > box.x + box.w / 2 ? box.x + box.w + 9 : box.x - 9, y: box.y + box.h / 2 } : { x: box.x + box.w / 2, y: spot.y + spot.h <= box.y ? box.y - 4 : box.y + box.h + 4 };
       const joint = { x: clamp(anchor.x, spot.x + 20, spot.x + spot.w - 20), y: anchor.y < spot.y ? spot.y : spot.y + spot.h };   // (the leader meets the pill on its top or bottom edge)
       taken.push(spot);
       const set = (selector, values) => Object.entries(values).forEach(([name, value]) => group.querySelector(selector).setAttribute(name, typeof value === 'number' ? value.toFixed(1) : value));
@@ -17658,6 +17689,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
     const legend = chartLegendSvg(setup, figure), span = ticks.high - ticks.low;
     const targetRoom = setup.target !== null && !horizontal ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0, plotRight = width - targetRoom;
+    const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
+    const room0 = (width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
     let place, centre, thick, height, labelSet, frame;
     if (horizontal) {
       const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
@@ -17669,11 +17702,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       height = bottom + 64;
       frame = { top, bottom, rowHeight, labels: side.labels, column: side.column, left, right: width - totalRoom };
     } else {
-      const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom) / n;   // (a target's label stands right of its line)
+      const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom - tickRoom) / n;   // (a target's label stands right of its line)
       labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
       thick = Math.min(150, columnWidth * .56);
       place = value => legend.height + valueSpace + (ticks.high - value) / span * plotHeight;
-      centre = i => columnWidth * (i + .5);
+      centre = i => tickRoom + columnWidth * (i + .5);
       height = legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
       frame = { columnWidth, top: place(ticks.high), bottom: place(ticks.low) };
     }
@@ -17682,8 +17715,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
     let svg = '<svg class="chart-drawing is-multi is-stacked' + (setup.gap ? ' is-gapped' : '') + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const at = place(value).toFixed(1); return horizontal ? 'x1="' + at + '" x2="' + at + '" y1="' + (frame.top - 6) + '" y2="' + frame.bottom + '"' : 'x1="0" x2="' + plotRight + '" y1="' + at + '" y2="' + at + '"'; });
-    const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
-    if (horizontal || tickWidth <= frame.columnWidth / 2 - thick / 2 - 8) {   // (upright: the numbers stand left of the first bar; they are left out when they would not fit)
+    if (horizontal || tickRoom || tickWidth <= frame.columnWidth / 2 - thick / 2 - 8) {   // (upright: the numbers stand left of the first bar, in a margin of their own when the bars are many)
       svg += ticks.list.map((value, i) => (nearTarget(value) ? '' : '<text class="chart-tick' + (horizontal ? ' is-below' : '') + '" style="--i:' + i + '" x="' + (horizontal ? place(value).toFixed(1) : 2) + '" y="' + (horizontal ? frame.bottom + 26 : (place(value) - 8).toFixed(1)) + '">' + escapeHtml(tickText(value)) + '</text>')).join('');
     }
     const marks = [], words = series.map(() => ''), anchors = [], avoid = [], outside = rows.map(() => []);
@@ -17706,6 +17738,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         if (setup.totals && !hidden && (setup.reveal >= 0 || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
           const text = totalOf(i, s), at = horizontal ? [place(headOf(i, s)) + 12, c + 8] : [c, place(headOf(i, s)) - 12];
+          if (setup.target !== null) {   // (the target line never strikes through a total: the total moves to the far side of the line)
+            const line = place(setup.target);
+            if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
+          }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
           words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
         }
@@ -24909,7 +24945,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       runEffects(stage, 'build');
       fitHeroTitles(stage);   // (the still copies take the size along)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHeroTitles(stage));   // (the fonts came: other widths)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitHeroTitles(stage); stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure))); });   // (the fonts came: other widths, so the charts measure their texts again)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
@@ -44899,9 +44935,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
     },
     /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
-    dataOf(target) {
+    dataOf(target, doubleClick) {
       const plain = target.closest('.count-up, .chart');
       if (plain) return plain;
+      if (doubleClick && target.closest('[contenteditable]:not([contenteditable="false"])')) return null;   // (a double-click in a text of an effect selects a word; the right-click and the touch bar's Edit data… still open the grid)
       const found = editorEffects.hasGrid(target) && editorEffects.find(target);
       return found ? found.element : null;
     },
@@ -44974,7 +45011,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       // a number that counts up or a chart: its value (its rows) in the Element tab, ready to type (as a double-click on a
       // chart in PowerPoint opens its data)
-      const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && this.dataOf(event.target);   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
+      const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && this.dataOf(event.target, true);   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
       if (data) {
         event.preventDefault();
         this.openNumbers(data.matches('.chart') ? data : (data.closest('.stat') || data));
@@ -45834,8 +45871,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (many && !element.hasAttribute('data-story') ? editorCanvas.chartColoursHtml(element, series) : '') +
           (many && /^h?stacked$/.test(type) ? field('editor.chartGap', '<select data-element-field="chartGap">' + [['', 'editor.chartGapNone'], ['3', 'editor.chartGapThin'], ['7', 'editor.chartGapWide']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-stack-gap') || '')).join('') + '</select>') +
             '<label class="editor-check"><input type="checkbox" data-element-field="chartTotals"' + ((element.getAttribute('data-totals') ? element.getAttribute('data-totals') !== 'none' : element.getAttribute('data-stack') !== 'percent') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartTotals')) + '</span></label>' : '') +
+          (type === 'pie' || element.getAttribute('data-stack') === 'percent' ? '' : '<div class="editor-row">' + field('editor.chartTarget', '<input type="number" step="any" data-element-field="chartTarget" value="' + escapeHtml(element.getAttribute('data-target') || '') + '">') + field('editor.chartTargetLabel', '<input data-element-field="chartTargetLabel" value="' + escapeHtml(element.getAttribute('data-target-label') || '') + '">') + '</div>') +   // (a target line: one or several series; not for shares of 100%)
           (many ? field('editor.chartLabels', '<select data-element-field="chartLabels">' + [['', 'editor.chartLabelsAuto'], ['all', 'editor.chartLabelsAll'], ['last', 'editor.chartLabelsLast'], ['none', 'editor.chartLabelsNone']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-labels') || '')).join('') + '</select>') +
-            '<div class="editor-row">' + field('editor.chartTarget', '<input type="number" step="any" data-element-field="chartTarget" value="' + escapeHtml(element.getAttribute('data-target') || '') + '">') + field('editor.chartTargetLabel', '<input data-element-field="chartTargetLabel" value="' + escapeHtml(element.getAttribute('data-target-label') || '') + '">') + '</div>' +
             field('editor.chartLead', '<select data-element-field="chartLead">' + names.map(([value, label]) => option(value, label, (series.find(item => item.highlight) || { name: '' }).name)).join('') + '</select>') +
             field('editor.chartCompare', '<select data-element-field="chartCompare">' + names.map(([value, label]) => option(value, label, element.getAttribute('data-compare') || '')).join('') + '</select>') +
             field('editor.chartBetter', '<select data-element-field="chartBetter">' + [['', 'editor.chartBetterHigher'], ['lower', 'editor.chartBetterLower']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-better') || '')).join('') + '</select>') +
@@ -46110,7 +46147,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartStory: () => { element.toggleAttribute('data-story', !!value); if (value) element.removeAttribute('data-reveal-series'); },
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
-        chartRows: () => this.writeChartRows(element, value),
+        chartRows: () => { if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
         animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';
@@ -46225,10 +46262,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setOrRemove(element, name, value) { if (value) element.setAttribute(name, value); else element.removeAttribute(name); },
     /** The table of a chart written from the Rows field. One line "label: value" per row (a * in front: amber); with several series the first line is the header "| Ours | *Rival A" and the rows are "label | 12 | 9". */
     writeChartRows(figure, text) {
-      const colours = new Map(chartSeriesOf(figure, chartRowsOf(figure)).filter(item => item.colour).map(item => [item.name, item.colour]));   // (a section keeps its colour when its name stays)
+      const oldSeries = chartSeriesOf(figure, chartRowsOf(figure)), colours = new Map(oldSeries.filter(item => item.colour).map(item => [item.name, item.colour]));   // (a section keeps its colour when its name stays, or when it is renamed in the same column)
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
-      const old = Array.from(table.rows).map(row => Array.from(row.cells).map(each => (each.hasAttribute('data-note') ? each : null)));   // (callouts with their translations: they stay with their cell)
+      const noteKey = (row, head, each) => (row.cells[0] ? row.cells[0].textContent.trim() : '') + '|' + (head ? head.textContent.trim() : '') + '|' + each.getAttribute('data-note');
+      const oldHead = table.rows[0] && table.rows[0].querySelector('th') && table.rows[0].querySelectorAll('th').length > 1 ? table.rows[0] : null;
+      const old = new Map();   // (callouts with their translations: found again by row, series and note text, so a moved series or a reordered paste keeps them)
+      Array.from(table.rows).forEach(row => Array.from(row.cells).forEach((each, c) => { if (c && each.hasAttribute('data-note')) old.set(noteKey(row, oldHead && oldHead.cells[c], each), each); }));
       table.innerHTML = '';
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       const cell = (tag, value, highlight) => { const node = document.createElement(tag); node.textContent = value; if (highlight) node.className = 'is-highlight'; return node; };
@@ -46238,14 +46278,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (part.note && part.step) node.setAttribute('data-note-step', String(part.step));
         return node;
       };
-      const keepTranslations = () => Array.from(table.rows).forEach((row, r) => Array.from(row.cells).forEach((each, c) => {   // (the translations of a callout that has not changed: same row, same column)
-        const before = old[r] && old[r][c];
-        if (before && each.getAttribute('data-note') === before.getAttribute('data-note')) before.getAttributeNames().filter(name => name.startsWith('data-tr-')).forEach(name => each.setAttribute(name, before.getAttribute(name)));
+      const keepTranslations = () => Array.from(table.rows).forEach(row => Array.from(row.cells).forEach((each, c) => {   // (the translations of a callout that has not changed: same row label, series name and note text)
+        const before = c && each.hasAttribute('data-note') ? old.get(noteKey(row, table.rows[0].querySelectorAll('th').length > 1 ? table.rows[0].cells[c] : null, each)) : null;
+        if (before) before.getAttributeNames().filter(name => name.startsWith('data-tr-')).forEach(name => each.setAttribute(name, before.getAttribute(name)));
       }));
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
         head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
-        head.querySelectorAll('th').forEach(th => { if (colours.has(th.textContent)) th.setAttribute('data-colour', colours.get(th.textContent)); });
+        const renamed = heads.length - 1 === oldSeries.length;   // (a new name in the same column keeps that column's colour)
+        head.querySelectorAll('th').forEach((th, k) => { const colour = colours.get(th.textContent) || (renamed && k && !oldSeries.some(item => item.name === th.textContent) ? oldSeries[k - 1].colour : ''); if (colour) th.setAttribute('data-colour', colour); });
         table.appendChild(document.createElement('thead')).appendChild(head);
         lines.slice(1).forEach(line => {
           const parts = line.split('|').map(part => part.trim()), row = document.createElement('tr');
@@ -46432,7 +46473,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row) this.change(() => row.classList.toggle('is-highlight')); },
         'fx-play': () => editorEffects.togglePlay(button),   // the Effect section's Play effect (below)
         'chart-colour-open': () => this.chartColourToggle(button),
-        'chart-colour-set': () => this.change(() => this.setChartColour(element, Number(button.dataset.series), button.dataset.value), { rerender: true }),
+        'chart-colour-set': () => {
+          editor.nextLabel = ui('editor.historyChartColour');
+          this.change(() => this.setChartColour(element, Number(button.dataset.series), button.dataset.value), { rerender: true });
+          const again = editor.element.querySelector('[data-action="chart-colour-open"][data-series="' + button.dataset.series + '"]');   // (the focus comes back to the section's button)
+          if (again) again.focus();
+        },
         'edit-grid': () => editorGrid.open(button),   // a list field as a grid (js 19c)
         'count-up-on': () => this.countUpNumber(), 'count-up-off': () => this.countUpOff(),
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
@@ -46545,7 +46591,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The row of section colours of a chart: a swatch per series (its colour as drawn); a press opens that section's choices (the theme's chart colours, its own, a colour picker). */
     chartColoursHtml(figure, series) {
-      const shown = chartSeriesShown(figure), token = k => chartResolve(figure, 'var(--chart-' + k + ')');
+      const shown = chartSeriesShown(figure), token = k => ui('editor.chartColourN', { n: k });   // (named by number: the theme's colours have no other name)
       const swatch = (value, s, label, now, extra) => '<button type="button" class="ctl-swatch' + (value ? '' : ' is-none') + '" data-action="chart-colour-set" data-series="' + s + '" data-value="' + escapeHtml(value) + '" style="--swatch: ' + escapeHtml(value ? chartResolve(figure, value) : 'transparent') + '" title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '" aria-pressed="' + now + '"' + (extra || '') + '></button>';
       return '<div class="editor-field chart-colours"><span data-ui="editor.chartSectionColours"></span><div class="ctl-swatches">' + series.map((item, s) =>
         '<button type="button" class="ctl-swatch" data-action="chart-colour-open" data-series="' + s + '" style="--swatch: ' + escapeHtml(shown[s]) + '" title="' + escapeHtml(item.name) + '" aria-label="' + escapeHtml(ui('editor.chartSectionColour', { name: item.name })) + '" aria-expanded="false"></button>').join('') + '</div>' +
@@ -48223,18 +48269,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     rows.push(row);
     return { rows, mark };
   }
-  /** The decimal mark of a paste, decided once from all its number cells: a cell with both marks says it (the last one), a lone mark not followed by three digits is a decimal mark, a repeated one is thousands; a tie gives `fallback`. */
+  /** The marks of one number cell: its digits with spaces cut off; '' when there is none. */
+  function dataBody(cell) { return (/\d[\d.,' ]*/.exec(String(cell)) || [''])[0].replace(/[ ']/g, '').replace(/[.,]+$/, ''); }
+  /** True for a lone mark followed by exactly three digits ("1.200", "1,200"): thousands or decimals, the cell cannot tell. */
+  function dataLoneMark(cell) { return /^\d{1,3}[.,]\d{3}$/.test(dataBody(cell)); }
+  /** The decimal mark of a paste, decided once from all its number cells: a cell with both marks says it (the last one), a lone mark not followed by three digits is a decimal mark, a repeated one is thousands; a lone mark before three digits ("1.200") is thousands when the paste also has plain whole numbers; a tie gives `fallback`. */
   function dataDecimalMark(cells, fallback) {
-    let comma = 0, point = 0;
+    let comma = 0, point = 0, plain = 0;
+    const lone = [];
     cells.forEach(cell => {
-      const body = (/\d[\d.,' ]*/.exec(String(cell)) || [''])[0].replace(/[ ']/g, '').replace(/[.,]+$/, '');
+      const body = dataBody(cell);
+      if (/^\d+$/.test(body)) plain++;
       const lastComma = body.lastIndexOf(','), lastPoint = body.lastIndexOf('.');
       if (lastComma >= 0 && lastPoint >= 0) { if (lastComma > lastPoint) comma++; else point++; return; }
       const sign = lastComma >= 0 ? ',' : '.', count = body.split(sign).length - 1;
       if (!count) return;
-      const decimal = count === 1 && !/^\d{1,3}[.,]\d{3}$/.test(body);
-      if (sign === ',') { if (decimal) comma++; else if (count > 1) point++; } else if (decimal) point++; else if (count > 1) comma++;
+      if (count === 1 && /^\d{1,3}[.,]\d{3}$/.test(body)) { lone.push(sign); return; }
+      if (sign === ',') { if (count === 1) comma++; else point++; } else if (count === 1) point++; else comma++;
     });
+    if (plain) lone.forEach(sign => { if (sign === ',') point++; else comma++; });   // (thousands: the other mark is the decimal one)
     return comma > point ? ',' : point > comma ? '.' : fallback;
   }
   /** A number as written in a spreadsheet: { value, text } (value: the number, "2M" is 2000000; text: the cell as typed, only a decimal comma, a thousands dot and a minus in brackets are rewritten: "12,5%" is "12.5%", "(4)" is "-4", "2M" and "€1,200" stay), or null when the cell is no number.
@@ -48242,7 +48295,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function dataNumber(cell, decimalComma) {
     const raw = String(cell).replace(/[  ]/g, ' ').trim();
     if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
-    const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|[kKmMbB])?\s*([€$£]?)\)?$/.exec(raw);
+    const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|ms|pts?|[kKmMbB]|[sx])?\s*([€$£]?)\)?$/.exec(raw);
     if (!match) return null;
     const [, paren, sign1, before, sign2, body, suffix, after] = match;
     const digits = body.replace(/[ ']/g, '');
@@ -48260,8 +48313,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const negative = /[-\u2212]/.test(sign1 + sign2) || !!paren;
     if (negative) value = -value;
     const kept = !suffix || ['%', 'k', 'K', 'M', 'bn'].includes(suffix), shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (a unit the chart reads stays; thousands commas stay)
-    const unit = kept ? suffix || '' : '';
-    return { value, text: before + (negative ? '-' : '') + (kept ? shown : String(+Math.abs(value).toPrecision(12))) + unit + after };
+    const unit = kept ? suffix || '' : '', moved = /^(ms|pts?|s|x)$/.test(suffix || '') ? suffix : '';   // (a short unit after the number goes to the chart's unit)
+    return { moved, value, text: before + (negative ? '-' : '') + (kept ? shown : String(+Math.abs(value).toPrecision(12))) + unit + after };
   }
   /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there. */
   function dataHasHeader(rows) {
@@ -48273,7 +48326,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return c > 0 && cells.length && cells.filter(isNumber).length * 2 > cells.length;
     });
     if (!numeric.length) return false;
-    const words = numeric.filter(c => rows[0][c] && !isNumber(rows[0][c])).length;
+    const word = cell => !isNumber(cell) || (/^(?:(?:19|20)\d\d|FY\s?\d{2,4})$/i.test(cell) && !!rows[0][0] && !isNumber(rows[0][0]));   // (a word and years or "FY24" in the first row: the names of the columns)
+    const words = numeric.filter(c => rows[0][c] && word(rows[0][c])).length;
     return words * 2 >= numeric.length;
   }
   /** Cells as text for the clipboard (Excel pastes it into cells): tabs between cells, lines between rows; a cell with a tab, a line break or a quote is quoted. */
@@ -48414,7 +48468,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (spec.digits) cells = text.replace(/[^0-4]/g, '').split('');   // (a heatmap week: one digit per day)
       else if (spec.mode === 'pipes') cells = fxParts(text);
       else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(spec.periods ? multiplesCells(row.values, spec.periods).tokens : row.values.split(/\s*,\s+|\s+/).filter(Boolean)); }
-      else { const parts = fxParts(text), [label, value] = fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
+      else { const parts = fxParts(text), [label, value] = spec.chart ? editorCanvas.chartLineSplit(parts[0]) : fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")
       return { flag, cells: split.map(part => part.value), notes: split.map(part => (part.note ? { text: part.note, step: part.step } : null)) };
@@ -48460,6 +48514,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('contextmenu', event => { const input = event.target.closest('[data-r][data-c]'); if (!input) return; event.preventDefault(); input.focus(); state.form.querySelector('[data-note-text]').focus(); });
       box.addEventListener('input', event => {
         if (!event.target.closest('.grid-note') || !this.noteCell(state, state.at)) return;
+        if (state.typing !== event.target) { this.snap(state); state.typing = event.target; }   // (typing in the note form is one undo step, as in a cell)
         const row = state.rows[state.at.r], text = state.form.querySelector('[data-note-text]').value.replace(/[[\]|]/g, ' ').trim(), step = clamp(parseInt(state.form.querySelector('[data-note-step]').value, 10) || 0, 0, 30);
         row.notes = row.notes || [];
         row.notes[state.at.c] = text ? { text, step } : null;
@@ -48546,7 +48601,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.mark(state, input);
         this.later(state);
       });
+      box.addEventListener('input', event => { if (event.target.matches('[data-grid-unit]')) { state.unit = event.target.value; state.dirtyUnit = true; this.later(state); } });
       box.addEventListener('beforeinput', event => { if (event.target.matches('[data-c]') && state.typing !== event.target) { this.snap(state); state.typing = event.target; } });   // (typing in one cell is one step)
+      box.addEventListener('change', event => {   // (a number typed in a cell is read like a pasted one: "12,5%" is "12.5%")
+        const input = event.target;
+        if (!input.matches('[data-c]') || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
+        const number = input.value.trim() && dataNumber(input.value, documentDecimalMark() === ',');
+        if (number && number.text !== input.value) { input.value = number.text; state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state); }
+      });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
       if (spec.notes) this.noteEvents(state);
       box.addEventListener('focusin', event => {
@@ -48624,7 +48686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (event.altKey && (key === 'ArrowLeft' || key === 'ArrowRight') && state.spec.series) { event.preventDefault(); this.moveColumn(state, column, key === 'ArrowLeft' ? -1 : 1, row); return; }
       if (event.shiftKey && !event.altKey && !ctrl && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(key)) {
         const sideways = key === 'ArrowLeft' || key === 'ArrowRight', whole = input.selectionStart === 0 && input.selectionEnd === input.value.length;
-        const atEdge = key === 'ArrowLeft' ? input.selectionEnd === 0 : input.selectionStart === input.value.length;
+        const atEdge = key === 'ArrowLeft' ? input.selectionStart === 0 : input.selectionEnd === input.value.length;
         if (!sideways || state.sel || whole || atEdge) {   // (inside the text, Shift+← → still picks letters)
           const target = this.near(input, key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0, key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0);
           event.preventDefault();
@@ -48665,13 +48727,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- What goes in: paste, a file, the Paste button ---- */
     /** Puts the cells of `parsed` ({ rows, mark }) in the grid from `at` ({ row, column }; `replace`: all of it). A header row names the series (or is left out); rows and series grow to fit, numbers are written plainly; says what happened. */
-    fill(state, parsed, at, replace) {
+    fill(state, parsed, at, replace, force) {
       let matrix = parsed.rows.filter(row => row.some(Boolean));
       if (!matrix.length) { this.say(state, ui('data.pasteEmpty')); return; }
       this.snap(state);
       let { spec } = state;
+      if (!state.dirtyUnit) state.unit = undefined;
       const width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
-      const header = count > 1 && this.isHeader(state, matrix), kept = replace ? this.notesByName(state) : null;
+      const looksHeader = count > 1 && this.isHeader(state, matrix), header = force && force.header !== undefined ? force.header && count > 1 : looksHeader, kept = replace ? this.notesByName(state) : null;
+      const figure = spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
+      const oldNames = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => this.bare(cell)) : [], oldLead = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => /^\*/.test(cell)) : [];   // (the highlighted series and the one compared with stay in their columns)
+      const oldCompare = figure ? oldNames.indexOf((figure.getAttribute('data-compare') || '').trim()) : -1;
       let { row, column } = at;
       if (replace) {   // (a table of series takes as many series as the paste has; two columns are one series)
         state.rows = []; row = 0; column = 0;
@@ -48687,7 +48753,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (wanted > state.columns) this.growColumns(state, wanted);
       const numbers = [];
       matrix.forEach((line, offset) => line.forEach((value, step) => { if (this.isNumber(state, row + offset, column + step)) numbers.push(value); }));
-      const comma = dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
+      const comma = force && force.comma ? force.comma === ',' : dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
+      const lone = numbers.find(dataLoneMark), units = new Set();
       const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99;
       let cutRows = 0, cutColumns = 0;
       matrix.forEach((line, offset) => {
@@ -48699,14 +48766,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (c === flagAt) { state.rows[r].flag = GRID_YES.test(value); return; }
           if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
           const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
+          if (number && number.moved) units.add(number.moved);
           state.rows[r].cells[c] = number ? number.text : value;
         });
       });
       if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
+      if (replace && spec.series) {
+        const head = state.rows[0].cells;
+        oldLead.forEach((lead, c) => { if (lead && c && head[c] && !/^\*/.test(head[c]) && !head.some(cell => /^\*/.test(cell))) head[c] = '*' + head[c]; });
+        if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
+      }
+      if (figure && units.size === 1) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
+        const unit = (/^[a-z]{2,}$/i.test([...units][0]) ? ' ' : '') + [...units][0];
+        if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
+      }
       if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
       if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
-      this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '));
+      const redo = (change) => { this.step(state, true); this.fill(state, parsed, at, replace, Object.assign({}, force, change)); };   // (the decision is taken back, the paste is read again the other way)
+      const buttons = [];
+      if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
+      if (count > 1 && !header && matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
+      else if (count > 1 && force && force.header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
+      this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
     },
     /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes". */
@@ -48827,7 +48909,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (columns === state.columns) return;
       this.snap(state);
       if (step > 0) this.growColumns(state, columns);
-      else { state.rows.forEach(row => { row.cells.length = columns; if (row.notes) row.notes.length = Math.min(row.notes.length, columns); }); state.heads.length = columns; state.columns = columns; }
+      else { if (state.spec.colours) state.spec.colours.length = Math.min(state.spec.colours.length, columns - 1); state.rows.forEach(row => { row.cells.length = columns; if (row.notes) row.notes.length = Math.min(row.notes.length, columns); }); state.heads.length = columns; state.columns = columns; }
       this.render(state, { row: 0, column: columns - 1 });
       this.later(state);
     },
@@ -48836,6 +48918,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const to = column + step;
       if (column < 1 || to < 1 || to >= state.columns) return;
       this.snap(state);
+      const colours = state.spec.colours;
+      if (colours && colours.length) colours.splice(to - 1, 0, colours.splice(column - 1, 1)[0]);   // (the colour chip moves with its column)
       state.rows.forEach(each => { each.cells.splice(to, 0, each.cells.splice(column, 1)[0]); if (each.notes) each.notes.splice(to, 0, each.notes.splice(column, 1)[0]); });   // (a callout moves with its value)
       this.render(state, { row: row || 0, column: to });
       this.say(state, ui('grid.movedColumn', { from: column, to }));
@@ -48846,6 +48930,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (state.columns <= 3 || column < 1) return;
       this.snap(state);
       state.rows.forEach(each => { each.cells.splice(column, 1); if (each.notes) each.notes.splice(column, 1); });
+      if (state.spec.colours && state.spec.colours.length) state.spec.colours.splice(column - 1, 1);
       state.heads.pop();
       state.columns--;
       this.render(state, { row: 0, column: Math.min(column, state.columns - 1) });
@@ -48875,9 +48960,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- Showing and writing back ---- */
     /** Says what happened: in the window's status line (a screen reader reads it) and in a toast. */
-    say(state, text) {
+    say(state, text, buttons) {
       const status = state.box.querySelector('.grid-status');
-      if (status) status.textContent = text;
+      if (status) {
+        status.textContent = text;
+        (buttons || []).forEach(([label, run]) => { const choice = Object.assign(document.createElement('button'), { type: 'button', textContent: label }); choice.addEventListener('click', run); status.append(' ', choice); });   // (a way to take the decision the other way)
+      }
       showToast(text);
     },
     /** What a screen reader says for cell (r, c): its row and its column, "Accuracy, Ours" (a table of series: the names row says "Series names"). */
@@ -48904,10 +48992,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes the rows back as the lines of the field and lets the field's own change take it. The first write is the one undo step; later ones take its place. Nothing when nothing changed or too few rows are left. */
     commit(state, final) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean).join('\n'), min = state.spec.min || 1;
-      if (lines === state.last) return;
+      if (lines === state.last && !state.dirtyUnit) return;
       if (lines.split('\n').length < min || !lines) { if (final) showToast(ui('fx.set.tooFew', { min })); return; }   // (the field keeps its lines)
       const field = state.locate(), top = editor.history[editor.history.length - 1];
       field.value = lines;
+      if (state.unit !== undefined) field.dataset.gridUnit = state.unit;   // (the Rows change writes the unit with the rows: one undo step)
+      state.dirtyUnit = false;
       field.dispatchEvent(new Event('change', { bubbles: true }));
       state.last = lines;
       this.drawPreview(state);
@@ -48920,13 +49010,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scaleThumbnails(state.preview);
       });
     },
+    /** The chart's unit as the window shows it (a paste's own unit first); null when the list is no chart. */
+    unitOf(state) {
+      const figure = state.spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
+      return state.unit !== undefined ? state.unit : figure ? figure.getAttribute('data-unit') || '' : null;
+    },
     /** Draws the grid, its tools and the status line; `at`: the cell to put the typing in. */
     render(state, at) {
       const { spec, rows, columns } = state, series = !!spec.series, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
       const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' tabindex="-1" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');   // (the tools in a header are no Tab stops: Tab goes from cell to cell)
       const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
       const head = (name, c) => '<th scope="col">' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') + escapeHtml(name) + (series && c > 0 ? '<span class="data-col-tools">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : '') + '</th>';
-      state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p>' +
+      state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui(editorTouch.on ? 'grid.hintTouch' : 'grid.hint')) + '</p>' +
         '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + '</div></div>' +
         '<div class="data-grid-wrap"><table class="data-grid" role="grid" aria-label="' + escapeHtml(state.name) + '"><thead><tr><th class="data-corner" tabindex="0" title="' + escapeHtml(ui('grid.cornerTip')) + '" aria-label="' + escapeHtml(ui('grid.cornerTip')) + '"></th>' +
         state.heads.map(head).join('') + (spec.flag ? '<th class="data-flag" scope="col">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
@@ -48936,6 +49031,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
         '<p class="editor-note is-warning grid-bad" hidden></p><p class="grid-status" role="status" aria-live="polite"></p>' +
+        (this.unitOf(state) === null ? '' : '<label class="grid-unit">' + escapeHtml(ui('grid.unit')) + ' <input data-grid-unit size="6" value="' + escapeHtml(this.unitOf(state)) + '"></label>') +
         '<div class="editor-buttons">' + button('add', ui('data.addRow'), full ? ' disabled' : '') +
           (series ? button('add-series', ui('grid.addSeries'), columns >= 8 ? ' disabled' : '') + button('remove-series', ui('grid.removeSeries'), columns <= 3 ? ' disabled' : '') : '') + '</div>';
       state.box.appendChild(state.file);
@@ -58914,7 +59010,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!element || element === this.tippedElement || editorTools.playStep >= 0) return;
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
-      if (!tip) return;
+      if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem(TIPS_KEY) || '[]'); } catch (e) { return; }   // (no storage: no tips, never the same one again and again)
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;

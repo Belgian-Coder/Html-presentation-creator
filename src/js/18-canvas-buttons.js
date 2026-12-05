@@ -27,7 +27,12 @@
         'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row) this.change(() => row.classList.toggle('is-highlight')); },
         'fx-play': () => editorEffects.togglePlay(button),   // the Effect section's Play effect (below)
         'chart-colour-open': () => this.chartColourToggle(button),
-        'chart-colour-set': () => this.change(() => this.setChartColour(element, Number(button.dataset.series), button.dataset.value), { rerender: true }),
+        'chart-colour-set': () => {
+          editor.nextLabel = ui('editor.historyChartColour');
+          this.change(() => this.setChartColour(element, Number(button.dataset.series), button.dataset.value), { rerender: true });
+          const again = editor.element.querySelector('[data-action="chart-colour-open"][data-series="' + button.dataset.series + '"]');   // (the focus comes back to the section's button)
+          if (again) again.focus();
+        },
         'edit-grid': () => editorGrid.open(button),   // a list field as a grid (js 19c)
         'count-up-on': () => this.countUpNumber(), 'count-up-off': () => this.countUpOff(),
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
@@ -140,7 +145,7 @@
     },
     /** The row of section colours of a chart: a swatch per series (its colour as drawn); a press opens that section's choices (the theme's chart colours, its own, a colour picker). */
     chartColoursHtml(figure, series) {
-      const shown = chartSeriesShown(figure), token = k => chartResolve(figure, 'var(--chart-' + k + ')');
+      const shown = chartSeriesShown(figure), token = k => ui('editor.chartColourN', { n: k });   // (named by number: the theme's colours have no other name)
       const swatch = (value, s, label, now, extra) => '<button type="button" class="ctl-swatch' + (value ? '' : ' is-none') + '" data-action="chart-colour-set" data-series="' + s + '" data-value="' + escapeHtml(value) + '" style="--swatch: ' + escapeHtml(value ? chartResolve(figure, value) : 'transparent') + '" title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '" aria-pressed="' + now + '"' + (extra || '') + '></button>';
       return '<div class="editor-field chart-colours"><span data-ui="editor.chartSectionColours"></span><div class="ctl-swatches">' + series.map((item, s) =>
         '<button type="button" class="ctl-swatch" data-action="chart-colour-open" data-series="' + s + '" style="--swatch: ' + escapeHtml(shown[s]) + '" title="' + escapeHtml(item.name) + '" aria-label="' + escapeHtml(ui('editor.chartSectionColour', { name: item.name })) + '" aria-expanded="false"></button>').join('') + '</div>' +

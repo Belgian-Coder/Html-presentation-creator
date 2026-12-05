@@ -597,7 +597,7 @@
       if (!element || element === this.tippedElement || editorTools.playStep >= 0) return;
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
-      if (!tip) return;
+      if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem(TIPS_KEY) || '[]'); } catch (e) { return; }   // (no storage: no tips, never the same one again and again)
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;

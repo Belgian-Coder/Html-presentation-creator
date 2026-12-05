@@ -79,8 +79,10 @@
     svg.querySelectorAll('.chart-note').forEach(group => {
       const found = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
       if (!found || (only && !only(group))) return;
-      const anchor = outside(found);
-      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(anchor, size, bounds, taken);
+      const first = outside(found);
+      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(first, size, bounds, taken);
+      const box = found.box, aside = box && spot.y < box.y + box.h && spot.y + spot.h > box.y;   // (after the pill is placed: the leader starts on the side of the number that faces it, never across it)
+      const anchor = !box ? first : aside ? { x: spot.x + spot.w / 2 > box.x + box.w / 2 ? box.x + box.w + 9 : box.x - 9, y: box.y + box.h / 2 } : { x: box.x + box.w / 2, y: spot.y + spot.h <= box.y ? box.y - 4 : box.y + box.h + 4 };
       const joint = { x: clamp(anchor.x, spot.x + 20, spot.x + spot.w - 20), y: anchor.y < spot.y ? spot.y : spot.y + spot.h };   // (the leader meets the pill on its top or bottom edge)
       taken.push(spot);
       const set = (selector, values) => Object.entries(values).forEach(([name, value]) => group.querySelector(selector).setAttribute(name, typeof value === 'number' ? value.toFixed(1) : value));

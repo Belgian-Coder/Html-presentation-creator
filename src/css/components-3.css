@@ -18,7 +18,7 @@
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .chart-note { transform: none !important; transition: opacity .2s; } html:not(.force-motion) .chart-note.is-story.is-here { animation-duration: .2s; } }
 /* stacked bars (js 07 charts 4): the number on a section is black or white, whichever reads on the section's colour; a thin section's number stands outside with a leader; gaps replace the outline */
 .chart-series { --on: var(--color-background); }
-@supports (color: oklch(from red l c h)) { .chart-series { --on: oklch(from var(--sc) clamp(0, (.62 - l) * 100, 1) 0 0); } }
+@supports (color: oklch(from red l c h)) { .chart-series { --on: oklch(from var(--sc) clamp(0, (.565 - l) * 1e6, 1) 0 0); } }
 .chart-seg-label.is-outside { fill: var(--color-text); font-weight: 600; paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }
 .chart-leader { stroke: var(--color-text-muted); stroke-width: 2; stroke-linecap: round; }
 .chart-drawing.is-gapped .is-segment { stroke: none; }

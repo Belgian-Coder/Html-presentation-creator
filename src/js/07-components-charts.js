@@ -1,5 +1,5 @@
 //@ Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip.
-//@ uses: escapeHtml, root, parseWrittenNumber, chartCompact (from 03-helpers, 02-state, 05-sync, 07-fx-analysis)
+//@ uses: escapeHtml, root, parseWrittenNumber, documentDecimalMark, chartCompact (from 03-helpers, 02-state, 05-sync, 07-fx-analysis)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS
@@ -402,7 +402,16 @@
     figure.insertAdjacentHTML('beforeend', svg);
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
-  function chartShown(row, unit) { return unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit; }
+  function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + unit; }
+  /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); text it does not understand, and a lone mark before three digits ("1.200"), stays as typed. */
+  function chartNiceText(text) {
+    const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
+    if (!match) return text;
+    const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
+    if (mark && fraction.length === 3 && whole.length <= 3) return text;
+    const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
+    return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
+  }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
   function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
   /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
@@ -411,6 +420,11 @@
     const low = Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
     for (let k = low; k <= high; k++) list.push(k * step);
     return { low: low * step, high: high * step, list };
+  }
+  /** Where the value axis of a chart starts: 0, as bars need; a line or an area of positive numbers in a narrow range (the lowest above half the highest) starts at a rounded value near the lowest instead, so the changes show. */
+  function chartAxisStart(values, line) {
+    const low = Math.min(...values), high = Math.max(...values);
+    return line && low > 0 && low > high / 2 ? low : Math.min(0, low);
   }
   /** The gridlines of a value axis, dashed and fading in one after another (the zero line is the axis); `place(value)` gives a line's x1 x2 y1 y2. */
   function chartGridSvg(ticks, place) {
@@ -425,7 +439,7 @@
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));
+    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value), isLine), Math.max(...rows.map(row => row.value)));
     const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
     const scale = (right - left) / (high - low), zero = left - low * scale;
@@ -480,7 +494,7 @@
     const rows = chartRowsOf(figure);
     const unit = chartUnitOf(figure, rows);
     const series = chartSeriesOf(figure, rows);
-    if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
+    if ((series.length > 1 || (figure.hasAttribute('data-target') && /^(bar|line|area|hbar|)$/.test(figure.getAttribute('data-chart') || ''))) && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
     const kind = { stacked: 'bar', hstacked: 'hbar', area: 'line' }[figure.getAttribute('data-chart')] || figure.getAttribute('data-chart');   // (one series: stacked is a bar chart, an area a line)
     if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }
@@ -493,7 +507,7 @@
     const { low, high } = ticks;
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
-    const zeroY = yOf(0);
+    const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
     const tickTexts = ticks.list.map(value => chartCompact(value) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;

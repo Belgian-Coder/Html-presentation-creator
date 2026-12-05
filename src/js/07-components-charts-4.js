@@ -56,6 +56,8 @@
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
     const legend = chartLegendSvg(setup, figure), span = ticks.high - ticks.low;
     const targetRoom = setup.target !== null && !horizontal ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0, plotRight = width - targetRoom;
+    const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
+    const room0 = (width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
     let place, centre, thick, height, labelSet, frame;
     if (horizontal) {
       const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
@@ -67,11 +69,11 @@
       height = bottom + 64;
       frame = { top, bottom, rowHeight, labels: side.labels, column: side.column, left, right: width - totalRoom };
     } else {
-      const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom) / n;   // (a target's label stands right of its line)
+      const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom - tickRoom) / n;   // (a target's label stands right of its line)
       labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
       thick = Math.min(150, columnWidth * .56);
       place = value => legend.height + valueSpace + (ticks.high - value) / span * plotHeight;
-      centre = i => columnWidth * (i + .5);
+      centre = i => tickRoom + columnWidth * (i + .5);
       height = legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
       frame = { columnWidth, top: place(ticks.high), bottom: place(ticks.low) };
     }
@@ -80,8 +82,7 @@
     const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
     let svg = '<svg class="chart-drawing is-multi is-stacked' + (setup.gap ? ' is-gapped' : '') + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const at = place(value).toFixed(1); return horizontal ? 'x1="' + at + '" x2="' + at + '" y1="' + (frame.top - 6) + '" y2="' + frame.bottom + '"' : 'x1="0" x2="' + plotRight + '" y1="' + at + '" y2="' + at + '"'; });
-    const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
-    if (horizontal || tickWidth <= frame.columnWidth / 2 - thick / 2 - 8) {   // (upright: the numbers stand left of the first bar; they are left out when they would not fit)
+    if (horizontal || tickRoom || tickWidth <= frame.columnWidth / 2 - thick / 2 - 8) {   // (upright: the numbers stand left of the first bar, in a margin of their own when the bars are many)
       svg += ticks.list.map((value, i) => (nearTarget(value) ? '' : '<text class="chart-tick' + (horizontal ? ' is-below' : '') + '" style="--i:' + i + '" x="' + (horizontal ? place(value).toFixed(1) : 2) + '" y="' + (horizontal ? frame.bottom + 26 : (place(value) - 8).toFixed(1)) + '">' + escapeHtml(tickText(value)) + '</text>')).join('');
     }
     const marks = [], words = series.map(() => ''), anchors = [], avoid = [], outside = rows.map(() => []);
@@ -104,6 +105,10 @@
         }
         if (setup.totals && !hidden && (setup.reveal >= 0 || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
           const text = totalOf(i, s), at = horizontal ? [place(headOf(i, s)) + 12, c + 8] : [c, place(headOf(i, s)) - 12];
+          if (setup.target !== null) {   // (the target line never strikes through a total: the total moves to the far side of the line)
+            const line = place(setup.target);
+            if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
+          }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
           words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
         }

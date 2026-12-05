@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click.
-//@ uses: chartTicks, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, revealStepOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
+//@ uses: chartTicks, chartAxisStart, chartGridSvg, chartShow, chartShown, chartTextWidth, chartLabelLayout, chartLabelSvg, chartColumnLabels, chartUnitOf, formatChartNumber, chartCompact, revealStepOf, stepsOf, state, currentScene, escapeHtml, ui, clamp (from 07-components-charts, 07-fx-analysis, 03-helpers, 02-state)
 //@ where: shared
   /* ---- Charts with several series (round 150) ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -65,10 +65,11 @@
     });
     root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
   }
-  /** The click the chart is at now: the slide's, when it is the one on show. */
+  /** The click the chart is at now: the slide's, when it is the one on show; a slide that is not on show (the editor's canvas, a copy) is at its end. */
   function chartStepNow(figure) {
     const scene = figure.closest('.scene');
-    return scene && scene === currentScene() ? state.step : 0;
+    if (!scene) return 0;
+    return scene === currentScene() ? state.step : stepsOf(scene);
   }
   /** Everything the drawings need to know about the figure's options and series. */
   function chartMultiSetup(figure, rows, series, unit, kind) {
@@ -79,7 +80,7 @@
     return {
       rows, series, unit, kind, compare: attr('data-compare') ? compare : -1, lead, colours: chartSeriesColours(series),
       labels: ['all', 'last', 'none'].includes(attr('data-labels')) ? attr('data-labels') : '',
-      target: Number.isFinite(target) ? target : null,
+      target: Number.isFinite(target) && attr('data-stack') !== 'percent' ? target : null,   // (shares of 100% have no absolute target)
       targetText: (targetLabel ? targetLabel + ' ' : '') + chartShown({ valueText: formatChartNumber(target) }, unit),
       percent: attr('data-stack') === 'percent', gap: clamp(parseFloat(attr('data-stack-gap')) || 0, 0, 12), totals: attr('data-totals') ? attr('data-totals') !== 'none' : attr('data-stack') !== 'percent',   // (stacked bars: shares of 100%, px between sections, the sum at the bar's end)
       reveal: figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1,   // (the click of the first series; each next one adds a click)
@@ -128,16 +129,18 @@
     const plotHeight = baseHeight - labelSpace - valueSpace;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
-    const { low, high, list } = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all));
+    const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
+    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
+    const slot0 = width / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
     const widest = Math.max(...endTexts.map(text => chartTextWidth(text, 22, figure)));
     const direct = isLine && widest <= 300 && count * 30 <= plotHeight;
-    const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - width / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
-    const plotRight = width - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
+    const endRoom = direct ? Math.max(0, Math.ceil((widest + 50 - (width - tickRoom) / (2 * n)) / (1 - 1 / (2 * n)))) : 0;
+    const plotRight = width - tickRoom - endRoom, columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
     const height = legendHeight + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
-    const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(0);
+    const yOf = value => legendHeight + valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(Math.max(0, low));
     // bars: a group of bars side by side
     const slot = columnWidth * .8, barWidth = Math.min(72, (slot - (count - 1) * 6) / count), cluster = count * barWidth + (count - 1) * 6;
     const barX = (i, s) => columnWidth * (i + .5) - cluster / 2 + s * (barWidth + 6);
@@ -147,13 +150,12 @@
     const wanted = setup.labels === 'all' || (setup.labels === '' && !isLine);
     const showValues = wanted && fit >= (setup.labels === 'all' ? 14 : 15);   // (a number under 14 px is left out, not squeezed)
     chartCrowded[wanted && !showValues || (!direct && legend.rows > 1) ? 'add' : 'delete'](figure);
-    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 }));
-    const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= columnWidth / 2 - (isLine ? 16 : cluster / 2) - 8;
+    const showTicks = !!tickRoom || tickWidth <= columnWidth / 2 - (isLine ? 16 : cluster / 2) - 8;
     const endY = direct ? chartSpread(series.map((x, s) => yOf(setup.value(n - 1, s))), 30, legendHeight + 24, legendHeight + baseHeight - labelSpace) : [];
     const stagger = chartStagger(n, .14, .7);
     const nearTarget = value => setup.target !== null && Math.abs(yOf(value) - yOf(setup.target)) < 30;
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += chartGridSvg({ list }, value => 'x1="0" x2="' + plotRight + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
+    svg += chartGridSvg({ list }, value => 'x1="0" x2="' + (plotRight + tickRoom) + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
     if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
     const lines = [], marks = [], words = [], anchors = [], avoid = [];   // (avoid: the boxes of totals, deltas, the target label and bars that a callout keeps off)
     series.forEach((item, s) => {
@@ -204,8 +206,13 @@
       avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
       target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"');
     }
-    svg += chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
+    svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
+    svg += '</g>';
+    if (tickRoom) {   // (the callouts are drawn outside that shifted group: their places move with it)
+      anchors.forEach(a => { a.x += tickRoom; if (a.box) a.box = Object.assign({}, a.box, { x: a.box.x + tickRoom }); });
+      avoid.forEach(a => { a.x += tickRoom; });
+    }
     if (!direct) svg += legend.svg;
     chartShow(figure, svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);

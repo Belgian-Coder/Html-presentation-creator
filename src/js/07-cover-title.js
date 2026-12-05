@@ -60,7 +60,7 @@
       stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       runEffects(stage, 'build');
       fitHeroTitles(stage);   // (the still copies take the size along)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHeroTitles(stage));   // (the fonts came: other widths)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitHeroTitles(stage); stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure))); });   // (the fonts came: other widths, so the charts measure their texts again)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },

@@ -125,7 +125,7 @@
       if (spec.digits) cells = text.replace(/[^0-4]/g, '').split('');   // (a heatmap week: one digit per day)
       else if (spec.mode === 'pipes') cells = fxParts(text);
       else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(spec.periods ? multiplesCells(row.values, spec.periods).tokens : row.values.split(/\s*,\s+|\s+/).filter(Boolean)); }
-      else { const parts = fxParts(text), [label, value] = fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
+      else { const parts = fxParts(text), [label, value] = spec.chart ? editorCanvas.chartLineSplit(parts[0]) : fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")
       return { flag, cells: split.map(part => part.value), notes: split.map(part => (part.note ? { text: part.note, step: part.step } : null)) };
@@ -171,6 +171,7 @@
       box.addEventListener('contextmenu', event => { const input = event.target.closest('[data-r][data-c]'); if (!input) return; event.preventDefault(); input.focus(); state.form.querySelector('[data-note-text]').focus(); });
       box.addEventListener('input', event => {
         if (!event.target.closest('.grid-note') || !this.noteCell(state, state.at)) return;
+        if (state.typing !== event.target) { this.snap(state); state.typing = event.target; }   // (typing in the note form is one undo step, as in a cell)
         const row = state.rows[state.at.r], text = state.form.querySelector('[data-note-text]').value.replace(/[[\]|]/g, ' ').trim(), step = clamp(parseInt(state.form.querySelector('[data-note-step]').value, 10) || 0, 0, 30);
         row.notes = row.notes || [];
         row.notes[state.at.c] = text ? { text, step } : null;

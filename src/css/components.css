@@ -287,7 +287,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-series .chart-area { fill: color-mix(in srgb, var(--sc) 20%, transparent); }
 .chart-series :is(.chart-bar, .chart-hbar).is-segment { stroke: var(--color-background); stroke-width: 2; }
 .chart-series .chart-value.is-highlight, .chart-series .chart-delta.is-up { fill: var(--color-accent-text, var(--color-accent)); }
-.chart-series .chart-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }   /* (a halo: a target line or a gridline behind a number never cuts it) */
+.chart-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }   /* (a halo: a target line or a gridline behind a number never cuts it) */
 .chart-value.chart-total { fill: var(--color-text); }
 .chart-seg-label { fill: var(--on, var(--color-background)); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
 .chart-end { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }

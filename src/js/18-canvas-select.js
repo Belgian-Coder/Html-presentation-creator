@@ -123,9 +123,10 @@
       else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
     },
     /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
-    dataOf(target) {
+    dataOf(target, doubleClick) {
       const plain = target.closest('.count-up, .chart');
       if (plain) return plain;
+      if (doubleClick && target.closest('[contenteditable]:not([contenteditable="false"])')) return null;   // (a double-click in a text of an effect selects a word; the right-click and the touch bar's Edit data… still open the grid)
       const found = editorEffects.hasGrid(target) && editorEffects.find(target);
       return found ? found.element : null;
     },
@@ -198,7 +199,7 @@
       }
       // a number that counts up or a chart: its value (its rows) in the Element tab, ready to type (as a double-click on a
       // chart in PowerPoint opens its data)
-      const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && this.dataOf(event.target);   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
+      const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && this.dataOf(event.target, true);   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
       if (data) {
         event.preventDefault();
         this.openNumbers(data.matches('.chart') ? data : (data.closest('.stat') || data));

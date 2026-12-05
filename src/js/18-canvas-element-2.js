@@ -143,7 +143,7 @@
         chartStory: () => { element.toggleAttribute('data-story', !!value); if (value) element.removeAttribute('data-reveal-series'); },
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
-        chartRows: () => this.writeChartRows(element, value),
+        chartRows: () => { if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
         animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';
@@ -258,10 +258,13 @@
     setOrRemove(element, name, value) { if (value) element.setAttribute(name, value); else element.removeAttribute(name); },
     /** The table of a chart written from the Rows field. One line "label: value" per row (a * in front: amber); with several series the first line is the header "| Ours | *Rival A" and the rows are "label | 12 | 9". */
     writeChartRows(figure, text) {
-      const colours = new Map(chartSeriesOf(figure, chartRowsOf(figure)).filter(item => item.colour).map(item => [item.name, item.colour]));   // (a section keeps its colour when its name stays)
+      const oldSeries = chartSeriesOf(figure, chartRowsOf(figure)), colours = new Map(oldSeries.filter(item => item.colour).map(item => [item.name, item.colour]));   // (a section keeps its colour when its name stays, or when it is renamed in the same column)
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
-      const old = Array.from(table.rows).map(row => Array.from(row.cells).map(each => (each.hasAttribute('data-note') ? each : null)));   // (callouts with their translations: they stay with their cell)
+      const noteKey = (row, head, each) => (row.cells[0] ? row.cells[0].textContent.trim() : '') + '|' + (head ? head.textContent.trim() : '') + '|' + each.getAttribute('data-note');
+      const oldHead = table.rows[0] && table.rows[0].querySelector('th') && table.rows[0].querySelectorAll('th').length > 1 ? table.rows[0] : null;
+      const old = new Map();   // (callouts with their translations: found again by row, series and note text, so a moved series or a reordered paste keeps them)
+      Array.from(table.rows).forEach(row => Array.from(row.cells).forEach((each, c) => { if (c && each.hasAttribute('data-note')) old.set(noteKey(row, oldHead && oldHead.cells[c], each), each); }));
       table.innerHTML = '';
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       const cell = (tag, value, highlight) => { const node = document.createElement(tag); node.textContent = value; if (highlight) node.className = 'is-highlight'; return node; };
@@ -271,14 +274,15 @@
         if (part.note && part.step) node.setAttribute('data-note-step', String(part.step));
         return node;
       };
-      const keepTranslations = () => Array.from(table.rows).forEach((row, r) => Array.from(row.cells).forEach((each, c) => {   // (the translations of a callout that has not changed: same row, same column)
-        const before = old[r] && old[r][c];
-        if (before && each.getAttribute('data-note') === before.getAttribute('data-note')) before.getAttributeNames().filter(name => name.startsWith('data-tr-')).forEach(name => each.setAttribute(name, before.getAttribute(name)));
+      const keepTranslations = () => Array.from(table.rows).forEach(row => Array.from(row.cells).forEach((each, c) => {   // (the translations of a callout that has not changed: same row label, series name and note text)
+        const before = c && each.hasAttribute('data-note') ? old.get(noteKey(row, table.rows[0].querySelectorAll('th').length > 1 ? table.rows[0].cells[c] : null, each)) : null;
+        if (before) before.getAttributeNames().filter(name => name.startsWith('data-tr-')).forEach(name => each.setAttribute(name, before.getAttribute(name)));
       }));
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
         head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
-        head.querySelectorAll('th').forEach(th => { if (colours.has(th.textContent)) th.setAttribute('data-colour', colours.get(th.textContent)); });
+        const renamed = heads.length - 1 === oldSeries.length;   // (a new name in the same column keeps that column's colour)
+        head.querySelectorAll('th').forEach((th, k) => { const colour = colours.get(th.textContent) || (renamed && k && !oldSeries.some(item => item.name === th.textContent) ? oldSeries[k - 1].colour : ''); if (colour) th.setAttribute('data-colour', colour); });
         table.appendChild(document.createElement('thead')).appendChild(head);
         lines.slice(1).forEach(line => {
           const parts = line.split('|').map(part => part.trim()), row = document.createElement('tr');
