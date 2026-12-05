@@ -2,10 +2,13 @@ shell/head.html
 css/base.css
 css/transitions.css
 css/components.css
+css/components-2.css
 css/effects-charts.css
 css/effects-diagrams.css
 css/effects-text-compare.css
+css/effects-text-compare-2.css
 css/effects-audience-analysis.css
+css/effects-audience-analysis-2.css
 css/slides.css
 css/controls.css
 css/presenter.css
@@ -130,6 +133,7 @@ js/20c-editor-commands.js
 js/20c-commands-menus.js
 js/20c-commands-palette.js
 js/20d-editor-timeline.js
+js/20d-editor-timeline-2.js
 js/20e-editor-code.js
 js/20e-editor-help.js
 js/20e-editor-welcome.js
