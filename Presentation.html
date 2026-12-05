@@ -26763,6 +26763,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A slide facing you on the cube (css/04 .stage[data-transition="cube"] .scene.is-active): where a leaving cube slide starts. */
   const CUBE_FACING = 'translateZ(-800px) rotateY(0deg) translateZ(800px)';
 
+  /** Transitions that open the new slide with a clip (css/04): its clip is laid out first, so it opens gliding. */
+  const CLIP_TRANSITIONS = ['uncover', 'wipe', 'circle', 'split'];
+  /** How much longer a gliding transition runs at a slide's data-transition-speed (fast, slow) than CONFIG.pushMs. */
+  const PUSH_SPEED_FACTORS = { fast: .5, slow: 1.85 };
+
+  /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
+      or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap). */
+  function pickTransition(index) {
+    let transition = scenes[index].dataset.transition || '';
+    const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
+    if (interrupted) {
+      stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
+        const shown = getComputedStyle(scene);
+        const turned = stage.dataset.transition === 'cube';   // (a cube's slides keep the stage's depth once it fades: css/04)
+        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transition: 'opacity var(--duration-fast) var(--ease-in), visibility 0s linear var(--duration-fast)' });
+      });
+      state.pushBusyUntil = 0;
+      transition = 'fade';
+    }
+    if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
+    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (PUSH_SPEED_FACTORS[scenes[index].dataset.transitionSpeed] || 1);
+    return transition;
+  }
+
   /** Shows slide `index`. showEndState: the slide was reached with Back, show its end. restore: { step, media } comes
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
@@ -26781,23 +26805,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
     const morphPlaces = runSafely('morph', () => slideMorph.capture(state.currentIndex >= 0 ? currentScene() : null), new Map());   // data-morph elements glide (section 7)
-    // the new slide's transition (CSS section 4), before it starts; a push over a slide zoomed in on a click, or while the
-    // last push still runs (quick Next): a fade instead (two pushes at once would leave a gap or overlap)
-    let transition = scenes[index].dataset.transition || '';
-    const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
-    if (interrupted) {
-      stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
-        const shown = getComputedStyle(scene);
-        const turned = stage.dataset.transition === 'cube';   // (a cube's slides keep the stage's depth once it fades: css/04)
-        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transition: 'opacity var(--duration-fast) var(--ease-in), visibility 0s linear var(--duration-fast)' });
-      });
-      state.pushBusyUntil = 0;
-      transition = 'fade';
-    }
-    if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
-    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * ({ fast: .5, slow: 1.85 }[scenes[index].dataset.transitionSpeed] || 1);
+    const transition = pickTransition(index);
     stage.dataset.transition = transition;
-    if (['uncover', 'wipe', 'circle', 'split'].includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
+    if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
     stage.dataset.transitionSpeed = scenes[index].dataset.transitionSpeed || '';   // and its speed (fast, slow)
     if (state.currentIndex >= 0) leaveScene(currentScene());
 
@@ -26971,6 +26981,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['scale', 'translate', 'transform-origin', 'transform', 'clip-path', 'mask-image', 'backface-visibility', 'transition'].forEach(name => scene.style.removeProperty(name));   // (and the place a quick Next froze it at)
     if (!scene.getAttribute('style')) scene.removeAttribute('style');
   }
+  /** Stops a slide's pending reset after it left (it came back before the reset ran) and drops its kept zoom. */
   function cancelPendingReset(scene) {
     dropKeptZoom(scene);   // (back before its reset: the stage's zoom decides again)
     if (!state.resetTimers.has(scene)) return;
@@ -27016,6 +27027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return true;
   }
 
+  /** Returns true when the current slide took the Back click itself (one step back). */
   function stepBackWithinScene(scene) {
     if (state.step <= 0) return false;
     state.step--;
@@ -27031,6 +27043,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     updatePresenterView();
   }
 
+  /** Shows the current click step of a slide and tells the other window, the screen reader and the timers. */
   function showCurrentStep(scene) {
     showRevealSteps(scene, state.step);
     screenReader.step(scene);   // (what the click brings in, said once)
@@ -27046,6 +27059,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      or the screen is black (B). ---- */
   const selfRunning = {
     timer: null,
+    /** Starts the wait of the current slide's data-advance again (none when it has none, or in the audience window). */
     schedule() {
       clearTimeout(this.timer);
       this.timer = null;
@@ -27054,6 +27068,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (sync.isAudience || !(seconds > 0)) return;
       this.timer = setTimeout(() => this.fire(), clamp(seconds, 1, CONFIG.selfRunningMaxSeconds) * 1000);
     },
+    /** The wait is over: the next click or slide, a loop back to the start, or a new wait while the editor or a black screen holds it. */
     fire() {
       this.timer = null;
       if (editorIsOpen() || deck.classList.contains('is-blank')) { this.schedule(); return; }   // (it waits, then tries again)
@@ -27087,6 +27102,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { return decodeURIComponent(raw); } catch (e) { return raw; }
   }
 
+  /** The slide the URL names (#name), else the first slide of the talk. */
   function slideIndexFromHash() {
     const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);
@@ -27788,6 +27804,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const keys = [...new Set(KEYS[action].map(keyLabel))];
     return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
+  /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
 
   /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
@@ -27823,7 +27840,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return result;
       } catch (e) { return this.saveFailed ? this.learned : {}; }   // (storage blocked: what was learned in this window stays)
     },
+    /** Reads the learned keys of this browser and puts them in KEYS. */
     load() { this.learned = this.read(); this.apply(); },
+    /** Keeps the learned keys in this browser (none: the entry is removed). */
     save() {
       this.saveFailed = false;
       try {
@@ -27857,13 +27876,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.step = 0;
       this.ask();
     },
+    /** Asks for the next button of the set-up. */
     ask() {
       this.status = ui('clicker.press', { action: this.nameOfAction(this.ACTIONS[this.step]), number: this.step + 1, count: this.ACTIONS.length });
       this.render();
     },
     /** Skip this button (keeps what it had), or Cancel (stops; what was learned stays). */
     skip() { this.step++; this.step < this.ACTIONS.length ? this.ask() : this.finish(); },
+    /** Stops the set-up or the test; what was learned stays. */
     cancel() { this.mode = ''; this.status = ''; this.render(); },
+    /** The set-up is done: says so. */
     finish() {
       this.mode = '';
       this.status = ui('clicker.done');
@@ -27875,6 +27897,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.status = this.mode === 'test' ? ui('clicker.testing') : '';
       this.render();
     },
+    /** Forgets the learned keys: the written keys only. */
     reset() {
       this.learned = {};
       this.mode = '';
@@ -27969,6 +27992,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!(number >= 1 && number <= talkLength())) return -1;
       return talkRoutes.sequence ? talkRoutes.sequence[number - 1] : number - 1;
     },
+    /** Shows the number being typed (and whether the talk has such a slide); it is dropped after a pause. */
     show() {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
@@ -27983,11 +28007,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.hint.classList.toggle('is-unknown', !known);
       this.hint.hidden = false;
     },
+    /** Goes to the slide of the typed number. */
     go() {
       const index = this.indexOf(Number(this.digits));
       this.cancel();
       if (index >= 0 && index !== state.currentIndex) goToSlide(index);
     },
+    /** Drops the number being typed and hides its hint. */
     cancel() {
       clearTimeout(this.timer);
       this.digits = '';
@@ -27995,6 +28021,67 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** While the settings panel is open: Esc closes it, Tab stays inside it, clicker keys close it and act, and other keys
+      belong to the panel while it has focus. True when the key was the panel's. */
+  function settingsPanelKey(event) {
+    if (!settingsPanel.isOpen()) return false;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      settingsPanel.close();
+      return true;
+    }
+    if (event.key === 'Tab') {
+      trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
+      return true;
+    }
+    // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a
+    // forgotten panel never blocks the talk. Exceptions: while you type in a time field, keys
+    // edit the field; Space/Enter on a panel button press that button.
+    const isClickerKey = ['PageDown', 'PageUp', 'F5'].includes(event.key);
+    const isDeckKey = isKey(event, 'next') || isKey(event, 'back') || isKey(event, 'blank');
+    const active = document.activeElement;
+    // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
+    const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
+    const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
+    if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return true;
+    settingsPanel.close(true);
+    return false;
+  }
+
+  /** Esc while presenting: ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
+      closes the presenter view, or closes a Present from here tab; the first that applies. */
+  function escapeKey() {
+    if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
+    else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
+    else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
+    else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
+    else if (presenter.panel) closePresenterView();
+    else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
+  }
+
+  /** The keys of the tools while presenting: spotlight, pen, zoom, drawers, captions, video, motion, first, last, full screen. */
+  function toolKey(event) {
+    if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
+    else if (isKey(event, 'pen')) ink.toggle('pen');
+    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
+    else if (isKey(event, 'wipeInk')) ink.wipe();
+    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
+    else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
+    else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
+    else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
+    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
+    else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
+    else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
+    else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
+    else if (isKey(event, 'bigger')) pointerTools.resize(1);
+    else if (isKey(event, 'smaller')) pointerTools.resize(-1);
+    else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
+    else if (isKey(event, 'first')) goToSlide(firstSlideOfTalk());   // (a skipped slide passed over)
+    else if (isKey(event, 'last')) goToSlide(lastSlideOfTalk());   // the last slide of the talk, not a backup
+    else if (isKey(event, 'fullscreen')) toggleFullscreen();
+  }
+
+  /** Every key press of the page: who takes it first, then the talk's own keys. */
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
@@ -28018,30 +28105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       textEditor.leaveField();
     }
     if (presenterFieldKey(event)) return;   // the hold message and the log's file type keep their keys (round 23A)
-    // While the panel is open: Esc closes it, Tab stays inside it, clicker keys close it and act,
-    // and other keys belong to the panel while it has focus.
-    if (settingsPanel.isOpen()) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        settingsPanel.close();
-        return;
-      }
-      if (event.key === 'Tab') {
-        trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
-        return;
-      }
-      // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a
-      // forgotten panel never blocks the talk. Exceptions: while you type in a time field, keys
-      // edit the field; Space/Enter on a panel button press that button.
-      const isClickerKey = ['PageDown', 'PageUp', 'F5'].includes(event.key);
-      const isDeckKey = isKey(event, 'next') || isKey(event, 'back') || isKey(event, 'blank');
-      const active = document.activeElement;
-      // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
-      const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
-      const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
-      if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return;
-      settingsPanel.close(true);
-    }
+    if (settingsPanelKey(event)) return;
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -28058,7 +28122,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       updatePresenterView();
       return;
     }
-    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
+    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
       event.preventDefault();
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return;
@@ -28091,32 +28155,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (isNext) { event.preventDefault(); goNext(); }
     else if (isBack) { event.preventDefault(); goBack(); }
-    else if (isKey(event, 'exitPresenter')) {
-      if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
-      else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
-      else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
-      else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
-      else if (presenter.panel) closePresenterView();
-      else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
-    }
-    else if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
-    else if (isKey(event, 'pen')) ink.toggle('pen');
-    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
-    else if (isKey(event, 'wipeInk')) ink.wipe();
-    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
-    else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
-    else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
-    else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
-    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
-    else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
-    else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
-    else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
-    else if (isKey(event, 'bigger')) pointerTools.resize(1);
-    else if (isKey(event, 'smaller')) pointerTools.resize(-1);
-    else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
-    else if (isKey(event, 'first')) goToSlide(firstSlideOfTalk());   // (a skipped slide passed over)
-    else if (isKey(event, 'last')) goToSlide(lastSlideOfTalk());   // the last slide of the talk, not a backup
-    else if (isKey(event, 'fullscreen')) toggleFullscreen();
+    else if (isKey(event, 'exitPresenter')) escapeKey();
+    else toolKey(event);
   }
 
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
@@ -28133,8 +28173,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
+    /** True when a touch is on the audience slide (not on the presenter view's own). */
     onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
 
+    /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
     start(event) {
       const touches = event.touches;
       if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
@@ -28148,6 +28190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       else this.gesture = null;
     },
+    /** A finger moves: the slide follows a swipe, moves when pinched bigger, or grows with a pinch. */
     move(event) {
       const g = this.gesture, touches = event.touches;
       if (!g) return;
@@ -28160,6 +28203,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       g.lastX = touches[0].clientX;
       g.lastY = touches[0].clientY;
     },
+    /** A finger lifts: a swipe or tap does its job, a pinch goes on as a move with the other finger. */
     end(event) {
       const g = this.gesture;
       if (!g) return;
@@ -28198,6 +28242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paint(this.x, this.y, this.zoom);   // (a swipe's shift ends)
       if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
     },
+    /** Two fingers: the slide grows or shrinks around the point between them. */
     pinch(touches) {
       const g = this.gesture, [a, b] = touches;
       const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
@@ -28243,6 +28288,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** Listens to the touches of the page (in the capture phase). */
   function setUpTouch() {
     // (the capture phase: touchView sees every touch first, and what it does not take, the slide's own parts get as usual)
     document.addEventListener('touchstart', event => touchView.start(event), { passive: true, capture: true });
