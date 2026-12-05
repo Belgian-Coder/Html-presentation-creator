@@ -610,6 +610,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .agenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 40px 32px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
 .agenda-item:hover, .agenda-item:focus-visible { border-color: var(--color-accent); transform: translateY(-4px); }
+.agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+@media (forced-colors: active) { .agenda-item:focus-visible { outline: 3px solid Highlight; } }   /* (high contrast: the focus ring stays) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .agenda-item:is(:hover, :focus-visible) { transform: none; } }
 .agenda-item b { font-family: var(--font-display); font-size: 2.6rem; line-height: 1.1; }
 .agenda-item small { font-size: 1.7rem; line-height: 1.3; color: var(--color-text-muted); }
 .agenda-number { font-family: var(--font-mono); font-size: 1.9rem; font-weight: 700; color: var(--color-accent); margin-bottom: 18px; }
@@ -14589,7 +14592,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.focusTopLeft": "Top left",
   "editor.focusTopRight": "Top right",
   "editor.focusBottomLeft": "Bottom left",
-  "editor.focusBottomRight": "Bottom right"
+  "editor.focusBottomRight": "Bottom right",
+  "toast.withButton": "{message} Button: {label}. Press Alt+T to reach it.",
+  "editor.checkGoLabel": "Go to {title}"
 }
 </script>
 
@@ -16337,8 +16342,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
-    announce(message, true);
-    setTimeout(() => fadeOut(toast), action ? CONFIG.toastActionMs : CONFIG.toastMs);
+    announce(action ? ui('toast.withButton', { message, label: action.label }) : message, true);   // (a button is said, and how to reach it: Alt+T)
+    if (!action) { setTimeout(() => fadeOut(toast), CONFIG.toastMs); return; }
+    let left = CONFIG.toastActionMs, started = Date.now(), timer = 0;
+    const run = () => { started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
+    const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), 2000); };
+    const resume = () => { if (!timer && !toast.matches(':hover, :focus-within') && toast.isConnected) run(); };
+    const reach = event => {   // Alt+T: the keyboard goes to the message's button
+      if (!toast.isConnected) { done(); return; }
+      if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 't') { event.preventDefault(); event.stopPropagation(); button.focus({ preventScroll: true }); }
+    };
+    const done = () => { clearTimeout(timer); window.removeEventListener('keydown', reach, true); };
+    toast.addEventListener('pointerenter', pause);
+    toast.addEventListener('focusin', pause);
+    toast.addEventListener('pointerleave', () => setTimeout(resume));
+    toast.addEventListener('focusout', () => setTimeout(resume));
+    window.addEventListener('keydown', reach, true);
+    run();
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {
@@ -39383,7 +39403,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
       const strip = document.createElement('div');
       strip.className = 'starter-themes';
-      strip.setAttribute('role', 'group');
+      strip.setAttribute('role', 'radiogroup');   // (one Tab stop; the arrows choose: a roving tabindex)
       strip.setAttribute('aria-label', ui('editor.starterThemes'));
       strip.innerHTML = '<span class="starter-themes-label"></span>';
       strip.firstChild.textContent = ui('editor.starterThemes');
@@ -39396,7 +39416,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         swatch.dataset.theme = name;
         swatch.title = name;
         swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name }));
-        swatch.setAttribute('aria-pressed', 'false');
+        swatch.setAttribute('role', 'radio');
+        swatch.setAttribute('aria-checked', 'false');
+        swatch.tabIndex = strip.children.length === 1 ? 0 : -1;
         swatch.style.setProperty('--sw-back', isHexColor(colors['--color-background']) ? colors['--color-background'] : '#222');
         swatch.style.setProperty('--sw-accent', isHexColor(colors['--color-accent']) ? colors['--color-accent'] : '#2bb');
         swatch.style.setProperty('--sw-text', isHexColor(colors['--color-text']) ? colors['--color-text'] : '#eee');
@@ -39410,9 +39432,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (undoTrial) { undoTrial(); undoTrial = null; }
         chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
         if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
-        strip.querySelectorAll('.starter-swatch').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.theme === chosenTheme)));
+        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === chosenTheme)); other.tabIndex = other === swatch ? 0 : -1; });
         grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : title); });
         this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
+      });
+      strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
+        const swatches = Array.from(strip.querySelectorAll('.starter-swatch')), at = swatches.indexOf(event.target);
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = swatches[event.key === 'Home' ? 0 : event.key === 'End' ? swatches.length - 1 : (at + step + swatches.length) % swatches.length];
+        next.focus();
+        if (next.getAttribute('aria-checked') !== 'true') next.click();
       });
       grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
@@ -39424,6 +39456,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
       }));
       scaleThumbnails(grid);
+      const first = grid.querySelector('.starter-tile');
+      if (first && !editorTouch.on) first.focus({ preventScroll: true });   // (the keyboard starts on the starter, not on the window's close button)
       if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
         grid.hasPaging = true;
         grid.stopPaging = watchGalleryPreview(grid, tile => {
@@ -39522,13 +39556,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
       const count = this.modelScenes().length;
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="editor-buttons"><button type="button" class="is-primary new-here"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p><div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
       grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
       grid.querySelector('.new-here').textContent = ui('editor.newHere');
       grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
       grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName));
       grid.querySelector('.new-file').addEventListener('click', () => { this.closeDialog(); this.newPresentationFile(starterId, themeName); });
+      dialog.setAttribute('aria-describedby', 'newHereNote');   // (the warning is read with the window's title)
       grid.querySelector('.new-here').focus();
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
@@ -40660,6 +40695,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelector('.editor-template-grid').whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
       dialog.querySelector('#editorDialogTitle').textContent = title;
+      dialog.removeAttribute('aria-describedby');   // (a window that has a warning sets it again after this)
       const badge = dialog.querySelector('.editor-dialog-icon');   // (a picture before the title: the window's kind)
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
       badge.hidden = !(options && options.icon);
@@ -40815,9 +40851,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const section = control && control.closest('.editor-section');
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
     },
+    /** A named field: its label, the control and an optional note that describes it. */
     field(label, inputHtml, note) {
       const number = inputHtml.match(/<input type="number"[^>]*>/), scrubs = number && !/disabled|data-step-by/.test(number[0]);   // (a number's name can be dragged; a stepper's cannot)
-      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"' + (note ? ' title="' + escapeHtml(note) + '"' : '') + '><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</label>';
+      if (!note) return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + '</label>';
+      const id = 'fieldNote' + (this.noteCount = (this.noteCount || 0) + 1);   // the note describes the field (aria-describedby); it is left out of the field's name
+      const described = /aria-describedby/.test(inputHtml) ? inputHtml : inputHtml.replace(/<(input|select|textarea)\b/, match => match + ' aria-describedby="' + id + '"');
+      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
     },
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */
@@ -53001,7 +53041,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + (group.kind === 'route' && group.items.length > 1 ? '<ul class="editor-check-lines">' + group.items.map(item => '<li>' + escapeHtml(item[5]) + '</li>').join('') + '</ul>' : '') +'</p>' +
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(this.countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
-          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
+          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: (group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name') })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
@@ -54234,6 +54274,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const active = document.activeElement;
       const canvasText = !!active && active.isContentEditable && editor.element.querySelector('.editor-canvas').contains(active);   // (typing in a slide text: Tab goes to the next element too, selected)
+      if (event.key === 'Tab' && !withModifier && !event.altKey && !event.shiftKey && !element && (!active || active === document.body)) {   // the keyboard is nowhere yet: Tab starts at the top bar
+        const first = Array.from(editor.element.querySelectorAll('.editor-bar button')).find(button => button.getClientRects().length && !button.disabled);
+        if (first) { event.preventDefault(); first.focus(); return true; }
+      }
       if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!editorForm.on && !this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
         const list = this.selectableElements();
         let index = list.indexOf(element);
@@ -62867,6 +62911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.style.setProperty('--sheet-cover', cover + 'px');
       element.classList.toggle('sheet-open', sheetOpen);
       element.classList.toggle('has-drawer', this.compact && (open('left') || (!this.sheet && !beside && open('right'))));
+      ['left', 'right'].forEach(side => { const dock = editorCommands.dockOf(side); if (dock) dock.inert = this.isFolded(side) && !open(side); });   // (a closed drawer off the screen: no Tab stops, nothing for a screen reader)
       const slides = element.querySelector('.editor-compact-slides'), panel = element.querySelector('.editor-compact-panel');
       if (slides) slides.setAttribute('aria-pressed', String(open('left') || !this.isFolded('left')));
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
@@ -64922,6 +64967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
     editor.renderAll();
     editor.savedPulse();
+    announce(ui('editor.savedPulse'), true);   // (the pill is hidden from screen readers: they hear it here)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own

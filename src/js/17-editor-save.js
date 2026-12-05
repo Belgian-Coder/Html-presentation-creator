@@ -425,7 +425,7 @@
       let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
       const strip = document.createElement('div');
       strip.className = 'starter-themes';
-      strip.setAttribute('role', 'group');
+      strip.setAttribute('role', 'radiogroup');   // (one Tab stop; the arrows choose: a roving tabindex)
       strip.setAttribute('aria-label', ui('editor.starterThemes'));
       strip.innerHTML = '<span class="starter-themes-label"></span>';
       strip.firstChild.textContent = ui('editor.starterThemes');
@@ -438,7 +438,9 @@
         swatch.dataset.theme = name;
         swatch.title = name;
         swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name }));
-        swatch.setAttribute('aria-pressed', 'false');
+        swatch.setAttribute('role', 'radio');
+        swatch.setAttribute('aria-checked', 'false');
+        swatch.tabIndex = strip.children.length === 1 ? 0 : -1;
         swatch.style.setProperty('--sw-back', isHexColor(colors['--color-background']) ? colors['--color-background'] : '#222');
         swatch.style.setProperty('--sw-accent', isHexColor(colors['--color-accent']) ? colors['--color-accent'] : '#2bb');
         swatch.style.setProperty('--sw-text', isHexColor(colors['--color-text']) ? colors['--color-text'] : '#eee');
@@ -452,9 +454,19 @@
         if (undoTrial) { undoTrial(); undoTrial = null; }
         chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
         if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
-        strip.querySelectorAll('.starter-swatch').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.theme === chosenTheme)));
+        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === chosenTheme)); other.tabIndex = other === swatch ? 0 : -1; });
         grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : title); });
         this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
+      });
+      strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
+        const swatches = Array.from(strip.querySelectorAll('.starter-swatch')), at = swatches.indexOf(event.target);
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = swatches[event.key === 'Home' ? 0 : event.key === 'End' ? swatches.length - 1 : (at + step + swatches.length) % swatches.length];
+        next.focus();
+        if (next.getAttribute('aria-checked') !== 'true') next.click();
       });
       grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
@@ -466,6 +478,8 @@
         add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
       }));
       scaleThumbnails(grid);
+      const first = grid.querySelector('.starter-tile');
+      if (first && !editorTouch.on) first.focus({ preventScroll: true });   // (the keyboard starts on the starter, not on the window's close button)
       if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
         grid.hasPaging = true;
         grid.stopPaging = watchGalleryPreview(grid, tile => {
@@ -564,13 +578,14 @@
       const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
       const count = this.modelScenes().length;
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="editor-buttons"><button type="button" class="is-primary new-here"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p><div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
       grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
       grid.querySelector('.new-here').textContent = ui('editor.newHere');
       grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
       grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName));
       grid.querySelector('.new-file').addEventListener('click', () => { this.closeDialog(); this.newPresentationFile(starterId, themeName); });
+      dialog.setAttribute('aria-describedby', 'newHereNote');   // (the warning is read with the window's title)
       grid.querySelector('.new-here').focus();
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */

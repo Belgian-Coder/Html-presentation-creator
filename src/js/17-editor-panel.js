@@ -291,6 +291,7 @@
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelector('.editor-template-grid').whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
       dialog.querySelector('#editorDialogTitle').textContent = title;
+      dialog.removeAttribute('aria-describedby');   // (a window that has a warning sets it again after this)
       const badge = dialog.querySelector('.editor-dialog-icon');   // (a picture before the title: the window's kind)
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
       badge.hidden = !(options && options.icon);

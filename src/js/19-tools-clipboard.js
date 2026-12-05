@@ -325,6 +325,10 @@
       }
       const active = document.activeElement;
       const canvasText = !!active && active.isContentEditable && editor.element.querySelector('.editor-canvas').contains(active);   // (typing in a slide text: Tab goes to the next element too, selected)
+      if (event.key === 'Tab' && !withModifier && !event.altKey && !event.shiftKey && !element && (!active || active === document.body)) {   // the keyboard is nowhere yet: Tab starts at the top bar
+        const first = Array.from(editor.element.querySelectorAll('.editor-bar button')).find(button => button.getClientRects().length && !button.disabled);
+        if (first) { event.preventDefault(); first.focus(); return true; }
+      }
       if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!editorForm.on && !this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
         const list = this.selectableElements();
         let index = list.indexOf(element);

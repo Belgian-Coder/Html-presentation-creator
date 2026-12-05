@@ -302,6 +302,7 @@
       element.style.setProperty('--sheet-cover', cover + 'px');
       element.classList.toggle('sheet-open', sheetOpen);
       element.classList.toggle('has-drawer', this.compact && (open('left') || (!this.sheet && !beside && open('right'))));
+      ['left', 'right'].forEach(side => { const dock = editorCommands.dockOf(side); if (dock) dock.inert = this.isFolded(side) && !open(side); });   // (a closed drawer off the screen: no Tab stops, nothing for a screen reader)
       const slides = element.querySelector('.editor-compact-slides'), panel = element.querySelector('.editor-compact-panel');
       if (slides) slides.setAttribute('aria-pressed', String(open('left') || !this.isFolded('left')));
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
