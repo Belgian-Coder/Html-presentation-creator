@@ -28,8 +28,8 @@
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
 .fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin 3.2s linear 1; }   /* (round 26B: one turn of the border light, then the border rests) */
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow 2.4s ease-in-out 1; }   /* (round 26B: it glows up once and stays) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin var(--duration-step) var(--ease-in-out) 1; }   /* (round 26B: one turn of the border light, then the border rests) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow var(--duration-step) ease-in-out 1; }   /* (round 26B: it glows up once and stays) */
 @keyframes plan-spin { to { --plan-angle: 360deg; } }
 @keyframes plan-glow { from { opacity: 0; } to { opacity: 1; } }
 .fx-plans.fx-paused .plan-card, .fx-plans.fx-paused .plan-card::before, .fx-plans.fx-paused .plan-card::after { animation-play-state: paused; }
@@ -131,10 +131,9 @@
 .fx-browser.fx-live .fx-loading { display: block; position: absolute; left: 0; right: 0; top: 56px; height: 3px; background: var(--color-accent); transform-origin: left; transform: scaleX(0); opacity: 0; }
 .fx-browser.fx-live .fx-site > * { opacity: 0; }
 /* click 1: the sequence (times in seconds from the click) */
-.fx-browser.fx-live .fx-click.is-revealed ~ .fx-typed { animation: fx-browser-type 1.6s steps(var(--n)) .3s both, fx-browser-caret .5s steps(1) .3s 4 alternate both; }
-.fx-browser.fx-live .fx-click.is-revealed ~ .fx-loading { animation: fx-browser-load 1.5s var(--ease-in-out) 2.1s both; }
-.fx-browser.fx-live .fx-click.is-revealed ~ .fx-view .fx-site > * { animation: fx-browser-block .55s var(--ease-out) calc(3.6s + var(--fx-i, 12) * .22s) both; }
-.fx-browser.fx-live .fx-click.is-revealed ~ .fx-view .fx-site { animation: fx-browser-scroll 9s var(--ease-in-out) 6.6s both; }
+.fx-browser.fx-live .fx-click.is-revealed ~ .fx-typed { animation: fx-browser-type .3s steps(var(--n)) .05s both, fx-browser-caret .15s steps(1) .05s 2 alternate both; }
+.fx-browser.fx-live .fx-click.is-revealed ~ .fx-loading { animation: fx-browser-load .3s var(--ease-in-out) .35s both; }
+.fx-browser.fx-live .fx-click.is-revealed ~ .fx-view .fx-site > * { animation: fx-browser-block .22s var(--ease-out) calc(.55s + var(--fx-i, 12) * .012s) both; }
 .fx-browser .fx-site > :nth-child(1) { --fx-i: 0; } .fx-browser .fx-site > :nth-child(2) { --fx-i: 1; } .fx-browser .fx-site > :nth-child(3) { --fx-i: 2; } .fx-browser .fx-site > :nth-child(4) { --fx-i: 3; }
 .fx-browser .fx-site > :nth-child(5) { --fx-i: 4; } .fx-browser .fx-site > :nth-child(6) { --fx-i: 5; } .fx-browser .fx-site > :nth-child(7) { --fx-i: 6; } .fx-browser .fx-site > :nth-child(8) { --fx-i: 7; }
 .fx-browser .fx-site > :nth-child(9) { --fx-i: 8; } .fx-browser .fx-site > :nth-child(10) { --fx-i: 9; } .fx-browser .fx-site > :nth-child(11) { --fx-i: 10; } .fx-browser .fx-site > :nth-child(12) { --fx-i: 11; }
@@ -142,13 +141,10 @@
 .fx-browser.fx-live.fx-done .fx-typed { width: calc(var(--n) * 1ch); animation: none !important; }
 .fx-browser.fx-live.fx-done .fx-loading { animation: none !important; opacity: 0; }
 .fx-browser.fx-live.fx-done .fx-site > * { opacity: 1; animation: none !important; }
-.fx-browser.fx-live.fx-done .fx-site { animation: none !important; }
 @keyframes fx-browser-type { to { width: calc(var(--n) * 1ch); } }
 @keyframes fx-browser-caret { to { border-right-color: var(--color-accent); } }
 @keyframes fx-browser-load { 0% { transform: scaleX(0); opacity: 1; } 85% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
 @keyframes fx-browser-block { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes fx-browser-scroll { 0%, 4% { transform: none; } 45%, 55% { transform: translateY(calc(-100% + var(--fx-view-h) - 20px)); } 96%, 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-browser .fx-site { animation: none !important; } }
 
 /* ---- fx-chat: a chat panel; each click shows "typing..." then the next bubble, which pushes the older ones up ---- */
 .fx-chat { position: relative; box-sizing: border-box; width: 1000px; height: 540px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 84px 28px 20px; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .25); }
@@ -167,8 +163,8 @@
 /* live: messages are not on screen until their click (and "typing...") */
 .fx-chat.fx-live .fx-msg[data-reveal-step] { display: none; opacity: 1; transform: none; transition: none; }
 .fx-chat.fx-live .fx-msg[data-reveal-step].fx-in { display: flex; }
-.fx-chat.fx-live .fx-msg[data-reveal-step].fx-pop { animation: fx-chat-pop .5s var(--ease-pop) both; }
-.fx-chat.fx-live .fx-typing.fx-on { display: flex; animation: fx-chat-pop .35s var(--ease-pop) both; }
+.fx-chat.fx-live .fx-msg[data-reveal-step].fx-pop { animation: fx-chat-pop .35s var(--ease-pop) both; }
+.fx-chat.fx-live .fx-typing.fx-on { display: flex; animation: fx-chat-pop .2s var(--ease-pop) both; }
 .fx-chat.fx-live .fx-typing.fx-on i { animation: fx-chat-dot 1s var(--ease-in-out) infinite; }
 .fx-chat.fx-live .fx-typing.fx-on i:nth-child(2) { animation-delay: .15s; }
 .fx-chat.fx-live .fx-typing.fx-on i:nth-child(3) { animation-delay: .3s; }

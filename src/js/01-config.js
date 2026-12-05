@@ -9,6 +9,7 @@
   const CONFIG = {
     stage: { width: 1600, height: 900 },              // design size of a slide, in px
     stepZoomLevel: 1.6, stepZoomMs: 900,             // (how long the glide takes: as in css/04)                               // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise)
+    stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,
     slowTransitionFactor: 2,
