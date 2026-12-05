@@ -127,6 +127,10 @@
 }
 .gallery-tile[data-kind="slide"] { --from-t: translateX(100%); --to-t: translateX(-35%); --to-o: 0; }
 .gallery-tile[data-kind="fade"] { --from-o: 0; }
+.gallery-tile[data-kind="morph"] { --from-o: 0; --to-o: 0; }
+.gallery-tile[data-kind="morph"] .tile-new b { display: inline-block; animation: tile-morph 1.8s var(--ease-in-out, ease-in-out) -.77s infinite paused; }   /* (the letter glides from the old place to the new) */
+.gallery-tile[data-kind="morph"]:is(:hover, :focus-visible) .tile-new b { animation-play-state: running; }
+@keyframes tile-morph { 0%, 18% { transform: translate(-30%, 25%) scale(1.4); } 68%, 100% { transform: none; } }
 .gallery-tile[data-kind="zoom"] { --from-t: scale(.55); --from-o: 0; }
 .gallery-tile[data-kind="rise"] { --from-t: translateY(70%); --from-o: 0; }
 .gallery-tile[data-kind="blur"] { --from-f: blur(5px); --from-o: 0; }

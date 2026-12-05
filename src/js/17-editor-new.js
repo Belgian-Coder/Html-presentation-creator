@@ -269,6 +269,7 @@
         editorTools.markLayoutSamples(first);
         slides = [first];
       }
+      if (slides[0]) slides[0].setAttribute('data-opening', 'cinematic');   // a new deck opens with the cinematic title opening (section 8)
       return slides;
     },
     /** New presentation, step 2: how to start, in this file (the slides are replaced, one undo step) or in a new file. themeName: the theme chosen in step 1 ('' keeps the file's own). */
@@ -302,6 +303,7 @@
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
           ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
           this.useStarterLang(this.model);
+          this.model.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
           this.model.title = this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
@@ -332,6 +334,7 @@
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = this.newDeckTitle();
         this.useStarterLang(copy);
+        copy.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },
