@@ -39,7 +39,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-audience-analysis-2.css, 330 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 387 lines: Sections 6-7z: shared animations, per-slide styles, design pass
 - css/controls.css, 273 lines: Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles
-- css/presenter.css [presenter], 355 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
+- css/presenter.css [presenter], 356 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
 - css/presenter-2.css [presenter], 320 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 346 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check

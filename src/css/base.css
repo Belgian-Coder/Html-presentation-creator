@@ -135,5 +135,5 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .logo:has(> img[data-asset="img/logo-placeholder.svg"]):not(.editor-stage > .logo) { display: none; }
 .editor-stage[data-slide] > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { transform: none; }   /* (the hint keeps its corner: not over the big title) */
 :is(.stage, .print-stage, .editor-stage)[data-slide="title"] .logo:not([data-large="off"]), :is(.stage, .print-stage, .editor-stage)[data-slide="thanks"] .logo:not([data-large="off"]) { transform: translate(var(--logo-large-x), var(--logo-large-y)); }
-.stage:has(> .scene.is-active[data-hide-logo]) .logo, :is(.print-stage, .editor-stage):has(> .scene[data-hide-logo]) .logo { opacity: 0; pointer-events: none; transition-delay: 0s; }
+.stage:has(> .scene.is-active[data-hide-logo]) .logo, :is(.print-stage, .editor-stage):has(> .scene[data-hide-logo]) .logo, .print-stage:has(> .deck > .scene[data-hide-logo]) .logo { opacity: 0; pointer-events: none; transition-delay: 0s; }
 

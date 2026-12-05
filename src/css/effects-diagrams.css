@@ -452,7 +452,7 @@
   to { --fx-orbit-a: calc(var(--fx-orbit-a0) + 360deg); }
 }
 .fx-orbit.fx-live .fx-items span { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.still-slide .fx-orbit .fx-items > li:nth-child(even) span { display: none; }   /* (a still copy: the inner ring shows names only, its notes would overlap the core) */
+.still-slide:not(.editor-stage) .fx-orbit .fx-items > li:nth-child(even) span { display: none; }   /* (a still copy: the inner ring shows names only, its notes would overlap the core) */
 
 /* a click: everything stops, the chosen item grows */
 .fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }

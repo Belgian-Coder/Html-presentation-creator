@@ -430,7 +430,7 @@
     };
     list.addEventListener('pointerover', over);
     list.addEventListener('focusin', over);
-    list.addEventListener('pointerleave', stop);
+    list.addEventListener('pointerleave', () => { if (!document.documentElement.matches(':active-view-transition')) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
     return stop;
   }
 
