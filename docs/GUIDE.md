@@ -389,7 +389,8 @@ Tips for single layouts:
 - **Unit** sets the unit for the whole chart ("%", "k€", "mln"). A unit such as k€ or mln means the numbers are already counted in it, so the axis does not shorten them again.
 - **Callouts:** select a number cell, type the note and the click it comes with.
 - **Import CSV…** (or drop a file on the grid) and **Export CSV** use `;` between cells in a decimal-comma deck. **Copy all** puts tab text on the clipboard that pastes straight into Excel.
-- **Undo:** **Done** (or Esc) leaves the grid as one undo step; Ctrl+Z and Ctrl+Y work inside it too. A cell that is no number gets a red mark and is left out.
+- **Undo:** **Done** (or Esc, or Ctrl+Enter) leaves the grid as one undo step; Ctrl+Z and Ctrl+Y work inside it too. A cell that is no number gets a red mark and is left out.
+- **Keys, as in Excel:** **Enter** after a run of **Tab**s goes to the column where you started, one row down. **Enter** or **↓** in the last row adds a row; **Tab** or **→** right after typing in the last column of a chart adds a series (a chart of one series gets a second). **Ctrl+Home** and **Ctrl+End** go to the first and last cell. **Shift+Space** selects the row, **Ctrl+Space** the column. **Ctrl+−** deletes the row (or the selected series), **Ctrl+Shift+=** inserts an empty one. **Space** on a selected row switches its highlight. **Esc** in a cell first takes back what you typed there; a second **Esc** closes. Screen readers hear each step in the status line, and the keyboard goes back to the *Edit as a grid…* button.
 
 **Numbers in your own language.** *All slides* (the deck tab) › *Numbers* picks "1,234.5" or "1.234,5" for charts and counted numbers; by default the language of the slides decides. Charts show a negative number left out of a 100% stacked bar as "negative: not shown", and *Check my slides* lists it.
 

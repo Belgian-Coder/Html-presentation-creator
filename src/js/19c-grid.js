@@ -18,22 +18,43 @@
     },
     /** Moves the typing to a cell and selects its text, so typing replaces it. */
     goTo(input) { input.focus(); input.select(); },
-    /** Spreadsheet keys in a cell: Enter and ↓ go down, Shift+Enter and ↑ up, ← and → go sideways at the edge of the text (Tab goes on as usual).
-        Enter below the last row calls `atEnd` (a grid that can grow adds a row), else the cell is left. */
+    /** Spreadsheet keys in a cell: Enter and ↓ go down, Shift+Enter and ↑ up, ← and → go sideways at the edge of the text, Ctrl+Home and Ctrl+End the first and last cell (Tab goes on as usual).
+        Enter after a run of Tabs goes to the column where the Tabs started, one row down (as in Excel). Enter or ↓ below the last row calls `atEnd(input, column)` (a grid that can grow adds a row), else Enter leaves the cell. */
     onKey(event, atEnd) {
       const input = event.target;
-      if (!input.matches('[data-r][data-c]') || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!input.matches('[data-r][data-c]') || event.altKey) return;
       const { key, shiftKey } = event, whole = input.selectionStart === 0 && input.selectionEnd === input.value.length;
+      if (event.ctrlKey || event.metaKey) {
+        if (shiftKey || (key !== 'Home' && key !== 'End')) return;
+        const all = input.closest('table').querySelectorAll('input[data-r][data-c]');
+        event.preventDefault();
+        this.tabRun = null;
+        if (all.length) this.goTo(key === 'Home' ? all[0] : all[all.length - 1]);
+        return;
+      }
+      if (key === 'Tab') { if (shiftKey) this.tabRun = null; else this.noteTab(input); return; }
+      const run = key === 'Enter' && !shiftKey && this.runOf(input);
       let target;
-      if (key === 'Enter') target = this.near(input, shiftKey ? -1 : 1, 0);
+      if (key === 'Enter') target = this.near(input, shiftKey ? -1 : 1, run ? run.column - Number(input.dataset.c) : 0);
       else if (!shiftKey && (key === 'ArrowDown' || key === 'ArrowUp')) target = this.near(input, key === 'ArrowDown' ? 1 : -1, 0);
       else if (!shiftKey && key === 'ArrowLeft' && (whole || input.selectionEnd === 0)) target = this.near(input, 0, -1);
       else if (!shiftKey && key === 'ArrowRight' && (whole || input.selectionStart === input.value.length)) target = this.near(input, 0, 1);
       else return;
       event.preventDefault();
+      this.tabRun = null;
       if (target) this.goTo(target);
-      else if (key === 'Enter' && !shiftKey && atEnd) atEnd(input);
+      else if ((key === 'Enter' || key === 'ArrowDown') && !shiftKey && atEnd) atEnd(input, run ? run.column : Number(input.dataset.c));
       else if (key === 'Enter') input.blur();   // (the change is written first)
+    },
+    /** Notes a Tab from `input`: the first Tab of a run keeps the column it started in (Enter goes back to it, one row down). */
+    noteTab(input) {
+      const home = input.closest('.data-box') || input.closest('table'), row = Number(input.dataset.r);
+      if (!this.tabRun || this.tabRun.home !== home || this.tabRun.row !== row) this.tabRun = { home, row, column: Number(input.dataset.c) };
+    },
+    /** The run of Tabs `input` is in ({ column }), or null. */
+    runOf(input) {
+      const run = this.tabRun, home = input.closest('.data-box') || input.closest('table');
+      return run && run.home === home && run.row === Number(input.dataset.r) && run.column < Number(input.dataset.c) ? run : null;
     },
     /** The text of a paste and whether it came from a spreadsheet (an HTML table comes with it: only tabs separate its cells, a decimal comma stays in its cell). */
     clip(event) {
@@ -152,7 +173,7 @@
       form.innerHTML = '<span class="grid-note-name"></span><input data-note-text maxlength="80" aria-label="' + escapeHtml(ui('grid.noteText')) + '" placeholder="' + escapeHtml(ui('grid.noteText')) + '">' +
         '<label>' + escapeHtml(ui('grid.noteClick')) + ' <input type="number" min="0" max="30" data-note-step aria-label="' + escapeHtml(ui('grid.noteClick')) + '" placeholder="' + escapeHtml(ui('grid.noteAuto')) + '"></label>' +
         '<button type="button" data-note-clear>' + escapeHtml(ui('grid.noteRemove')) + '</button>';
-      state.box.appendChild(form);
+      (state.tail || state.box).appendChild(form);
       state.form = form;
       this.noteShow(state);
     },

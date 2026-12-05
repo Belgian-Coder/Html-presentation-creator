@@ -325,11 +325,12 @@
       const dialog = this.element.querySelector('.editor-dialog');
       const grid = dialog.querySelector('.editor-template-grid');
       if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
+      const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes, written before the window goes)
+      grid.whenClosed = null;
+      const back = closed ? closed() : null;   // (it may answer where the keyboard goes: the panel was drawn again)
       this.element.classList.remove('has-dialog');
       modalWindow.hide(dialog);
-      const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes)
-      grid.whenClosed = null;
-      if (closed) closed();
+      if (typeof back === 'function') { back(); setTimeout(back, 0); }   // (again after a panel drawn later)
       this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
       dialog.querySelector('.editor-template-grid').classList.remove('is-overview');
     },
