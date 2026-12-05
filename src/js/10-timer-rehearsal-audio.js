@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player).
-//@ uses: editor, rehearsals, showToast, byId, deck, editorIsOpen, state, formatMinutesSeconds, listenToLevel, presenter (from 17-editor-core, 10-timer-rehearsals, 03-helpers, 02-state, 01-config, 17-editor-narration)
+//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, askMicrophone, releaseMicrophone, makeRecorder, listenToLevel (from 03-helpers, 01-config, 10-rehearsals, 04-texts, 10-timer, 02-state, 17-editor-core, 17-editor-narration)
 //@ where: shared
   /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
@@ -456,13 +456,15 @@
     return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
   }
 
-  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05". */
-  function formatClockTime(date) {
-    return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
+  function formatClockTime(date, withSeconds) {
+    const two = number => String(number).padStart(2, '0');
+    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
   }
 
-  /** Next clicks left before the next slide. */
-  function clicksLeft() {
-    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
+  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
+  function formatDay(date) {
+    const two = number => String(number).padStart(2, '0');
+    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
   }
 

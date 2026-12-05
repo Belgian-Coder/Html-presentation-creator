@@ -1,5 +1,5 @@
 //@ Section 12b: hold screen and event log.
-//@ uses: presenter, showToast, sendToPeer, sync, peerWindow, sendSnapshot, stage, deck (from 10-timer-rehearsals, 03-helpers, 05-sync, 02-state, 10-timer-routes-stills, 10-timer-rehearsal-audio)
+//@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav (from 05-sync, 10-timer, 03-helpers, 04-texts, 10-presenter-bridges, 10b-presenter-more, 02-state, 10-stills-print)
 //@ where: presenter-only
   /* ===========================================================================
      12b. HOLD SCREEN AND EVENT LOG (round 23A)
@@ -168,16 +168,6 @@
       this.save();
       this.render();
     },
-    /** "14:32:05" */
-    clockOf(at) {
-      const date = new Date(at), two = number => String(number).padStart(2, '0');
-      return two(date.getHours()) + ':' + two(date.getMinutes()) + ':' + two(date.getSeconds());
-    },
-    /** "2026-11-30" */
-    dayOf(at) {
-      const date = new Date(at), two = number => String(number).padStart(2, '0');
-      return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
-    },
     /** The panel's buttons. */
     setUp(panel) {
       this.shown = -1;
@@ -214,7 +204,7 @@
       }
       list.replaceChildren(...this.entries.map(entry => {
         const line = document.createElement('li'), time = document.createElement('time'), elapsed = document.createElement('span'), words = document.createElement('span');
-        time.textContent = this.clockOf(entry.at);
+        time.textContent = formatClockTime(new Date(entry.at), true);
         elapsed.className = 'presenter-log-elapsed';
         elapsed.textContent = formatDuration(entry.elapsed);
         words.textContent = ui('log.kind.' + entry.kind) + ': ' + entry.text;
@@ -241,10 +231,10 @@
       if (csv) {
         const cell = value => { let words = String(value); if (/^[=+\-@\t\r]/.test(words)) words = "'" + words; return '"' + words.replace(/"/g, '""') + '"'; };
         const head = [ui('log.colTime'), ui('log.colElapsed'), ui('log.colEvent'), ui('log.colDetails')].map(cell).join(',');
-        content = '\ufeff' + [head].concat(this.entries.map(entry => [this.dayOf(entry.at) + ' ' + this.clockOf(entry.at), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
+        content = '\ufeff' + [head].concat(this.entries.map(entry => [formatDay(new Date(entry.at)) + ' ' + formatClockTime(new Date(entry.at), true), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
       } else {
-        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: this.dayOf(this.entries[0].at) }) + '\r\n\r\n' +
-          this.entries.map(entry => this.clockOf(entry.at) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
+        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: formatDay(new Date(this.entries[0].at)) }) + '\r\n\r\n' +
+          this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
       }
       const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
       downloadFile(name, content, csv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');

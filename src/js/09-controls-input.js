@@ -1,5 +1,5 @@
 //@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind.
-//@ uses: CONFIG, state, byId, sync, presenter, deck, modalWindow, isKey (from 01-config, 02-state, 05-sync, 10-timer-rehearsals, 09-controls-modal)
+//@ uses: presenter, motion, mediaCaptions, editor, ui, escapeHtml, byId, settingsPanel, hasPresenterView, presenterView (from 10-timer, 05-sync, 07-components-media, 17-editor-core, 04-texts, 03-helpers, 02-state, 13-settings)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */
@@ -51,6 +51,7 @@
     const keys = [...new Set(KEYS[action].map(keyLabel))];
     return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
+  /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
 
   /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
@@ -86,7 +87,9 @@
         return result;
       } catch (e) { return this.saveFailed ? this.learned : {}; }   // (storage blocked: what was learned in this window stays)
     },
+    /** Reads the learned keys of this browser and puts them in KEYS. */
     load() { this.learned = this.read(); this.apply(); },
+    /** Keeps the learned keys in this browser (none: the entry is removed). */
     save() {
       this.saveFailed = false;
       try {
@@ -120,13 +123,16 @@
       this.step = 0;
       this.ask();
     },
+    /** Asks for the next button of the set-up. */
     ask() {
       this.status = ui('clicker.press', { action: this.nameOfAction(this.ACTIONS[this.step]), number: this.step + 1, count: this.ACTIONS.length });
       this.render();
     },
     /** Skip this button (keeps what it had), or Cancel (stops; what was learned stays). */
     skip() { this.step++; this.step < this.ACTIONS.length ? this.ask() : this.finish(); },
+    /** Stops the set-up or the test; what was learned stays. */
     cancel() { this.mode = ''; this.status = ''; this.render(); },
+    /** The set-up is done: says so. */
     finish() {
       this.mode = '';
       this.status = ui('clicker.done');
@@ -138,6 +144,7 @@
       this.status = this.mode === 'test' ? ui('clicker.testing') : '';
       this.render();
     },
+    /** Forgets the learned keys: the written keys only. */
     reset() {
       this.learned = {};
       this.mode = '';
@@ -232,6 +239,7 @@
       if (!(number >= 1 && number <= talkLength())) return -1;
       return talkRoutes.sequence ? talkRoutes.sequence[number - 1] : number - 1;
     },
+    /** Shows the number being typed (and whether the talk has such a slide); it is dropped after a pause. */
     show() {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
@@ -246,11 +254,13 @@
       this.hint.classList.toggle('is-unknown', !known);
       this.hint.hidden = false;
     },
+    /** Goes to the slide of the typed number. */
     go() {
       const index = this.indexOf(Number(this.digits));
       this.cancel();
       if (index >= 0 && index !== state.currentIndex) goToSlide(index);
     },
+    /** Drops the number being typed and hides its hint. */
     cancel() {
       clearTimeout(this.timer);
       this.digits = '';
@@ -258,6 +268,67 @@
     },
   };
 
+  /** While the settings panel is open: Esc closes it, Tab stays inside it, clicker keys close it and act, and other keys
+      belong to the panel while it has focus. True when the key was the panel's. */
+  function settingsPanelKey(event) {
+    if (!settingsPanel.isOpen()) return false;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      settingsPanel.close();
+      return true;
+    }
+    if (event.key === 'Tab') {
+      trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
+      return true;
+    }
+    // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a
+    // forgotten panel never blocks the talk. Exceptions: while you type in a time field, keys
+    // edit the field; Space/Enter on a panel button press that button.
+    const isClickerKey = ['PageDown', 'PageUp', 'F5'].includes(event.key);
+    const isDeckKey = isKey(event, 'next') || isKey(event, 'back') || isKey(event, 'blank');
+    const active = document.activeElement;
+    // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
+    const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
+    const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
+    if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return true;
+    settingsPanel.close(true);
+    return false;
+  }
+
+  /** Esc while presenting: ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
+      closes the presenter view, or closes a Present from here tab; the first that applies. */
+  function escapeKey() {
+    if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
+    else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
+    else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
+    else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
+    else if (presenter.panel) closePresenterView();
+    else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
+  }
+
+  /** The keys of the tools while presenting: spotlight, pen, zoom, drawers, captions, video, motion, first, last, full screen. */
+  function toolKey(event) {
+    if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
+    else if (isKey(event, 'pen')) ink.toggle('pen');
+    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
+    else if (isKey(event, 'wipeInk')) ink.wipe();
+    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
+    else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
+    else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
+    else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
+    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
+    else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
+    else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
+    else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
+    else if (isKey(event, 'bigger')) pointerTools.resize(1);
+    else if (isKey(event, 'smaller')) pointerTools.resize(-1);
+    else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
+    else if (isKey(event, 'first')) goToSlide(firstSlideOfTalk());   // (a skipped slide passed over)
+    else if (isKey(event, 'last')) goToSlide(lastSlideOfTalk());   // the last slide of the talk, not a backup
+    else if (isKey(event, 'fullscreen')) toggleFullscreen();
+  }
+
+  /** Every key press of the page: who takes it first, then the talk's own keys. */
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
@@ -281,30 +352,7 @@
       textEditor.leaveField();
     }
     if (presenterFieldKey(event)) return;   // the hold message and the log's file type keep their keys (round 23A)
-    // While the panel is open: Esc closes it, Tab stays inside it, clicker keys close it and act,
-    // and other keys belong to the panel while it has focus.
-    if (settingsPanel.isOpen()) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        settingsPanel.close();
-        return;
-      }
-      if (event.key === 'Tab') {
-        trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
-        return;
-      }
-      // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a
-      // forgotten panel never blocks the talk. Exceptions: while you type in a time field, keys
-      // edit the field; Space/Enter on a panel button press that button.
-      const isClickerKey = ['PageDown', 'PageUp', 'F5'].includes(event.key);
-      const isDeckKey = isKey(event, 'next') || isKey(event, 'back') || isKey(event, 'blank');
-      const active = document.activeElement;
-      // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
-      const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
-      const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
-      if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return;
-      settingsPanel.close(true);
-    }
+    if (settingsPanelKey(event)) return;
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -321,7 +369,7 @@
       updatePresenterView();
       return;
     }
-    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
+    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
       event.preventDefault();
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return;
@@ -354,32 +402,8 @@
     }
     if (isNext) { event.preventDefault(); goNext(); }
     else if (isBack) { event.preventDefault(); goBack(); }
-    else if (isKey(event, 'exitPresenter')) {
-      if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
-      else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
-      else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
-      else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
-      else if (presenter.panel) closePresenterView();
-      else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
-    }
-    else if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
-    else if (isKey(event, 'pen')) ink.toggle('pen');
-    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
-    else if (isKey(event, 'wipeInk')) ink.wipe();
-    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
-    else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
-    else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
-    else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
-    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
-    else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
-    else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
-    else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
-    else if (isKey(event, 'bigger')) pointerTools.resize(1);
-    else if (isKey(event, 'smaller')) pointerTools.resize(-1);
-    else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
-    else if (isKey(event, 'first')) goToSlide(firstSlideOfTalk());   // (a skipped slide passed over)
-    else if (isKey(event, 'last')) goToSlide(lastSlideOfTalk());   // the last slide of the talk, not a backup
-    else if (isKey(event, 'fullscreen')) toggleFullscreen();
+    else if (isKey(event, 'exitPresenter')) escapeKey();
+    else toolKey(event);
   }
 
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
@@ -396,8 +420,10 @@
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
+    /** True when a touch is on the audience slide (not on the presenter view's own). */
     onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
 
+    /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
     start(event) {
       const touches = event.touches;
       if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
@@ -411,6 +437,7 @@
       }
       else this.gesture = null;
     },
+    /** A finger moves: the slide follows a swipe, moves when pinched bigger, or grows with a pinch. */
     move(event) {
       const g = this.gesture, touches = event.touches;
       if (!g) return;
@@ -423,6 +450,7 @@
       g.lastX = touches[0].clientX;
       g.lastY = touches[0].clientY;
     },
+    /** A finger lifts: a swipe or tap does its job, a pinch goes on as a move with the other finger. */
     end(event) {
       const g = this.gesture;
       if (!g) return;
@@ -461,6 +489,7 @@
       this.paint(this.x, this.y, this.zoom);   // (a swipe's shift ends)
       if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
     },
+    /** Two fingers: the slide grows or shrinks around the point between them. */
     pinch(touches) {
       const g = this.gesture, [a, b] = touches;
       const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
@@ -506,6 +535,7 @@
     },
   };
 
+  /** Listens to the touches of the page (in the capture phase). */
   function setUpTouch() {
     // (the capture phase: touchView sees every touch first, and what it does not take, the slide's own parts get as usual)
     document.addEventListener('touchstart', event => touchView.start(event), { passive: true, capture: true });

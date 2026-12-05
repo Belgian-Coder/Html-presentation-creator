@@ -1,5 +1,5 @@
 //@ Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk.
-//@ uses: state, stage, runSafely, currentScene, mainSlideCount, scenes, stepsOf, rehearsals (from 02-state, 03-helpers, 10-timer-rehearsals, 06-behaviours, 07-cover-title, 10-timer-routes-stills)
+//@ uses: editorIsOpen, sync, deck, isBackupSlide, ui, titleOf, mainSlideCount, slideNumberText, scenes, talkLength (from 03-helpers, 05-sync, 02-state, 04-texts, 10-stills-print, 10-talk-routes, 06-behaviours, 07-components-charts-3)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION
@@ -66,6 +66,30 @@
   /** A slide facing you on the cube (css/04 .stage[data-transition="cube"] .scene.is-active): where a leaving cube slide starts. */
   const CUBE_FACING = 'translateZ(-800px) rotateY(0deg) translateZ(800px)';
 
+  /** Transitions that open the new slide with a clip (css/04): its clip is laid out first, so it opens gliding. */
+  const CLIP_TRANSITIONS = ['uncover', 'wipe', 'circle', 'split'];
+  /** How much longer a gliding transition runs at a slide's data-transition-speed (fast, slow) than CONFIG.pushMs. */
+  const PUSH_SPEED_FACTORS = { fast: .5, slow: 1.85 };
+
+  /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
+      or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap). */
+  function pickTransition(index) {
+    let transition = scenes[index].dataset.transition || '';
+    const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
+    if (interrupted) {
+      stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
+        const shown = getComputedStyle(scene);
+        const turned = stage.dataset.transition === 'cube';   // (a cube's slides keep the stage's depth once it fades: css/04)
+        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transition: 'opacity var(--duration-fast) var(--ease-in), visibility 0s linear var(--duration-fast)' });
+      });
+      state.pushBusyUntil = 0;
+      transition = 'fade';
+    }
+    if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
+    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (PUSH_SPEED_FACTORS[scenes[index].dataset.transitionSpeed] || 1);
+    return transition;
+  }
+
   /** Shows slide `index`. showEndState: the slide was reached with Back, show its end. restore: { step, media } comes
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
@@ -84,23 +108,9 @@
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
     const morphPlaces = runSafely('morph', () => slideMorph.capture(state.currentIndex >= 0 ? currentScene() : null), new Map());   // data-morph elements glide (section 7)
-    // the new slide's transition (CSS section 4), before it starts; a push over a slide zoomed in on a click, or while the
-    // last push still runs (quick Next): a fade instead (two pushes at once would leave a gap or overlap)
-    let transition = scenes[index].dataset.transition || '';
-    const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
-    if (interrupted) {
-      stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
-        const shown = getComputedStyle(scene);
-        const turned = stage.dataset.transition === 'cube';   // (a cube's slides keep the stage's depth once it fades: css/04)
-        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transition: 'opacity var(--duration-fast) var(--ease-in), visibility 0s linear var(--duration-fast)' });
-      });
-      state.pushBusyUntil = 0;
-      transition = 'fade';
-    }
-    if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
-    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * ({ fast: .5, slow: 1.85 }[scenes[index].dataset.transitionSpeed] || 1);
+    const transition = pickTransition(index);
     stage.dataset.transition = transition;
-    if (['uncover', 'wipe', 'circle', 'split'].includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
+    if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
     stage.dataset.transitionSpeed = scenes[index].dataset.transitionSpeed || '';   // and its speed (fast, slow)
     if (state.currentIndex >= 0) leaveScene(currentScene());
 
@@ -274,6 +284,7 @@
     ['scale', 'translate', 'transform-origin', 'transform', 'clip-path', 'mask-image', 'backface-visibility', 'transition'].forEach(name => scene.style.removeProperty(name));   // (and the place a quick Next froze it at)
     if (!scene.getAttribute('style')) scene.removeAttribute('style');
   }
+  /** Stops a slide's pending reset after it left (it came back before the reset ran) and drops its kept zoom. */
   function cancelPendingReset(scene) {
     dropKeptZoom(scene);   // (back before its reset: the stage's zoom decides again)
     if (!state.resetTimers.has(scene)) return;
@@ -319,6 +330,7 @@
     return true;
   }
 
+  /** Returns true when the current slide took the Back click itself (one step back). */
   function stepBackWithinScene(scene) {
     if (state.step <= 0) return false;
     state.step--;
@@ -334,6 +346,7 @@
     updatePresenterView();
   }
 
+  /** Shows the current click step of a slide and tells the other window, the screen reader and the timers. */
   function showCurrentStep(scene) {
     showRevealSteps(scene, state.step);
     screenReader.step(scene);   // (what the click brings in, said once)
@@ -349,6 +362,7 @@
      or the screen is black (B). ---- */
   const selfRunning = {
     timer: null,
+    /** Starts the wait of the current slide's data-advance again (none when it has none, or in the audience window). */
     schedule() {
       clearTimeout(this.timer);
       this.timer = null;
@@ -357,6 +371,7 @@
       if (sync.isAudience || !(seconds > 0)) return;
       this.timer = setTimeout(() => this.fire(), clamp(seconds, 1, CONFIG.selfRunningMaxSeconds) * 1000);
     },
+    /** The wait is over: the next click or slide, a loop back to the start, or a new wait while the editor or a black screen holds it. */
     fire() {
       this.timer = null;
       if (editorIsOpen() || deck.classList.contains('is-blank')) { this.schedule(); return; }   // (it waits, then tries again)
@@ -390,6 +405,7 @@
     try { return decodeURIComponent(raw); } catch (e) { return raw; }
   }
 
+  /** The slide the URL names (#name), else the first slide of the talk. */
   function slideIndexFromHash() {
     const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);

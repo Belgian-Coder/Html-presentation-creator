@@ -1,5 +1,5 @@
 //@ Section 11: the four drawers of the presenter view.
-//@ uses: presenter, escapeHtml, state, talkRoutes, editor, KEYS, CONFIG, stage (from 10-timer-rehearsals, 03-helpers, 02-state, 10-timer-routes-stills, 17-editor-core, 09-controls-input)
+//@ uses: presenter, scrollChapterListTo, state, editor, motion, mediaCaptions, KEYS, hasEditor, keyRowHtml, escapeHtml (from 10-timer, 10b-presenter-view, 02-state, 17-editor-core, 05-sync, 07-components-media, 09-controls-input, 03-helpers)
 //@ where: presenter-only
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
@@ -23,6 +23,7 @@
         drawer.classList.toggle('is-open', opens);
         if (opens && onOpen) onOpen();
       },
+      /** Closes this drawer. */
       close() {
         const drawer = this.element();
         if (drawer) drawer.classList.remove('is-open');
@@ -57,6 +58,7 @@
     box.textContent = modifiers.concat(event.key === ' ' ? 'Space' : event.key).join('+');
   }
 
+  /** The rows of the Keys drawer: every action with its keys, and the mouse wheel. */
   function keyListHtml() {
     const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action));
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
@@ -74,6 +76,7 @@
   const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => slidesDrawer.render()), {
     isDrawn: false,
 
+    /** A new presenter view: the drawer's columns, and its pictures drawn when the pointer comes near. */
     setUp(panel) {
       this.isDrawn = false;
       const drawer = panel.querySelector('.slides-drawer');
@@ -136,6 +139,7 @@
         picture.firstChild.style.transform = 'scale(' + picture.clientWidth / CONFIG.stage.width + ')';
       });
     },
+    /** Marks the picture of the slide on show. */
     markCurrent() {
       if (!presenter.panel || !this.isDrawn) return;
       presenter.panel.querySelectorAll('.slide-card').forEach(card => {

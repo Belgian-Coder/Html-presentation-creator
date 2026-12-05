@@ -1,0 +1,139 @@
+//@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
+//@ uses: talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf (from 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-components-motion, 01-config, 13-settings)
+//@ where: shared
+  /** "5" for slide 5, "B2" for the second backup slide. */
+  function slideNumberText(index) {
+    if (talkRoutes.sequence && !isBackupSlide(index)) return talkRoutes.positions.has(index) ? String(talkRoutes.positions.get(index) + 1) : ui('route.leftOutNumber');   // (numbered along the route)
+    return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
+  }
+
+  /** An empty 1600 x 900 deck box with the faint grid and the glows behind a slide: the picture export, print and the cue sheet put the slide in it. */
+  function stillDeckBox(name) {
+    const box = document.createElement('div');
+    box.className = 'deck';
+    box.dataset.slide = name;
+    box.style.cssText = 'width:1600px;height:900px;';
+    deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
+    return box;
+  }
+  /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
+  function makeStillCopy(index, step) {
+    const copy = scenes[index].cloneNode(true);
+    copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
+    copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());
+    copy.querySelectorAll('.is-text-target').forEach(element => element.classList.remove('is-text-target'));   // the Texts drawer's outline
+    copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning', 'is-warming', 'is-warm-show');
+    copy.classList.add('is-active');
+    copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true');
+    runSafely('still copy', () => slideComponents.prepareStill(copy, step));   // (the cue state of that click: click items, numbers, dimming, effects)
+    return copy;
+  }
+
+  /* ---- Cue parity (round 35A): what the checking tool cue_parity.mjs reads; nothing here changes the page ----
+     window.__deckCue.live() describes the slide on screen, window.__deckCue.still(name, step) a still copy of a slide as
+     thumbnails, print and the preview make it (the picture export: window.__deckCuePicture, editor open). */
+  /** A box out of sight, 1600 x 900, in which a copy is laid out (the picture export, the cue check). */
+  function offscreenBox() {
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
+    document.body.appendChild(host);
+    return host;
+  }
+  const cueParity = {
+    /** The cue state of a slide (live, or a still copy laid out on the page) as plain data: click items, effects, focus, readable words. */
+    snapshot(scene) {
+      const shown = element => { for (let node = element; node && node !== scene; node = node.parentElement) { const style = getComputedStyle(node); if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) < 0.15) return false; } return true; };
+      const classesOf = element => Array.from(element.classList).filter(name => !/^(fx-(live|first|still|paused|frozen|instant|open)|[a-z]+-instant|is-.*)$/.test(name)).sort().join('.');   // (the run-state marks of an effect are not compared)
+      const mark = (element, name) => element.classList.contains(name) ? name : '-';
+      const words = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT), fxSelector = effects.map(effect => effect.selector).join(', ');
+      while (walker.nextNode()) {   // (an effect draws its own words: they are in its parts)
+        const parent = walker.currentNode.parentElement;
+        if (parent && !parent.closest('script, style, template, .speaker-notes, ' + fxSelector) && shown(parent)) words.push(walker.currentNode.data.trim());
+      }
+      return {
+        steps: stepsOf(scene), focus: scene.classList.contains('has-focus'), text: words.join(' ').replace(/\s+/g, ' ').trim(),
+        items: Array.from(scene.querySelectorAll('[data-reveal-step]')).map(element => [element.tagName.toLowerCase(), element.getAttribute('data-reveal-step'), mark(element, 'is-revealed'), mark(element, 'is-dimmed'), shown(element) ? 'shown' : 'hidden'].join(' ')).concat(Array.from(scene.querySelectorAll('.chart-drawing [data-series-step]')).map(element => ['series', element.getAttribute('data-series-step'), mark(element, 'is-revealed'), mark(element, 'is-here'), shown(element) ? 'shown' : 'hidden'].join(' ')).concat(Array.from(scene.querySelectorAll('.chart[data-story]')).map(element => 'story ' + element.getAttribute('data-story-at')))),   // (and the series of a chart that shows one per click)
+        fx: effectsIn(scene).map(([effect, element]) => effect.name + ' ' + classesOf(element)),   // (the click items an effect makes are in `items`)
+      };
+    },
+    live() {
+      const scene = currentScene();
+      return scene ? Object.assign({ name: scene.dataset.name, step: state.step }, this.snapshot(scene)) : null;
+    },
+    /** A still copy of slide `name` at click `step`, laid out in a deck with a still stage like the picture export's, described. */
+    still(name, step) {
+      const index = scenes.findIndex(scene => scene.dataset.name === name), host = offscreenBox();
+      host.innerHTML = '<div class="deck" style="width:1600px;height:900px"><div class="stage no-transitions still-slide" style="left:0;top:0;transform:none"></div></div>';
+      try { const copy = makeStillCopy(index, step); host.querySelector('.stage').appendChild(copy); return this.snapshot(copy); } finally { host.remove(); }
+    },
+  };
+  window.__deckCue = cueParity;
+
+  /** The notes of a slide as HTML ('' when it has none). */
+  function notesOf(scene) {
+    const notes = scene.querySelector('.speaker-notes');
+    return notes ? notes.innerHTML.trim() : '';
+  }
+  /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
+     The browser's print window can also save as PDF ("Save as PDF" as the printer). */
+  function printSlides(withNotes) {
+    if (window.top !== window) {   // inside a web page (e.g. the published artifact) printing is usually blocked
+      showToast(ui('toast.printNeedsFile'));
+      return;
+    }
+    document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
+    const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
+    const pixelsPerMm = 96 / 25.4;
+    const pages = document.createElement('div');
+    pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
+    pages.style.setProperty('--print-width', widthMm + 'mm');
+    pages.style.setProperty('--print-scale', (widthMm * pixelsPerMm + (withNotes ? 0 : 1)) / CONFIG.stage.width);   // (a slide page: 1 px wider, so rounding never leaves a strip of page at the right; the slide clips it)
+    const logo = stage.querySelector('.logo');
+    talkRoutes.printOrder().forEach(index => {   // (a route: its slides in its order, then the backup slides)
+      const scene = scenes[index];
+      const page = document.createElement('section');
+      page.className = 'print-page';
+      if (withNotes) page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(titleOf(scene)) + '</p>';
+      const slide = document.createElement('div');
+      slide.className = 'print-slide still-slide';
+      const printStage = document.createElement('div');
+      printStage.className = 'print-stage';
+      printStage.dataset.slide = scene.dataset.name;   // the logo is large on the first and last slide
+      const backdrop = stillDeckBox(scene.dataset.name);
+      printStage.appendChild(backdrop);
+      if (logo) backdrop.appendChild(logo.cloneNode(true));
+      const copy = makeStillCopy(index);
+      if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      backdrop.appendChild(copy);
+      slide.appendChild(printStage);
+      page.appendChild(slide);
+      if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
+        const notes = document.createElement('div');
+        notes.className = 'print-notes';
+        notes.innerHTML = notesOf(scene);
+        page.appendChild(notes);
+      }
+      pages.appendChild(page);
+    });
+    const pageStyle = document.createElement('style');
+    pageStyle.className = 'print-page-size';
+    pageStyle.textContent = withNotes ? '@page { size: A4 portrait; margin: 10mm; background: #fff; }' : '@page { size: ' + widthMm + 'mm ' + (widthMm * 9 / 16 + .2).toFixed(2) + 'mm; margin: 0; background: #fff; }';   // (a slide fills its page; A4 keeps white margins, also with Background graphics on)
+    pages.style.setProperty('--print-page-height', (widthMm * 9 / 16 + .1).toFixed(2) + 'mm');
+    document.head.appendChild(pageStyle);
+    document.body.appendChild(pages);
+    root.classList.add('is-printing');
+    const cleanUp = () => { pages.remove(); pageStyle.remove(); root.classList.remove('is-printing'); };
+    window.addEventListener('afterprint', cleanUp, { once: true });   // the print window was closed
+    settingsPanel.close();
+    setTimeout(() => {   // a moment for the copies to lay out
+      try {
+        window.print();
+      } catch (e) {
+        cleanUp();
+        showToast(ui('toast.printNotAllowed'));
+      }
+    }, 150);
+  }
+

@@ -1,5 +1,5 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
-//@ uses: presenter, state, clamp, deck, peerWindow, isDarkColor, formatDuration, applyInterfaceTexts (from 10-timer-rehearsals, 02-state, 03-helpers, 05-sync, 13-settings, 10-timer-rehearsal-audio)
+//@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state (from 04-texts, 10-timer, 02-state, 05-sync, 13-settings, 03-helpers, 10-stills-print, 10-timer-rehearsal-audio)
 //@ where: presenter-only
   /* ---- The confidence monitor (view 'confidence') ---- */
   const confidenceMonitor = {
@@ -95,8 +95,8 @@
       this.put('elapsed', formatDuration(elapsed), text => { box.querySelector('.conf-elapsed b').textContent = text; });
       const hasPlan = !!(this.data && this.data.hasPlan && this.data.leftMs !== null);
       const left = hasPlan ? this.now(this.data.leftMs, -1) : 0;
-      const over = hasPlan && left <= -1000;
-      this.put('left', hasPlan ? (over ? '+' + formatDuration(-left) : formatDuration(Math.max(0, Math.ceil(left / 1000) * 1000))) + '|' + over + '|' + (left < 60000) : '', value => {
+      const countdown = countdownText(left), over = hasPlan && countdown.over;
+      this.put('left', hasPlan ? countdown.text + '|' + over + '|' + (left < 60000) : '', value => {
         const part = box.querySelector('.conf-left');
         part.hidden = !value;
         if (!value) return;

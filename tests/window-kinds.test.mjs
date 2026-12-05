@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { sourceOf, plain, jsParts } from './helpers.mjs';
 
-const extra = jsParts.find(part => part.name === '12c-operator-overlay.js').text;
+const extra = jsParts.find(part => part.name === '12c-broadcast-overlay.js').text;
 const attached = extra.slice(extra.indexOf('const sendConfidence'), extra.indexOf('/* PRESENTER-ONLY-END */'));
 const code = ['WINDOW_KINDS', 'kindMessages', 'isReply', 'OWN_MESSAGES', 'isForwarded'].map(sourceOf).join('\n') + '\n' + attached +
   '\nglobalThis.out = { WINDOW_KINDS, isReply, isForwarded };';

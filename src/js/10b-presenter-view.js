@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c).
-//@ uses: presenter, talkRoutes, stage, CONFIG, scenes, state, escapeHtml, presenterTimer, uiIcon (from 10-timer-rehearsals, 10-timer-routes-stills, 02-state, 01-config, 03-helpers, 12c-confidence-prompter)
+//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers, 02-state, 09-controls-bar, 01-config)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
@@ -122,6 +122,7 @@
       const saved = storage.read(CONFIG.storageKeys.cueSheet) || {};
       return { start: typeof saved.start === 'string' && this.startSeconds(saved.start) !== null ? saved.start : '', thumbs: saved.thumbs === true };
     },
+    /** Remembers the cue sheet's start time and thumbnails in this browser. */
     save(options) { storage.write(CONFIG.storageKeys.cueSheet, { start: options.start || '', thumbs: !!options.thumbs }); },
     /** The slides of the cue sheet in the order of the talk being presented (no backup slides, none marked Skip), each with
         its click cues, notes (HTML), planned seconds and the seconds from the start until it is done. */
@@ -252,6 +253,7 @@
         box.scrollTop = Math.max(0, first.offsetTop - 8);
       }
     },
+    /** The notes' text size kept in this browser (1: normal). */
     scale() {
       const saved = storage.read(CONFIG.storageKeys.notesScale);
       return Number.isFinite(saved) ? clamp(saved, CONFIG.notes.minScale, CONFIG.notes.maxScale) : 1;
@@ -262,6 +264,7 @@
       storage.write(CONFIG.storageKeys.notesScale, Math.round(scale * 100) / 100);
       this.applySize();
     },
+    /** Applies the notes' text size and brings the current line into view again. */
     applySize() {
       if (!presenter.panel) return;
       presenter.panel.style.setProperty('--notes-scale', this.scale());
@@ -279,19 +282,24 @@
     return paceTracker.plannedTotalMs() - presenterTimer.elapsedMs();
   }
 
+  /** The countdown as words: { text: "07:42" left, or "+00:12" over time, over: true past zero }. The first second past zero still reads "00:00" left. */
+  function countdownText(leftMs) {
+    const over = leftMs <= -1000;
+    return { text: over ? '+' + formatDuration(-leftMs) : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)), over };
+  }
+
+  /** The countdown next to the timer and the timer card's bar of the plan spent. */
   function updateCountdown(panel) {
     const leftMs = plannedTimeLeftMs();
     const countdown = panel.querySelector('.presenter-countdown');
-    const isOverTime = leftMs <= -1000;   // the first second past zero still reads "00:00 left"
-    countdown.innerHTML = isOverTime
-      ? '+' + formatDuration(-leftMs) + '<small>' + escapeHtml(ui('countdown.over')) + '</small>'
-      : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)) + '<small>' + escapeHtml(ui('countdown.left')) + '</small>';
+    const { text, over: isOverTime } = countdownText(leftMs);
+    countdown.innerHTML = text + '<small>' + escapeHtml(ui(isOverTime ? 'countdown.over' : 'countdown.left')) + '</small>';
     countdown.classList.toggle('is-over-time', isOverTime);
     const planned = paceTracker.plannedTotalMs();   // (the bar of the timer card: the share of the plan that is spent)
     panel.querySelector('.presenter-top').style.setProperty('--time-progress', presenterTimer.waitingForFirstAdvance || !planned ? 0 : clamp(presenterTimer.elapsedMs() / planned, 0, 1));
   }
 
-
+  /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   function scaleNextSlidePreview() {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
@@ -306,6 +314,7 @@
     if (presenter.panel) runSafely('presenter view', refreshPresenterPanel);
   }
 
+  /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
   function refreshPresenterPanel() {
     const panel = presenter.panel;
     const index = state.currentIndex;
@@ -361,6 +370,7 @@
     presenterLog.render();   // (round 23A)
   }
 
+  /** The buttons of the presenter view's chapter list, one per slide ([] without the view). */
   function chapterListButtons() {
     return presenter.panel ? Array.from(presenter.panel.querySelectorAll('.presenter-chapters button')) : [];
   }

@@ -26857,6 +26857,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A slide facing you on the cube (css/04 .stage[data-transition="cube"] .scene.is-active): where a leaving cube slide starts. */
   const CUBE_FACING = 'translateZ(-800px) rotateY(0deg) translateZ(800px)';
 
+  /** Transitions that open the new slide with a clip (css/04): its clip is laid out first, so it opens gliding. */
+  const CLIP_TRANSITIONS = ['uncover', 'wipe', 'circle', 'split'];
+  /** How much longer a gliding transition runs at a slide's data-transition-speed (fast, slow) than CONFIG.pushMs. */
+  const PUSH_SPEED_FACTORS = { fast: .5, slow: 1.85 };
+
+  /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
+      or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap). */
+  function pickTransition(index) {
+    let transition = scenes[index].dataset.transition || '';
+    const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
+    if (interrupted) {
+      stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
+        const shown = getComputedStyle(scene);
+        const turned = stage.dataset.transition === 'cube';   // (a cube's slides keep the stage's depth once it fades: css/04)
+        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transition: 'opacity var(--duration-fast) var(--ease-in), visibility 0s linear var(--duration-fast)' });
+      });
+      state.pushBusyUntil = 0;
+      transition = 'fade';
+    }
+    if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
+    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * (PUSH_SPEED_FACTORS[scenes[index].dataset.transitionSpeed] || 1);
+    return transition;
+  }
+
   /** Shows slide `index`. showEndState: the slide was reached with Back, show its end. restore: { step, media } comes
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
@@ -26875,23 +26899,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
     const morphPlaces = runSafely('morph', () => slideMorph.capture(state.currentIndex >= 0 ? currentScene() : null), new Map());   // data-morph elements glide (section 7)
-    // the new slide's transition (CSS section 4), before it starts; a push over a slide zoomed in on a click, or while the
-    // last push still runs (quick Next): a fade instead (two pushes at once would leave a gap or overlap)
-    let transition = scenes[index].dataset.transition || '';
-    const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
-    if (interrupted) {
-      stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
-        const shown = getComputedStyle(scene);
-        const turned = stage.dataset.transition === 'cube';   // (a cube's slides keep the stage's depth once it fades: css/04)
-        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transition: 'opacity var(--duration-fast) var(--ease-in), visibility 0s linear var(--duration-fast)' });
-      });
-      state.pushBusyUntil = 0;
-      transition = 'fade';
-    }
-    if (GLIDING_TRANSITIONS.includes(transition) && stage.hasAttribute('data-step-zoomed')) transition = 'fade';
-    if (GLIDING_TRANSITIONS.includes(transition)) state.pushBusyUntil = performance.now() + CONFIG.pushMs * ({ fast: .5, slow: 1.85 }[scenes[index].dataset.transitionSpeed] || 1);
+    const transition = pickTransition(index);
     stage.dataset.transition = transition;
-    if (['uncover', 'wipe', 'circle', 'split'].includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
+    if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
     stage.dataset.transitionSpeed = scenes[index].dataset.transitionSpeed || '';   // and its speed (fast, slow)
     if (state.currentIndex >= 0) leaveScene(currentScene());
 
@@ -27065,6 +27075,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['scale', 'translate', 'transform-origin', 'transform', 'clip-path', 'mask-image', 'backface-visibility', 'transition'].forEach(name => scene.style.removeProperty(name));   // (and the place a quick Next froze it at)
     if (!scene.getAttribute('style')) scene.removeAttribute('style');
   }
+  /** Stops a slide's pending reset after it left (it came back before the reset ran) and drops its kept zoom. */
   function cancelPendingReset(scene) {
     dropKeptZoom(scene);   // (back before its reset: the stage's zoom decides again)
     if (!state.resetTimers.has(scene)) return;
@@ -27110,6 +27121,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return true;
   }
 
+  /** Returns true when the current slide took the Back click itself (one step back). */
   function stepBackWithinScene(scene) {
     if (state.step <= 0) return false;
     state.step--;
@@ -27125,6 +27137,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     updatePresenterView();
   }
 
+  /** Shows the current click step of a slide and tells the other window, the screen reader and the timers. */
   function showCurrentStep(scene) {
     showRevealSteps(scene, state.step);
     screenReader.step(scene);   // (what the click brings in, said once)
@@ -27140,6 +27153,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      or the screen is black (B). ---- */
   const selfRunning = {
     timer: null,
+    /** Starts the wait of the current slide's data-advance again (none when it has none, or in the audience window). */
     schedule() {
       clearTimeout(this.timer);
       this.timer = null;
@@ -27148,6 +27162,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (sync.isAudience || !(seconds > 0)) return;
       this.timer = setTimeout(() => this.fire(), clamp(seconds, 1, CONFIG.selfRunningMaxSeconds) * 1000);
     },
+    /** The wait is over: the next click or slide, a loop back to the start, or a new wait while the editor or a black screen holds it. */
     fire() {
       this.timer = null;
       if (editorIsOpen() || deck.classList.contains('is-blank')) { this.schedule(); return; }   // (it waits, then tries again)
@@ -27181,6 +27196,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { return decodeURIComponent(raw); } catch (e) { return raw; }
   }
 
+  /** The slide the URL names (#name), else the first slide of the talk. */
   function slideIndexFromHash() {
     const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);
@@ -27195,8 +27211,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       In the presenter view a marker shows where the time plan says we should be. */
   const paceMarker = document.createElement('span');
 
+  /** The chapter bar's segments, one per slide of the talk. */
   function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll('button')); }
 
+  /** Builds the chapter bar: a segment per slide of the talk, with its tip, that goes there. */
   function buildChapterBar() {
     scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides get no segment
       const button = document.createElement('button');
@@ -27265,6 +27283,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
 
+  /** Marks the current and the past segments of the chapter bar. */
   function updateChapterBar() {
     chapterBarButtons().forEach((button, index) => {
       button.classList.toggle('is-current', index === state.currentIndex);
@@ -27283,6 +27302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   let hideControlsTimer = null;
   let hideCursorTimer = null;
 
+  /** Shows the controls bar and hides it again after a while without use. */
   function showControlsBriefly() {
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
@@ -27296,12 +27316,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     deck.classList.add('is-idle');
   }
 
+  /** Shows the mouse pointer and hides it again once it stops. */
   function showCursorBriefly() {
     deck.classList.remove('is-cursor-hidden');
     clearTimeout(hideCursorTimer);
     hideCursorTimer = setTimeout(() => deck.classList.add('is-cursor-hidden'), CONFIG.cursorHideAfterMs);
   }
 
+  /** A moving mouse shows the pointer, and near the bottom the controls bar; both hide again after a while. */
   function setUpAutoHide() {
     document.addEventListener('mousemove', event => {
       showCursorBriefly();
@@ -27314,6 +27336,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Black screen and full screen ---- */
   function isBlank() { return deck.classList.contains('is-blank'); }
 
+  /** Black screen on or off, in both windows (and in the presenter's log). */
   function setBlank(on) {
     if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
     deck.classList.toggle('is-blank', on);
@@ -27322,6 +27345,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Smallest and largest spotlight radius in stage pixels, from the % limits in CONFIG.pointer. */
   function spotlightRadiusMinPx() { return CONFIG.pointer.minSpotlightSizePercent / 100 * CONFIG.stage.height; }
+  /** The largest spotlight radius, in stage pixels. */
   function spotlightRadiusMaxPx() { return CONFIG.pointer.maxSpotlightSizePercent / 100 * CONFIG.stage.height; }
 
   /* ---- Spotlight settings (Settings panel), saved in this browser ---- */
@@ -27333,6 +27357,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The values saved in this browser, else the file's values. */
     current() { return this.checked(storage.read(CONFIG.storageKeys.spotlight) || {}, this.defaults()); },
+    /** True when this browser keeps its own spotlight values. */
     hasBrowserValues() { return storage.read(CONFIG.storageKeys.spotlight) !== null; },
     /** Each value checked and kept within its limits; anything missing or wrong becomes the fallback's value. */
     checked(saved, defaults) {
@@ -27344,7 +27369,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         followEnabled: typeof saved.followEnabled === 'boolean' ? saved.followEnabled : defaults.followEnabled,
       };
     },
+    /** Keeps changed spotlight values in this browser. */
     save(changes) { storage.write(CONFIG.storageKeys.spotlight, Object.assign(this.current(), changes)); },
+    /** Forgets this browser's spotlight values: the file's apply again. */
     reset() { storage.write(CONFIG.storageKeys.spotlight, null); },
   };
 
@@ -27374,6 +27401,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     isPinned() { return this.spotlight || this.zoom; },
     /** Anything showing, including a follow spotlight (what the wheel and + / − resize). */
     isOn() { return this.isPinned() || this.followVisible; },
+    /** True while the spotlight is on or follows the moving mouse. */
     isSpotlightShown() { return this.spotlight || this.followVisible; },
     /** Reads the start size, darkness and "follow" setting (at start and when Settings change them). */
     applySpotlightSettings() {
@@ -27394,11 +27422,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clearTimeout(this.followTimer);
       this.followTimer = setTimeout(() => { this.hideFollow(); this.changed(); }, CONFIG.pointer.followHideMs);
     },
+    /** Hides the following spotlight. */
     hideFollow() {
       clearTimeout(this.followTimer);
       this.followVisible = false;
     },
+    /** The spotlight on or off (L). */
     toggleSpotlight() { this.spotlight = !this.spotlight; this.changed(true); },
+    /** The zoom on or off (Z). */
     toggleZoom() { this.zoom = !this.zoom; this.changed(true); },
     /** Esc: both off, in both windows. */
     turnOff() {
@@ -27513,6 +27544,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawing: null,          // the line being drawn now
     sendPending: false,
 
+    /** Makes the pen layer over the slide and its pointer events. */
     setUp() {
       const layer = this.layer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       layer.setAttribute('class', 'ink-layer');
@@ -27553,11 +27585,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.send();
       showToast(ui('toast.inkWiped'));
     },
+    /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
       return [clamp(Math.round((event.clientX - box.left) / box.width * CONFIG.stage.width * 10) / 10, 0, CONFIG.stage.width),
         clamp(Math.round((event.clientY - box.top) / box.height * CONFIG.stage.height * 10) / 10, 0, CONFIG.stage.height)];
     },
+    /** Starts a line where the pen or highlighter touches. */
     start(event) {
       if (!this.mode || event.button > 0) return;
       event.preventDefault();
@@ -27568,6 +27602,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       this.send();
     },
+    /** Adds a point to the line being drawn. */
     move(event) {
       if (!this.drawing || this.drawing.points.length >= INK_MAX_POINTS) return;
       const next = this.point(event), last = this.drawing.points[this.drawing.points.length - 1];
@@ -27576,6 +27611,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       this.send();
     },
+    /** Ends the line being drawn and sends the lines to the other window. */
     end() {
       if (!this.drawing) return;
       this.drawing = null;
@@ -27626,12 +27662,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return presenter.panel.querySelector('.presenter-main').contains(event.target) && !event.target.closest('.qa-layer');   // (not over the private search)
   }
 
+  /** Sets up the pen layer and the mouse and wheel of the spotlight and zoom. */
   function setUpPointerTools() {
     ink.setUp();
     document.addEventListener('mousemove', event => pointerTools.onMouseMove(event), { passive: true });
     document.addEventListener('wheel', event => pointerTools.onWheel(event), { passive: false });
   }
 
+  /** Full screen on or off. */
   function toggleFullscreen() {
     try {
       if (document.fullscreenElement) {
@@ -27645,6 +27683,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     } catch (e) { /* not allowed here */ }
   }
 
+  /** Animations on or off when the computer asks for reduced motion, in both windows. */
   function toggleForcedMotion() {
     setForceMotion(!isMotionForced());
     sendToPeer('motion', { on: isMotionForced() });
@@ -27690,6 +27729,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const modalWindow = {
     returns: new WeakMap(),   // window -> the control the keyboard goes back to
     behind: new WeakMap(),    // window -> what it made inert
+    /** Makes an element a modal window: Tab stays inside, Esc calls onEscape. */
     wire(element, onEscape) {
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
@@ -27700,6 +27740,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
       });
     },
+    /** Opens a modal window: the rest of the page goes inert and the keyboard goes in. */
     show(element, focus) {
       if (element.hidden) {
         this.returns.set(element, focusReturn.take(element));
@@ -27710,6 +27751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (focus) focus.focus({ preventScroll: true });
     },
+    /** Closes a modal window and gives the page and the keyboard back. */
     hide(element) {
       const active = document.activeElement, lost = !active || active === document.body || element.contains(active);   // (a keyboard that moved on stays there)
       element.hidden = true;
@@ -27769,7 +27811,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const slideJump = {
     element: null,
     opener: null,
+    /** True while the list is open. */
     isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens or closes the list. */
     toggle(opener) { if (this.isOpen()) this.close(); else this.open(opener); },
     /** Builds the list again (titles may have changed) and puts the keyboard on the slide on screen. */
     open(opener) {
@@ -27882,6 +27926,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const keys = [...new Set(KEYS[action].map(keyLabel))];
     return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
+  /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
 
   /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
@@ -27917,7 +27962,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return result;
       } catch (e) { return this.saveFailed ? this.learned : {}; }   // (storage blocked: what was learned in this window stays)
     },
+    /** Reads the learned keys of this browser and puts them in KEYS. */
     load() { this.learned = this.read(); this.apply(); },
+    /** Keeps the learned keys in this browser (none: the entry is removed). */
     save() {
       this.saveFailed = false;
       try {
@@ -27951,13 +27998,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.step = 0;
       this.ask();
     },
+    /** Asks for the next button of the set-up. */
     ask() {
       this.status = ui('clicker.press', { action: this.nameOfAction(this.ACTIONS[this.step]), number: this.step + 1, count: this.ACTIONS.length });
       this.render();
     },
     /** Skip this button (keeps what it had), or Cancel (stops; what was learned stays). */
     skip() { this.step++; this.step < this.ACTIONS.length ? this.ask() : this.finish(); },
+    /** Stops the set-up or the test; what was learned stays. */
     cancel() { this.mode = ''; this.status = ''; this.render(); },
+    /** The set-up is done: says so. */
     finish() {
       this.mode = '';
       this.status = ui('clicker.done');
@@ -27969,6 +28019,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.status = this.mode === 'test' ? ui('clicker.testing') : '';
       this.render();
     },
+    /** Forgets the learned keys: the written keys only. */
     reset() {
       this.learned = {};
       this.mode = '';
@@ -28063,6 +28114,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!(number >= 1 && number <= talkLength())) return -1;
       return talkRoutes.sequence ? talkRoutes.sequence[number - 1] : number - 1;
     },
+    /** Shows the number being typed (and whether the talk has such a slide); it is dropped after a pause. */
     show() {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
@@ -28077,11 +28129,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.hint.classList.toggle('is-unknown', !known);
       this.hint.hidden = false;
     },
+    /** Goes to the slide of the typed number. */
     go() {
       const index = this.indexOf(Number(this.digits));
       this.cancel();
       if (index >= 0 && index !== state.currentIndex) goToSlide(index);
     },
+    /** Drops the number being typed and hides its hint. */
     cancel() {
       clearTimeout(this.timer);
       this.digits = '';
@@ -28089,6 +28143,67 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** While the settings panel is open: Esc closes it, Tab stays inside it, clicker keys close it and act, and other keys
+      belong to the panel while it has focus. True when the key was the panel's. */
+  function settingsPanelKey(event) {
+    if (!settingsPanel.isOpen()) return false;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      settingsPanel.close();
+      return true;
+    }
+    if (event.key === 'Tab') {
+      trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
+      return true;
+    }
+    // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a
+    // forgotten panel never blocks the talk. Exceptions: while you type in a time field, keys
+    // edit the field; Space/Enter on a panel button press that button.
+    const isClickerKey = ['PageDown', 'PageUp', 'F5'].includes(event.key);
+    const isDeckKey = isKey(event, 'next') || isKey(event, 'back') || isKey(event, 'blank');
+    const active = document.activeElement;
+    // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
+    const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
+    const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
+    if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return true;
+    settingsPanel.close(true);
+    return false;
+  }
+
+  /** Esc while presenting: ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
+      closes the presenter view, or closes a Present from here tab; the first that applies. */
+  function escapeKey() {
+    if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
+    else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
+    else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
+    else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
+    else if (presenter.panel) closePresenterView();
+    else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
+  }
+
+  /** The keys of the tools while presenting: spotlight, pen, zoom, drawers, captions, video, motion, first, last, full screen. */
+  function toolKey(event) {
+    if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
+    else if (isKey(event, 'pen')) ink.toggle('pen');
+    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
+    else if (isKey(event, 'wipeInk')) ink.wipe();
+    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
+    else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
+    else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
+    else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
+    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
+    else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
+    else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
+    else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
+    else if (isKey(event, 'bigger')) pointerTools.resize(1);
+    else if (isKey(event, 'smaller')) pointerTools.resize(-1);
+    else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
+    else if (isKey(event, 'first')) goToSlide(firstSlideOfTalk());   // (a skipped slide passed over)
+    else if (isKey(event, 'last')) goToSlide(lastSlideOfTalk());   // the last slide of the talk, not a backup
+    else if (isKey(event, 'fullscreen')) toggleFullscreen();
+  }
+
+  /** Every key press of the page: who takes it first, then the talk's own keys. */
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
@@ -28112,30 +28227,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       textEditor.leaveField();
     }
     if (presenterFieldKey(event)) return;   // the hold message and the log's file type keep their keys (round 23A)
-    // While the panel is open: Esc closes it, Tab stays inside it, clicker keys close it and act,
-    // and other keys belong to the panel while it has focus.
-    if (settingsPanel.isOpen()) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        settingsPanel.close();
-        return;
-      }
-      if (event.key === 'Tab') {
-        trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
-        return;
-      }
-      // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a
-      // forgotten panel never blocks the talk. Exceptions: while you type in a time field, keys
-      // edit the field; Space/Enter on a panel button press that button.
-      const isClickerKey = ['PageDown', 'PageUp', 'F5'].includes(event.key);
-      const isDeckKey = isKey(event, 'next') || isKey(event, 'back') || isKey(event, 'blank');
-      const active = document.activeElement;
-      // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
-      const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
-      const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
-      if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return;
-      settingsPanel.close(true);
-    }
+    if (settingsPanelKey(event)) return;
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -28152,7 +28244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       updatePresenterView();
       return;
     }
-    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
+    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
       event.preventDefault();
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return;
@@ -28185,32 +28277,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (isNext) { event.preventDefault(); goNext(); }
     else if (isBack) { event.preventDefault(); goBack(); }
-    else if (isKey(event, 'exitPresenter')) {
-      if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
-      else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
-      else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
-      else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
-      else if (presenter.panel) closePresenterView();
-      else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
-    }
-    else if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
-    else if (isKey(event, 'pen')) ink.toggle('pen');
-    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
-    else if (isKey(event, 'wipeInk')) ink.wipe();
-    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
-    else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
-    else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
-    else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
-    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
-    else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
-    else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
-    else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
-    else if (isKey(event, 'bigger')) pointerTools.resize(1);
-    else if (isKey(event, 'smaller')) pointerTools.resize(-1);
-    else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
-    else if (isKey(event, 'first')) goToSlide(firstSlideOfTalk());   // (a skipped slide passed over)
-    else if (isKey(event, 'last')) goToSlide(lastSlideOfTalk());   // the last slide of the talk, not a backup
-    else if (isKey(event, 'fullscreen')) toggleFullscreen();
+    else if (isKey(event, 'exitPresenter')) escapeKey();
+    else toolKey(event);
   }
 
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
@@ -28227,8 +28295,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
+    /** True when a touch is on the audience slide (not on the presenter view's own). */
     onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
 
+    /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
     start(event) {
       const touches = event.touches;
       if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
@@ -28242,6 +28312,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       else this.gesture = null;
     },
+    /** A finger moves: the slide follows a swipe, moves when pinched bigger, or grows with a pinch. */
     move(event) {
       const g = this.gesture, touches = event.touches;
       if (!g) return;
@@ -28254,6 +28325,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       g.lastX = touches[0].clientX;
       g.lastY = touches[0].clientY;
     },
+    /** A finger lifts: a swipe or tap does its job, a pinch goes on as a move with the other finger. */
     end(event) {
       const g = this.gesture;
       if (!g) return;
@@ -28292,6 +28364,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paint(this.x, this.y, this.zoom);   // (a swipe's shift ends)
       if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
     },
+    /** Two fingers: the slide grows or shrinks around the point between them. */
     pinch(touches) {
       const g = this.gesture, [a, b] = touches;
       const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
@@ -28337,6 +28410,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** Listens to the touches of the page (in the capture phase). */
   function setUpTouch() {
     // (the capture phase: touchView sees every touch first, and what it does not take, the slide's own parts get as usual)
     document.addEventListener('touchstart', event => touchView.start(event), { passive: true, capture: true });
@@ -28524,6 +28598,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     parent.appendChild(node);
     return node;
   }
+  /** Next clicks left before the next slide. */
+  function clicksLeft() {
+    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
+  }
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
      Rehearse is on, or on every run once you said yes to "Keep a record of each run?" (asked once; Settings ›
@@ -28535,6 +28613,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const rehearsals = {
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
+    minimumSlideMs: 500,  // a shorter time on a slide is not kept or measured
     passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
     run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
@@ -28636,7 +28715,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = {};
       Object.keys(run.slides).forEach(name => {
         const slide = run.slides[name];
-        if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= 500).map(Math.round) };
+        if (slide.ms >= this.minimumSlideMs || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= this.minimumSlideMs).map(Math.round) };
       });
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
@@ -28719,7 +28798,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const seen = {};
       runs.forEach(run => Object.keys(run.slides).forEach(name => {
         const entry = run.slides[name], ms = Number(entry.ms) || 0;
-        if (ms < 500) return;
+        if (ms < this.minimumSlideMs) return;
         const visits = Array.isArray(entry.visits) && entry.visits.length ? entry.visits.map(Number) : [ms];
         (seen[name] = seen[name] || []).push({ ms, real: visits.filter(visit => visit >= this.passMs).reduce((sum, visit) => sum + visit, 0) });
       }));
@@ -28741,9 +28820,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     shortTime(ms) { return ms < 10000 ? (ms / 1000).toFixed(1) + ' s' : formatMinutesSeconds(ms / 1000); },
     /** "Today 14:32" or "2026-11-20 16:40". */
     whenText(at) {
-      const date = new Date(at), pad = number => String(number).padStart(2, '0');
+      const date = new Date(at);
       if (date.toDateString() === new Date().toDateString()) return ui('rehearse.today', { time: formatClockTime(date) });
-      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + formatClockTime(date);
+      return formatDay(date) + ' ' + formatClockTime(date);
     },
     /** How a run went against the plan: its time, the plan of the slides it reached, and 'ahead', 'ontime' or 'behind' ('' without a plan). */
     runStatus(run, slides) {
@@ -28779,84 +28858,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
-      const add = addNode;
-      if (runs.length) add(box, 'p', noteClass, ui('rehearse.note'));
-      this.renderSpeakers(box, slides, runs, add);   // (round 27B: the time per speaker)
-      const options = () => {   // the two switches: a record of each run, and the voice
-        const always = add(box, 'label', 'rehearsal-always');
-        const checkbox = add(always, 'input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = this.recordAlways() === 'yes';
-        checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
-        add(always, 'span', '', ui('rehearse.always'));
-        const voiceLabel = add(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
-        const voiceBox = add(voiceLabel, 'input');
-        voiceBox.type = 'checkbox';
-        voiceBox.checked = rehearsalAudio.wanted();
-        voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
-        add(voiceLabel, 'span', '', ui('rehearse.voice'));
-        add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
-      };
-      if (!runs.length) { this.renderEmpty(box); options(); return; }
-      this.drawPicked(add(box, 'div', 'rehearsal-picked'), runs, slides, box);
+      if (runs.length) addNode(box, 'p', noteClass, ui('rehearse.note'));
+      this.renderSpeakers(box, slides, runs);   // (round 27B: the time per speaker)
+      if (!runs.length) { this.renderEmpty(box); this.renderOptions(box); return; }
+      this.drawPicked(addNode(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
-      const grid = add(box, 'div', 'rehearsal-slides');
-      slides.forEach(slide => {
-        const card = add(grid, 'div', 'rehearsal-slide');
-        card.dataset.name = slide.name;
-        const head = add(card, 'div', 'rehearsal-head');
-        add(head, 'b', '', String(slide.number));
-        add(head, 'span', '', slide.title).title = slide.title;
-        if (slide.speaker) add(head, 'i', 'rehearsal-speaker', slide.speaker);   // (round 27B)
-        const plan = formatMinutesSeconds(slide.planSeconds);
-        add(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
-        if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
-          const seen = measured[slide.name];
-          add(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +
-            (hasOwn(averages, slide.name) ? ui('rehearse.proposed', { proposed: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.noProposal', { seconds: this.passMs / 1000 })));
-        }
-        const bar = (ms, classes, label, runAt) => {
-          const row = add(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
-          row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
-          if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
-          const track = add(row, 'span', 'rehearsal-track');
-          add(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
-          const time = add(row, 'em', '', formatMinutesSeconds(ms / 1000));
-          if (runAt !== undefined && slide.planSeconds) {
-            track.style.setProperty('--plan', clamp(slide.planSeconds * 1000 / longest * 100, 0, 100).toFixed(1) + '%');   // (a tick where the plan ends)
-            add(time, 'small', '', this.deltaText(ms - slide.planSeconds * 1000));
-          }
-        };
-        bar(slide.planSeconds * 1000, ['is-plan'], ui('rehearse.planLabel'));
-        const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
-        timed.forEach(({ run, slide: entry }) => {
-          const ms = Number(entry.ms) || 0, status = slide.planSeconds ? this.statusOf(ms - slide.planSeconds * 1000, CONFIG.pace.slideMarginMs) : '';
-          bar(ms, status && 'is-' + status, this.whenText(run.at), run.at);
-        });
-        const last = timed.length ? timed[timed.length - 1].slide : null;
-        if (last && Array.isArray(last.steps) && last.steps.length > 1) {
-          const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
-          add(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (round 33B: its click times press to hear)
-        }
-        // one line per slide: the click most often left before it finished, counted against the runs that reached that
-        // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)
-        let worst = null;
-        new Set(timed.flatMap(({ slide: entry }) => (Array.isArray(entry.early) ? entry.early : []).filter(click => click > 0))).forEach(click => {
-          const reached = timed.filter(({ slide: entry }) => Array.isArray(entry.steps) && entry.steps.length > click);
-          const count = reached.filter(({ slide: entry }) => Array.isArray(entry.early) && entry.early.includes(click)).length;
-          if (count && (!worst || count / reached.length > worst.count / worst.runs)) worst = { click, count, runs: reached.length };
-        });
-        if (worst) add(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
-      });
+      const grid = addNode(box, 'div', 'rehearsal-slides');
+      slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
       this.markPicked(box);
-      const actions = add(box, 'div', 'rehearsal-actions');
-      const usePlan = add(actions, 'button', '', ui('rehearse.usePlan'));
+      const actions = addNode(box, 'div', 'rehearsal-actions');
+      const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
       usePlan.type = 'button';
       usePlan.dataset.rehearsal = 'plan';
       usePlan.addEventListener('click', () => this.usePlan(box, inEditor));
-      const clear = add(actions, 'button', '', ui('rehearse.clear'));
+      const clear = addNode(actions, 'button', '', ui('rehearse.clear'));
       clear.type = 'button';
       clear.dataset.rehearsal = 'clear';
       clear.addEventListener('click', () => {
@@ -28864,8 +28881,74 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         storage.write(CONFIG.storageKeys.rehearsals, null);
         this.renderView(box, inEditor);
       });
-      add(box, 'div', 'rehearsal-numbers').hidden = true;
-      options();
+      addNode(box, 'div', 'rehearsal-numbers').hidden = true;
+      this.renderOptions(box);
+    },
+    /** The two switches under the Rehearsals view: a record of each run, and the voice. */
+    renderOptions(box) {
+      const always = addNode(box, 'label', 'rehearsal-always');
+      const checkbox = addNode(always, 'input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = this.recordAlways() === 'yes';
+      checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
+      addNode(always, 'span', '', ui('rehearse.always'));
+      const voiceLabel = addNode(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
+      const voiceBox = addNode(voiceLabel, 'input');
+      voiceBox.type = 'checkbox';
+      voiceBox.checked = rehearsalAudio.wanted();
+      voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
+      addNode(voiceLabel, 'span', '', ui('rehearse.voice'));
+      addNode(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
+    },
+    /** One slide's card in the Rehearsals view: its plan, what the runs measured, a bar per run, the last run's click times and
+        the click most often left before it finished. `numbers`: { averages, measured, longest } of all the runs. */
+    renderSlideRow(grid, slide, runs, numbers) {
+      const { averages, measured, longest } = numbers;
+      const card = addNode(grid, 'div', 'rehearsal-slide');
+      card.dataset.name = slide.name;
+      const head = addNode(card, 'div', 'rehearsal-head');
+      addNode(head, 'b', '', String(slide.number));
+      addNode(head, 'span', '', slide.title).title = slide.title;
+      if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);   // (round 27B)
+      const plan = formatMinutesSeconds(slide.planSeconds);
+      addNode(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
+      if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
+        const seen = measured[slide.name];
+        addNode(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +
+          (hasOwn(averages, slide.name) ? ui('rehearse.proposed', { proposed: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.noProposal', { seconds: this.passMs / 1000 })));
+      }
+      const bar = (ms, classes, label, runAt) => {
+        const row = addNode(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
+        row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
+        if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
+        const track = addNode(row, 'span', 'rehearsal-track');
+        addNode(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
+        const time = addNode(row, 'em', '', formatMinutesSeconds(ms / 1000));
+        if (runAt !== undefined && slide.planSeconds) {
+          track.style.setProperty('--plan', clamp(slide.planSeconds * 1000 / longest * 100, 0, 100).toFixed(1) + '%');   // (a tick where the plan ends)
+          addNode(time, 'small', '', this.deltaText(ms - slide.planSeconds * 1000));
+        }
+      };
+      bar(slide.planSeconds * 1000, ['is-plan'], ui('rehearse.planLabel'));
+      const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
+      timed.forEach(({ run, slide: entry }) => {
+        const ms = Number(entry.ms) || 0, status = slide.planSeconds ? this.statusOf(ms - slide.planSeconds * 1000, CONFIG.pace.slideMarginMs) : '';
+        bar(ms, status && 'is-' + status, this.whenText(run.at), run.at);
+      });
+      const last = timed.length ? timed[timed.length - 1].slide : null;
+      if (last && Array.isArray(last.steps) && last.steps.length > 1) {
+        const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
+        addNode(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (round 33B: its click times press to hear)
+      }
+      // one line per slide: the click most often left before it finished, counted against the runs that reached that
+      // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)
+      let worst = null;
+      new Set(timed.flatMap(({ slide: entry }) => (Array.isArray(entry.early) ? entry.early : []).filter(click => click > 0))).forEach(click => {
+        const reached = timed.filter(({ slide: entry }) => Array.isArray(entry.steps) && entry.steps.length > click);
+        const count = reached.filter(({ slide: entry }) => Array.isArray(entry.early) && entry.early.includes(click)).length;
+        if (count && (!worst || count / reached.length > worst.count / worst.runs)) worst = { click, count, runs: reached.length };
+      });
+      if (worst) addNode(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
     },
     /** The bars of the picked run stand out; the bars of the other runs are quieter. */
     markPicked(box) {
@@ -28937,15 +29020,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
-    renderSpeakers(box, slides, runs, add) {
+    renderSpeakers(box, slides, runs) {
       const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];
       if (!names.length) return;
-      const list = add(box, 'ul', 'rehearsal-speakers');
+      const list = addNode(box, 'ul', 'rehearsal-speakers');
       names.forEach(name => {
         const own = slides.filter(slide => slide.speaker === name);
         const times = runs.map(run => { const hit = own.filter(slide => hasOwn(run.slides, slide.name)); return hit.length ? hit.reduce((sum, slide) => sum + (Number(run.slides[slide.name].ms) || 0), 0) : null; }).filter(ms => ms !== null);
         const plan = formatMinutesSeconds(own.reduce((sum, slide) => sum + slide.planSeconds, 0));
-        const line = add(list, 'li', '', times.length
+        const line = addNode(list, 'li', '', times.length
           ? ui(times.length === 1 ? 'rehearse.speakerLineOne' : 'rehearse.speakerLine', { name, plan, last: formatMinutesSeconds(times[times.length - 1] / 1000), average: formatMinutesSeconds(times.reduce((sum, ms) => sum + ms, 0) / times.length / 1000), runs: times.length })
           : ui('rehearse.speakerPlan', { name, plan }));
         line.dataset.speaker = name;
@@ -29454,14 +29537,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
   }
 
-  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05". */
-  function formatClockTime(date) {
-    return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
+  function formatClockTime(date, withSeconds) {
+    const two = number => String(number).padStart(2, '0');
+    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
   }
 
-  /** Next clicks left before the next slide. */
-  function clicksLeft() {
-    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
+  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
+  function formatDay(date) {
+    const two = number => String(number).padStart(2, '0');
+    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
   }
 
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
@@ -29850,7 +29935,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
   }
 
-  /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   /** An empty 1600 x 900 deck box with the faint grid and the glows behind a slide: the picture export, print and the cue sheet put the slide in it. */
   function stillDeckBox(name) {
     const box = document.createElement('div');
@@ -29860,6 +29944,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
     return box;
   }
+  /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   function makeStillCopy(index, step) {
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
@@ -30149,6 +30234,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const saved = storage.read(CONFIG.storageKeys.cueSheet) || {};
       return { start: typeof saved.start === 'string' && this.startSeconds(saved.start) !== null ? saved.start : '', thumbs: saved.thumbs === true };
     },
+    /** Remembers the cue sheet's start time and thumbnails in this browser. */
     save(options) { storage.write(CONFIG.storageKeys.cueSheet, { start: options.start || '', thumbs: !!options.thumbs }); },
     /** The slides of the cue sheet in the order of the talk being presented (no backup slides, none marked Skip), each with
         its click cues, notes (HTML), planned seconds and the seconds from the start until it is done. */
@@ -30279,6 +30365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.scrollTop = Math.max(0, first.offsetTop - 8);
       }
     },
+    /** The notes' text size kept in this browser (1: normal). */
     scale() {
       const saved = storage.read(CONFIG.storageKeys.notesScale);
       return Number.isFinite(saved) ? clamp(saved, CONFIG.notes.minScale, CONFIG.notes.maxScale) : 1;
@@ -30289,6 +30376,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       storage.write(CONFIG.storageKeys.notesScale, Math.round(scale * 100) / 100);
       this.applySize();
     },
+    /** Applies the notes' text size and brings the current line into view again. */
     applySize() {
       if (!presenter.panel) return;
       presenter.panel.style.setProperty('--notes-scale', this.scale());
@@ -30306,19 +30394,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return paceTracker.plannedTotalMs() - presenterTimer.elapsedMs();
   }
 
+  /** The countdown as words: { text: "07:42" left, or "+00:12" over time, over: true past zero }. The first second past zero still reads "00:00" left. */
+  function countdownText(leftMs) {
+    const over = leftMs <= -1000;
+    return { text: over ? '+' + formatDuration(-leftMs) : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)), over };
+  }
+
+  /** The countdown next to the timer and the timer card's bar of the plan spent. */
   function updateCountdown(panel) {
     const leftMs = plannedTimeLeftMs();
     const countdown = panel.querySelector('.presenter-countdown');
-    const isOverTime = leftMs <= -1000;   // the first second past zero still reads "00:00 left"
-    countdown.innerHTML = isOverTime
-      ? '+' + formatDuration(-leftMs) + '<small>' + escapeHtml(ui('countdown.over')) + '</small>'
-      : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)) + '<small>' + escapeHtml(ui('countdown.left')) + '</small>';
+    const { text, over: isOverTime } = countdownText(leftMs);
+    countdown.innerHTML = text + '<small>' + escapeHtml(ui(isOverTime ? 'countdown.over' : 'countdown.left')) + '</small>';
     countdown.classList.toggle('is-over-time', isOverTime);
     const planned = paceTracker.plannedTotalMs();   // (the bar of the timer card: the share of the plan that is spent)
     panel.querySelector('.presenter-top').style.setProperty('--time-progress', presenterTimer.waitingForFirstAdvance || !planned ? 0 : clamp(presenterTimer.elapsedMs() / planned, 0, 1));
   }
 
-
+  /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   function scaleNextSlidePreview() {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
@@ -30333,6 +30426,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (presenter.panel) runSafely('presenter view', refreshPresenterPanel);
   }
 
+  /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
   function refreshPresenterPanel() {
     const panel = presenter.panel;
     const index = state.currentIndex;
@@ -30388,6 +30482,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenterLog.render();   // (round 23A)
   }
 
+  /** The buttons of the presenter view's chapter list, one per slide ([] without the view). */
   function chapterListButtons() {
     return presenter.panel ? Array.from(presenter.panel.querySelectorAll('.presenter-chapters button')) : [];
   }
@@ -30471,13 +30566,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(hover: none)').matches && long < 1100;
   }
 
+  /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
     deck.classList.add('is-presenter');
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
     const panel = presenter.panel = document.createElement('div');
     panel.className = 'presenter-view';
-    // the texts come from the interface texts (data-ui, see section 4)
-    panel.innerHTML =
+    panel.innerHTML = presenterPanelHtml();
+    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
+    deck.insertBefore(panel, deck.querySelector('.controls'));
+    panel.querySelector('.presenter-main').appendChild(stage);
+    qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
+    applyPresenterTexts();
+
+    fillChapterList(panel);
+    panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
+    reorderChapterList();
+    textEditor.build(panel.querySelector('.texts-editor'));
+
+    presenterTimer.init();
+    presenterTimer.render();
+    wirePresenterTools(panel);
+    checkRow.setUp(panel);
+    imageSwaps.setUpDropping(panel);
+    slidesDrawer.setUp(panel);
+    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
+    rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
+
+    presenter.refreshTimer = setInterval(() => {
+      panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
+      panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
+      audienceConnection.ping();
+      updatePresenterView();
+    }, CONFIG.presenter.refreshMs);
+    presenterLog.add('view', 'open');   // (round 23A)
+    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
+    fitStageToWindow();
+    updatePresenterView();
+  }
+
+  /** The presenter view's markup: the slide, the side column (timer, tools, More list, rows, next cue, notes), the phone buttons
+      and the four drawers. The texts come from the interface texts (data-ui, see section 4). */
+  function presenterPanelHtml() {
+    return (
       '<div class="presenter-main"></div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
@@ -30578,13 +30709,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="texts.title"></div>' +
         '<div class="texts-editor"></div>' +
-      '</aside>';
-    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
-    deck.insertBefore(panel, deck.querySelector('.controls'));
-    panel.querySelector('.presenter-main').appendChild(stage);
-    qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
-    applyPresenterTexts();
+      '</aside>'
+    );
+  }
 
+  /** Fills the presenter view's chapter list: a button per slide (backup slides under their own heading), arrow keys along it. */
+  function fillChapterList(panel) {
     const chapterList = panel.querySelector('.presenter-chapters');
     scenes.forEach((scene, index) => {
       if (index === mainSlideCount) {   // backup slides get their own heading
@@ -30612,12 +30742,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       event.stopPropagation();
       if (at >= 0) rows[event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
     });
-    panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
-    reorderChapterList();
-    textEditor.build(panel.querySelector('.texts-editor'));
+  }
 
-    presenterTimer.init();
-    presenterTimer.render();
+  /** Wires the presenter view's buttons (tools, More list, rows, notes size, phone Back and Next) and sets up the boxes that own a part of it. */
+  function wirePresenterTools(panel) {
     const onToolClick = (selector, action) => panel.querySelector(selector).addEventListener('click', event => {
       focusReturn.note(event.currentTarget);
       event.currentTarget.blur();
@@ -30671,22 +30799,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenterMore.setUp(panel);
     if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
-    checkRow.setUp(panel);
-    imageSwaps.setUpDropping(panel);
-    slidesDrawer.setUp(panel);
-    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
-    rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
-
-    presenter.refreshTimer = setInterval(() => {
-      panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
-      panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
-      audienceConnection.ping();
-      updatePresenterView();
-    }, CONFIG.presenter.refreshMs);
-    presenterLog.add('view', 'open');   // (round 23A)
-    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
-    fitStageToWindow();
-    updatePresenterView();
   }
 
   /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
@@ -30721,7 +30833,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.dataset.previewFor = '';   // the preview and notes are drawn again on the next refresh
   }
 
-  /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   /** A talk version chosen (section 10 talkRoutes): the chapter list shows its slides first, in its order and numbered
       along it, then the ones it leaves out under their own heading (faint), then the backup slides; the route picker
       follows, and the Slides drawer and the next-slide preview are drawn again. */
@@ -30753,12 +30864,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.dataset.previewFor = '';   // (the next slide may be another one now)
   }
 
+  /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   function retitleChapterList() {
     chapterListButtons().forEach((button, index) => {
       button.querySelector('.chapter-title').textContent = titleOf(scenes[index]);
     });
   }
 
+  /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */
   function hidePresenterView() {
     if (!presenter.panel) return;
     presenterLog.add('view', 'close');   // (round 23A)
@@ -30801,7 +30914,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.applyPreview(panel);
       this.lastHtml = '';
     },
+    /** True when the presenter chose the smaller slide on a phone (kept in this browser). */
     isSmall() { return storage.read(CONFIG.storageKeys.previewSmall) === true; },
+    /** Switches between the smaller and the normal slide. */
     togglePreview() {
       storage.write(CONFIG.storageKeys.previewSmall, !this.isSmall());
       this.applyPreview(presenter.panel);
@@ -30858,7 +30973,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   const presenterMore = {
+    /** The More list (null without the presenter view). */
     list() { return presenter.panel ? presenter.panel.querySelector('.presenter-more-panel') : null; },
+    /** True while the More list is open. */
     isOpen() { const list = this.list(); return !!list && !list.hidden; },
     /** Opens or closes the list (and says so on the button). */
     set(open) {
@@ -31155,6 +31272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         drawer.classList.toggle('is-open', opens);
         if (opens && onOpen) onOpen();
       },
+      /** Closes this drawer. */
       close() {
         const drawer = this.element();
         if (drawer) drawer.classList.remove('is-open');
@@ -31189,6 +31307,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     box.textContent = modifiers.concat(event.key === ' ' ? 'Space' : event.key).join('+');
   }
 
+  /** The rows of the Keys drawer: every action with its keys, and the mouse wheel. */
   function keyListHtml() {
     const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action));
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
@@ -31206,6 +31325,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => slidesDrawer.render()), {
     isDrawn: false,
 
+    /** A new presenter view: the drawer's columns, and its pictures drawn when the pointer comes near. */
     setUp(panel) {
       this.isDrawn = false;
       const drawer = panel.querySelector('.slides-drawer');
@@ -31268,6 +31388,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         picture.firstChild.style.transform = 'scale(' + picture.clientWidth / CONFIG.stage.width + ')';
       });
     },
+    /** Marks the picture of the slide on show. */
     markCurrent() {
       if (!presenter.panel || !this.isDrawn) return;
       presenter.panel.querySelectorAll('.slide-card').forEach(card => {
@@ -31760,6 +31881,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       markInterface(panel.querySelector('.presenter-checks')).innerHTML = html;
     },
   };
+  let toneContext = null;   // the one sound context of playTone
+  /** A short sine tone: it rises to `peak` in `attackSeconds` (0: at once) and fades out by `seconds`. False when this browser cannot play sound. */
+  function playTone(frequency, seconds, peak, attackSeconds = 0) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return false;
+    try {
+      const context = toneContext || (toneContext = new Context());
+      if (context.state === 'suspended') context.resume();
+      const oscillator = context.createOscillator(), gain = context.createGain(), now = context.currentTime;
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(attackSeconds ? 0.0001 : peak, now);
+      if (attackSeconds) gain.gain.exponentialRampToValueAtTime(peak, now + attackSeconds);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(now + seconds + .1);
+      return true;
+    } catch (error) { return false; }
+  }
+
   /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
      A short run before the talk, step by step, ending in a pass / fail list that says where it failed:
        Clicker      "press your clicker now": a press of Next or Back within 15 s (the press goes no further);
@@ -31781,7 +31924,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     waitingKey: null,     // stops the wait for a clicker press
     pendingAck: null,     // { token, resolve } while the cue is on its way
     audienceInfo: null,   // the audience window's size and screen, from the last confirmation
-    audio: null,
 
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
@@ -31981,7 +32123,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The audience window got a cue: a short note on its screen and the confirmation with its size; or it plays the tone. */
     audienceReceives(payload) {
-      if (payload.phase === 'tone') { this.playTone(); return; }
+      if (payload.phase === 'tone') { this.testTone(); return; }
       const note = document.createElement('div');
       note.className = 'tech-cue';
       note.setAttribute('role', 'status');
@@ -31991,32 +32133,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       sendToPeer('techcheck-ack', { token: payload.token, width: window.innerWidth, height: window.innerHeight, screenWidth: window.screen.width, screenHeight: window.screen.height, fullscreen: isFullscreenWindow() });
     },
     /** A tone of 440 Hz for a second; false when this browser cannot play sound. */
-    playTone() {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) return false;
-      try {
-        if (!this.audio) this.audio = new Context();
-        const context = this.audio, oscillator = context.createOscillator(), gain = context.createGain();
-        if (context.state === 'suspended') context.resume();
-        oscillator.type = 'sine';
-        oscillator.frequency.value = 440;
-        gain.gain.setValueAtTime(0.0001, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.9);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start();
-        oscillator.stop(context.currentTime + 1);
-        return true;
-      } catch (error) { return false; }
-    },
+    testTone() { return playTone(440, .9, .2, .05); },
     /** Step 4: a tone, and "did you hear it?" (here; or in the audience window when it is there). */
     async soundStep() {
-      if (!this.playTone()) return { status: 'fail', detail: ui('tech.soundNone') };
+      if (!this.testTone()) return { status: 'fail', detail: ui('tech.soundNone') };
       for (;;) {
         const answer = await this.ask(ui('tech.soundAsk'), [{ label: ui('tech.soundYes'), value: 'yes' }, { label: ui('tech.soundNo'), value: 'no' }, { label: ui('tech.soundAgain'), value: 'again' },
           this.results.audience.status === 'pass' ? { label: ui('tech.soundInAudience'), value: 'audience' } : null]);
-        if (answer === 'again') { this.playTone(); continue; }
+        if (answer === 'again') { this.testTone(); continue; }
         if (answer === 'audience') { sendToPeer('techcheck', { phase: 'tone' }); continue; }
         if (answer === 'stop') return { status: 'skip', detail: '' };
         return answer === 'yes' ? { status: 'pass', detail: ui('tech.soundPass') } : { status: 'fail', detail: ui('tech.soundFail') };
@@ -32242,16 +32366,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.save();
       this.render();
     },
-    /** "14:32:05" */
-    clockOf(at) {
-      const date = new Date(at), two = number => String(number).padStart(2, '0');
-      return two(date.getHours()) + ':' + two(date.getMinutes()) + ':' + two(date.getSeconds());
-    },
-    /** "2026-11-30" */
-    dayOf(at) {
-      const date = new Date(at), two = number => String(number).padStart(2, '0');
-      return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
-    },
     /** The panel's buttons. */
     setUp(panel) {
       this.shown = -1;
@@ -32288,7 +32402,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       list.replaceChildren(...this.entries.map(entry => {
         const line = document.createElement('li'), time = document.createElement('time'), elapsed = document.createElement('span'), words = document.createElement('span');
-        time.textContent = this.clockOf(entry.at);
+        time.textContent = formatClockTime(new Date(entry.at), true);
         elapsed.className = 'presenter-log-elapsed';
         elapsed.textContent = formatDuration(entry.elapsed);
         words.textContent = ui('log.kind.' + entry.kind) + ': ' + entry.text;
@@ -32315,10 +32429,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (csv) {
         const cell = value => { let words = String(value); if (/^[=+\-@\t\r]/.test(words)) words = "'" + words; return '"' + words.replace(/"/g, '""') + '"'; };
         const head = [ui('log.colTime'), ui('log.colElapsed'), ui('log.colEvent'), ui('log.colDetails')].map(cell).join(',');
-        content = '\ufeff' + [head].concat(this.entries.map(entry => [this.dayOf(entry.at) + ' ' + this.clockOf(entry.at), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
+        content = '\ufeff' + [head].concat(this.entries.map(entry => [formatDay(new Date(entry.at)) + ' ' + formatClockTime(new Date(entry.at), true), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
       } else {
-        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: this.dayOf(this.entries[0].at) }) + '\r\n\r\n' +
-          this.entries.map(entry => this.clockOf(entry.at) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
+        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: formatDay(new Date(this.entries[0].at)) }) + '\r\n\r\n' +
+          this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
       }
       const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
       downloadFile(name, content, csv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');
@@ -32361,6 +32475,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch (e) { return false; } });
       return this.list;
     },
+    /** The open window a message came from, or null. */
     find(source) { return this.list.find(item => item.win === source) || null; },
     /** The open windows of one kind. */
     of(view) { return this.alive().filter(item => item.view === view); },
@@ -32481,6 +32596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       operatorDesk.check();   // (the cues are worked out again and the operator window hears every second, round 34B)
       operatorDesk.broadcast();
     },
+    /** Every second while a window is open: pings them, sends the state and draws the rows again; stops when none is left. */
     startTimer() {
       if (this.timer) return;
       this.timer = setInterval(() => {
@@ -32535,6 +32651,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const pause = panel.querySelector('.presenter-prompter-pause');
       if (pause.textContent !== label) pause.textContent = label;
     },
+    /** Closes one extra window and forgets it. */
     closeWindow(item) {
       try { item.win.close(); } catch (e) { /* already gone */ }
       this.list = this.list.filter(other => other !== item);
@@ -32562,6 +32679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.rowKey = '';
       this.renderRow();
     },
+    /** Draws the presenter view's rows for the extra windows again. */
     renderRow() {
       const panel = presenter.panel;
       if (!panel) return;
@@ -32587,9 +32705,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderDialog();
       modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
     },
+    /** Closes the second-window dialog. */
     closeDialog() {
       if (this.dialog && !this.dialog.hidden) modalWindow.hide(this.dialog);
     },
+    /** Builds the second-window dialog: language, kind and Open. */
     buildDialog() {
       const element = this.dialog = document.createElement('div');
       element.className = 'second-window';
@@ -32701,6 +32821,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.fit();
       window.addEventListener('resize', () => this.fit());
     },
+    /** A label over one side of the side-by-side window. */
     label(text) {
       const label = document.createElement('span');
       label.className = 'split-label';
@@ -32842,8 +32963,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.put('elapsed', formatDuration(elapsed), text => { box.querySelector('.conf-elapsed b').textContent = text; });
       const hasPlan = !!(this.data && this.data.hasPlan && this.data.leftMs !== null);
       const left = hasPlan ? this.now(this.data.leftMs, -1) : 0;
-      const over = hasPlan && left <= -1000;
-      this.put('left', hasPlan ? (over ? '+' + formatDuration(-left) : formatDuration(Math.max(0, Math.ceil(left / 1000) * 1000))) + '|' + over + '|' + (left < 60000) : '', value => {
+      const countdown = countdownText(left), over = hasPlan && countdown.over;
+      this.put('left', hasPlan ? countdown.text + '|' + over + '|' + (left < 60000) : '', value => {
         const part = box.querySelector('.conf-left');
         part.hidden = !value;
         if (!value) return;
@@ -33159,6 +33280,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     settings: { beep: false },
     KEY: DECK_ID + '-deck.operator',
     STALE_MS: 5000,
+    LOG_MAX: 300,    // the log keeps its last 300 lines
 
     /** True when a slide of the talk has cues (looked up each time: the slides can change while the talk is open). */
     enabled() { return productionCues.any(); },
@@ -33230,7 +33352,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One line of the log. */
     note(item, event) {
       this.log.push({ n: ++this.seq, at: Date.now(), event, id: item.id, kind: item.cue.kind, text: item.cue.text, where: titleOf(scenes[item.index]) });
-      if (this.log.length > 300) this.log.splice(0, this.log.length - 300);
+      if (this.log.length > this.LOG_MAX) this.log.splice(0, this.log.length - this.LOG_MAX);
     },
     /** The operator's acknowledgement: phase 'standby' (Ready) or 'go' (Done), once for each. */
     onAck(payload) {
@@ -33297,11 +33419,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** More › Operator window…: opens it, or brings the open one forward. */
 
     /* ---- The operator window (view 'operator') ---- */
-    /** "14:03:21" of a time in milliseconds (the computer's clock, 24 hours). */
-    clockText(ms) {
-      const date = new Date(ms), pad = number => String(number).padStart(2, '0');
-      return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
-    },
     /** Builds the screen and keeps it going. */
     setUp() {
       const saved = storage.read(this.KEY) || {};
@@ -33321,7 +33438,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyInterfaceTexts(box);
       const beep = box.querySelector('.op-beep-box');
       beep.checked = this.settings.beep;
-      beep.addEventListener('change', () => { this.settings.beep = beep.checked; storage.write(this.KEY, this.settings); beep.blur(); if (beep.checked) this.tone(660, .12); });
+      beep.addEventListener('change', () => { this.settings.beep = beep.checked; storage.write(this.KEY, this.settings); beep.blur(); if (beep.checked) playTone(660, .12, .15); });
       box.querySelector('.op-copy').addEventListener('click', event => { event.currentTarget.blur(); this.copyLog(); });
       box.addEventListener('click', event => {
         const button = event.target.closest('.op-ack');
@@ -33352,24 +33469,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       apply(value);
       return true;
     },
-    /** A short sound (the operator ticked Beep): stand by, go. */
-    tone(frequency, seconds) {
-      try {
-        const context = this.audio || (this.audio = new (window.AudioContext || window.webkitAudioContext)());
-        const oscillator = context.createOscillator(), gain = context.createGain();
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(.15, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + seconds);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start();
-        oscillator.stop(context.currentTime + seconds + .02);
-      } catch (e) { /* no sound here */ }
-    },
     /** The log as text, one line each: "14:03:21  GO  Sound: intro music". */
     logText() {
       const names = { standby: 'operator.eventStandby', go: 'operator.eventGo', 'ack-standby': 'operator.eventReady', 'ack-go': 'operator.eventDone', missed: 'operator.eventMissed' };
-      return ((this.data && this.data.log) || []).map(line => this.clockText(line.at) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
+      return ((this.data && this.data.log) || []).map(line => formatClockTime(new Date(line.at), true) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
     },
     copyLog() {
       const text = this.logText();
@@ -33395,7 +33498,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = this.box;
       if (!box) return;
       const data = this.data, nowMs = Date.now();
-      this.put('clock', this.clockText(nowMs), text => { box.querySelector('.op-clock').textContent = text; });
+      this.put('clock', formatClockTime(new Date(nowMs), true), text => { box.querySelector('.op-clock').textContent = text; });
       const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
       this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
       if (!data) {
@@ -33431,7 +33534,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const item = document.createElement('li');
           item.dataset.event = line.event;
           item.innerHTML = '<time></time><i></i><b></b><span></span>';
-          item.querySelector('time').textContent = this.clockText(line.at);
+          item.querySelector('time').textContent = formatClockTime(new Date(line.at), true);
           item.querySelector('i').textContent = ui(names[line.event] || 'operator.eventGo');
           item.querySelector('b').textContent = line.kind;
           item.querySelector('span').textContent = line.text;
@@ -33441,7 +33544,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const newest = lines.length ? lines[lines.length - 1] : null;
         if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
         else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
-          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { this.tone(newest.event === 'go' ? 880 : 520, .22); if (newest.event === 'go') setTimeout(() => this.tone(880, .22), 300); }
+          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
           this.heard = newest.n;
         }
       });
@@ -33460,8 +33563,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       item.querySelector('.op-cue span').textContent = cue.text;
       item.querySelector('.op-place').textContent = cue.slide + ' · ' + cue.when;
       const answer = item.querySelector('.op-answer');
-      if (go && cue.ackStandby) { const note = document.createElement('small'); note.textContent = ui('operator.readyAt', { time: this.clockText(cue.ackStandby) }); answer.appendChild(note); }
-      if (ack) { const done = document.createElement('span'); done.className = 'op-acked'; done.textContent = ui(go ? 'operator.doneAt' : 'operator.readyAt', { time: this.clockText(ack) }); answer.appendChild(done); }
+      if (go && cue.ackStandby) { const note = document.createElement('small'); note.textContent = ui('operator.readyAt', { time: formatClockTime(new Date(cue.ackStandby), true) }); answer.appendChild(note); }
+      if (ack) { const done = document.createElement('span'); done.className = 'op-acked'; done.textContent = ui(go ? 'operator.doneAt' : 'operator.readyAt', { time: formatClockTime(new Date(ack), true) }); answer.appendChild(done); }
       else {
         const button = document.createElement('button');
         button.type = 'button';
