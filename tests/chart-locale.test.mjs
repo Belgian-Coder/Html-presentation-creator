@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const NAMES = ['documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartGroupMark', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
+const NAMES = ['CHART_SCALE', 'chartCompactDiv', 'documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartGroupMark', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
   'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartDeltaOf', 'chartPointsText', 'chartGroupFor', 'chartGroupAdd'];
 /** The chart helpers of a deck in `lang`, with `decimal` set on #deck (data-decimal) or not. */
 const deck = (lang, decimal) => load(NAMES, {

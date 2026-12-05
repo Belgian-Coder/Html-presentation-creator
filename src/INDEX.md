@@ -19,7 +19,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - **Ctrl+S, Cancel and reload** (the save that must not overlap another): `editor.saveNow` (17-editor-save.js) runs its work in `saveTransaction` (17-editor-save-transaction.js): one save at a time in this tab, in the order asked, the file lock held until a cancelled write is over; `editor.reloadAfterSave` (17-editor-save.js) reopens the page. Test: `tests/save-transaction.test.mjs`.
 - **Cue sheet rows** (printout and show pack): `cueRowsOf` and `cueTableHtml` (10-timer-routes-stills.js); sources `cueSheet.rows` (live) and `editorShowPack.cueSheet` (model). Test: `tests/shared-helpers.test.mjs`.
 - **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-notebook.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-export.js).
-- **Add an effect**: `effects.push({ name, selector, build, enter, step })` in a `07-fx-*.js` part (the list `effects` is in 07-components-motion.js); its look in `css/effects-*.css`; its words for the reading version in `readingVersion.effectHtml`; a layout for it (next line). Test: `python test.py`, `theme_check.mjs` when colours change.
+- **Add an effect**: `effects.push({ name, selector, build, enter, step })` in a `07-fx-*.js` part (the list `effects` is in 07-effects-registry.js); its look in `css/effects-*.css`; its words for the reading version in `readingVersion.effectHtml`; a layout for it (next line). Test: `python test.py`, `theme_check.mjs` when colours change.
 - **Add a layout**: one `<section class="scene" data-name="template-NAME" data-category="..." data-keywords="...">` in `templates/layouts.html`, its CSS in `css/slides.css`. The + Slide window (`layoutFinder`, 17-editor-layouts.js) finds it by itself. Test: `python test.py`.
 - **Add an interface text**: `ui('some.key')` in JS or `data-ui="some.key"` in markup; the English text goes into `data/ui-texts.html` (one JSON entry, next to related keys). `ui` is in 04-texts.js. Test: `python test.py --quick`.
 
@@ -83,19 +83,24 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/04b-languages.js, 135 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 604 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/06-behaviours.js, 298 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
-- js/07-components-charts.js, 687 lines: Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
+- js/07-chart-helpers.js, 171 lines: Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures
+- js/07-components-charts.js, 330 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
+- js/07-qr-code.js, 239 lines: Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing
 - js/07-components-charts-2.js, 333 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
 - js/07-components-charts-3.js, 265 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 177 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
 - js/07-components-media.js, 560 lines: Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides
-- js/07-components-motion.js, 601 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line, the effects registry (`effects`), still effects, adjustable values
-- js/07-fx-charts.js, 894 lines: Effects: odometer, donut, bar race, waffle, gauge, line draw (number and chart effects). Starts the EFFECTS block
+- js/07-components-motion.js, 338 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
+- js/07-effects-registry.js, 266 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
+- js/07-fx-charts.js, 651 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
+- js/07-fx-charts-2.js, 246 lines: Effects: gauge and line draw (number and chart effects)
 - js/07-fx-diagrams.js, 572 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js, 554 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
 - js/07-fx-compare-media.js, 379 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - js/07-fx-audience.js, 677 lines: Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction)
 - js/07-fx-special.js, 562 lines: Effects: particles, parallax, cube, zoom detail, fireworks
-- js/07-fx-analysis.js, 721 lines: Effects: waterfall, small multiples, sankey, decision tree (shared chart helpers first)
+- js/07-fx-analysis.js, 261 lines: Effects: waterfall and small multiples
+- js/07-fx-sankey-decision.js, 414 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 270 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
 - js/07-fx-what-if.js, 580 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 375 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab

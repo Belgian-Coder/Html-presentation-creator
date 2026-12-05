@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const make = mark => load(['chartCompactLocal', 'chartCompactWords', 'numberLanguage', 'chartExactStep', 'chartTargetText', 'percentText', 'writtenDecimalSign', 'chartTypedGroup', 'chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually', 'chartGroupMark'], { Math, chartGroupFrom: 5, documentDecimalMark: () => mark });
+const make = mark => load(['CHART_SCALE', 'chartCompactDiv', 'chartCompactLocal', 'chartCompactWords', 'numberLanguage', 'chartExactStep', 'chartTargetText', 'percentText', 'writtenDecimalSign', 'chartTypedGroup', 'chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually', 'chartGroupMark'], { Math, chartGroupFrom: 5, documentDecimalMark: () => mark });
 const en = make('.'), nl = make(',');
 
 test('scaled units are not shortened again', () => {
@@ -68,7 +68,7 @@ test('a total of whole data stays whole', () => {
 });
 
 test('thousands marks start at four digits when a number of the chart has five', () => {
-  const ctx = load(['chartGroupFor', 'chartGroupAdd', 'chartTypedGroup', 'writtenDecimalSign', 'chartUnits', 'chartUnitScale', 'chartNiceText', 'chartNumberText', 'formatChartNumber', 'chartGroupMark', 'numberLanguage'], { Math, chartGroupFrom: 5, documentDecimalMark: () => ',' });
+  const ctx = load(['CHART_SCALE', 'chartGroupFor', 'chartGroupAdd', 'chartTypedGroup', 'writtenDecimalSign', 'chartUnits', 'chartUnitScale', 'chartNiceText', 'chartNumberText', 'formatChartNumber', 'chartGroupMark', 'numberLanguage'], { Math, chartGroupFrom: 5, documentDecimalMark: () => ',' });
   assert.equal(ctx.chartNiceText('9710k€'), '9710k€');
   ctx.chartGroupFor([{ value: 9710000, text: '9710k€' }, { value: 10205000, text: '10205k€' }]);
   assert.equal(ctx.chartNiceText('9710k€'), '9.710k€');

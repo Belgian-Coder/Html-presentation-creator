@@ -17960,6 +17960,483 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      prepareStill; every call runs through runSafely().
      =========================================================================== */
 
+  /* ---- Chart helpers: shared by the chart component (.chart) and the chart effects ---- */
+  /** The text of a node with its spaces tidied ('' for none). */
+  function chartText(node) { return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  /** A new SVG element with the attributes `attrs` and the text `text` (when given). */
+  function chartSvg(tag, attrs, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs || {}).forEach(name => node.setAttribute(name, attrs[name]));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  /** A new run-time HTML element (never saved, hidden from screen readers). */
+  function chartPart(tag, className, css) {
+    const part = document.createElement(tag);
+    if (className) part.className = className;
+    if (css) part.style.cssText = css;
+    part.setAttribute('data-fx-runtime', '');
+    part.setAttribute('aria-hidden', 'true');
+    return part;
+  }
+  /** A run-time style that reaches only this effect element (@scope without a prelude), added to `el`. */
+  function chartScopedStyle(el, rules) {
+    const style = document.createElement('style');
+    style.setAttribute('data-fx-runtime', '');
+    style.textContent = '@scope { ' + rules + ' }';
+    el.appendChild(style);
+  }
+  /** A number rounded up to a round figure (38 gives 40, 120 gives 150): the top of a shared axis. */
+  function chartNiceMax(value) {
+    if (!(value > 0)) return 1;
+    const power = Math.pow(10, Math.floor(Math.log10(value))), part = value / power;
+    return (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
+  }
+  /** A number as people write it, at most two decimals. */
+  function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
+  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M); `div` (1e3, 1e6, 1e9) fixes the word, two decimals at most without a step (800000 with 1e6 gives 0.8M). */
+  function chartCompact(value, step, div) {
+    const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (!div && step > 0 && size >= 1e3) div = chartCompactDiv(size);
+    if (div) return sign + String(Number((size / div).toFixed(step > 0 ? Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9))) : 2))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
+    if (size >= 1e9) return sign + String(Math.round(size / 1e8) / 10) + 'bn';
+    if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
+    if (size >= 1e3) return sign + String(Math.round(size / 100) / 10) + 'k';
+    return sign + formatChartNumber(size);
+  }
+  /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */
+  function chartInstant(el, info) { el.classList.toggle('is-instant', !!(info && (info.showEndState || info.reduced))); }
+  /** The size each short number word stands for ("34k", "1.2M", "3bn"). */
+  const CHART_SCALE = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 };
+  /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
+      Which sign is the decimal one is decided as the effects decide it (writtenDecimalSign): "1.200" is 1200 in a Dutch deck, 1.2 in an English one. */
+  function parseChartNumber(text) {
+    const scale = CHART_SCALE[(String(text).trim().match(/\d\s*(k|K|M|bn)\s*[$€£¥]?$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
+    let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
+    const decimal = writtenDecimalSign(clean);
+    clean = clean.replace(decimal === ',' ? /\./g : decimal === '.' ? /,/g : /[.,]/g, '').replace(',', '.');
+    return (parseFloat(clean) || 0) * scale;
+  }
+
+  /** A number written in an effect's text, the way the live effects read it (first number, never below 0); the reading version reads it the same way. */
+  function effectNumber(text) { return Math.max(0, parseWrittenNumber(text).value); }
+  /** The vote count written in a poll row (a whole number, never below 0). */
+  function pollVotes(text) { return Math.max(0, Math.round(parseWrittenNumber(text).value)); }
+  /** The figures of a poll from its vote counts: share of all votes (0 to 1, bar and label alike), whole percent, and which rows win. */
+  function pollFigures(counts) {
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const best = Math.max(0, ...counts);
+    return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
+  }
+  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
+  function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
+  /** A value label in the word of its axis: a number counted in k, k€ or M (in its cell or by data-unit) under an axis that steps up to a bigger word (`top`, the axis' highest number) is written in that word, two decimals at most ("1,2 mln." under "1 mln.", never "1.200k"); else chartShown. */
+  function chartAxisWord(row, unit, top) {
+    const post = chartUnits(row.valueText).post, scaled = chartUnitScale(post) || /^\s?(k|K|M|bn)$/.test(post) || (!post.trim() && (chartUnitScale(unit) || /^\s?(k|K|M|bn)$/.test(unit || '')));
+    if (!scaled || !(top > 0)) return chartShown(row, unit);
+    const words = text => chartUnits(text).post.trim(), axis = chartAmount(top, row.valueText, unit, { compact: true }), plain = chartAmount(top, row.valueText, unit, {});
+    return words(axis) === words(plain) ? chartShown(row, unit) : chartAmount(row.value, row.valueText, unit, { compact: true, top });
+  }
+  /** Axis numbers with a bare "0" when the number above it is written in a bigger word ("0" under "1M€", never "0k€"); `list` the values of `texts`. */
+  function chartZeroTicks(texts, list) {
+    const zero = list.indexOf(0), next = texts[zero + 1], word = text => chartUnits(text).post.trim();
+    return zero < 0 || next === undefined || word(texts[zero]) === word(next) ? texts : texts.map((text, i) => (i === zero ? '0' : text));
+  }
+  let chartGroupFrom = 5;   // (the digits from which a number gets thousands marks: 5, or 4 in a chart that has a number of five digits, so "9.710" and "10.205" match)
+  /** Sets the thousands marks of the chart being drawn from its numbers (`values`: { value, text }): from four digits when any number has five or more (a unit such as k€ counts the number as written), else from five. */
+  function chartGroupFor(values) { chartGroupFrom = 5; chartGroupAdd(values); }
+  /** Also counts more numbers of the chart (its axis top, the totals of stacked bars): `values` as { value, text }; from five digits in any of them the marks start at four. */
+  function chartGroupAdd(values) {
+    if (values.some(item => chartTypedGroup(item.text))) chartGroupFrom = 4;
+    if (values.some(item => { const counted = chartUnitScale(chartUnits(item.text).post), size = Math.abs(item.value) / (counted ? counted.divide : 1); return Number.isFinite(size) && Math.floor(size).toString().length >= 5; })) chartGroupFrom = 4;
+  }
+  /** Whether a written number uses a thousands mark ("1.200" in a Dutch deck, "12,500" in an English one): then the chart's numbers all get them from four digits. */
+  function chartTypedGroup(text) {
+    const body = (/\d[\d.,\s\u00a0\u202f]*\d/.exec(String(text || '')) || [''])[0];
+    if (/\d[\s\u00a0\u202f]\d{3}(?!\d)/.test(body)) return true;   // (a space as thousands mark, as French writes "1 150,5")
+    const digits = body.replace(/[\s\u00a0\u202f][\s\S]*$/, '');
+    return /[.,]\d{3}/.test(digits) && /[.,]/.test(digits.replace(writtenDecimalSign(digits) || '\u0000', ''));
+  }
+  /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays "1.200"), and text it does not understand stays as typed. */
+  function chartNiceText(text) {
+    const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
+    if (!match) return text;
+    const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
+    const decimal = documentDecimalMark(), group = chartGroupMark(), thousands = !!mark && !writtenDecimalSign(whole + mark + fraction);
+    const digits = thousands ? whole + fraction : whole, kept = thousands || /^0{2,}$/.test(fraction) ? '' : fraction;
+    return (minus ? '\u2212' : '') + before + (digits.length >= (thousands ? 4 : chartGroupFrom) ? digits.replace(/\B(?=(\d{3})+$)/g, group) : digits) + (kept ? decimal + kept : '') + suffix + after;
+  }
+  /** The deck's thousands mark: the language's own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
+  function chartGroupMark() {
+    const decimal = documentDecimalMark(), lang = numberLanguage();
+    if (chartGroupMark.key !== lang + decimal) {
+      let mark = '';
+      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch (error) { /* an unknown language: by the decimal mark */ }
+      chartGroupMark.key = lang + decimal;
+      chartGroupMark.mark = /^\s$/.test(mark) ? '\u202f' : mark.length === 1 && mark !== decimal && /[.,']/.test(mark) ? mark : decimal === ',' ? '.' : ',';
+    }
+    return chartGroupMark.mark;
+  }
+  /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
+  function chartNumberText(value, groupFrom = chartGroupFrom) {
+    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = chartGroupMark();
+    return (whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+  }
+  /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
+  function chartLocal(text) { return String(text).replace('.', documentDecimalMark()); }
+  /** The words for thousands, millions and billions after a shortened number in the language of the slides: k M B in English, "1,5 mln." and "1,5 mld." in Dutch, "1,5 M" and "1,5 Md" in French; another language as Intl writes it (else k M B). */
+  function chartCompactWords(lang = numberLanguage()) {
+    const known = { en: ['k', 'M', 'B'], nl: ['k', '\u00a0mln.', '\u00a0mld.'], fr: ['\u00a0k', '\u00a0M', '\u00a0Md'] }[lang];
+    if (known) return known;
+    if (!chartCompactWords.cache) chartCompactWords.cache = {};
+    if (!chartCompactWords.cache[lang]) {
+      chartCompactWords.cache[lang] = [1500, 1.5e6, 1.5e9].map((value, k) => {
+        try { const word = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).formatToParts(value).filter(part => part.type === 'compact' || part.type === 'literal').map(part => part.value).join(''); return /\S/.test(word) ? word.replace(/\s/g, '\u00a0') : ['k', 'M', 'B'][k]; } catch (error) { return ['k', 'M', 'B'][k]; }
+      });
+    }
+    return chartCompactWords.cache[lang];
+  }
+  /** A long number shortened as the slides' language writes it, with the deck's decimal mark (12345 is "12.3k" in English, "12,3k" in Dutch, 2500000 "2,5 mln."); `step` and `div` as chartCompact;
+      `after` (a unit such as "€") follows it, after a no-break space when the word ends in a point ("5 mln. €", never "5 mln.€"). */
+  function chartCompactLocal(value, step, after = '', div = 0) {
+    const words = chartCompactWords(), text = chartLocal(chartCompact(value, step, div)).replace(/(k|M|bn)$/, found => words[{ k: 0, M: 1, bn: 2 }[found]]);
+    return text + (after && /\.$/.test(text) && !/^\s/.test(after) ? '\u00a0' : '') + after;
+  }
+  /** The fixed word size (1e3, 1e6, 1e9) for a number `real` (an axis top) in chartCompact. */
+  function chartCompactDiv(real) { const size = Math.abs(real); return size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3; }
+  /** The unit a number is already counted in: "k€", "M€", "mln" give { divide }, the size a written value was multiplied by when it was read (1000 for k€, 1 for mln); a plain "k", "M", "bn" or any other unit gives null. */
+  function chartUnitScale(post) {
+    const money = /^\s?(k|K|M|bn)\s*[$\u20ac\u00a3\u00a5]$/.exec(post);
+    if (money) return { divide: CHART_SCALE[money[1]] };
+    return /^\s?(mln|mn|mld|mrd|Mio|Mrd|mio|bln|tsd)\.?$/.test(post) ? { divide: 1 } : null;
+  }
+  /* ---- Chart: a bar or line chart from the table inside .chart ----
+     <figure class="chart" data-chart="bar" data-unit="%"> with <table><tr><th>Label</th><td>42</td></tr>...</table>.
+     A row with class "is-highlight" is drawn in amber. The table stays in the page for screen
+     readers and for the Texts drawer: change a number there and the chart is drawn again. */
+  const CHART_SIZE = { width: 1100, height: 400, labelSpace: 46, valueSpace: 40 };
+
+  /** A row of the table with only header cells (and more than one of them): the names of the series, not a data row. */
+  function chartHeaderRow(row) { return !row.querySelector('td') && row.querySelectorAll('th').length > 1; }
+  /** The rows of the table: label, the first value (valueText, value) and every value of the row in `values` (one per series). */
+  function chartRowsOf(figure) {
+    const rows = Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
+      const cells = row.querySelectorAll('th, td');
+      const values = Array.from(cells).slice(1).map(cell => ({ valueText: cell.textContent.trim(), value: parseChartNumber(cell.textContent), note: cell.getAttribute('data-note') || '', noteStep: Math.max(0, parseInt(cell.getAttribute('data-note-step'), 10) || 0) }));
+      if (!values.length) values.push({ valueText: '0', value: 0 });
+      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText: values[0].valueText, value: values[0].value, values, highlight: row.classList.contains('is-highlight') };
+    }).filter(row => row.label || row.valueText);
+    chartGroupFor([].concat(...rows.map(row => row.values)).map(item => ({ value: item.value, text: item.valueText })));
+    return rows;
+  }
+  /** The series of a table (one per value column): { name, highlight, colour } from the header row (class is-highlight and data-colour on a header cell), "Series 2" when there is none. */
+  function chartSeriesOf(figure, rows) {
+    const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
+    const cells = head ? Array.from(head.querySelectorAll('th')) : [];
+    const count = Math.max(1, ...rows.map(row => row.values.length));
+    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '' }));
+  }
+  /** The text of the editor's Rows field: "label: value" per line (a * before a highlighted row); with several series a header line "| Ours | *Rival" (a * highlights a series) and "label | 12 | 9" per row. */
+  function chartRowsText(figure) {
+    const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
+    if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n');
+    const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow), corner = head ? head.querySelector('th').textContent.trim() : '';
+    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name)).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
+  }
+  /** The last click a chart uses: its series or story states (one per click, from its own click), or a callout that comes later. */
+  function chartSeriesLastStep(figure) {
+    const cells = Math.max(0, ...Array.from(figure.querySelectorAll('table tr')).map(row => row.cells.length));
+    const grows = figure.hasAttribute('data-reveal-series') || figure.hasAttribute('data-story');
+    const notes = Array.from(figure.querySelectorAll('[data-note-step]')).map(cell => parseInt(cell.getAttribute('data-note-step'), 10) || 0);
+    return Math.max(revealStepOf(figure) + (grows ? Math.max(0, cells - 2) : 0), ...notes);
+  }
+
+
+  /* ---- Chart labels (round 22B) ----
+     A label is measured against its column (canvas text measuring, in chart units), wrapped onto at most 2 lines, and all
+     labels shrink together from 24 down to a floor of 18 when that is not enough; at the floor what still does not fit ends
+     with an ellipsis (the table keeps the whole word, a tooltip shows it). Horizontal bars (data-chart="hbar") give labels a column of
+     their own and are the answer for many or long categories. */
+  const CHART_LABEL = { size: 24, floor: 18, lines: 2, gap: 14, lineHeight: 1.18, margin: 1.05 };
+  let chartMeasureContext = null;
+  const chartBodyFonts = new WeakMap();
+  /** One measuring function (words -> width) for each of `nodes` (SVG text parts inside `svg`): canvas measuring in the font the
+      page's style gives them. `svg` is put into `el` only to read the fonts once, so nothing is laid out; a part with no font
+      (the slide is not on a screen) measures 0, and the caller estimates. */
+  function svgTextMeters(el, svg, nodes) {
+    el.appendChild(svg);
+    const fonts = nodes.map(node => getComputedStyle(node));
+    const settings = fonts.map(style => style.fontSize ? { font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), spacing: style.letterSpacing === 'normal' ? '0px' : style.letterSpacing } : null);
+    svg.remove();
+    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
+    return settings.map(setting => words => {
+      if (!setting) return 0;
+      chartMeasureContext.font = setting.font;
+      chartMeasureContext.letterSpacing = setting.spacing;
+      return chartMeasureContext.measureText(words).width;
+    });
+  }
+  /** The width of a text in chart units at a font size (the figure's body font; 5% wider than measured, as a font that loads later can differ). */
+  function chartTextWidth(text, size, figure) {
+    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
+    if (figure && chartBodyFonts.get(figure) === undefined) chartBodyFonts.set(figure, getComputedStyle(figure).getPropertyValue('--font-body').trim());   // (read once per figure: reading a style again and again costs time)
+    const family = (figure && chartBodyFonts.get(figure)) || 'sans-serif';
+    chartMeasureContext.font = size + 'px ' + family;
+    return chartMeasureContext.measureText(text).width * CHART_LABEL.margin;
+  }
+  /** The most of `text` (with an ellipsis) that fits `room` at this size. */
+  function chartEllipsis(text, size, room, figure) {
+    let cut = text;
+    while (cut.length > 1 && chartTextWidth(cut + '…', size, figure) > room) cut = cut.slice(0, -1);
+    return cut.trim() + '…';
+  }
+  /** A label on at most `most` lines of `room`: broken between words, a word too wide for a line hyphenated (the part that fits, before a consonant that starts a syllable),
+      and only what is still left after the last line cut with an ellipsis. */
+  function chartWrapLabel(figure, text, size, room, most) {
+    const fits = words => chartTextWidth(words, size, figure) <= room;
+    const pieces = [];
+    text.split(/\s+/).filter(Boolean).forEach(word => {
+      while (!fits(word) && word.length > 5) {
+        let cut = word.length - 3;
+        while (cut > 3 && !fits(word.slice(0, cut) + '-')) cut--;
+        if (cut <= 3) break;
+        const vowel = char => /[aeiouyàâäéèêëîïôöùûüœæ]/i.test(char || '');
+        for (let back = cut; back > Math.max(3, cut - 6); back--) {
+          if (!vowel(word[back]) && vowel(word[back + 1]) && word.length - back >= 3) { cut = back; break; }   // (before a consonant and its vowel: "dévelop-pement", "Investisse-ments")
+        }
+        pieces.push(word.slice(0, cut) + '-');
+        word = word.slice(cut);
+      }
+      pieces.push(word);
+    });
+    const lines = [];
+    let line = '';
+    pieces.forEach(piece => {
+      const glue = line && !line.endsWith('-') ? ' ' : '';
+      if (line && !fits(line + glue + piece)) { lines.push(line); line = piece; } else line = line + glue + piece;
+    });
+    if (line) lines.push(line);
+    if (lines.length <= most) return lines;
+    const kept = lines.slice(0, most - 1), rest = lines.slice(most - 1).join(' ').replace(/- /g, '');
+    return kept.concat([chartEllipsis(rest.replace(/-$/, ''), size, room, figure)]);
+  }
+  /** Labels that fit on one line broken like the wrapped ones when any label wraps (one wraps: all of two or more words wrap at the same word), else unchanged. */
+  function chartWrapEqually(sets, labels) {
+    const wrapped = sets.findIndex(set => set.length === 2);
+    if (wrapped < 0 || sets.some(set => set.length > 2)) return sets;
+    const first = sets[wrapped][0].split(/\s+/).filter(Boolean).length;
+    return sets.map((set, index) => {
+      const words = labels[index].split(/\s+/).filter(Boolean);
+      return set.length === 1 && words.length > 1 ? [words.slice(0, Math.min(first, words.length - 1)).join(' '), words.slice(Math.min(first, words.length - 1)).join(' ')] : set;
+    });
+  }
+  /** How the labels are set within `room` each: { size, lines (one list per label), maxLines, tight (shortened, or at the smallest size) }. */
+  function chartLabelLayout(figure, labels, room, maxLines = CHART_LABEL.lines) {
+    const fit = (text, size) => {   // the label on 1 to maxLines lines at this size (by words), or null
+      if (chartTextWidth(text, size, figure) <= room) return [text];
+      const lines = [];
+      let line = '';
+      text.split(/\s+/).filter(Boolean).forEach(word => {
+        const next = line ? line + ' ' + word : word;
+        if (!line || chartTextWidth(next, size, figure) <= room) line = next; else { lines.push(line); line = word; }
+      });
+      lines.push(line);
+      return lines.length <= maxLines && lines.every(item => chartTextWidth(item, size, figure) <= room) ? lines : null;
+    };
+    const lineSets = size => labels.map(label => fit(label, size));
+    for (let size = CHART_LABEL.size; size >= CHART_LABEL.floor; size -= 2) {
+      const sets = lineSets(size);
+      if (sets.every(Boolean)) return { size, lines: chartWrapEqually(sets, labels), maxLines: Math.max(1, ...chartWrapEqually(sets, labels).map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
+    }
+    const size = CHART_LABEL.floor;   // not even there: each label wrapped between words (one line more), a long word hyphenated, and only then …
+    const most = maxLines < 2 ? 1 : maxLines + 1;
+    const lines = lineSets(size).map((set, index) => set || (most < 2 ? [chartEllipsis(labels[index], size, room, figure)] : chartWrapLabel(figure, labels[index], size, room, most)));
+    return { size, lines, maxLines: Math.max(1, ...lines.map(set => set.length)), tight: true };
+  }
+  /** The labels of a column chart, laid out for its width (the editor asks whether they are tight). */
+  function chartColumnLabels(figure, rows) {
+    const columnWidth = CHART_SIZE.width / Math.max(1, rows.length);
+    return chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
+  }
+  /** Text as SVG: one <tspan> a line, the first at y, the next ones a line height lower; the whole label as a tooltip when it was cut. */
+  function chartLabelSvg(className, x, y, size, lines, full) {
+    const lineHeight = Math.round(size * CHART_LABEL.lineHeight);
+    const cut = lines.some(line => line.endsWith('…')) && lines.join(' ') !== full;
+    return '<text class="' + className + '"' + (size !== CHART_LABEL.size ? ' style="font-size:' + size + 'px"' : '') + ' x="' + x + '" y="' + y + '">' + (cut ? '<title>' + escapeHtml(full) + '</title>' : '') +
+      lines.map((line, index) => '<tspan x="' + x + '"' + (index ? ' dy="' + lineHeight + '"' : '') + '>' + escapeHtml(line) + '</tspan>').join('') + '</text>';
+  }
+  /** Puts a new drawing into the figure in place of the old one. */
+  function chartShow(figure, svg) {
+    const old = figure.querySelector('.chart-drawing');
+    if (old) old.remove();
+    figure.insertAdjacentHTML('beforeend', svg);
+  }
+  /** The text of a bar's hover tooltip ("Q4: 92%"). */
+  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
+  /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
+  function chartTicks(min, max) {
+    const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);
+    const tiny = min < 0 && -min < step * .3 && top > step, low = tiny ? 0 : Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
+    for (let k = low; k <= high; k++) list.push(k * step);
+    return { low: tiny ? -step * .3 : low * step, high: high * step, list };
+  }
+  /** Where the value axis of a chart starts: 0, as bars need; a line or an area of positive numbers in a narrow range (the lowest above half the highest) starts at a rounded value near the lowest instead, so the changes show. */
+  function chartAxisStart(values, line) {
+    const low = Math.min(...values), high = Math.max(...values);
+    return line && low > 0 && high > low && low > high / 2 ? low : Math.min(0, low);
+  }
+  /** The gridlines of a value axis, dashed and fading in one after another (the zero line is the axis); `place(value)` gives a line's x1 x2 y1 y2. */
+  function chartGridSvg(ticks, place) {
+    return ticks.list.map((value, i) => '<line class="' + (value === 0 ? 'chart-axis' : 'chart-grid') + '" style="--i:' + i + '" ' + place(value) + '/>').join('');
+  }
+  /** Horizontal bars (data-chart="hbar"): a label column, bars from the zero line (negative ones go left), values at the bar ends. */
+  function drawHorizontalBars(figure, rows, unit) {
+    const { width } = CHART_SIZE;
+    const shown = rows.map(row => chartShown(row, unit));
+    const valueSize = 30;
+    const valueRoom = Math.min(280, Math.max(60, ...shown.map(text => chartTextWidth(text, valueSize, figure))) + 22);
+    const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
+    const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
+    const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
+    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value), ...reach), Math.max(...rows.map(row => row.value), ...reach));
+    const { low, high } = ticks;
+    const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
+    const scale = (right - left) / (high - low), zero = left - low * scale;
+    const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
+    const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
+    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight + (goal ? 36 : 0)), barHeight = Math.min(38, rowHeight - 14);
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
+    svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
+    const anchors = [], avoid = [];
+    if (goal) { const x = (zero + goal.value * scale).toFixed(1), at = chartTargetSvg({ targetText: goal.text }, 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - 36) + '"', 'x="' + Math.min(+x, width - 120).toFixed(1) + '" y="' + (height - 8) + '" style="text-anchor:' + (+x > width - 120 ? 'end' : 'middle') + '"'); svg += at.line + at.label; }
+    rows.forEach((row, i) => {
+      const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
+      const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
+      const lines = labels.lines[i];
+      svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
+      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
+      svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
+      avoid.push({ x: barX, y: middle - barHeight / 2, w: barWidth, h: barHeight });
+      anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, barX + barWidth + 12, middle, 'right') });
+    });
+    chartShow(figure, svg + '</svg>');
+    chartNotesDraw(figure, rows, anchors, -1, avoid);
+  }
+
+  /** A ring of parts (data-chart="pie"), each a share of the whole, its label and value beside it. */
+  function drawRing(figure, rows, unit) {
+    const svgHeight = CHART_SIZE.height;
+    const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
+    const centre = { x: svgHeight / 2, y: svgHeight / 2 }, outer = svgHeight / 2 - 14, inner = outer * .56;
+    const colours = ['var(--seg-2, var(--color-teal))', 'var(--seg-3, var(--color-violet))', 'var(--seg-4, var(--color-rose))', 'var(--seg-5, var(--color-text-muted))', 'var(--seg-6, var(--color-line))'];   // (on a colour slide the --seg tokens are shades of its ink: the theme colours are all one colour there)
+    const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + CHART_SIZE.width + ' ' + svgHeight + '" aria-hidden="true">';
+    let angle = 0;
+    rows.forEach((row, i) => {
+      const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
+      const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
+      const last = i > 0 && i === rows.length - 1 && i % colours.length === 0;   // (the last slice touches the first: never the same colour)
+      const fill = row.highlight ? 'var(--color-accent)' : colours[last ? 2 : i % colours.length];
+      const shown = chartShown(row, unit), percent = percentText(Math.round(share * 100));
+      if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
+      const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
+      svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
+        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : shown.trim().endsWith('%') ? '' : ' (' + percent + ')') + '</text>';
+      angle = end;
+    });
+    chartShow(figure, svg + '</svg>');
+  }
+
+  /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
+  /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
+  function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
+  /** The target of a one-series chart (data-target, data-target-label) as { value, text }, or null. */
+  function chartOneTarget(figure, unit) {
+    const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
+    if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
+    return { value, text: chartTargetText(label, value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
+  }
+  function drawChart(figure) {
+    const rows = chartRowsOf(figure);
+    const unit = chartUnitOf(figure, rows);
+    const series = chartSeriesOf(figure, rows);
+    if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
+    const kind = { stacked: 'bar', hstacked: 'hbar', area: 'line' }[figure.getAttribute('data-chart')] || figure.getAttribute('data-chart');   // (one series: stacked is a bar chart, an area a line)
+    if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
+    if (kind === 'pie') { drawRing(figure, rows, unit); return; }
+    const isLine = kind === 'line';
+    const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const plotHeight = baseHeight - labelSpace - valueSpace;
+    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
+    const { low, high } = ticks;
+    chartGroupAdd([{ value: high, text: rows[0].valueText }]);
+    const step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0;
+    const valueTexts = rows.map(row => chartAxisWord(row, unit, high));   // (a value counted in k under an axis in millions says millions too)
+    const tickTexts = chartZeroTicks(ticks.list.map(value => chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step })), ticks.list);   // (the cells' own sign stays: "€ 1.2k", "40%"; k€ and mln are not shortened again, k€ steps up to M€)
+    const tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))), firstColumn = width / Math.max(1, rows.length);
+    const fits = tickWidth <= firstColumn / 2 - (isLine ? 16 : Math.min(140, firstColumn * .6) / 2) - 8;
+    const plotLeft = fits ? 0 : Math.ceil(tickWidth) + 12;   // (numbers that would not fit before the first column get a margin of their own: the plot starts right of it)
+    const columnWidth = (width - plotLeft) / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6), xOf = i => plotLeft + columnWidth * (i + .5);
+    const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));   // (the labels' lines and size; more lines make the picture taller)
+    const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
+    const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
+    const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
+    svg += chartGridSvg(ticks, value => 'x1="0" x2="' + width + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
+    svg += ticks.list.map((value, i) => '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
+    if (isLine) {
+      const points = rows.map((row, i) => xOf(i) + ',' + yOf(row.value));
+      svg += '<path class="chart-area" d="M ' + xOf(0) + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + xOf(rows.length - 1) + ',' + zeroY + ' Z"/>';
+      svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
+    }
+    if (goal) { const ty = yOf(goal.value), at = chartTargetSvg({ targetText: goal.text }, 'x1="0" x2="' + width + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + (ty - 12).toFixed(1) + '" style="text-anchor:start"'); svg += at.line + at.label; }
+    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...valueTexts.map(text => chartTextWidth(text, 30, figure))))));   // (the values shrink to their column too)
+    const anchors = [], avoid = [];
+    rows.forEach((row, i) => {
+      const centerX = xOf(i);
+      const top = yOf(row.value);
+      const highlight = row.highlight ? ' is-highlight' : '';
+      if (isLine) {
+        svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '"' + chartTip(row, unit) + ' cx="' + centerX + '" cy="' + top + '" r="9"/>';
+      } else {
+        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
+      }
+      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(valueTexts[i]) + '</text>';
+      svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
+      if (!isLine) avoid.push({ x: centerX - barWidth / 2, y: Math.min(top, zeroY), w: barWidth, h: Math.abs(zeroY - top) });
+      anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, valueTexts[i], valueSize, centerX, top - 12, 'above') });
+    });
+    chartShow(figure, svg + '</svg>');
+    chartNotesDraw(figure, rows, anchors, -1, avoid);
+  }
+
+  /* ---- Hover tooltip: an element with data-tip (a bar, a dot, a part of a ring) names itself beside the mouse while presenting ---- */
+  const hoverTip = {
+    node: null,
+    /** Shows `text` beside the pointer (no text: hides the tip). */
+    show(text, x, y) {
+      if (!this.node && text) {
+        this.node = document.createElement('div');
+        this.node.className = 'chart-tip';
+        this.node.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(this.node);
+      }
+      if (!this.node) return;
+      this.node.classList.toggle('is-shown', !!text);
+      if (!text) return;
+      this.node.textContent = text;
+      const box = this.node.getBoundingClientRect();
+      this.node.style.left = Math.max(8, Math.min(x + 16, innerWidth - box.width - 8)) + 'px';
+      this.node.style.top = Math.max(8, y - box.height - 14) + 'px';
+    },
+  };
+  document.addEventListener('pointermove', event => {
+    const target = event.pointerType === 'touch' ? null : event.target.closest('.deck:not(.is-editing) [data-tip]');
+    hoverTip.show(target ? target.getAttribute('data-tip') : '', event.clientX, event.clientY);
+  });
+  ['keydown', 'pointerdown'].forEach(type => document.addEventListener(type, () => hoverTip.show('')));   // (a key or a click may change the slide: the tip comes back with the next move)
   /* ---- QR code: a small QR encoder (byte mode, error correction level M, versions 1 to 10).
      Up to 213 characters. It follows the QR standard (ISO/IEC 18004); a junior never needs to
      change it: put <div class="qr-code" data-qr="https://..."> on a slide. */
@@ -18196,436 +18673,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     element.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + escapeHtml(ui('components.qrLabel', { link })) +
       '" shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
   }
-
-  /* ---- Chart: a bar or line chart from the table inside .chart ----
-     <figure class="chart" data-chart="bar" data-unit="%"> with <table><tr><th>Label</th><td>42</td></tr>...</table>.
-     A row with class "is-highlight" is drawn in amber. The table stays in the page for screen
-     readers and for the Texts drawer: change a number there and the chart is drawn again. */
-  const CHART_SIZE = { width: 1100, height: 400, labelSpace: 46, valueSpace: 40 };
-
-  /** A row of the table with only header cells (and more than one of them): the names of the series, not a data row. */
-  function chartHeaderRow(row) { return !row.querySelector('td') && row.querySelectorAll('th').length > 1; }
-  /** The rows of the table: label, the first value (valueText, value) and every value of the row in `values` (one per series). */
-  function chartRowsOf(figure) {
-    const rows = Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
-      const cells = row.querySelectorAll('th, td');
-      const values = Array.from(cells).slice(1).map(cell => ({ valueText: cell.textContent.trim(), value: parseChartNumber(cell.textContent), note: cell.getAttribute('data-note') || '', noteStep: Math.max(0, parseInt(cell.getAttribute('data-note-step'), 10) || 0) }));
-      if (!values.length) values.push({ valueText: '0', value: 0 });
-      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText: values[0].valueText, value: values[0].value, values, highlight: row.classList.contains('is-highlight') };
-    }).filter(row => row.label || row.valueText);
-    chartGroupFor([].concat(...rows.map(row => row.values)).map(item => ({ value: item.value, text: item.valueText })));
-    return rows;
-  }
-  /** The series of a table (one per value column): { name, highlight, colour } from the header row (class is-highlight and data-colour on a header cell), "Series 2" when there is none. */
-  function chartSeriesOf(figure, rows) {
-    const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
-    const cells = head ? Array.from(head.querySelectorAll('th')) : [];
-    const count = Math.max(1, ...rows.map(row => row.values.length));
-    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '' }));
-  }
-  /** The text of the editor's Rows field: "label: value" per line (a * before a highlighted row); with several series a header line "| Ours | *Rival" (a * highlights a series) and "label | 12 | 9" per row. */
-  function chartRowsText(figure) {
-    const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
-    if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n');
-    const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow), corner = head ? head.querySelector('th').textContent.trim() : '';
-    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name)).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
-  }
-  /** The last click a chart uses: its series or story states (one per click, from its own click), or a callout that comes later. */
-  function chartSeriesLastStep(figure) {
-    const cells = Math.max(0, ...Array.from(figure.querySelectorAll('table tr')).map(row => row.cells.length));
-    const grows = figure.hasAttribute('data-reveal-series') || figure.hasAttribute('data-story');
-    const notes = Array.from(figure.querySelectorAll('[data-note-step]')).map(cell => parseInt(cell.getAttribute('data-note-step'), 10) || 0);
-    return Math.max(revealStepOf(figure) + (grows ? Math.max(0, cells - 2) : 0), ...notes);
-  }
-
-  /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
-      Which sign is the decimal one is decided as the effects decide it (writtenDecimalSign): "1.200" is 1200 in a Dutch deck, 1.2 in an English one. */
-  function parseChartNumber(text) {
-    const scale = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[(String(text).trim().match(/\d\s*(k|K|M|bn)\s*[$€£¥]?$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
-    let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
-    const decimal = writtenDecimalSign(clean);
-    clean = clean.replace(decimal === ',' ? /\./g : decimal === '.' ? /,/g : /[.,]/g, '').replace(',', '.');
-    return (parseFloat(clean) || 0) * scale;
-  }
-
-  /** A number written in an effect's text, the way the live effects read it (first number, never below 0); the reading version reads it the same way. */
-  function effectNumber(text) { return Math.max(0, parseWrittenNumber(text).value); }
-  /** The vote count written in a poll row (a whole number, never below 0). */
-  function pollVotes(text) { return Math.max(0, Math.round(parseWrittenNumber(text).value)); }
-  /** The figures of a poll from its vote counts: share of all votes (0 to 1, bar and label alike), whole percent, and which rows win. */
-  function pollFigures(counts) {
-    const total = counts.reduce((sum, count) => sum + count, 0);
-    const best = Math.max(0, ...counts);
-    return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
-  }
-
-  /* ---- Chart labels (round 22B) ----
-     A label is measured against its column (canvas text measuring, in chart units), wrapped onto at most 2 lines, and all
-     labels shrink together from 24 down to a floor of 18 when that is not enough; at the floor what still does not fit ends
-     with an ellipsis (the table keeps the whole word, a tooltip shows it). Horizontal bars (data-chart="hbar") give labels a column of
-     their own and are the answer for many or long categories. */
-  const CHART_LABEL = { size: 24, floor: 18, lines: 2, gap: 14, lineHeight: 1.18, margin: 1.05 };
-  let chartMeasureContext = null;
-  const chartBodyFonts = new WeakMap();
-  /** One measuring function (words -> width) for each of `nodes` (SVG text parts inside `svg`): canvas measuring in the font the
-      page's style gives them. `svg` is put into `el` only to read the fonts once, so nothing is laid out; a part with no font
-      (the slide is not on a screen) measures 0, and the caller estimates. */
-  function svgTextMeters(el, svg, nodes) {
-    el.appendChild(svg);
-    const fonts = nodes.map(node => getComputedStyle(node));
-    const settings = fonts.map(style => style.fontSize ? { font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), spacing: style.letterSpacing === 'normal' ? '0px' : style.letterSpacing } : null);
-    svg.remove();
-    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
-    return settings.map(setting => words => {
-      if (!setting) return 0;
-      chartMeasureContext.font = setting.font;
-      chartMeasureContext.letterSpacing = setting.spacing;
-      return chartMeasureContext.measureText(words).width;
-    });
-  }
-  /** The width of a text in chart units at a font size (the figure's body font; 5% wider than measured, as a font that loads later can differ). */
-  function chartTextWidth(text, size, figure) {
-    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
-    if (figure && chartBodyFonts.get(figure) === undefined) chartBodyFonts.set(figure, getComputedStyle(figure).getPropertyValue('--font-body').trim());   // (read once per figure: reading a style again and again costs time)
-    const family = (figure && chartBodyFonts.get(figure)) || 'sans-serif';
-    chartMeasureContext.font = size + 'px ' + family;
-    return chartMeasureContext.measureText(text).width * CHART_LABEL.margin;
-  }
-  /** The most of `text` (with an ellipsis) that fits `room` at this size. */
-  function chartEllipsis(text, size, room, figure) {
-    let cut = text;
-    while (cut.length > 1 && chartTextWidth(cut + '…', size, figure) > room) cut = cut.slice(0, -1);
-    return cut.trim() + '…';
-  }
-  /** A label on at most `most` lines of `room`: broken between words, a word too wide for a line hyphenated (the part that fits, before a consonant that starts a syllable),
-      and only what is still left after the last line cut with an ellipsis. */
-  function chartWrapLabel(figure, text, size, room, most) {
-    const fits = words => chartTextWidth(words, size, figure) <= room;
-    const pieces = [];
-    text.split(/\s+/).filter(Boolean).forEach(word => {
-      while (!fits(word) && word.length > 5) {
-        let cut = word.length - 3;
-        while (cut > 3 && !fits(word.slice(0, cut) + '-')) cut--;
-        if (cut <= 3) break;
-        const vowel = char => /[aeiouyàâäéèêëîïôöùûüœæ]/i.test(char || '');
-        for (let back = cut; back > Math.max(3, cut - 6); back--) {
-          if (!vowel(word[back]) && vowel(word[back + 1]) && word.length - back >= 3) { cut = back; break; }   // (before a consonant and its vowel: "dévelop-pement", "Investisse-ments")
-        }
-        pieces.push(word.slice(0, cut) + '-');
-        word = word.slice(cut);
-      }
-      pieces.push(word);
-    });
-    const lines = [];
-    let line = '';
-    pieces.forEach(piece => {
-      const glue = line && !line.endsWith('-') ? ' ' : '';
-      if (line && !fits(line + glue + piece)) { lines.push(line); line = piece; } else line = line + glue + piece;
-    });
-    if (line) lines.push(line);
-    if (lines.length <= most) return lines;
-    const kept = lines.slice(0, most - 1), rest = lines.slice(most - 1).join(' ').replace(/- /g, '');
-    return kept.concat([chartEllipsis(rest.replace(/-$/, ''), size, room, figure)]);
-  }
-  /** Labels that fit on one line broken like the wrapped ones when any label wraps (one wraps: all of two or more words wrap at the same word), else unchanged. */
-  function chartWrapEqually(sets, labels) {
-    const wrapped = sets.findIndex(set => set.length === 2);
-    if (wrapped < 0 || sets.some(set => set.length > 2)) return sets;
-    const first = sets[wrapped][0].split(/\s+/).filter(Boolean).length;
-    return sets.map((set, index) => {
-      const words = labels[index].split(/\s+/).filter(Boolean);
-      return set.length === 1 && words.length > 1 ? [words.slice(0, Math.min(first, words.length - 1)).join(' '), words.slice(Math.min(first, words.length - 1)).join(' ')] : set;
-    });
-  }
-  /** How the labels are set within `room` each: { size, lines (one list per label), maxLines, tight (shortened, or at the smallest size) }. */
-  function chartLabelLayout(figure, labels, room, maxLines = CHART_LABEL.lines) {
-    const fit = (text, size) => {   // the label on 1 to maxLines lines at this size (by words), or null
-      if (chartTextWidth(text, size, figure) <= room) return [text];
-      const lines = [];
-      let line = '';
-      text.split(/\s+/).filter(Boolean).forEach(word => {
-        const next = line ? line + ' ' + word : word;
-        if (!line || chartTextWidth(next, size, figure) <= room) line = next; else { lines.push(line); line = word; }
-      });
-      lines.push(line);
-      return lines.length <= maxLines && lines.every(item => chartTextWidth(item, size, figure) <= room) ? lines : null;
-    };
-    const lineSets = size => labels.map(label => fit(label, size));
-    for (let size = CHART_LABEL.size; size >= CHART_LABEL.floor; size -= 2) {
-      const sets = lineSets(size);
-      if (sets.every(Boolean)) return { size, lines: chartWrapEqually(sets, labels), maxLines: Math.max(1, ...chartWrapEqually(sets, labels).map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
-    }
-    const size = CHART_LABEL.floor;   // not even there: each label wrapped between words (one line more), a long word hyphenated, and only then …
-    const most = maxLines < 2 ? 1 : maxLines + 1;
-    const lines = lineSets(size).map((set, index) => set || (most < 2 ? [chartEllipsis(labels[index], size, room, figure)] : chartWrapLabel(figure, labels[index], size, room, most)));
-    return { size, lines, maxLines: Math.max(1, ...lines.map(set => set.length)), tight: true };
-  }
-  /** The labels of a column chart, laid out for its width (the editor asks whether they are tight). */
-  function chartColumnLabels(figure, rows) {
-    const columnWidth = CHART_SIZE.width / Math.max(1, rows.length);
-    return chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
-  }
-  /** Text as SVG: one <tspan> a line, the first at y, the next ones a line height lower; the whole label as a tooltip when it was cut. */
-  function chartLabelSvg(className, x, y, size, lines, full) {
-    const lineHeight = Math.round(size * CHART_LABEL.lineHeight);
-    const cut = lines.some(line => line.endsWith('…')) && lines.join(' ') !== full;
-    return '<text class="' + className + '"' + (size !== CHART_LABEL.size ? ' style="font-size:' + size + 'px"' : '') + ' x="' + x + '" y="' + y + '">' + (cut ? '<title>' + escapeHtml(full) + '</title>' : '') +
-      lines.map((line, index) => '<tspan x="' + x + '"' + (index ? ' dy="' + lineHeight + '"' : '') + '>' + escapeHtml(line) + '</tspan>').join('') + '</text>';
-  }
-  /** Puts a new drawing into the figure in place of the old one. */
-  function chartShow(figure, svg) {
-    const old = figure.querySelector('.chart-drawing');
-    if (old) old.remove();
-    figure.insertAdjacentHTML('beforeend', svg);
-  }
-  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
-  function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
-  /** A value label in the word of its axis: a number counted in k, k€ or M (in its cell or by data-unit) under an axis that steps up to a bigger word (`top`, the axis' highest number) is written in that word, two decimals at most ("1,2 mln." under "1 mln.", never "1.200k"); else chartShown. */
-  function chartAxisWord(row, unit, top) {
-    const post = chartUnits(row.valueText).post, scaled = chartUnitScale(post) || /^\s?(k|K|M|bn)$/.test(post) || (!post.trim() && (chartUnitScale(unit) || /^\s?(k|K|M|bn)$/.test(unit || '')));
-    if (!scaled || !(top > 0)) return chartShown(row, unit);
-    const words = text => chartUnits(text).post.trim(), axis = chartAmount(top, row.valueText, unit, { compact: true }), plain = chartAmount(top, row.valueText, unit, {});
-    return words(axis) === words(plain) ? chartShown(row, unit) : chartAmount(row.value, row.valueText, unit, { compact: true, top });
-  }
-  /** Axis numbers with a bare "0" when the number above it is written in a bigger word ("0" under "1M€", never "0k€"); `list` the values of `texts`. */
-  function chartZeroTicks(texts, list) {
-    const zero = list.indexOf(0), next = texts[zero + 1], word = text => chartUnits(text).post.trim();
-    return zero < 0 || next === undefined || word(texts[zero]) === word(next) ? texts : texts.map((text, i) => (i === zero ? '0' : text));
-  }
-  let chartGroupFrom = 5;   // (the digits from which a number gets thousands marks: 5, or 4 in a chart that has a number of five digits, so "9.710" and "10.205" match)
-  /** Sets the thousands marks of the chart being drawn from its numbers (`values`: { value, text }): from four digits when any number has five or more (a unit such as k€ counts the number as written), else from five. */
-  function chartGroupFor(values) { chartGroupFrom = 5; chartGroupAdd(values); }
-  /** Also counts more numbers of the chart (its axis top, the totals of stacked bars): `values` as { value, text }; from five digits in any of them the marks start at four. */
-  function chartGroupAdd(values) {
-    if (values.some(item => chartTypedGroup(item.text))) chartGroupFrom = 4;
-    if (values.some(item => { const counted = chartUnitScale(chartUnits(item.text).post), size = Math.abs(item.value) / (counted ? counted.divide : 1); return Number.isFinite(size) && Math.floor(size).toString().length >= 5; })) chartGroupFrom = 4;
-  }
-  /** Whether a written number uses a thousands mark ("1.200" in a Dutch deck, "12,500" in an English one): then the chart's numbers all get them from four digits. */
-  function chartTypedGroup(text) {
-    const body = (/\d[\d.,\s\u00a0\u202f]*\d/.exec(String(text || '')) || [''])[0];
-    if (/\d[\s\u00a0\u202f]\d{3}(?!\d)/.test(body)) return true;   // (a space as thousands mark, as French writes "1 150,5")
-    const digits = body.replace(/[\s\u00a0\u202f][\s\S]*$/, '');
-    return /[.,]\d{3}/.test(digits) && /[.,]/.test(digits.replace(writtenDecimalSign(digits) || '\u0000', ''));
-  }
-  /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays "1.200"), and text it does not understand stays as typed. */
-  function chartNiceText(text) {
-    const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
-    if (!match) return text;
-    const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
-    const decimal = documentDecimalMark(), group = chartGroupMark(), thousands = !!mark && !writtenDecimalSign(whole + mark + fraction);
-    const digits = thousands ? whole + fraction : whole, kept = thousands || /^0{2,}$/.test(fraction) ? '' : fraction;
-    return (minus ? '\u2212' : '') + before + (digits.length >= (thousands ? 4 : chartGroupFrom) ? digits.replace(/\B(?=(\d{3})+$)/g, group) : digits) + (kept ? decimal + kept : '') + suffix + after;
-  }
-  /** The deck's thousands mark: the language's own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
-  function chartGroupMark() {
-    const decimal = documentDecimalMark(), lang = numberLanguage();
-    if (chartGroupMark.key !== lang + decimal) {
-      let mark = '';
-      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch (error) { /* an unknown language: by the decimal mark */ }
-      chartGroupMark.key = lang + decimal;
-      chartGroupMark.mark = /^\s$/.test(mark) ? '\u202f' : mark.length === 1 && mark !== decimal && /[.,']/.test(mark) ? mark : decimal === ',' ? '.' : ',';
-    }
-    return chartGroupMark.mark;
-  }
-  /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
-  function chartNumberText(value, groupFrom = chartGroupFrom) {
-    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = chartGroupMark();
-    return (whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
-  }
-  /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
-  function chartLocal(text) { return String(text).replace('.', documentDecimalMark()); }
-  /** The words for thousands, millions and billions after a shortened number in the language of the slides: k M B in English, "1,5 mln." and "1,5 mld." in Dutch, "1,5 M" and "1,5 Md" in French; another language as Intl writes it (else k M B). */
-  function chartCompactWords(lang = numberLanguage()) {
-    const known = { en: ['k', 'M', 'B'], nl: ['k', '\u00a0mln.', '\u00a0mld.'], fr: ['\u00a0k', '\u00a0M', '\u00a0Md'] }[lang];
-    if (known) return known;
-    if (!chartCompactWords.cache) chartCompactWords.cache = {};
-    if (!chartCompactWords.cache[lang]) {
-      chartCompactWords.cache[lang] = [1500, 1.5e6, 1.5e9].map((value, k) => {
-        try { const word = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).formatToParts(value).filter(part => part.type === 'compact' || part.type === 'literal').map(part => part.value).join(''); return /\S/.test(word) ? word.replace(/\s/g, '\u00a0') : ['k', 'M', 'B'][k]; } catch (error) { return ['k', 'M', 'B'][k]; }
-      });
-    }
-    return chartCompactWords.cache[lang];
-  }
-  /** A long number shortened as the slides' language writes it, with the deck's decimal mark (12345 is "12.3k" in English, "12,3k" in Dutch, 2500000 "2,5 mln."); `step` and `div` as chartCompact;
-      `after` (a unit such as "€") follows it, after a no-break space when the word ends in a point ("5 mln. €", never "5 mln.€"). */
-  function chartCompactLocal(value, step, after = '', div = 0) {
-    const words = chartCompactWords(), text = chartLocal(chartCompact(value, step, div)).replace(/(k|M|bn)$/, found => words[{ k: 0, M: 1, bn: 2 }[found]]);
-    return text + (after && /\.$/.test(text) && !/^\s/.test(after) ? '\u00a0' : '') + after;
-  }
-  /** The fixed word size (1e3, 1e6, 1e9) for a number `real` (an axis top) in chartCompact. */
-  function chartCompactDiv(real) { const size = Math.abs(real); return size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3; }
-  /** The unit a number is already counted in: "k€", "M€", "mln" give { divide }, the size a written value was multiplied by when it was read (1000 for k€, 1 for mln); a plain "k", "M", "bn" or any other unit gives null. */
-  function chartUnitScale(post) {
-    const money = /^\s?(k|K|M|bn)\s*[$\u20ac\u00a3\u00a5]$/.exec(post);
-    if (money) return { divide: { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[money[1]] };
-    return /^\s?(mln|mn|mld|mrd|Mio|Mrd|mio|bln|tsd)\.?$/.test(post) ? { divide: 1 } : null;
-  }
-  /** The text of a bar's hover tooltip ("Q4: 92%"). */
-  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
-  /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
-  function chartTicks(min, max) {
-    const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);
-    const tiny = min < 0 && -min < step * .3 && top > step, low = tiny ? 0 : Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
-    for (let k = low; k <= high; k++) list.push(k * step);
-    return { low: tiny ? -step * .3 : low * step, high: high * step, list };
-  }
-  /** Where the value axis of a chart starts: 0, as bars need; a line or an area of positive numbers in a narrow range (the lowest above half the highest) starts at a rounded value near the lowest instead, so the changes show. */
-  function chartAxisStart(values, line) {
-    const low = Math.min(...values), high = Math.max(...values);
-    return line && low > 0 && high > low && low > high / 2 ? low : Math.min(0, low);
-  }
-  /** The gridlines of a value axis, dashed and fading in one after another (the zero line is the axis); `place(value)` gives a line's x1 x2 y1 y2. */
-  function chartGridSvg(ticks, place) {
-    return ticks.list.map((value, i) => '<line class="' + (value === 0 ? 'chart-axis' : 'chart-grid') + '" style="--i:' + i + '" ' + place(value) + '/>').join('');
-  }
-  /** Horizontal bars (data-chart="hbar"): a label column, bars from the zero line (negative ones go left), values at the bar ends. */
-  function drawHorizontalBars(figure, rows, unit) {
-    const { width } = CHART_SIZE;
-    const shown = rows.map(row => chartShown(row, unit));
-    const valueSize = 30;
-    const valueRoom = Math.min(280, Math.max(60, ...shown.map(text => chartTextWidth(text, valueSize, figure))) + 22);
-    const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
-    const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
-    const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
-    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value), ...reach), Math.max(...rows.map(row => row.value), ...reach));
-    const { low, high } = ticks;
-    const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
-    const scale = (right - left) / (high - low), zero = left - low * scale;
-    const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
-    const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
-    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight + (goal ? 36 : 0)), barHeight = Math.min(38, rowHeight - 14);
-    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
-    const anchors = [], avoid = [];
-    if (goal) { const x = (zero + goal.value * scale).toFixed(1), at = chartTargetSvg({ targetText: goal.text }, 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - 36) + '"', 'x="' + Math.min(+x, width - 120).toFixed(1) + '" y="' + (height - 8) + '" style="text-anchor:' + (+x > width - 120 ? 'end' : 'middle') + '"'); svg += at.line + at.label; }
-    rows.forEach((row, i) => {
-      const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
-      const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
-      const lines = labels.lines[i];
-      svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
-      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
-      svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
-      avoid.push({ x: barX, y: middle - barHeight / 2, w: barWidth, h: barHeight });
-      anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, barX + barWidth + 12, middle, 'right') });
-    });
-    chartShow(figure, svg + '</svg>');
-    chartNotesDraw(figure, rows, anchors, -1, avoid);
-  }
-
-  /** A ring of parts (data-chart="pie"), each a share of the whole, its label and value beside it. */
-  function drawRing(figure, rows, unit) {
-    const svgHeight = CHART_SIZE.height;
-    const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
-    const centre = { x: svgHeight / 2, y: svgHeight / 2 }, outer = svgHeight / 2 - 14, inner = outer * .56;
-    const colours = ['var(--seg-2, var(--color-teal))', 'var(--seg-3, var(--color-violet))', 'var(--seg-4, var(--color-rose))', 'var(--seg-5, var(--color-text-muted))', 'var(--seg-6, var(--color-line))'];   // (on a colour slide the --seg tokens are shades of its ink: the theme colours are all one colour there)
-    const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
-    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + CHART_SIZE.width + ' ' + svgHeight + '" aria-hidden="true">';
-    let angle = 0;
-    rows.forEach((row, i) => {
-      const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
-      const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
-      const last = i > 0 && i === rows.length - 1 && i % colours.length === 0;   // (the last slice touches the first: never the same colour)
-      const fill = row.highlight ? 'var(--color-accent)' : colours[last ? 2 : i % colours.length];
-      const shown = chartShown(row, unit), percent = percentText(Math.round(share * 100));
-      if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
-      const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
-      svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
-        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : shown.trim().endsWith('%') ? '' : ' (' + percent + ')') + '</text>';
-      angle = end;
-    });
-    chartShow(figure, svg + '</svg>');
-  }
-
-  /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
-  /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
-  function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
-  /** The target of a one-series chart (data-target, data-target-label) as { value, text }, or null. */
-  function chartOneTarget(figure, unit) {
-    const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
-    if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
-    return { value, text: chartTargetText(label, value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
-  }
-  function drawChart(figure) {
-    const rows = chartRowsOf(figure);
-    const unit = chartUnitOf(figure, rows);
-    const series = chartSeriesOf(figure, rows);
-    if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
-    const kind = { stacked: 'bar', hstacked: 'hbar', area: 'line' }[figure.getAttribute('data-chart')] || figure.getAttribute('data-chart');   // (one series: stacked is a bar chart, an area a line)
-    if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
-    if (kind === 'pie') { drawRing(figure, rows, unit); return; }
-    const isLine = kind === 'line';
-    const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
-    const plotHeight = baseHeight - labelSpace - valueSpace;
-    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
-    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
-    const { low, high } = ticks;
-    chartGroupAdd([{ value: high, text: rows[0].valueText }]);
-    const step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0;
-    const valueTexts = rows.map(row => chartAxisWord(row, unit, high));   // (a value counted in k under an axis in millions says millions too)
-    const tickTexts = chartZeroTicks(ticks.list.map(value => chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step })), ticks.list);   // (the cells' own sign stays: "€ 1.2k", "40%"; k€ and mln are not shortened again, k€ steps up to M€)
-    const tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))), firstColumn = width / Math.max(1, rows.length);
-    const fits = tickWidth <= firstColumn / 2 - (isLine ? 16 : Math.min(140, firstColumn * .6) / 2) - 8;
-    const plotLeft = fits ? 0 : Math.ceil(tickWidth) + 12;   // (numbers that would not fit before the first column get a margin of their own: the plot starts right of it)
-    const columnWidth = (width - plotLeft) / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6), xOf = i => plotLeft + columnWidth * (i + .5);
-    const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));   // (the labels' lines and size; more lines make the picture taller)
-    const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
-    const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
-    const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += chartGridSvg(ticks, value => 'x1="0" x2="' + width + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
-    svg += ticks.list.map((value, i) => '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
-    if (isLine) {
-      const points = rows.map((row, i) => xOf(i) + ',' + yOf(row.value));
-      svg += '<path class="chart-area" d="M ' + xOf(0) + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + xOf(rows.length - 1) + ',' + zeroY + ' Z"/>';
-      svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
-    }
-    if (goal) { const ty = yOf(goal.value), at = chartTargetSvg({ targetText: goal.text }, 'x1="0" x2="' + width + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + (ty - 12).toFixed(1) + '" style="text-anchor:start"'); svg += at.line + at.label; }
-    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...valueTexts.map(text => chartTextWidth(text, 30, figure))))));   // (the values shrink to their column too)
-    const anchors = [], avoid = [];
-    rows.forEach((row, i) => {
-      const centerX = xOf(i);
-      const top = yOf(row.value);
-      const highlight = row.highlight ? ' is-highlight' : '';
-      if (isLine) {
-        svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '"' + chartTip(row, unit) + ' cx="' + centerX + '" cy="' + top + '" r="9"/>';
-      } else {
-        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
-      }
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(valueTexts[i]) + '</text>';
-      svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
-      if (!isLine) avoid.push({ x: centerX - barWidth / 2, y: Math.min(top, zeroY), w: barWidth, h: Math.abs(zeroY - top) });
-      anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, valueTexts[i], valueSize, centerX, top - 12, 'above') });
-    });
-    chartShow(figure, svg + '</svg>');
-    chartNotesDraw(figure, rows, anchors, -1, avoid);
-  }
-
-  /* ---- Hover tooltip: an element with data-tip (a bar, a dot, a part of a ring) names itself beside the mouse while presenting ---- */
-  const hoverTip = {
-    node: null,
-    /** Shows `text` beside the pointer (no text: hides the tip). */
-    show(text, x, y) {
-      if (!this.node && text) {
-        this.node = document.createElement('div');
-        this.node.className = 'chart-tip';
-        this.node.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(this.node);
-      }
-      if (!this.node) return;
-      this.node.classList.toggle('is-shown', !!text);
-      if (!text) return;
-      this.node.textContent = text;
-      const box = this.node.getBoundingClientRect();
-      this.node.style.left = Math.max(8, Math.min(x + 16, innerWidth - box.width - 8)) + 'px';
-      this.node.style.top = Math.max(8, y - box.height - 14) + 'px';
-    },
-  };
-  document.addEventListener('pointermove', event => {
-    const target = event.pointerType === 'touch' ? null : event.target.closest('.deck:not(.is-editing) [data-tip]');
-    hoverTip.show(target ? target.getAttribute('data-tip') : '', event.clientX, event.clientY);
-  });
-  ['keydown', 'pointerdown'].forEach(type => document.addEventListener(type, () => hoverTip.show('')));   // (a key or a click may change the slide: the tip comes back with the next move)
   /* ---- Charts with several series (round 150) ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
      is-highlight is the series that stands out (accent colour, the others muted). Kinds (data-chart): bar = grouped bars, stacked/hstacked = stacked
@@ -18657,7 +18704,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
     if (byUnit) return sign + units.pre + chartNumberText(size, group) + (bare.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post.trim()), post = scaled ? '' : [units.post, unit].find(text => text && text.trim().length <= (options.post || 99)) || '';
-    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post.trim()] : 0;
+    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? CHART_SCALE[post.trim()] : 0;
     if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0, '', options.top ? chartCompactDiv(Math.abs(options.top) * factor) : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
     const ending = post === '%' && !units.post.trim() ? percentText('') : post;   // (data-unit="%": the language's percent, "25 %" in French)
     if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + ending;   // (a percent is never shortened: "1,500%", never "1.5k%")
@@ -24167,59 +24214,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fireworksStop(el);
     },
   });
-  /* ---- Four chart layouts (waterfall, small multiples, sankey, decision tree): shared helpers ----
+  /* ---- Four chart layouts (waterfall, small multiples, sankey, decision tree) ----
      Each one draws its run-time parts (data-fx-runtime) from the written list, in its end state (a still copy and the editor's
      canvas show that); the live slide hides what a click shows and reveals it one click at a time (step). Nothing runs on a timer:
      the motion is CSS, started by classes, so nothing is left to stop when the slide goes. */
-  /** The text of a node with its spaces tidied ('' for none). */
-  function chartText(node) { return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''; }
-  /** A new SVG element with the attributes `attrs` and the text `text` (when given). */
-  function chartSvg(tag, attrs, text) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    Object.keys(attrs || {}).forEach(name => node.setAttribute(name, attrs[name]));
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-  /** A new run-time HTML element (never saved, hidden from screen readers). */
-  function chartPart(tag, className, css) {
-    const part = document.createElement(tag);
-    if (className) part.className = className;
-    if (css) part.style.cssText = css;
-    part.setAttribute('data-fx-runtime', '');
-    part.setAttribute('aria-hidden', 'true');
-    return part;
-  }
-  /** A run-time style that reaches only this effect element (@scope without a prelude), added to `el`. */
-  function chartScopedStyle(el, rules) {
-    const style = document.createElement('style');
-    style.setAttribute('data-fx-runtime', '');
-    style.textContent = '@scope { ' + rules + ' }';
-    el.appendChild(style);
-  }
-  /** A number rounded up to a round figure (38 gives 40, 120 gives 150): the top of a shared axis. */
-  function chartNiceMax(value) {
-    if (!(value > 0)) return 1;
-    const power = Math.pow(10, Math.floor(Math.log10(value))), part = value / power;
-    return (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
-  }
-  /** A number as people write it, at most two decimals. */
-  function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
-  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M); `div` (1e3, 1e6, 1e9) fixes the word, two decimals at most without a step (800000 with 1e6 gives 0.8M). */
-  function chartCompact(value, step, div) {
-    const size = Math.abs(value), sign = value < 0 ? '−' : '';
-    if (div) return sign + String(Number((size / div).toFixed(step > 0 ? Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9))) : 2))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
-    if (step > 0 && size >= 1e3) {
-      const div = size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3, decimals = Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9)));
-      return sign + String(Number((size / div).toFixed(decimals))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
-    }
-    if (size >= 1e9) return sign + String(Math.round(size / 1e8) / 10) + 'bn';
-    if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
-    if (size >= 1e3) return sign + String(Math.round(size / 100) / 10) + 'k';
-    return sign + formatChartNumber(size);
-  }
-  /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */
-  function chartInstant(el, info) { el.classList.toggle('is-instant', !!(info && (info.showEndState || info.reduced))); }
-
   /* ---- fx-waterfall: start value, signed changes (green up, rose down), final total; one change and its explanation per click ---- */
   /** The rows of a waterfall list: { item, kind: start | up | down | total, from, to, step } (the last line is the total when it is marked data-total, or has no sign). */
   function waterfallRows(el) {

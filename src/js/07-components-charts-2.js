@@ -32,7 +32,7 @@
     if (counted) return sign + units.pre + written(size / counted.divide) + units.post;
     if (byUnit) return sign + units.pre + chartNumberText(size, group) + (bare.length <= (options.post || 99) ? unit : '');   // (the unit says the numbers are already counted in it, so no second "k")
     const scaled = /^(k|K|M|bn)$/.test(units.post.trim()), post = scaled ? '' : [units.post, unit].find(text => text && text.trim().length <= (options.post || 99)) || '';
-    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[post.trim()] : 0;
+    const factor = !scaled && options.compact && /^(k|K|M|bn)$/.test(post.trim()) ? CHART_SCALE[post.trim()] : 0;
     if (factor) return sign + units.pre + chartCompactLocal(size * factor, options.step ? options.step * factor : 0, '', options.top ? chartCompactDiv(Math.abs(options.top) * factor) : 0);   // (a unit of k or M with big numbers steps up: 1,500 k is "1.5M", never "1.5kk")
     const ending = post === '%' && !units.post.trim() ? percentText('') : post;   // (data-unit="%": the language's percent, "25 %" in French)
     if (options.compact && post.trim() === '%') return sign + units.pre + written(size) + ending;   // (a percent is never shortened: "1,500%", never "1.5k%")

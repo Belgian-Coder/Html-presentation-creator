@@ -43,19 +43,24 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/04b-languages.js: LANGUAGE_NAMES, deckLanguages
 - js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, isReply, +21 more
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, zoomOnStep, +4 more
-- js/07-components-charts.js: qrEncoder, qrShortLink, followQrLink, drawQrCode, CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartRowsText, chartSeriesLastStep, parseChartNumber, effectNumber, pollVotes, pollFigures, +37 more
+- js/07-chart-helpers.js: chartText, chartSvg, chartPart, chartScopedStyle, chartNiceMax, formatChartNumber, chartCompact, chartInstant, CHART_SCALE, parseChartNumber, effectNumber, pollVotes, pollFigures, chartShown, +14 more
+- js/07-components-charts.js: CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartRowsText, chartSeriesLastStep, CHART_LABEL, chartMeasureContext, chartBodyFonts, svgTextMeters, chartTextWidth, chartEllipsis, chartWrapLabel, chartWrapEqually, +14 more
+- js/07-qr-code.js: qrEncoder, qrShortLink, followQrLink, drawQrCode
 - js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, chartStepNow, +11 more
 - js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, chartNotesPlace, +10 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, narrationMix, mediaCaptions, agenda, slideMorph, +1 more
-- js/07-components-motion.js: EASINGS, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, customAnimations, +28 more
-- js/07-fx-charts.js: lineDrawCount. Effects: odometer, donut, bar-race, waffle, gauge, line-draw
+- js/07-components-motion.js: EASINGS, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, customAnimations, +8 more
+- js/07-effects-registry.js: effects, effectsIn, runEffects, effectTriggers, effectWaitingFor, effectFirstClick, effectTitle, effectTarget, rebuildEffects, stillEffects, effectSend, receiveEffectMessage, effectInfo, slideDecoration, +6 more
+- js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
+- js/07-fx-charts-2.js: lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js: kineticStop, kineticHit, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, +7 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
 - js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, photo-pile
 - js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel, scratch, poll, emoji-rain, checklist
 - js/07-fx-special.js: PARTICLE_COUNT, PARTICLE_PAD, PARTICLE_PUSH_RADIUS, particlesWrap, particlesTargets, particlesStart, particlesFrame, particlesShow, particlesStop, parallaxFrame, parallaxStop, ROCKET_GRAVITY, SPARK_GRAVITY, MAX_SPARKS, +5 more. Effects: particles, parallax, cube, zoom-detail, fireworks
-- js/07-fx-analysis.js: chartText, chartSvg, chartPart, chartScopedStyle, chartNiceMax, formatChartNumber, chartCompact, chartInstant, waterfallRows, waterfallTotal, backdropRgbOf, waterfallInk, multiplesCells, multiplesLabels, +15 more. Effects: waterfall, multiples, sankey, decision
+- js/07-fx-analysis.js: waterfallRows, waterfallTotal, backdropRgbOf, waterfallInk, multiplesCells, multiplesLabels, multiplesPanels. Effects: waterfall, multiples
+- js/07-fx-sankey-decision.js: sankeyLines, sankeyLineText, sankeySkippedNote, sankeyFlows, sankeyPaths, sankeyShares, sankeySources, sankeyLayout, sankeyMeasurer, sankeyLabelRoom, sankeyEstimateNote, sankeyRibbon, decisionNext, decisionPath. Effects: sankey, decision
 - js/07-fx-charts-3.js: CHART3_HEIGHT, chartRows, chartDelays, chartLiftAxis, chartLeastOverlap, chartPlot, chartAdd, chartSigned, chartTokenText, chartHeadAdd, chartGroup, chartStepper, chartMotion, chartColour
 - js/07-fx-what-if.js: formulaTokens, formulaParse, formulaRun, whatIfDecimals, whatIfSlider, whatIfModel, whatIfSeries, whatIfLook, whatIfParts, whatIfPart, chartLabelMeasure, whatIfChart, whatIfChecks, whatIfShow, +6 more. Effects: what-if, interval
 - js/07-effect-settings.js: fxText, fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, +4 more. Effects: pyramid
