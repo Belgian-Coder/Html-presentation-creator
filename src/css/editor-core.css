@@ -1,4 +1,4 @@
-/*@ Section 13, editor start: editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles. */
+/*@ Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* EDITOR-ONLY-START: "Export without editor" leaves everything up to EDITOR-ONLY-END out */

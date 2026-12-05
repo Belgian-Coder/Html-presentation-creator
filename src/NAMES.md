@@ -6,18 +6,24 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/transitions.css: 4. SLIDE TRANSITIONS
 - css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the, Building blocks of the newer templat
 - css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
-- css/effects-diagrams.css: fx-equation, fx-mind-map, fx-org-tree, fx-venn, fx-cycle, fx-pyramid, fx-iceberg, fx-matrix, fx-kanban, fx-orbit, fx-constellation
+- css/effects-diagrams.css: fx-equation, fx-mind-map, fx-org-tree, fx-venn, fx-cycle, fx-pyramid, fx-iceberg
+- css/effects-boards.css: fx-matrix, fx-kanban, fx-orbit, fx-constellation
 - css/effects-text-compare.css: fx-kinetic, fx-decode, fx-split-flap, fx-marker, fx-swap, fx-fill-text, fx-word-cloud, fx-terminal, fx-before-after, fx-balance, fx-versus
 - css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device, fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-photo-pile
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll, fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
-- css/effects-charts-3.css: radar, slope, dumbbell, bubble
+- css/effects-compare-charts.css: radar, slope, dumbbell, bubble
 - css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-first, fx-waterfall, fx-multiples, fx-sankey, fx-decision, fx-what-if, fx-interval
-- css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES, 7z. DESIGN PASS
-- css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand, Review copy, Narrated play, Lesson checkpoints and transcript of
-- css/presenter.css: 9. PRESENTER VIEW, Talk versions, Presenter view on a phone or a portr, Private Q&A preview
+- css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
+- css/slides-design-pass.css: 7z. DESIGN PASS
+- css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand
+- css/review-narrated.css: Review copy, Narrated play, Lesson checkpoints and transcript of
+- css/presenter.css: 9. PRESENTER VIEW, Talk versions
+- css/presenter-phone-qa.css: Presenter view on a phone or a portr, Private Q&A preview
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter, Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
-- css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL, Clicker set-up, Rehearsals, Rehearsal voice, Projector check, Theme editor
+- css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL, Clicker set-up
+- css/settings-rehearsals.css: Rehearsals, Rehearsal voice, Projector check
+- css/settings-theme-editor.css: Theme editor
 - css/print.css: 11. REDUCED MOTION, Accessibility baseline, 12. PRINT
 - css/editor-core.css: 13. EDITOR, Speed
 - css/editor-core-2.css: Help and learning
@@ -25,9 +31,10 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/editor-dialogs-2.css: Languages of the slides, Narration of a slide, Find and replace bar, Outline, Translations and Talk versi, File › Share and export…, After Save, New presentation
 - css/editor-panels.css: Animations tab and timeline, The animation panel
 - css/editor-panels-2.css: Slide, All slides and Layers tabs
-- css/editor-panels-2-2.css: The Code tab, The text bar, v216, Interface motion and states, Comments
+- css/editor-code-textbar.css: The Code tab, The text bar, v216, Interface motion and states, Comments
 - css/editor-element.css: Element tab, Effect fields
-- css/editor-touch.css: Tablets and phones, Sheets, Tablets and phones, round 6, Upright tablet, Tablets and phones, round 7, Tablets and phones, round 10A, Form view, Accessibility, Form view polish, Phone and tablet polish
+- css/editor-touch.css: Tablets and phones, Sheets, Tablets and phones, round 6, Upright tablet, Tablets and phones, round 7, Tablets and phones, round 10A
+- css/editor-form.css: Form view, Accessibility, Form view polish, Phone and tablet polish
 - data/custom.html: deckCustomJs
 - data/starters.html: deckStarters
 - data/themes.html: deckThemes

@@ -1,4 +1,4 @@
-/*@ Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments (second half of editor-panels-2). */
+/*@ Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== The Code tab (section 20e): a card per code area, a field with line numbers ==== */

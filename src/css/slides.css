@@ -1,4 +1,4 @@
-/*@ Sections 6-7z: shared animations, per-slide styles, design pass. */
+/*@ Sections 6-7: shared animations, per-slide styles. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* ===========================================================================
@@ -319,69 +319,4 @@
 .thanks-qr .qr-code { width: 330px; padding: 10px; box-sizing: border-box; }   /* (the white square keeps the code's own 4-module quiet zone, drawn in the SVG, and a little more) */
 .thanks-qr figcaption { font-size: 1.8rem; color: var(--color-text-muted); }
 .thanks-qr .qr-link { margin: -4px 0 0; max-width: 330px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
-
-/* ===========================================================================
-   7z. DESIGN PASS (round 29a): the shared fine-tuning of type, depth and rhythm, in one place
-   Tokens first (--card-shadow, --card-edge), then what reads as text, then numbers, then single layouts.
-   It only changes sizes, spacing, wrapping and depth: never the content, the order or an effect's motion.
-   =========================================================================== */
-:root {
-  /* depth of a card: a hair of shadow under it and a long soft one; black at these strengths is quiet on dark themes and lifts a white card off a light page */
-  --card-shadow: 0 1px 2px rgb(0 0 0 / .07), 0 14px 30px -18px rgb(0 0 0 / .34), inset 0 1px 0 rgb(255 255 255 / .06);
-  /* the edge of a card: the line colour pulled a little towards the text colour, so it holds on a pale page and on a see-through card (Launch) */
-  --card-edge: color-mix(in srgb, var(--color-line) 80%, var(--color-text));
-  --chip-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 8px 16px -10px rgb(0 0 0 / .3);   /* the same for small things: a list row, a node, a tab */
-  --measure: 60ch;   /* the longest line of running text: 45 to 75 characters read well */
-}
-.card, .stat, .agenda-item, .compare-column, .process-steps li, .car-card, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
-/* round 50A: a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
-:root { --card-sheen: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 60%); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item, .compare-column, .process-steps li, .car-card { background-image: var(--card-sheen); }   /* (not a card that lights up: its highlight colour is checked for contrast on its own) */
-.stat.key-figure { background-image: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%), var(--card-sheen); }
-.agenda-item:is(:hover, :focus-visible) { box-shadow: 0 22px 40px -22px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .06); }
-.fx-ranking .rank-row, .fx-decision-tree .node, .fx-multiples > ul > li, .screen-tab, .flow-step, .fx-wheel .wheel-names li { box-shadow: var(--chip-shadow); }
-/* a process step: the same corner as every card, its top bar a little softer so the numbers keep the one accent */
-.process-steps li { border-radius: calc(18px * var(--radius-scale)); border-top-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-line)); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item:not(.is-visited, :hover, :focus-visible), .compare-column.before, .car-card:not(.chosen) { border-color: var(--card-edge); }
-/* running text: a calm size under a heading, a line of 60 characters at most, no lone last word */
-.subtitle { font-size: 2rem; line-height: 1.4; max-width: var(--measure); text-wrap: pretty; }
-h1, h2 { line-height: 1.04; }
-.fx-zoom-detail .zd-summary, .content:has(> .cards.cols-5.draw-icons) > .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
-.fx-zoom-detail .zd-picture { height: 420px; }
-h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
-.card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
-.chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
-.stat .stat-label { font-size: 1.6rem; line-height: 1.3; }
-.source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
-/* round 30B: the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
-   figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
-.stat .stat-value, .sonar .stat-value, .section-number, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
-.fx-gauge .fx-gauge-value, .fx-gauge .fx-gauge-readout, .fx-plans .plan-price, .fx-ranking .rank-num, .fx-timer .timer-clock, .fx-timer .timer-readout, .fx-poll .poll-percent,
-.fx-zoom-detail .zd-num, .fx-waterfall li span, .fx-line-draw li b, .fx-odometer .fx-odometer-number, .fx-odometer .fx-od-roll, .fx-notifications .fx-lock b { font-family: var(--font-numbers, var(--font-display)); }
-/* numbers: figures of one width wherever numbers sit under each other or change */
-.data-table td, .data-table th, .agenda-number, .process-steps li::before, .chart-value, .chart-label, .fx-bar-race .fx-br-num, .fx-funnel li span, .fx-donut .fx-donut-data li span,
-.fx-poll .poll-votes, .fx-plans .plan-price, .fx-checklist .cl-count, .fx-line-draw li b, .fx-ranking .rank-num, .break-until .break-time { font-variant-numeric: tabular-nums; }
-/* a quote: its opening mark hangs in the margin, so the words themselves line up with the title grid; an empty picture's hint reads from a distance */
-.quote { position: relative; }
-.quote::before { position: absolute; right: 100%; }   /* (the mark ends where the words start, whatever its width in the font: the first line lines up with the second) */
-.image-placeholder { font-size: 1.6rem; }
-/* the thank-you slide: the two words stay on one line where the column is wide enough (else they wrap evenly), and the line under them has air */
-.thanks-contact > div:first-child { container-type: inline-size; }   /* (the column the title fits: 6 em of the widest theme's "Thank you" is 5.5 em) */
-.thanks-contact h1 { font-size: min(calc(10rem * var(--title-scale, 1)), calc(100cqw / 6)); text-wrap: balance; }
-.closing h1 + .subtitle { margin-top: 18px; }
-/* the title slide: air between a title's descenders and the tagline; a product tour's picture and its tabs keep a clear gutter */
-.hero { gap: 30px; }   /* (the title slide is tall: tighter rows, a clear gap only under the title's descenders) */
-.hero h1 + .tagline { margin-top: 22px; }
-.hero .subtitle { font-size: 1.8rem; }
-.scene.product .gallery { gap: 40px; }
-/* a short list reads larger and a little more open (five points and more keep the smaller size) */
-.big-list { gap: 24px; }
-.big-list > li:first-child:nth-last-child(-n+4), .big-list > :first-child:nth-last-child(-n+4) ~ li { font-size: 3.2rem; }   /* (four points or fewer: the first line when the list has at most 4 lines, and the lines after it) */
-/* a decision's path above the tree: the chosen answer in full, never cut off with an ellipsis */
-.fx-decision .fx-decision-path { font-size: 1.5rem; }
-.fx-decision .fx-decision-path li { max-width: 560px; }
-/* the sankey's own labels: a thicker halo so the words stay clear where a band runs under them */
-.fx-sankey .lab.halo { stroke-width: 10px; }
-/* round 30B: the label of a middle node sits in a pill (no band under its words, any theme) */
-.fx-sankey .pill { fill: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); stroke: var(--color-line); stroke-width: 1.5px; }
 

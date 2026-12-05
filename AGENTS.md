@@ -37,7 +37,7 @@ the map below.
 | Folder | Parts |
 |---|---|
 | `src/shell/` | the start of the page (`head.html`), the stage start and end, the start of the main script, its end |
-| `src/css/` | the style sheet by area: `base`, `transitions`, `components`, `effects-*` (four parts), `slides`, `controls`, `presenter`, `reading`, `settings`, `print`, `editor-*` (four parts) (the CSS sections 2 to 13) |
+| `src/css/` | the style sheet by area: `base`, `transitions`, `components`, `effects-*` (eight parts, by family of effects), `slides`, `controls`, `review-narrated`, `presenter`, `reading`, `settings`, `print`, `editor-*` (eleven parts, by editor area) (the CSS sections 2 to 13); `src/manifest.txt` lists them all |
 | `src/slides/` | one file per slide (its `<section>`); `order.txt` is the order. The numbered banner comment in front of each slide is made by the build |
 | `src/templates/`, `src/markup/` | the + Slide layouts; the controls bar and the settings panel |
 | `src/data/` | the data blocks: custom CSS and JS, starters, icon library, themes, interface texts, animations, text styles, tables and blocks, fonts, assets |

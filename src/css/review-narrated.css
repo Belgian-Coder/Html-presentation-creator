@@ -1,0 +1,137 @@
+/*@ Section 8: review copy bar, narrated play, lesson checkpoints and transcript. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ==== Review copy (js 22b reviewMode; round 23B): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */
+.review-bar { position: absolute; top: 10px; right: 10px; justify-content: flex-end; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-radius: 14px; box-shadow: 0 8px 28px rgb(0 0 0 / .25); color: var(--color-text); font: .85rem/1.2 var(--font-body); user-select: none; animation: ui-in var(--motion-base) var(--ease-out); }
+.review-badge { padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--color-accent) 18%, transparent); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
+.review-bar button, .review-panel button { font: inherit; padding: 5px 12px; min-height: 30px; border-radius: 10px; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
+.review-bar button:hover, .review-panel button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.review-bar button:active, .review-panel button:active { scale: .96; }
+.review-bar button:focus-visible, .review-panel button:focus-visible, .review-pin:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.review-bar button[aria-expanded="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: var(--review-panel-right, 10px); z-index: 46; width: var(--review-panel-width, min(340px, calc(100% - 20px))); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font: .9rem/1.4 var(--font-body); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
+.review-panel[hidden] { display: none; }
+.deck.has-review-room > .stage { left: calc(50% - var(--review-room, 0px) / 2); }   /* (a wide screen: the slide moves left, the comment window sits beside it; js 22b makeRoom) */
+.review-panel.is-sheet { top: auto; bottom: 0; right: 0; width: 100%; max-height: min(42%, 380px); border-radius: 16px 16px 0 0; --ui-shift: 8px; }   /* (no room beside or under the slide: a sheet at the bottom) */
+.review-panel div:has(> .review-add) { position: sticky; bottom: 0; z-index: 1; padding-block: 6px; background: inherit; }   /* (a phone: Add stays in view while the window scrolls) */
+.review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-panel label { display: grid; gap: 3px; font-weight: 600; }
+.review-panel input, .review-panel textarea { font: inherit; font-weight: 400; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); min-width: 0; resize: vertical; }
+.review-panel p { margin: 0; }
+.review-hint { color: var(--color-text-muted); font-size: .82rem; }
+.review-panel h4 { margin: 4px 0 0; font-size: .85rem; color: var(--color-text-muted); }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.review-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.review-list li b { min-width: 1.6em; text-align: center; border-radius: 999px; background: var(--color-text); color: var(--color-background); padding: 0 4px; }
+.review-list li span { overflow-wrap: anywhere; }
+.review-list li small { grid-column: 2; color: var(--color-text-muted); }
+.review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgb(0 0 0 / .45); transition: var(--state-transition); }
+.review-pin:hover { scale: 1.15; }
+.review-pin.is-corner { width: 22px; height: 22px; margin: -18px 0 0 -4px; font-size: .7rem; }   /* (just after an element's last word, or a picture's top right corner: beside the words, not over them) */
+/* round 26B: the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
+.review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
+.scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
+.review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
+@media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
+
+/* booth mode: no controls and no mouse cursor while the deck plays by itself */
+.deck.is-booth .controls { opacity: 0 !important; pointer-events: none !important; }
+.deck.is-booth:not(.is-presenter) { cursor: none; }   /* the presenter view keeps its pointer, to stop it */
+
+/* live captions: a bar at the bottom of the slide (inside the stage, so it scales with it) */
+.live-captions { position: absolute; left: 50%; bottom: 46px; z-index: 7; max-width: 1360px; transform: translateX(-50%); padding: 12px 26px; border-radius: 16px;
+  background: rgba(0, 0, 0, .74); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: 2.1rem; line-height: 1.3; text-align: center;
+  opacity: 0; transition: opacity var(--duration-fast) ease; pointer-events: none; }
+.live-captions.is-shown { opacity: 1; }
+/* captions of a video or sound (round 19A): a box at the bottom of the slide in the theme's own colours */
+.media-captions { position: absolute; left: 50%; bottom: 96px; z-index: 7; width: max-content; max-width: var(--cap-w, min(1400px, 90%)); transform: translateX(-50%); padding: 14px 30px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  background: color-mix(in srgb, var(--color-background) 82%, transparent); backdrop-filter: blur(14px); color: var(--color-text); font-family: var(--font-body); font-size: 2.1rem; line-height: 1.35; text-align: center; text-wrap: balance;
+  box-shadow: 0 10px 30px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) ease; }
+.media-captions.is-shown { opacity: 1; }
+.media-captions span { display: block; }
+/* where the box sits (round 22B): the script measures the media and sets --cap-left / --cap-top / --cap-w: below the media when it fits, else the top or the bottom of the slide; a long cue is set a little smaller */
+.media-captions[data-spot] { left: var(--cap-left); top: var(--cap-top); bottom: auto; }
+.media-captions[data-long] { font-size: 1.75rem; line-height: 1.3; padding: 12px 26px; }
+.controls button:is(#btnCaptions, #btnFullscreen)[hidden] { display: none; }
+.controls button#btnCaptions { font: 700 .72rem/1 var(--font-mono); letter-spacing: .02em; }
+.controls button#btnCaptions[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+/* ==== Narrated play (js 16b narratedPlay; round 24B): the Start screen of a narrated copy, the pause note and the caption box ==== */
+.narrated-start { position: fixed; inset: 0; z-index: 90; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; color: var(--color-text); animation: ui-fade var(--motion-slow) var(--ease-out);
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--color-background) 50%, transparent), color-mix(in srgb, var(--color-background) 90%, transparent)); backdrop-filter: blur(14px) saturate(1.2); }   /* (the first slide shows through, blurred: the poster of a video) */
+.narrated-start h2 { margin: 0; max-width: 18em; font-family: var(--font-display); font-size: clamp(1.8rem, 4.4vw, 3.4rem); line-height: 1.1; letter-spacing: var(--title-tracking, 0); text-wrap: balance; }
+.narrated-start p { margin: 0; max-width: 34em; color: var(--color-text-muted); font-size: 1.1rem; }
+.narrated-start button { display: inline-flex; align-items: center; gap: 12px; font: inherit; font-size: 1.2rem; font-weight: 700; padding: 14px 36px 14px 28px; margin-top: 8px; border-radius: 99px; border: 0; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); cursor: pointer; box-shadow: 0 12px 40px color-mix(in srgb, var(--color-accent) 40%, transparent); transition: var(--state-transition); }
+.narrated-start button .ic { width: 1.4em; height: 1.4em; fill: currentColor; }
+.narrated-start button:hover { scale: 1.04; }
+.narrated-start button:active { scale: .97; }
+.narrated-start button.is-secondary { margin-top: 0; font-size: 1rem; font-weight: 600; padding: 8px 24px; border: 1px solid color-mix(in srgb, var(--color-text) 20%, transparent); background: transparent; color: var(--color-text); box-shadow: none; }
+.narrated-start button.is-secondary:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); scale: 1; }
+.narrated-start button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
+/* the pause note: a pill with pause bars at the top (the controls bar owns the bottom); the controls bar has the play / pause button while a narration runs */
+.narrated-status { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 10px 30px rgb(0 0 0 / .3); color: var(--color-text); font-size: .95rem; animation: ui-in var(--motion-base) var(--ease-out); }
+.narrated-status::before { content: ""; box-sizing: border-box; width: .75em; height: .85em; border: solid var(--color-accent); border-width: 0 .26em; }
+.narrated-status[hidden] { display: none; }
+.controls #btnNarrated, .controls #btnNarrated .ic-play { display: none; }
+.deck.is-narrated .controls #btnNarrated { display: grid; color: var(--color-accent-text, var(--color-accent)); }
+.deck.is-narrated-paused .controls #btnNarrated .ic-play { display: block; }
+.deck.is-narrated-paused .controls #btnNarrated .ic-pause { display: none; }
+@media print { .narrated-start, .narrated-status { display: none !important; } }
+/* ==== Lesson checkpoints and transcript of a narrated copy (js 16b narratedLesson and narratedTranscript; round 28B) ==== */
+.lesson-progress { position: fixed; left: 12px; top: 10px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 150px); padding: 4px 6px 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); color: var(--color-text); font-size: .85rem; }
+.lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
+.lesson-progress-fill { height: 100%; width: 0; border-radius: 999px; background: var(--color-accent); box-shadow: 0 0 8px var(--color-accent); transition: width var(--duration-medium, .3s) ease; }
+.deck.is-lesson .toast { top: 56px; }   /* (the first message starts under the progress pill and Transcript) */
+.lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
+.lesson-progress.is-extra .lesson-progress-text { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.lesson-progress button, .narrated-transcript-button { font: inherit; font-size: .85rem; min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
+.lesson-progress button:hover, .narrated-transcript-button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.lesson-progress button:focus-visible, .narrated-transcript-button:focus-visible, .lesson-continue:focus-visible, .narrated-transcript button:focus-visible, .narrated-transcript input:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.narrated-transcript-button { position: fixed; right: 12px; top: 10px; z-index: 60; background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px); }
+.deck.has-transcript .narrated-transcript-button { visibility: hidden; }
+/* the quiz answers are buttons: tap, click, Enter or Space; 1-9 pick by number */
+.deck.is-lesson .scene.is-active .quiz-answers > [data-lesson-card]:not(.is-lesson-locked) { cursor: pointer; }
+.deck.is-lesson .scene.is-active .quiz-answers > [data-lesson-card]:not(.is-lesson-locked):hover { border-color: var(--color-accent); }
+.quiz-answers > [data-lesson-card]:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 4px; }
+.scene .quiz-answers > .is-lesson-chosen { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); }
+.lesson-feedback { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(680px, calc(100vw - 24px)); padding: 16px 20px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent); background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); box-shadow: 0 16px 44px rgb(0 0 0 / .4); animation: ui-in var(--motion-base) var(--ease-out); display: grid; gap: 8px; justify-items: start; }
+.lesson-feedback[hidden] { display: none; }
+.lesson-feedback.is-prompt { left: 12px; top: 52px; transform: none; width: auto; max-width: calc(100vw - 24px); padding: 4px 14px; border-radius: 999px; border-width: 1px; box-shadow: none; }
+.lesson-feedback:not(.is-prompt) { bottom: 84px; }
+.lesson-feedback.is-wrong { border-color: var(--color-rose); }
+.lesson-feedback b { font-family: var(--font-display); font-size: 1.3rem; }
+.lesson-feedback.is-right b { color: var(--color-accent-text, var(--color-accent)); }
+.lesson-feedback.is-wrong b { color: var(--color-rose); }
+.lesson-feedback p { margin: 0; font-size: 1.05rem; line-height: 1.4; }
+.lesson-feedback.is-prompt b, .lesson-feedback.is-prompt button, .lesson-feedback.is-prompt .lesson-more { display: none; }
+.lesson-feedback.is-prompt p { font-size: .9rem; }
+.lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); cursor: pointer; transition: var(--state-transition); }
+.lesson-continue:hover { scale: 1.04; }
+.lesson-continue:active { scale: .97; }
+.narrated-transcript { position: fixed; z-index: 80; top: 0; right: 0; bottom: 0; box-sizing: border-box; width: min(400px, 100vw); display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text); border-left: 1px solid var(--color-line); box-shadow: -8px 0 30px rgb(0 0 0 / .3); }
+.narrated-transcript[hidden] { display: none; }
+/* round 32A: on a wide screen the panel sits beside the slide (the deck gets narrower by --transcript-room, which the script sets and the stage scales into);
+   under 900 px it is a full-screen sheet (the rest of the page is inert while it is open) */
+.deck.has-transcript { width: calc(100% - var(--transcript-room, 0px)); }
+.lesson-feedback:not(.is-prompt) { left: calc((100vw - var(--transcript-room, 0px)) / 2); }
+@media (max-width: 899px) { .narrated-transcript { width: 100vw; border-left: 0; box-shadow: none; } }
+.narrated-transcript header { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+.narrated-transcript h2 { margin: 0; flex: 1; font-family: var(--font-display); font-size: 1.2rem; }
+.narrated-transcript header button { font: inherit; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; font-size: 1.2rem; line-height: 1; }
+.narrated-transcript input[type="search"] { font: inherit; box-sizing: border-box; margin: 0 12px; padding: 8px 12px; min-height: 40px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.narrated-transcript .transcript-status { margin: 6px 14px 4px; font-size: .85rem; color: var(--color-text-muted); }
+.narrated-transcript .transcript-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 16px; overscroll-behavior: contain; }
+.narrated-transcript ol, .narrated-transcript ul { list-style: none; margin: 0; padding: 0; }
+.narrated-transcript h3 { margin: 12px 6px 4px; font-size: .85rem; font-weight: 700; letter-spacing: .04em; color: var(--color-text-muted); }
+.narrated-transcript .transcript-slide.is-current h3 { color: var(--color-accent-text, var(--color-accent)); }
+.narrated-transcript .transcript-line { font: inherit; display: flex; gap: 10px; width: 100%; box-sizing: border-box; min-height: 40px; padding: 6px 10px; text-align: left; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--color-text); cursor: pointer; line-height: 1.35; }
+.narrated-transcript .transcript-line:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.narrated-transcript .transcript-line[aria-current="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.narrated-transcript .transcript-line time { flex: 0 0 3em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); padding-top: .15em; }
+.narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+/* a phone: no progress track, buttons on one line, the pause note below the bar */
+@media (max-width: 479px) { .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
+/* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
+@media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: .8rem; transition: opacity var(--duration-medium) ease; } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .deck:not(.is-idle) .lesson-feedback.is-prompt { bottom: 76px; } .lesson-feedback b { font-size: 1rem; } .lesson-feedback p { font-size: .9rem; } }
+@media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
