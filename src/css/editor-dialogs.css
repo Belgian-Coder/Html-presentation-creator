@@ -117,6 +117,9 @@
 .layout-tile:is(:hover, :focus-within) > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); box-shadow: 0 10px 24px color-mix(in srgb, var(--color-accent) 26%, transparent); }
 .layout-tile:is(:hover, :focus-within) .editor-thumb { scale: 1.03; box-shadow: 0 6px 16px rgb(0 0 0 / .35); }
 .layout-tile[hidden] { display: none; }
+/* a mouse sees the + Add / Preview / star row only on the tile it is on (a filled star stays); a finger always sees it */
+@media (hover: hover) { .layout-tile :is(.layout-add-pill, .layout-preview-pill, .layout-fav:not(.is-on)) { opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
+  .layout-tile:is(:hover, :focus-within, .is-previewing) :is(.layout-add-pill, .layout-preview-pill, .layout-fav) { opacity: 1; } }
 .layout-tile-tools { position: absolute; top: 8px; left: 8px; right: 8px; aspect-ratio: 16 / 9; pointer-events: none; }
 .editor-template-grid .layout-tile-tools button { position: absolute; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0; white-space: nowrap; }
 .layout-category-pick { display: none; align-items: center; gap: 8px; min-width: 0; font-size: .9rem; color: var(--color-text-muted); }

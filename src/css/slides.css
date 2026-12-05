@@ -17,9 +17,12 @@
 .scene [data-reveal-step][data-split]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation: split-rise var(--duration-medium) var(--ease-out) both; animation-delay: calc(var(--i) * var(--split-stagger, 60ms)); }
 .still-slide [data-split]:not(.is-previewing, .is-previewing *) .split-part { opacity: 1 !important; animation: none !important; }   /* (a click item not shown yet keeps its parts hidden) */
 /* how each part comes in (data-split-effect; none: it rises): fade, pop, drop, or type (appears at once, as typed) */
+@keyframes split-mask { from { transform: translateY(100%); clip-path: inset(-.15em -.1em 100% -.1em); } }   /* the cover and chapter titles: each word rises out of a mask */
 @keyframes split-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes split-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
 @keyframes split-drop { from { opacity: 0; transform: translateY(-.8em); } to { opacity: 1; transform: none; } }
+.scene.is-visible :is(.template-title, .section-number + h2)[data-split]:not([data-split-effect]) .split-part { animation-name: split-mask; }
+@media (prefers-reduced-motion: reduce) { .scene.is-visible :is(.template-title, .section-number + h2)[data-split] .split-part { animation: none; } }
 .scene.is-visible .reveal[data-split][data-split-effect="fade"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="fade"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-fade; }
 .scene.is-visible .reveal[data-split][data-split-effect="pop"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="pop"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-pop; }
 .scene.is-visible .reveal[data-split][data-split-effect="drop"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="drop"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-drop; }
@@ -59,7 +62,7 @@
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
 .missed { position: relative; display: inline-block; }
 .missed .missed-word { display: inline-block; opacity: 0; }
-.scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s, ghost-flicker 5s ease-in-out 4s infinite; }
+.scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) + .5s), ghost-flicker 5s ease-in-out calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) + 2.1s) infinite; }
 .scene.is-finished .missed .missed-word { opacity: 1; animation: ghost-flicker 5s ease-in-out infinite; }
 @keyframes ghost-appear { from { opacity: 0; filter: blur(8px); transform: translateY(-6px); } to { opacity: 1; filter: none; transform: none; text-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 45%, transparent); } }
 @keyframes ghost-flicker { 0%, 100% { opacity: 1; filter: none; text-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 45%, transparent); transform: none; }
@@ -261,14 +264,14 @@
    A big "1 day" with a clock ring drawn around the "1", and two screenshots that show it in use.
    --------------------------------------------------------------------------- */
 .reuse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: center; }
-.reuse-left { display: grid; gap: 22px; }
+.reuse-left { display: grid; gap: 22px; container-type: inline-size; }
 .reuse-tweak { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-accent); }   /* "Tweak as you go" */
 .reuse-note { margin: 0; font-size: 2rem; line-height: 1.35; color: var(--color-text-muted); max-width: 22em; }
 /* the two screenshots: the second lies over the lower right corner of the first, slightly turned */
 .reuse-shots { position: relative; padding: 0 70px 80px 0; }   /* (80px: the slide still fits with a two-line heading in a wide theme font, e.g. Launch) */
 .reuse-shots .reuse-shot-side { position: absolute; right: 0; bottom: 0; width: 42%; rotate: 2.5deg; box-shadow: 0 22px 46px rgb(0 0 0 / .45); }
 .one-day-label { font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; color: var(--color-text-muted); }
-.one-day { margin-top: 8px; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 12rem; line-height: .85; color: var(--color-accent); letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
+.one-day { margin-top: 8px; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: min(12rem, 24cqi); line-height: .85; color: var(--color-accent); letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
 .one-digit { position: relative; display: inline-block; margin: 0 .33em 0 .29em; }   /* (room for the ring on both sides) */
 .clock-ring { position: absolute; left: 50%; top: 50%; width: .82em; height: .82em; transform: translate(-50%, -50%) rotate(-90deg); overflow: visible; pointer-events: none; }
 .clock-ring circle { fill: none; stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; opacity: .55; stroke-dasharray: 1; stroke-dashoffset: 1; }

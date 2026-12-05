@@ -79,16 +79,17 @@
   /** After Save the page opens the saved file again; the editor then comes back on the same slide.
       A draft from an earlier session is mentioned once. */
   function reopenEditorAfterSave() {
-    if (sync.isAudience) return;
+    if (sync.isAudience) { root.classList.remove('is-reopening'); return; }
     let reopen = null;
     try {
       reopen = parseJsonOr(sessionStorage.getItem(DECK_ID + '-deck.reopenEditor'), null);
       sessionStorage.removeItem(DECK_ID + '-deck.reopenEditor');
     } catch (e) { /* no session storage */ }
     if (reopen) {
-      finishSaveAfterReload(reopen);
+      finishSaveAfterReload(reopen).finally(() => root.classList.remove('is-reopening'));
       return;
     }
+    root.classList.remove('is-reopening');
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     // (looked for 6 s after the first slide is shown, in free moments, and only when the browser holds a draft at all: finding which drafts are this file's means reading the whole file once)
     if (hasEditor()) setTimeout(() => whenIdle(() => { editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); }))); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
@@ -110,6 +111,8 @@
     try { sessionStorage.setItem(DECK_ID + '-deck.fileBound', reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
+    editorLanguages.chosen = reopen.language || null;
+    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
     await imageSwaps.clearStore();
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
       // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
@@ -118,8 +121,6 @@
       if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
       await editorDrafts.remove(reopen.draftKey);
     }
-    editorLanguages.chosen = reopen.language || null;
-    await editor.open(reopen.slide);
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
     showToast([ui('editor.saved', { file: currentFileName() }), editorHeldImports.afterReload(true)].filter(Boolean).join(' '));   // (a file chosen while it saved goes in now)
   }

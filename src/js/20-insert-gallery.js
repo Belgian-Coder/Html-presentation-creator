@@ -85,7 +85,9 @@
       const seen = new IntersectionObserver(entries => {   // (the tiles that came into view: all copies added first, then all sizes read, then all moved)
         const boxes = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
         boxes.forEach(box => seen.unobserve(box));
-        this.fitPreviews(boxes.filter(box => this.drawPreview(box, assets)));
+        const drawn = boxes.filter(box => this.drawPreview(box, assets));
+        const menu = pane.closest('.editor-insert-menu');
+        Promise.allSettled(menu ? menu.getAnimations().map(animation => animation.finished) : []).then(() => this.fitPreviews(drawn));   // (the menu's opening animation scales it: sizes read before it ends are too small)
       });
       pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => seen.observe(box));
     },

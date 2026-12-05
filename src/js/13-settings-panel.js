@@ -209,19 +209,19 @@
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [
-        ['themePane', tile => tile.dataset.name, name => { colorSettings.useTheme(name); }, name => colorSettings.tryOut(name)],
+        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name)],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors)],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens)],
       ];
       const stops = panes.map(([id, valueOf, , tryOut]) => watchGalleryPreview(byId(id), tile => tryOut(valueOf(tile))));
       this.stopThemePreview = () => stops.forEach(stop => stop());
-      panes.forEach(([id, valueOf, keep]) => byId(id).addEventListener('click', event => {
+      panes.forEach(([id, valueOf, keep]) => byId(id).addEventListener('click', async event => {
         const tile = event.target.closest('.gallery-tile');
         if (!tile) return;
         const value = valueOf(tile);
         this.stopThemePreview();   // (what the pointer showed goes back first: the choice starts from the real one)
         if (id === 'themePane' && colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: value }))) return;
-        keep(value);
+        await keep(value);
         this.render();
         byId(id).querySelector('.is-current')?.focus();
       }));

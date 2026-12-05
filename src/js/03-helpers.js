@@ -91,6 +91,14 @@
     else setTimeout(work, 200);
   }
 
+  /** Runs `change` inside a short cross-fade of the page (View Transitions; the canvas box is named, so it morphs); at once without it or under reduced motion. Returns a promise that settles when the change is made. */
+  function glide(change) {
+    if (!document.startViewTransition || motion.reduced) { change(); return Promise.resolve(); }
+    const transition = document.startViewTransition(change);
+    transition.ready.catch(() => {}); transition.finished.catch(() => {});   // (a skipped transition is not an error)
+    return transition.updateCallbackDone.catch(() => {});
+  }
+
   /** "1:05" for 65 seconds. */
   function formatMinutesSeconds(seconds) {
     const rounded = Math.round(seconds);

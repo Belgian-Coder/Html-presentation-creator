@@ -28,7 +28,7 @@
         'add-template': () => {
           const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
           if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
-          if (source && this.layoutChange) this.changeLayout(source);   // Change layout…: this slide in that layout
+          if (source && this.layoutChange) glide(() => this.changeLayout(source));   // Change layout…: this slide in that layout
           else if (source) this.addSlide(source);
         },
         'change-layout': () => this.openTemplateDialog(true),
