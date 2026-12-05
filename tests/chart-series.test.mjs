@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['chartSpread', 'chartDeltaOf', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf'], { ui: (key, values) => key + ' ' + (values && values.n), Math });
+const ctx = load(['chartUnits', 'chartAmount', 'chartCompact', 'formatChartNumber', 'chartSpread', 'chartDeltaOf', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf'], { ui: (key, values) => key + ' ' + (values && values.n), Math });
 
 /** A table row stub: cells are [tag, text, class]. */
 const row = (cells, cls = '') => {
@@ -24,10 +24,21 @@ test('end labels are pushed apart and stay in range', () => {
   assert.deepEqual(plain(ctx.chartSpread([50, 300], 30, 0, 400)), [50, 300]);
 });
 
-test('delta text is a whole percent with a sign', () => {
+test('delta text: whole percent, points for percents, plain difference from a zero base, lower is better', () => {
   assert.deepEqual(plain(ctx.chartDeltaOf(92, 82)), { text: '+12%', up: true });
   assert.deepEqual(plain(ctx.chartDeltaOf(70, 84)), { text: '−17%', up: false });
-  assert.equal(ctx.chartDeltaOf(5, 0), null);
+  assert.deepEqual(plain(ctx.chartDeltaOf(92, 82, '92%', '')), { text: '+chart.points 10', up: true });
+  assert.deepEqual(plain(ctx.chartDeltaOf(5, 0, '5', '')), { text: '+5', up: true });
+  assert.deepEqual(plain(ctx.chartDeltaOf(3, -2, '€3', '')), { text: '+€5', up: true });
+  assert.deepEqual(plain(ctx.chartDeltaOf(70, 84, '70', '', 'lower')), { text: '−17%', up: true });
+});
+
+test('amounts keep the unit the numbers were written with', () => {
+  assert.equal(ctx.chartAmount(150, '€90', ''), '€150');
+  assert.equal(ctx.chartAmount(150, '90%', ''), '150%');
+  assert.equal(ctx.chartAmount(1500, '34k', ''), '1.5k');
+  assert.equal(ctx.chartAmount(-4, '3', ' users'), '−4 users');
+  assert.equal(ctx.chartAmount(20, '9%', '', { compact: true, post: 2 }), '20%');
 });
 
 test('a header row gives the series and takes no row', () => {
@@ -51,9 +62,9 @@ test('the Rows text of several series is a header line and pipes', () => {
 
 test('series colours: the highlighted one in the accent, the others muted', () => {
   const colours = ctx.chartSeriesColours([{ highlight: false }, { highlight: true }, { highlight: false }]);
-  assert.equal(colours[1], 'var(--color-accent)');
+  assert.equal(colours[1], 'var(--chart-hi)');
   assert.ok(colours[0].includes('color-mix') && colours[2].includes('color-mix') && colours[0] !== colours[2]);
-  assert.equal(ctx.chartSeriesColours([{}, {}])[0], 'var(--color-teal)');
+  assert.equal(ctx.chartSeriesColours([{}, {}])[0], 'var(--chart-1)');
 });
 
 test('each click adds one series after the first', () => {

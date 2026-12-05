@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const { chartRowParse, chartUnits, chartSpread, chartDelays } = load(['chartRowParse', 'chartUnits', 'chartSpread', 'chartDelays']);
+const { chartRowParse, chartUnits, chartSpread, chartDelays, chartLiftAxis, chartLeastOverlap } = load(['chartRowParse', 'chartUnits', 'chartSpread', 'chartDelays', 'chartStagger', 'chartLiftAxis', 'chartLeastOverlap']);
 
 test('a line gives its name, numbers and the highlight mark', () => {
   assert.deepEqual(plain(chartRowParse('* Us: 9, 8, 7')), { highlight: true, label: 'Us', values: '9, 8, 7' });
@@ -30,4 +30,22 @@ test('rows with the same click follow each other', () => {
   const rows = [{ step: 0 }, { step: 1 }, { step: 0 }, { step: 0 }];
   const delays = plain(chartDelays(rows, [0, 1, 2, 3]));
   assert.deepEqual(delays.map(value => Math.round(value * 100)), [0, 0, 26, 52]);
+});
+
+test('many rows with one click are all in within 1.6 s', () => {
+  const rows = Array.from({ length: 12 }, () => ({ step: 0 }));
+  const delays = plain(chartDelays(rows, rows.map((row, index) => index)));
+  assert.ok(Math.max(...delays) <= 1.6 + 1e-9);
+});
+
+test('an axis of values far above zero starts on a round mark below the smallest value', () => {
+  const ticks = chartLiftAxis({ low: 0, high: 100, list: [0, 25, 50, 75, 100] }, [60, 90]);
+  assert.equal(ticks.low, 25);
+  assert.deepEqual(plain(ticks.list), [25, 50, 75, 100]);
+});
+
+test('a label takes the first free place', () => {
+  const free = { x: 0, y: 0, w: 10, h: 10 }, hit = { x: 100, y: 0, w: 10, h: 10 };
+  assert.equal(chartLeastOverlap([hit, free], [{ x: 100, y: 0, w: 10, h: 10 }]), free);
+  assert.equal(chartLeastOverlap([free, hit], [{ x: 100, y: 0, w: 10, h: 10 }]), free);
 });

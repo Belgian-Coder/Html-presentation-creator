@@ -129,11 +129,12 @@
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
         countSeparator: () => { if ([',', ' ', '.'].includes(value)) numberElement.setAttribute('data-separator', value); else numberElement.removeAttribute('data-separator'); numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
         chartType: () => element.setAttribute('data-chart', ['bar', 'stacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : 'bar'),
-        chartSeries: () => this.setChartSeries(element, clamp(parseInt(value, 10) || 1, 1, 7)),
+        chartSeries: () => this.setChartSeries(element, clamp(parseInt(value, 10) || 1, 1, 8)),
         chartLabels: () => this.setOrRemove(element, 'data-labels', value),
         chartTarget: () => this.setOrRemove(element, 'data-target', Number.isFinite(parseFloat(value)) ? String(parseFloat(value)) : ''),
         chartTargetLabel: () => this.setOrRemove(element, 'data-target-label', value.trim()),
         chartCompare: () => this.setOrRemove(element, 'data-compare', value),
+        chartBetter: () => this.setOrRemove(element, 'data-better', value),
         chartLead: () => Array.from(element.querySelectorAll('table tr')).filter(chartHeaderRow).forEach(row => Array.from(row.querySelectorAll('th')).slice(1).forEach(cell => cell.classList.toggle('is-highlight', value !== '' && cell.textContent.trim() === value))),
         chartRevealSeries: () => element.toggleAttribute('data-reveal-series', !!value),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
@@ -229,7 +230,7 @@
         };
       }
       if (changes[field] && ['--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { set(); editorTools.refit(element); }; }   // Keep fitting: the text fills its new size
-      if (changes[field]) this.change(changes[field], { keepClicks: field === 'step', rerender: ['chartRows', 'chartType', 'chartUnit', 'qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
+      if (changes[field]) this.change(changes[field], { keepClicks: field === 'step', rerender: field.startsWith('chart') || ['qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
       if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
     },
     setAppear(element, mode) {

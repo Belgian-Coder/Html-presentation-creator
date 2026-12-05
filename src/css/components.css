@@ -279,6 +279,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes chart-fade { from { opacity: 0; } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
+/* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
+.scene > * { --chart-1: var(--color-teal); --chart-2: var(--color-violet); --chart-3: var(--color-rose); --chart-4: var(--color-accent); --chart-5: color-mix(in srgb, var(--color-teal) 55%, var(--color-text)); --chart-6: color-mix(in srgb, var(--color-violet) 55%, var(--color-text)); --chart-7: color-mix(in srgb, var(--color-rose) 55%, var(--color-text)); --chart-8: var(--color-text-muted); --chart-hi: var(--color-accent); }
 /* several series (round 150): each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
 .chart-series .chart-bar, .chart-series .chart-hbar, .chart-series .chart-dot { fill: var(--sc); }
 .chart-series .chart-line { stroke: var(--sc); }
@@ -302,7 +304,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* one series per click: the series waits, hidden and with its animation held; a still copy shows it unless it is not there yet (is-previewing) */
 .chart-series[data-series-step] { transition: opacity var(--duration-medium) var(--ease-out); }
 .chart-series[data-series-step]:not(.is-revealed) { opacity: 0; }
-.chart-series[data-series-step]:not(.is-revealed) * { animation-play-state: paused; }
+.scene.is-visible .chart-series[data-series-step]:not(.is-revealed) * { animation-play-state: paused; }   /* (as specific as the rules that start the animations above, so it wins) */
 .scene.is-visible .chart-series[data-series-step] :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: var(--t, 0s); }
 .still-slide .chart-series[data-series-step]:not(.is-previewing) { opacity: 1 !important; }
-.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .chart-series * { animation-play-state: paused; }
+.scene.is-visible [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .chart-series * { animation-play-state: paused; }
