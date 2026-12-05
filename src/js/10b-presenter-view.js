@@ -431,8 +431,10 @@
       sendSnapshot();                  // already open: bring it forward and resync (this window's slide goes on)
     } else {
       sync.helloReceived = false;
-      sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', 'popup,width=1280,height=720');
+      screenPlacement.shareOnHello = false;
+      sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', screenPlacement.features(''));   // (on the projector when the screens can be read, section 12c)
       audienceConnection.onOpened();
+      if (sync.audienceWindow) screenPlacement.afterOpen();
       if (!sync.audienceWindow) {   // blocked (no click of the person, e.g. P in the preview tab): the presenter view opens anyway, a button opens the window with a real click
         showToast(ui('toast.popupBlocked'), null, { label: ui('presenter.openAudienceButton'), run: () => showPresenterView(true) });
       } else {

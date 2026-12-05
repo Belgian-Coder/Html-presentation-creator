@@ -75,7 +75,8 @@
             '<button class="presenter-reading" data-ui="readview.button" data-ui-title="readview.tooltip"></button>' +   // the reading view: the slide as large text (round 34A)
             '<button class="presenter-operator" data-ui="operator.button" data-ui-title="operator.tooltip"></button>' +   // the operator window for the production cues (round 34B)
             '<button class="presenter-overlay" data-ui="overlay.button" data-ui-title="overlay.tooltip"></button>' +   // the broadcast overlay (round 34B)
-            (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
+            '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' +   // the Screens dialog (section 12c)
+            '<button class="presenter-share" data-ui="share.button" data-ui-title="share.tooltip"></button>' +   // the window for screen sharing (Teams, Zoom)
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
             '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
           '</div>' +
@@ -236,7 +237,8 @@
       if (close) close.closest('.presenter-drawer').classList.remove('is-open');
     });
     presenterMore.setUp(panel);
-    if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
+    onToolClick('.presenter-move', () => screenPlacement.openDialog(false));
+    onToolClick('.presenter-share', () => screenPlacement.openDialog(true));
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
   }
 
@@ -327,17 +329,6 @@
     clearPace();
     document.title = DEFAULT_TITLE;
     fitStageToWindow();
-  }
-
-  /** Asks the audience window to move itself to the other screen (Chrome/Edge window management). */
-  function moveAudienceToProjector() {
-    window.getScreenDetails().then(details => {
-      const otherScreen = details.screens.filter(screen => screen !== details.currentScreen)[0];
-      if (!otherScreen) { showToast(ui('toast.oneScreenOnly')); return; }
-      if (!peerWindow()) { showToast(ui('toast.audienceNotOpen')); return; }
-      sendToPeer('move', { left: otherScreen.availLeft, top: otherScreen.availTop, width: otherScreen.availWidth, height: otherScreen.availHeight });
-      showToast(ui('toast.sentToProjector'));
-    }).catch(() => showToast(ui('toast.moveNotAllowed')));
   }
 
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */

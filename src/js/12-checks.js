@@ -30,6 +30,7 @@
     onHello() {
       this.lastAnswerAt = performance.now();
       this.otherSlideCount = 0;
+      screenPlacement.onAudienceHello();   // (its screen, or its size as the window for screen sharing: section 12c)
     },
     /** Called every presenter refresh; asks at most once per CONFIG.checks.pingEveryMs. */
     ping() {
@@ -267,12 +268,13 @@
           '<div class="tech-check-progress" aria-hidden="true"><u></u></div><ol class="tech-check-list"></ol>' +
           '<div class="tech-check-ask" aria-live="polite" hidden></div>' +
           '<p class="tech-check-summary" role="status" aria-live="polite"></p>' +
-          '<div class="tech-check-actions"><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
+          '<div class="tech-check-actions"><button type="button" class="tech-check-screens" data-ui="screens.button"></button><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
         '</div>';
       deck.appendChild(element);
       applyInterfaceTexts(element);
       element.querySelector('.tech-check-close').addEventListener('click', () => this.close());
       element.querySelector('.tech-check-start').addEventListener('click', () => this.start());
+      element.querySelector('.tech-check-screens').addEventListener('click', () => screenPlacement.openDialog(false));   // the screens and where the windows show (section 12c)
       element.addEventListener('click', event => {
         const answer = event.target.closest('[data-answer]');
         if (answer && this.asking) this.asking.resolve(answer.dataset.answer);

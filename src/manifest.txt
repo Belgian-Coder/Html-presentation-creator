@@ -112,6 +112,7 @@ js/12b-hold-log.js
 js/12c-extra-windows.js
 js/12c-confidence-prompter.js
 js/12c-operator-desk.js
+js/12c-screens.js
 js/12c-broadcast-overlay.js
 js/13-themes.js
 js/13-files-import.js
