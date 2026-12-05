@@ -85,20 +85,20 @@
 .fx-org-tree > li > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background)); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
 .fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); }
 /* connectors: a stem down from the parent, a bar across the children, a stem into each child */
-.fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .25s var(--ease-out); }
-.fx-org-tree li::before { content: ""; position: absolute; top: 27px; left: 0; right: 0; height: 3px; background: var(--line); transform-origin: 50% 50%; transition: transform .3s var(--ease-out) .2s; }
+.fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out); }
+.fx-org-tree li::before { content: ""; position: absolute; top: 27px; left: 0; right: 0; height: 3px; background: var(--line); transform-origin: 50% 50%; transition: transform .2s var(--ease-out) .1s; }
 .fx-org-tree li:first-child::before { left: 50%; }
 .fx-org-tree li:last-child::before { right: 50%; }
 .fx-org-tree li:only-child::before { display: none; }
 .fx-org-tree > li::before, .fx-org-tree > li::after { display: none; }
-.fx-org-tree li::after { content: ""; position: absolute; top: 28px; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .2s var(--ease-out) .5s; }
+.fx-org-tree li::after { content: ""; position: absolute; top: 28px; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out) .25s; }
 /* before its click: the connectors of a level are undrawn (a still copy has no is-revealed and shows everything) */
 .fx-org-tree:not(.still-slide *) ul:not(:has(> li > .node.is-revealed))::before { transform: scaleY(0); transition-delay: 0s; }
 .fx-org-tree:not(.still-slide *) li:has(> .node[data-reveal-step]:not(.is-revealed))::before { transform: scaleX(0); transition-delay: 0s; }
 .fx-org-tree:not(.still-slide *) li:has(> .node[data-reveal-step]:not(.is-revealed))::after { transform: scaleY(0); transition-delay: 0s; }
 /* a box slides down out of its parent once its connectors are drawn */
 .fx-org-tree .node[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-120px) scale(.85); transition: opacity .15s, transform .2s var(--ease-in); }
-.fx-org-tree .node[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .3s var(--ease-out) .65s, transform .7s var(--ease-pop) .65s; }
+.fx-org-tree .node[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .25s var(--ease-out) .3s, transform .5s var(--ease-pop) .3s; }
 
 /* ---- fx-venn: three translucent circles slide together, then the overlap lights up ---- */
 .fx-venn { position: relative; width: 1280px; height: 540px; }
@@ -195,7 +195,7 @@
 .fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::before { transform: scaleX(0); }
 .fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::after { transform: scale(0); }
 .fx-pyramid > li.is-revealed > .layer { animation: fx-pyramid-drop .95s both; }
-.fx-pyramid > li.is-revealed > .note { transition: opacity .4s var(--ease-out) 1.2s; }
+.fx-pyramid > li.is-revealed > .note { transition: opacity .4s var(--ease-out) .35s; }
 .fx-pyramid > li.is-revealed::before { transition: transform .5s var(--ease-out) .75s; }
 .fx-pyramid > li.is-revealed::after { transition: transform .3s var(--ease-pop) .7s; }
 @keyframes fx-pyramid-drop {

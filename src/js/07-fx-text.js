@@ -408,16 +408,17 @@
         return;
       }
       group.outputs[outputIndex].row.hidden = false;
-      later(() => showOutput(outputIndex + 1), 170);
+      later(() => showOutput(outputIndex + 1), outputGap);
     };
-    let typedCount = 0;
-    const typeNext = () => {
-      typedCount++;
-      setPlainText(group.command.typed, characters.slice(0, typedCount).join(''));
-      if (typedCount < characters.length) later(typeNext, 40 + seededRandom(group.command.text + ':' + typedCount) * 50);
-      else later(() => showOutput(0), 420);
-    };
-    later(typeNext, 250);
+    // a fixed time per click, however long the command: typing takes half of it, the output lines the rest
+    const total = CONFIG.stepMotionMs, start = 40, typeMs = total * .5, pause = 80;
+    const perCharacter = typeMs / Math.max(1, characters.length);
+    const outputGap = Math.min(170, (total - start - typeMs - pause) / Math.max(1, group.outputs.length));
+    characters.forEach((character, index) => {
+      const jitter = (seededRandom(group.command.text + ':' + (index + 1)) - .5) * .6 * perCharacter;
+      later(() => setPlainText(group.command.typed, characters.slice(0, index + 1).join('')), start + perCharacter * index + jitter);
+    });
+    later(() => showOutput(0), start + typeMs + pause);
   }
   effects.push({
     name: 'terminal',

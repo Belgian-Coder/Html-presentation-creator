@@ -178,7 +178,7 @@
 .fx-sankey.fx-live:not(.is-drawing, .is-done) .bands { clip-path: inset(0 100% 0 0); }
 .fx-sankey.fx-live.is-drawing .bands { animation: fx-sankey-wipe 1.8s var(--ease-out) .1s both; }
 .fx-sankey.fx-live .trace { clip-path: inset(0 100% 0 0); transition: opacity .3s var(--ease-out), clip-path 0s linear .3s; }
-.fx-sankey.fx-live .trace.is-on { opacity: .9; clip-path: inset(0); transition: opacity .3s var(--ease-out), clip-path .9s var(--ease-out) calc(var(--hop, 0) * .55s); }
+.fx-sankey.fx-live .trace.is-on { opacity: .9; clip-path: inset(0); transition: opacity .3s var(--ease-out), clip-path .45s var(--ease-out) calc(var(--hop, 0) * .2s); }
 .fx-sankey.is-tracing .band { opacity: .08; }
 .fx-sankey.is-tracing .nd:not(.is-hit) { opacity: .3; }
 .fx-sankey.is-instant :is(.band, .nd, .trace) { transition: none !important; }

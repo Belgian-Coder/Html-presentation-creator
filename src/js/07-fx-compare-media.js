@@ -251,7 +251,7 @@
       if (to) to.textContent = from ? from.textContent : '';
       this.glide(el, () => typing.classList.add('fx-on'));
       state.pending = next;
-      state.timer = setTimeout(() => this.finishPending(el), 950);
+      state.timer = setTimeout(() => this.finishPending(el), CONFIG.stepMotionMs * .45);
     },
     /** The slide goes: stop everything and hide the messages again. */
     leave(el) {
@@ -283,7 +283,7 @@
       before.forEach(([child, top]) => {
         const delta = top - child.offsetTop;
         if (!delta || !child.offsetParent) return;
-        state.anims.push(child.animate({ translate: ['0 ' + delta + 'px', '0 0'] }, { duration: 450, easing: 'cubic-bezier(.2,.75,.2,1)' }));
+        state.anims.push(child.animate({ translate: ['0 ' + delta + 'px', '0 0'] }, { duration: CONFIG.stepMotionMs * .45, easing: 'cubic-bezier(.2,.75,.2,1)' }));
       });
     },
     /** Clears the timer and any running slide. */

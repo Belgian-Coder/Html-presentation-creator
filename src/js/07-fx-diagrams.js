@@ -308,8 +308,8 @@
         if (last && !info.reduced) this.startLoop(el, target);
         return;
       }
-      // the first click starts one gap behind the first step; Back rewinds from where the comet is
-      const start = step === 1 ? target - gap : Math.max(from, target - 360);
+      // the first click starts one gap behind the first step; Back winds back at most one gap
+      const start = step === 1 ? target - gap : (from > target ? Math.min(from, target + gap) : Math.max(from, target - 360));
       state.anim = comet.animate([{ transform: 'rotate(' + start + 'deg)' }, { transform: 'rotate(' + target + 'deg)' }], { duration: 900, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' });
       if (last) state.timers.push(setTimeout(() => this.startLoop(el, target), 900));
     },
