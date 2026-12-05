@@ -101,6 +101,9 @@
       hideAfterMs: 4000,                              // the bar hides after this much silence
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
+      retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this
+      translateInterimMs: 700,                        // the words still being spoken are translated at most this often
+      maxTargets: 2,                                  // translated caption lines under the original
     },
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"

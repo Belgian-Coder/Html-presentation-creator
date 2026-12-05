@@ -42,13 +42,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/slides.css, 322 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 71 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 156 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
-- css/review-narrated.css, 137 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
+- css/review-narrated.css, 142 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
 - css/presenter.css [presenter], 252 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-phone-qa.css [presenter], 114 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
-- css/presenter-2.css [presenter], 327 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
+- css/presenter-2.css [presenter], 330 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 162 lines: Sections 9b-10: still copies, settings panel, clicker
-- css/settings-rehearsals.css, 133 lines: Section 10: rehearsals, rehearsal voice, projector check
+- css/settings-rehearsals.css, 137 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-theme-editor.css, 59 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/print.css, 76 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 277 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles
@@ -73,17 +73,17 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/starters.html [editor], 1084 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
-- markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
+- markup/settings.html [mixed], 228 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 4534 lines, 268 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 2114 lines, 126 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 4577 lines, 272 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 2200 lines, 134 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
 - data/fonts.html, 2.4 MB, 58 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 16 KB, 15 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
-- js/01-config.js, 181 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
+- js/01-config.js, 184 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/02-state.js, 86 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 338 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 132 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
@@ -130,11 +130,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-stills-print.js, 139 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 51 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 456 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
-- js/10b-presenter-view-2.js [presenter], 343 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
+- js/10b-presenter-view-2.js [presenter], 346 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 354 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/11-presenter-drawers.js [presenter], 151 lines: Section 11: the four drawers of the presenter view
 - js/11b-private-preview.js [presenter], 315 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
-- js/12-checks.js [presenter], 492 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
+- js/12-checks.js [presenter], 517 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
 - js/12b-hold-log.js [presenter], 244 lines: Section 12b: hold screen and event log
 - js/12c-extra-windows.js [presenter], 432 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 387 lines: Section 12c: confidence monitor and teleprompter windows
@@ -143,7 +143,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-themes.js, 304 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, isDarkColor
 - js/13-files-import.js, 200 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 197 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
-- js/13-settings-panel.js, 460 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
+- js/13-settings-panel.js, 462 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
 - js/13-projector-check.js, 200 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 67 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field and the theme's own colours)
 - js/14-texts.js, 502 lines: Section 14: the Texts drawer, change wording without touching the HTML
@@ -151,10 +151,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-booth-captions.js, 399 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
 - js/16-lesson-paths.js, 474 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 274 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
-- js/16-live-captions.js, 92 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions)
+- js/16-caption-helpers.js, 120 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, and captionMode (on-device or server speech recognition)
+- js/16-live-captions.js, 209 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
+- js/16-caption-translation.js, 193 lines: Section 16: captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view)
 - js/16b-custom-code.js, 126 lines: Section 16b: customCode (your own JavaScript through hooks)
 - js/16c-reading-text.js, 345 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
-- js/16c-reading-view.js, 266 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
+- js/16c-reading-view.js, 290 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-notebook.js, 219 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/17-editor-storage.js [editor], 164 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 146 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts

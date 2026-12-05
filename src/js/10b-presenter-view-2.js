@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
-//@ uses: deck, presenter, DEFAULT_TITLE, ui, narratedPlay, prompter, stage, editor, soloScreen, qaPreview (from 02-state, 10-timer, 04-texts, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview)
+//@ uses: deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
@@ -90,6 +90,8 @@
           '<select class="presenter-overlay-auto" data-ui-aria-label="overlay.autoLabel"><option value="chapter" data-ui="overlay.autoChapter"></option><option value="slide" data-ui="overlay.autoSlide"></option><option value="off" data-ui="overlay.autoOff"></option></select>' +
           '<select class="presenter-overlay-seconds" data-ui-aria-label="overlay.secondsLabel"><option value="0" data-ui="overlay.secondsStay"></option>' + [4, 6, 8, 12, 20].map(seconds => '<option value="' + seconds + '">' + ui('overlay.seconds', { n: seconds }) + '</option>').join('') + '</select>' +
           '<label class="presenter-overlay-captions-label"><input class="presenter-overlay-captions" type="checkbox"> <span data-ui="overlay.captions"></span></label><button class="presenter-overlay-close" data-ui="overlay.close"></button></div>' +
+        '<div class="presenter-stage-row presenter-captions-row" hidden><span class="presenter-prompter-label" data-ui="captions.rowLabel"></span><span class="presenter-captions-state" role="status"></span>' +
+          '<button class="presenter-captions-download" hidden></button><button class="presenter-captions-stop" data-ui="captions.stop"></button></div>' +   // the live captions' state (round 39: on this computer or through the internet, translations)
         '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>' +   // the production cue that needs attention (round 34B, operatorDesk)
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
@@ -214,6 +216,7 @@
     onToolClick('.presenter-prompter', () => extraWindows.openSingle('prompter'));   // the teleprompter (round 32B)
     onToolClick('.presenter-reading', () => extraWindows.openSingle('reading'));   // the reading view (round 34A)
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
+    captionControls.setUpPanel(panel);   // the live captions' row (round 39)
     onToolClick('.presenter-operator', () => extraWindows.openSingle('operator'));   // the operator window (round 34B)
     onToolClick('.presenter-overlay', () => broadcastOverlay.open());   // the broadcast overlay (round 34B)
     presenterLog.setUp(panel);

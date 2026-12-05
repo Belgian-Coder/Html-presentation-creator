@@ -1,5 +1,5 @@
 //@ Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block.
-//@ uses: DECK_ID, deck, storage, extraWindows, speakers, titleOf, scenes, productionCues, postToWindow, state (from 02-state, 03-helpers, 12c-extra-windows, 10-speakers-cues, 05-sync)
+//@ uses: DECK_ID, deck, storage, extraWindows, speakers, titleOf, scenes, productionCues, postToWindow, state, paintCaption (from 02-state, 03-helpers, 12c-extra-windows, 10-speakers-cues, 05-sync, 16-live-captions)
 //@ where: presenter-only
   /* ---- The broadcast overlay (round 34B; js 12c broadcastOverlay) ----
      More › Broadcast overlay… (?view=overlay): a window made to be captured (OBS and others: window or browser capture) that shows
@@ -178,12 +178,12 @@
       this.visible = false;
       setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0);
     },
-    /** A line of live captions (an empty text clears it); it goes by itself after a silence. */
-    caption(text) {
+    /** A line of live captions with its translations (an empty text clears it); it goes by itself after a silence. */
+    caption(text, lines, lang) {
       if (!this.box) return;
       const bar = this.box.querySelector('.ov-caption');
-      bar.textContent = this.wantCaptions ? String(text || '') : '';
-      bar.hidden = !bar.textContent;
+      paintCaption(bar, this.wantCaptions ? text : '', lang, lines, '');
+      bar.hidden = !this.wantCaptions || !text;
       clearTimeout(this.captionTimer);
       if (!bar.hidden) this.captionTimer = setTimeout(() => { bar.hidden = true; }, CONFIG.captions.hideAfterMs);
     },
@@ -223,6 +223,6 @@
   Object.assign(WINDOW_KINDS.overlay, {
     receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went, round 34B)
     greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
-    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: text => broadcastOverlay.caption(text),
+    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: (text, lines, lang) => broadcastOverlay.caption(text, lines, lang),
   });
 /* PRESENTER-ONLY-END */

@@ -1,90 +1,207 @@
-//@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions).
-//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view)
+//@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
+//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, mergeCaptionWords, captionTranslation, captionControls (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation)
 //@ where: shared
-  /* ---- Live captions ---- */
+  /* ---- Live captions ----
+     Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
+     Otherwise the browser's speech server does it (internet). captionMode (16-caption-helpers) decides; a lost connection or a failing
+     server moves to this computer at once, keeping the line. Nothing is sent anywhere by this page: the browser does the recognition. */
+  /** Puts a caption (and its translations, each labelled by language) into `element`; `only` (a language code) shows one. */
+  function paintCaption(element, text, lang, lines, only) {
+    const list = captionLines(text, lang, lines, only);
+    element.classList.toggle('has-lines', list.length > 1 || (list.length === 1 && !list[0].original));
+    if (!element.classList.contains('has-lines')) { element.textContent = list.length ? list[0].text : ''; return; }
+    element.replaceChildren(...list.map(line => {
+      const row = document.createElement('div');
+      row.className = 'cap-line' + (line.original ? '' : ' is-translated');
+      row.lang = line.lang;
+      const tag = document.createElement('span');
+      tag.className = 'cap-lang';
+      tag.textContent = line.lang.toUpperCase();
+      const words = document.createElement('span');
+      words.className = 'cap-text';
+      words.textContent = line.text;
+      row.append(tag, words);
+      return row;
+    }));
+  }
+
   const liveCaptions = {
     recognition: null,
-    on: false,
+    on: false,            // the presenter wants captions
     hideTimer: null,
     finalText: '',
+    shown: '',            // the original words on show now
+    machine: { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0 },
+    locale: '',           // the locale recognised on this computer (nl-NL may be there when nl-BE is not)
+    checkedFor: '',       // the language whose on-device availability is known
+    noticed: {},          // messages already shown (once per language)
+    watching: false,
+    retryTimer: 0,
 
+    Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
-    isSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+    isSupported() { return !!this.Recognition(); },
+    /** true when this browser can recognise speech on this computer (Chrome and Edge 139+). */
+    canRunLocally() { const Recognition = this.Recognition(); return !!Recognition && typeof Recognition.available === 'function' && 'processLocally' in Recognition.prototype; },
+    saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
+    save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
     /** The language the captions listen for (saved in this browser, else the first of CONFIG.captions.languages). */
     language() {
-      const saved = storage.read(CONFIG.storageKeys.captions) || {};
+      const saved = this.saved();
       return typeof saved.language === 'string' ? saved.language : CONFIG.captions.languages[0].code;
     },
-    /** Keeps the chosen language and restarts the captions when they are on. */
-    saveLanguage(code) {
-      storage.write(CONFIG.storageKeys.captions, { language: code });
-      if (this.on) { this.stop(); this.start(); }
+    languageName() { return (CONFIG.captions.languages.find(entry => entry.code === this.language()) || { label: this.language() }).label; },
+    /** Keeps the chosen language, checks it on this computer and restarts the captions when they are on. */
+    async saveLanguage(code) {
+      this.save({ language: code });
+      const was = this.on;
+      if (was) this.stop();
+      await this.checkLocal();
+      captionTranslation.check();
+      if (was) this.start();
     },
 
-    /** Starts listening and showing what is said as captions (never in the audience window). */
-    start() {
+    /** Asks the browser whether the language can run on this computer: available (downloaded), downloadable, downloading or unavailable. */
+    async checkLocal() {
+      const language = this.language();
+      if (!this.canRunLocally()) { this.checkedFor = language; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
+      const Recognition = this.Recognition(), results = [];
+      let blocked = false;
+      for (const locale of captionLocales(language)) {
+        try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
+        catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
+        if (results.length && results[results.length - 1].state === 'available') break;
+      }
+      const best = bestCaptionLocale(results);
+      this.locale = best ? best.locale : language;
+      this.checkedFor = language;
+      this.feed({ type: 'local', local: best ? best.state : blocked ? 'blocked' : 'unavailable' });
+      return this.machine.local;
+    },
+    /** Downloads the language for use on this computer (after a click: the browser asks for one). */
+    async install() {
+      const Recognition = this.Recognition();
+      if (!this.canRunLocally() || typeof Recognition.install !== 'function') return false;
+      this.feed({ type: 'local', local: 'downloading' });
+      let done = false;
+      try { done = await Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { done = false; }
+      await this.checkLocal();
+      if (!done || this.machine.local !== 'available') showToast(ui('captions.notice.downloadFailed', { language: this.languageName() }));
+      return this.machine.local === 'available';
+    },
+
+    /** Feeds an event to captionMode and acts on the answer: restart the recognition, stop it, show a message once. */
+    feed(event) {
+      const before = this.machine;
+      const next = this.machine = captionMode(before, event, CONFIG.captions.maxQuickRestarts);
+      if (!this.on && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }
+      else {
+        if (next.notice) this.notify(next.notice);
+        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); }
+        else if (next.restart) this.listen();
+        else if (next.mode === 'none') this.quiet();
+        clearTimeout(this.retryTimer);
+        if (this.machine.mode === 'none' && this.machine.online) this.retryTimer = setTimeout(() => { if (this.on) this.feed({ type: 'online' }); }, CONFIG.captions.retryMs);   // (the server failed while the connection seems up: try again later)
+      }
+      if (before.mode !== this.machine.mode || before.local !== this.machine.local || before.online !== this.machine.online || event.type === 'start' || event.type === 'stop') captionControls.render();
+    },
+    /** A message for the presenter (each kind once per language, except the ones that stop the captions). */
+    notify(notice) {
+      const language = this.languageName(), seen = notice + ':' + this.language();
+      const once = ['switched', 'not-installed', 'no-offline', 'can-download', 'local-failed'];
+      if (once.includes(notice)) { if (this.noticed[seen]) return; this.noticed[seen] = true; }
+      const download = { label: ui('captions.download', { language }), run: () => this.install() };
+      const messages = {
+        switched: ['captions.notice.switched'], 'not-installed': ['captions.notice.notInstalled', download], 'no-offline': ['captions.notice.noOffline'],
+        'can-download': ['captions.notice.canDownload', download], 'local-failed': ['captions.notice.localFailed'], 'no-internet': ['toast.captionsNoInternet'],
+        'no-microphone': ['toast.captionsNoMicrophone'], language: ['toast.captionsLanguage'], stopped: ['toast.captionsStopped'],
+      };
+      const [key, action] = messages[notice] || [];
+      if (key) showToast(ui(key, { language }), null, action || null);
+    },
+
+    /** Starts listening and showing what is said as captions (never in the audience window); on this computer first. */
+    async start() {
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
-      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const recognition = this.recognition = new Recognition();
-      recognition.lang = this.language();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.onresult = event => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const text = event.results[i][0].transcript;
-          if (event.results[i].isFinal) this.finalText = (this.finalText + ' ' + text).trim();
-          else interim += text;
-        }
-        const words = (this.finalText + ' ' + interim).trim().split(/\s+/);
-        this.finalText = this.finalText.split(/\s+/).slice(-CONFIG.captions.keepWords).join(' ');
-        this.show(words.slice(-CONFIG.captions.showWords).join(' '));
-      };
-      recognition.onerror = event => {
-        const messages = { 'not-allowed': 'toast.captionsNoMicrophone', 'service-not-allowed': 'toast.captionsNoMicrophone', 'audio-capture': 'toast.captionsNoMicrophone',
-          network: 'toast.captionsNoInternet', 'language-not-supported': 'toast.captionsLanguage' };
-        if (messages[event.error]) { this.stop(); showToast(ui(messages[event.error])); }
-      };
-      // it stops by itself after a pause: start again, but give up when it keeps stopping at once
-      let quickEnds = 0, startedAt = performance.now();
-      recognition.onend = () => {
-        if (!this.on) return;
-        quickEnds = performance.now() - startedAt < CONFIG.captions.quickEndMs ? quickEnds + 1 : 0;
-        if (quickEnds >= CONFIG.captions.maxQuickRestarts) { this.stop(); showToast(ui('toast.captionsStopped')); return; }
-        startedAt = performance.now();
-        try { recognition.start(); } catch (e) { /* already started */ }
-      };
       this.on = true;
       this.finalText = '';
-      try { recognition.start(); } catch (e) { /* already started */ }
-      settingsPanel.render();
+      captionTranslation.reset();
+      this.watchConnection();
+      if (this.checkedFor !== this.language()) await this.checkLocal();
+      if (!this.on) return;
+      this.feed({ type: 'start', online: navigator.onLine !== false, local: this.machine.local });
+      if (settingsPanel.isOpen()) settingsPanel.render();
     },
     stop() {
       this.on = false;
-      if (this.recognition) {
-        this.recognition.onend = null;
-        try { this.recognition.stop(); } catch (e) { /* not running */ }
-        this.recognition = null;
-      }
+      this.feed({ type: 'stop' });
+      this.quiet();
       this.show('');
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
-    /** Shows the caption here and in the other window; it disappears after a moment of silence. */
-    show(text) {
-      this.display(text);
-      sendToPeer('caption', { text });
+    /** The browser says the connection went or came back. */
+    watchConnection() {
+      if (this.watching) return;
+      this.watching = true;
+      window.addEventListener('offline', () => { if (this.on) this.feed({ type: 'offline' }); else { this.machine.online = false; captionControls.render(); } });
+      window.addEventListener('online', () => { if (this.on) this.feed({ type: 'online' }); else { this.machine.online = true; captionControls.render(); } captionTranslation.check(); });
     },
-    /** Puts the text in the caption bar of this window (also called for a message from the other window). */
-    display(text, hold) {
-      readingView.caption(text, hold);   // (the reading view shows them in big type, round 34A)
+    /** Ends the recognition that runs (without starting it again). */
+    quiet() {
+      const old = this.recognition;
+      this.recognition = null;
+      if (!old) return;
+      old.onend = old.onresult = old.onerror = null;
+      try { old.abort(); } catch (e) { /* not running */ }
+    },
+    /** (Re)starts the recognition in the mode captionMode chose; the words on show stay. */
+    listen() {
+      this.quiet();
+      const Recognition = this.Recognition();
+      const recognition = this.recognition = new Recognition();
+      const local = this.machine.mode === 'on-device';
+      recognition.lang = local ? this.locale || this.language() : this.language();
+      if ('processLocally' in recognition) recognition.processLocally = local;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = event => {
+        let interim = '', added = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const text = event.results[i][0].transcript;
+          if (event.results[i].isFinal) added += ' ' + text;
+          else interim += text;
+        }
+        if (this.machine.quickEnds) this.feed({ type: 'result' });
+        this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
+        captionTranslation.heard(added.trim(), interim.trim());
+        this.show(mergeCaptionWords(this.finalText, interim, CONFIG.captions.showWords));
+      };
+      recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
+      const startedAt = performance.now();
+      recognition.onend = () => { if (recognition === this.recognition && this.on) this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs }); };   // (it stops by itself after a pause: captionMode starts it again)
+      try { recognition.start(); } catch (e) { /* already started */ }
+    },
+
+    /** Shows the caption (with its translations) here and in the other windows; it disappears after a moment of silence. */
+    show(text) {
+      this.shown = text;
+      const lang = captionBase(this.language()), lines = text ? captionTranslation.lines() : [];
+      this.display(text, false, lines, lang);
+      sendToPeer('caption', lines.length ? { text, lang, lines } : { text, lang });
+    },
+    /** The words again with new translations (a translation arrived after them). */
+    resend() { if (this.on && this.shown) this.show(this.shown); },
+    /** Puts the text in the caption bar of this window (also called for a message from the other window). lines: [{ lang, text }] translations. */
+    display(text, hold, lines, lang) {
+      readingView.caption(text, hold, lines, lang);   // (the reading view shows them in big type, round 34A)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
         stage.appendChild(bar);
       }
-      bar.textContent = String(text || '');
+      paintCaption(bar, text, lang, lines, '');
       bar.classList.toggle('is-shown', !!text);
       clearTimeout(this.hideTimer);
       if (text && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
