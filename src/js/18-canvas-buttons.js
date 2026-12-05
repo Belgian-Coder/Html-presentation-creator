@@ -160,7 +160,13 @@
       const range = selection.getRangeAt(0);
       const host = (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest('[contenteditable="true"]');
       if (!host || !this.scene.contains(host)) { showToast(ui('editor.selectWordsFirst')); return; }
-      if (!this.typingRecorded) { editor.record(); this.typingRecorded = true; }
+      if (!this.typingRecorded) {
+        const named = kind === 'size' && !editor.nextLabel;   // (the step says "Text bigger", not "Change")
+        if (named) editor.nextLabel = ui(value > 1 ? 'editor.historyBigger' : 'editor.historySmaller');
+        editor.record();
+        if (named) editor.nextLabel = null;
+        this.typingRecorded = true;
+      }
       if (kind === null) {
         // the bold or accent the words sit in is taken away (with its whole run), then the words themselves
         const start = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;

@@ -13,6 +13,11 @@
         this.runCommand('find-replace');
         return true;
       }
+      if (typing && (event.ctrlKey || event.metaKey) && !event.altKey && this.wordsSelected()) {   // words selected: Ctrl+K puts a link on them, Ctrl+Shift+> / < make them bigger / smaller (as in Word)
+        const step = event.shiftKey && (event.code === 'Period' ? 1 : event.code === 'Comma' ? -1 : 0);
+        if (!event.shiftKey && key === 'k') { event.preventDefault(); this.openLinkField(); return true; }
+        if (step) { event.preventDefault(); this.runAction(step > 0 ? 'text-bigger' : 'text-smaller'); return true; }
+      }
       if (((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key === 'k') || (!typing && event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey)) {
         event.preventDefault();
         this.openPalette();

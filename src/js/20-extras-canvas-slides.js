@@ -26,6 +26,7 @@
     /** On the slide: placed on the slide itself, or in its layout column (.content, no box of its own). */
     lineUpOnSlide(element) { return element.parentElement === editorCanvas.scene || element.parentElement.matches('.content'); },
     lineUp(edge) {
+      if (editorTools.group.length > 1) { editorTools.alignGroup(edge); return; }   // several: line up with each other
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.isFree(element) || this.refuses([element])) return;
       const box = editorCanvas.boxInStage(element);

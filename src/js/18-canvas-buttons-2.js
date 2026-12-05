@@ -14,6 +14,7 @@
       const columns = rows[0] ? rows[0].cells.length : 0;
       if (what === 'remove-row' && (bodyRows.length < 2 || rowIndex < 1)) { showToast(ui('editor.tableKeepRow')); return; }
       if (what === 'remove-column' && columns < 2) { showToast(ui('editor.tableKeepColumn')); return; }
+      editor.nextLabel = ui({ 'add-row': 'editor.tableAddRow', 'add-column': 'editor.tableAddColumn', 'remove-row': 'editor.tableRemoveRow', 'remove-column': 'editor.tableRemoveColumn' }[what]);
       this.change(() => {
         let next = null;   // the cell selected afterwards
         if (what === 'add-row') {
@@ -54,6 +55,7 @@
         }
         this.selected = next || table;
       }, { rerender: true });
+      editor.nextLabel = null;
     },
     /** A copy of an element that is a new one: no selection mark, ids, layer marks, comments or review ids, and no glide
         name the slide already has (one per slide). Used by Duplicate, Repeat, group Duplicate and Paste. */

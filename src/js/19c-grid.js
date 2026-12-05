@@ -51,9 +51,10 @@
       const rows = Array.from(cell.closest('table').rows), row = rows[rows.indexOf(cell.parentElement) + step];
       return row && row.cells[cell.cellIndex] || null;
     },
-    /** Keys in a cell of a slide's table: Enter and ↓ (at the end of the text) go to the cell below, ↑ (at the start) to the cell above, Shift+Enter is a new line; true when the key was used. */
+    /** Keys in a cell of a slide's table: Tab / Shift+Tab the next / previous cell (Tab in the last one adds a row), Enter and ↓ (at the end of the text) go to the cell below, ↑ (at the start) to the cell above, Shift+Enter is a new line; true when the key was used. */
     onTableKey(event) {
       const cell = event.target.closest('table.data-table :is(td, th)');
+      if (cell && event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) { this.tabInTable(event, cell); return true; }
       if (!cell || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || !['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) return false;
       const range = getSelection().rangeCount ? getSelection().getRangeAt(0) : null, rest = document.createRange();
       rest.selectNodeContents(cell);
@@ -66,6 +67,16 @@
       next.focus();
       getSelection().selectAllChildren(next);
       return true;
+    },
+    /** Tab / Shift+Tab in a cell: on to the next / previous cell in reading order; Tab in the last cell adds a row (one undo step) and goes to its first cell. */
+    tabInTable(event, cell) {
+      event.preventDefault();
+      const cells = Array.from(cell.closest('table').querySelectorAll('td, th')), at = cells.indexOf(cell) + (event.shiftKey ? -1 : 1);
+      let next = cells[at];
+      if (!next && !event.shiftKey) { editorCanvas.editTable('add-row'); next = editorCanvas.selected && editorCanvas.selected.closest('tr') && editorCanvas.selected.closest('tr').cells[0]; }
+      if (!next) return;
+      next.focus();
+      getSelection().selectAllChildren(next);
     },
     /** Cells pasted from Excel (text with tabs) into a cell of a slide's table fill the table from that cell, in one undo step; what falls outside the table is said. True when used. */
     pasteIntoTable(event) {

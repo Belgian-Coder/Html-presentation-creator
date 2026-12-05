@@ -660,3 +660,5 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 - **The screen dims.** It does not while the presentation is open.
 - **Slide templates are missing.** Add `?templates=1` to the address.
 - **Everything works offline.** The fonts and pictures are inside the file.
+
+**Power editing keys.** In a list, **Tab** makes a point a smaller sub-point of the one above and **Shift+Tab** takes it out (one undo step each). In a slide's table, **Tab** and **Shift+Tab** move between cells; **Tab** in the last cell adds a row. With words selected, **Ctrl+K** puts a link on them and **Ctrl+Shift+>** / **<** make them bigger or smaller. With several elements selected, Arrange › Align, To the front and To the back act on all of them, arrow keys move them as one undo step, and the right-click menu offers Group and Align (Ungroup on a group, + Row and + Column on a table). A picture in a layout takes its frame on the first click (corners show) and the picture itself on the second.

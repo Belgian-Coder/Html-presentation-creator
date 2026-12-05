@@ -9,9 +9,13 @@
       const caption = button && (button.querySelector(':scope > span') || button);
       const text = caption ? caption.textContent.replace(/[▶■↑↓]/g, '').replace(/\s+/g, ' ').trim() : '';
       this.nextLabel = button ? (historyLabel(text.length >= 3 ? text : String(button.getAttribute('title') || text).replace(/\s*\(.*?\)\s*$/, '')) || null) : null;
-      // (no button: a key or a command: its name in the menus, e.g. "Delete", "Duplicate", never just "Change")
-      if (!this.nextLabel) { const command = editorCommands.commandById(action); if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, '')); }
-      try { this.runActionNamed(action, button); } finally { this.nextLabel = null; }
+      try { this.withCommandLabel(action, () => this.runActionNamed(action, button)); } finally { this.nextLabel = null; }
+    },
+    /** Runs `work` with the undo step named after the command `id` (its name in the menus: "Delete", "Duplicate", never just "Change"), unless a caller already named it. */
+    withCommandLabel(id, work) {
+      const command = !this.nextLabel && editorCommands.commandById(id);
+      if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, ''));
+      try { work(); } finally { if (command) this.nextLabel = null; }
     },
     runActionNamed(action, button) {
       const actions = {

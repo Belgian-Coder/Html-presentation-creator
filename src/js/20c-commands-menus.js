@@ -306,12 +306,12 @@
       if (editorTools.playStep >= 0 && !/^(zoom-|grid$|snap$|play-slide$|record$|tab-|history$|shortcuts$|go-|find$|pin-|fullscreen$|timeline$|animate-quick$|morph-pair$)/.test(id)) editorTools.stopPlaying();
       const reason = this.blockedReason(command[4]);   // (a key for a command that needs a selection: says what it needs, as the greyed menu row does)
       if (reason) { showToast(reason); return; }
-      runSafely('editor command: ' + id, () => {
+      editor.withCommandLabel(id, () => runSafely('editor command: ' + id, () => {
         if (typeof run === 'function') run();
         else if (run.insert) editorCanvas.insertBlock(run.insert);
         else if (run.menu) editorTools.runMenu(run.menu);
         else editor.runAction(run.action, editor.element.querySelector('[data-action="' + run.action + '"]'));
-      });
+      }));
       if (/^tab-|^record$/.test(id)) this.openDock('right');   // a tab of the panel: show the panel
     },
     focusMenubar() {
@@ -389,12 +389,16 @@
       return false;
     },
 
+    /** True when words of a slide text are selected (the text bar shows for them). */
+    wordsSelected() {
+      const selection = window.getSelection();
+      const anchor = selection && selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
+      return !!selection && !selection.isCollapsed && !!anchor && !!anchor.closest('[contenteditable="true"]') && !!editorCanvas.scene && editorCanvas.scene.contains(anchor);
+    },
     /** Insert › Link…: on the selected words, the link box of the text bar; else the selected element's Link (on a click
         while presenting) in the Element tab; nothing selected: how. */
     insertLink() {
-      const selection = window.getSelection();
-      const anchor = selection && selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
-      if (selection && !selection.isCollapsed && anchor && anchor.closest('[contenteditable="true"]') && editorCanvas.scene && editorCanvas.scene.contains(anchor)) { this.openLinkField(); return; }
+      if (this.wordsSelected()) { this.openLinkField(); return; }
       if (editorCanvas.selected) { this.revealSetting('element', { attribute: 'data-element-field', value: 'linkUrl', nth: 0 }); return; }
       showToast(ui('cmd.linkHow'));
     },
