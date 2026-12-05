@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas.
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas)
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras)
+//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, parseCountUpValue, setCountUpValue (from 14-texts, 17-editor-core, 19-tools-animations, 03-helpers, 02-state, 01-config, 17-editor-languages)
 //@ where: editor-only
     /** Scrolls the zoomed canvas (only the canvas, never the slide inside it) so the selection is in view. */
     scrollToSelection() {
@@ -235,7 +235,17 @@
     },
     onInput(event) {
       if (!event.target.isContentEditable) return;
+      this.followTypedNumbers(event.target);
       this.noteTyping(event.target);
+    },
+    /** A count-up typed over on the canvas: its end value (data-to) follows the number typed, so the copy for the file does not put the old one back. */
+    followTypedNumbers(target) {
+      const own = target.closest('.count-up');
+      (own ? [own] : Array.from(target.querySelectorAll('.count-up'))).forEach(number => {
+        const typed = number.textContent, value = parseCountUpValue(typed);
+        if (value === null || typed === countUpText(number, parseFloat(number.dataset.to))) return;   // (not a number yet, or as it was)
+        setCountUpValue(number, value, typed);
+      });
     },
     /** Words typed into `target` of the canvas copy (on the canvas, or through a field of the form view, section 20g; null:
         the speaker notes went): one undo step until typing ends, written into the file after a short pause. */

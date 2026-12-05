@@ -122,12 +122,17 @@
         countUp: () => {
           const number = parseCountUpValue(value);
           if (number === null) { showToast(ui('editor.badNumber')); return; }
-          writeTextItem({ kind: 'number', element: numberElement }, number);
+          writeTextItem({ kind: 'number', element: numberElement, typed: value }, number);
         },
         countFrom: () => { const from = parseFloat(value); if (Number.isFinite(from) && from !== 0) numberElement.setAttribute('data-from', String(from)); else numberElement.removeAttribute('data-from'); },
         countDuration: () => { const ms = clamp(parseInt(value, 10) || 0, 0, 20000); if (ms && ms !== CONFIG.countUp.durationMs) numberElement.setAttribute('data-duration', String(ms)); else numberElement.removeAttribute('data-duration'); },
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
-        countSeparator: () => { if ([',', ' ', '.'].includes(value)) numberElement.setAttribute('data-separator', value); else numberElement.removeAttribute('data-separator'); numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
+        countSeparator: () => {
+          const separator = value === ' ,' ? ' ' : value;   // (" ,": 12 500,5, a space and a decimal comma)
+          if ([',', ' ', '.'].includes(separator)) numberElement.setAttribute('data-separator', separator); else numberElement.removeAttribute('data-separator');
+          if (value === ' ,') numberElement.setAttribute('data-decimal', ',');
+          else if ((value === ' ' || value === ',') && numberElement.getAttribute('data-decimal') === ',') numberElement.removeAttribute('data-decimal');
+          numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
         chartType: () => { element.setAttribute('data-chart', ['bar', 'stacked', 'hstacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : value === 'stacked100' ? 'stacked' : 'bar'); this.setOrRemove(element, 'data-stack', value === 'stacked100' ? 'percent' : ''); },   // (100% stacked: stacked bars as shares)
         chartColour: () => this.setChartColour(element, Number(input.dataset.series), value),
         chartGap: () => this.setOrRemove(element, 'data-stack-gap', value),

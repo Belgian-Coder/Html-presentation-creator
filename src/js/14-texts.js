@@ -1,5 +1,5 @@
 //@ Section 14: the Texts drawer, change wording without touching the HTML.
-//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps, stopCountUp (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 05c-count-ups, 12c-extra-windows, 10-presenter-bridges, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images)
+//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, stopCountUp, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps, parseWrittenNumber, documentDecimalMark (from 05b-numbers, 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 07-components-motion, 10-timer-rehearsals, 12c-extra-windows, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images)
 //@ where: shared
   /* ===========================================================================
      14. TEXTS: CHANGE THE WORDING WITHOUT TOUCHING THE HTML
@@ -63,10 +63,36 @@
   /** The original text in the same form as editableValueOf. */
   function originalValueOf(item) { return item.kind === 'text' ? item.original.trim() : item.original; }
 
-  /** A number for a count-up: "49", "0.47", "-3" (null when it is not a number). */
+  /** A number typed for a count-up, read the way people write it ("1,2" in a decimal-comma deck or after one digit, "12 500"): { value: data-to's form "1.2", mark: the decimal sign typed or '' }, or null when it is not a number. */
+  function readCountUpValue(text) {
+    const clean = String(text).trim().replace(/^\u2212/, '-');
+    if (!/^-?(?:\d[\d.,\s\u00a0\u202f]*)?\d$/.test(clean)) return null;
+    const read = parseWrittenNumber(clean);
+    const value = read.ok ? read.value.toFixed(read.decimals) : '';
+    if (!read.ok || clean.replace(/\D/g, '').replace(/^0+/, '') !== value.replace(/\D/g, '').replace(/^0+/, '')) return null;   // (every digit typed is in it: "1 2" is no number)
+    return { value, mark: read.decimals ? read.mark : '' };
+  }
+  /** A number for a count-up: "49", "0.47", "-3" (also "1,2" and "12 500", see readCountUpValue; null when it is not a number). */
   function parseCountUpValue(text) {
-    const clean = String(text).trim();
-    return /^-?\d+(\.\d+)?$/.test(clean) ? clean : null;
+    const read = readCountUpValue(text);
+    return read ? read.value : null;
+  }
+  /** A count-up keeps the decimal sign that was typed: a comma always, a point when it would otherwise show a comma. */
+  function keepCountUpMark(element, text) {
+    const read = readCountUpValue(text);
+    if (!read || !read.mark) return;
+    const separator = element.getAttribute('data-separator') || '';
+    const otherwise = separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark();
+    if (read.mark === ',' || otherwise === ',') element.setAttribute('data-decimal', read.mark); else element.removeAttribute('data-decimal');
+  }
+
+  /** A count-up's end value becomes `value` (data-to's form; `typed`: the text as typed, whose decimal comma stays one); its text is left alone. */
+  function setCountUpValue(element, value, typed) {
+    if (typed !== undefined) keepCountUpMark(element, typed);
+    const decimals = (value.split('.')[1] || '').length;
+    element.setAttribute('data-to', value);
+    if (decimals || element.hasAttribute('data-decimals')) element.setAttribute('data-decimals', decimals);
+    stopCountUp(element);   // a count that is still running stops (section 5)
   }
 
   /** Puts `value` into the page (or the copy) for one item. Only changes the DOM, nothing else. */
@@ -74,10 +100,7 @@
     if (item.kind === 'title') {
       item.element.setAttribute('data-title', value);
     } else if (item.kind === 'number') {
-      const decimals = (value.split('.')[1] || '').length;
-      item.element.setAttribute('data-to', value);
-      if (decimals || item.element.hasAttribute('data-decimals')) item.element.setAttribute('data-decimals', decimals);
-      stopCountUp(item.element);   // a count that is still running stops (section 5)
+      setCountUpValue(item.element, value, item.typed);
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
       const oldValue = item.element.getAttribute(item.attribute);

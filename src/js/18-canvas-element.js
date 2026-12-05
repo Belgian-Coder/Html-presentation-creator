@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for your own guides, the Element tab and element changes, first half.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-select-2)
-//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast, EFFECTS, EMPHASIS_EFFECTS, effectLabel (from 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations-2, 03c-interface, 18-editor-canvas)
+//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast, EFFECTS, EMPHASIS_EFFECTS, effectLabel, documentDecimalMark (from 05b-numbers, 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations)
 //@ where: editor-only
     /* ---- Your own guides (data-editor-guides="x640 y360" on the deck, in slide px; on every slide; the editor's only) ---- */
     userGuides() {
@@ -264,10 +264,10 @@
       const { field, option } = this.panelBuilders();
       const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
       const inText = !number.closest('.stat-value, .progress, .progress-ring');   // a number counted in a text (Count up): it can stop again
-      return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui('editor.numberNote')) +
+      return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui(documentDecimalMark() === ',' ? 'editor.numberNoteComma' : 'editor.numberNote')) +
         '<div class="editor-row">' + field('editor.numberFrom', '<input type="number" step="any" data-element-field="countFrom" value="' + escapeHtml(number.getAttribute('data-from') || '0') + '">') +
         field('editor.numberDuration', '<input type="number" min="100" max="20000" step="100" data-element-field="countDuration" value="' + escapeHtml(number.getAttribute('data-duration') || String(CONFIG.countUp.durationMs)) + '">') + '</div>' +
-        field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-separator') || '')).join('') + '</select>') +
+        field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], [' ,', 'editor.separatorSpaceComma'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), (number.getAttribute('data-separator') || '') + (number.getAttribute('data-separator') === ' ' && number.getAttribute('data-decimal') === ',' ? ',' : ''))).join('') + '</select>') +
         field('editor.countStyle', '<select data-element-field="countStyle">' + [['', 'editor.countStyleCount'], ['roll', 'editor.countStyleRoll']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-count-style') || '')).join('') + '</select>');
     },
     /** A chart: its type, unit, series, rows (and the grid button), colours, stacking, target line, labels, lead and compare series, warnings. */

@@ -152,9 +152,18 @@ test('parseMinutesSeconds: m:ss or seconds, nothing else', () => {
 });
 
 test('parseCountUpValue: whole numbers, decimals and negatives as written', () => {
-  const { parseCountUpValue } = load(['parseCountUpValue']);
+  const pieces = ['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'readCountUpValue', 'parseCountUpValue'];
+  const { parseCountUpValue, readCountUpValue } = load(pieces, pageStub('en'));
   assert.equal(parseCountUpValue('49'), '49');
   assert.equal(parseCountUpValue(' 0.47 '), '0.47');
   assert.equal(parseCountUpValue('-3'), '-3');
-  for (const text of ['', '1,5', '12%', '1.', '.5', 'x']) assert.equal(parseCountUpValue(text), null);
+  assert.equal(parseCountUpValue('1,2'), '1.2');
+  assert.equal(readCountUpValue('1,2').mark, ',');
+  assert.equal(parseCountUpValue('12 500'), '12500');
+  assert.equal(parseCountUpValue('12 500,5'), '12500.5');
+  assert.equal(parseCountUpValue('12,500'), '12500');
+  for (const text of ['', '12%', '1.', '.5', 'x', '1 2', '1,5x']) assert.equal(parseCountUpValue(text), null);
+  const dutch = load(pieces, pageStub('nl'));
+  assert.equal(dutch.parseCountUpValue('1,500'), '1.500');
+  assert.equal(dutch.parseCountUpValue('1.500'), '1500');
 });

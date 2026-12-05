@@ -80,6 +80,7 @@
 @keyframes ui-fade { from { opacity: 0; } }
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving:not(.scene) { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
+.scene :is(h1, h2, p, li) { hyphens: auto; overflow-wrap: break-word; }   /* long Dutch and French words break (by <html lang>) instead of running off the slide */
 /* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
    shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
 @keyframes boot-in { from { opacity: 0; } }
@@ -5912,6 +5913,8 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor .starter-themes .starter-swatch:hover { border-color: var(--color-text-muted); }
 .editor .starter-themes .starter-swatch:is([aria-checked="true"], [aria-pressed="true"]) { border-color: var(--color-text); outline: none; }
 .editor .starter-themes .starter-swatch:focus-visible { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 2px; }   /* (the keyboard's place among the themes keeps its ring) */
+.editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 10px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
+.editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
 .reading-box .new-file-note { font-size: var(--fs-md); }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
@@ -11690,6 +11693,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sectionNumber": "Number",
   "editor.numberValue": "Counts up to",
   "editor.numberNote": "Use a point for decimals: 52.5",
+  "editor.numberNoteComma": "Use a comma for decimals: 52,5",
   "editor.sectionChart": "Chart",
   "editor.chartType": "Kind",
   "chart.kindBar": "Bars (grouped with several series)",
@@ -12198,6 +12202,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.langExists": "That language is already in this presentation.",
   "editor.langAdded": "Added {name}. Type over the greyed texts, or use Translations…",
   "editor.historyLangAdd": "Add language {name}",
+  "editor.langSetOriginal": "Language of the slides…",
+  "editor.langOriginalTitle": "Language of the slides",
+  "editor.langOriginalIntro": "The language the slides are written in: now {name}. It sets how numbers are written and where long words break. Translations stay as they are.",
+  "editor.langOriginalOther": "Other language (code or name)",
+  "editor.langOriginalOk": "Use this language",
+  "editor.langOriginalTaken": "{name} is a translation in this presentation. Remove it under Translations… first.",
+  "editor.langOriginalSet": "The slides are now in {name}.",
+  "editor.historyLangOriginal": "Language of the slides: {name}",
+  "editor.newLanguage": "Language of the slides",
   "editor.historyLangRemove": "Remove language {name}",
   "editor.historyTranslation": "Translation",
   "editor.historyTranslationCopy": "Copy original as translation",
@@ -13251,6 +13264,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.separatorNone": "None (12500)",
   "editor.separatorComma": "12,500",
   "editor.separatorSpace": "12 500",
+  "editor.separatorSpaceComma": "12 500,5 (decimal comma)",
   "editor.separatorDot": "12.500 (decimal comma)",
   "editor.blockRing": "Progress ring",
   "cmd.insertRing": "Insert a progress ring",
@@ -17613,7 +17627,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const decimals = parseInt(element.dataset.decimals || '0', 10);
     const separator = element.dataset.separator || '';
     const fixed = (Number(Number(value).toFixed(decimals)) === 0 ? 0 : Number(value)).toFixed(decimals);   // (never "-0")
-    const mark = element.dataset.decimal || (separator === '.' ? ',' : '.');   // data-decimal="," : a decimal comma
+    const mark = element.dataset.decimal || (separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark());   // data-decimal="," : a decimal comma; none: the deck's
     const [whole, fraction] = fixed.split('.');
     const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
     return fraction === undefined ? grouped : grouped + mark + fraction;
@@ -35299,10 +35313,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The original text in the same form as editableValueOf. */
   function originalValueOf(item) { return item.kind === 'text' ? item.original.trim() : item.original; }
 
-  /** A number for a count-up: "49", "0.47", "-3" (null when it is not a number). */
+  /** A number typed for a count-up, read the way people write it ("1,2" in a decimal-comma deck or after one digit, "12 500"): { value: data-to's form "1.2", mark: the decimal sign typed or '' }, or null when it is not a number. */
+  function readCountUpValue(text) {
+    const clean = String(text).trim().replace(/^\u2212/, '-');
+    if (!/^-?(?:\d[\d.,\s\u00a0\u202f]*)?\d$/.test(clean)) return null;
+    const read = parseWrittenNumber(clean);
+    const value = read.ok ? read.value.toFixed(read.decimals) : '';
+    if (!read.ok || clean.replace(/\D/g, '').replace(/^0+/, '') !== value.replace(/\D/g, '').replace(/^0+/, '')) return null;   // (every digit typed is in it: "1 2" is no number)
+    return { value, mark: read.decimals ? read.mark : '' };
+  }
+  /** A number for a count-up: "49", "0.47", "-3" (also "1,2" and "12 500", see readCountUpValue; null when it is not a number). */
   function parseCountUpValue(text) {
-    const clean = String(text).trim();
-    return /^-?\d+(\.\d+)?$/.test(clean) ? clean : null;
+    const read = readCountUpValue(text);
+    return read ? read.value : null;
+  }
+  /** A count-up keeps the decimal sign that was typed: a comma always, a point when it would otherwise show a comma. */
+  function keepCountUpMark(element, text) {
+    const read = readCountUpValue(text);
+    if (!read || !read.mark) return;
+    const separator = element.getAttribute('data-separator') || '';
+    const otherwise = separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark();
+    if (read.mark === ',' || otherwise === ',') element.setAttribute('data-decimal', read.mark); else element.removeAttribute('data-decimal');
+  }
+
+  /** A count-up's end value becomes `value` (data-to's form; `typed`: the text as typed, whose decimal comma stays one); its text is left alone. */
+  function setCountUpValue(element, value, typed) {
+    if (typed !== undefined) keepCountUpMark(element, typed);
+    const decimals = (value.split('.')[1] || '').length;
+    element.setAttribute('data-to', value);
+    if (decimals || element.hasAttribute('data-decimals')) element.setAttribute('data-decimals', decimals);
+    stopCountUp(element);   // a count that is still running stops (section 5)
   }
 
   /** Puts `value` into the page (or the copy) for one item. Only changes the DOM, nothing else. */
@@ -35310,10 +35350,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (item.kind === 'title') {
       item.element.setAttribute('data-title', value);
     } else if (item.kind === 'number') {
-      const decimals = (value.split('.')[1] || '').length;
-      item.element.setAttribute('data-to', value);
-      if (decimals || item.element.hasAttribute('data-decimals')) item.element.setAttribute('data-decimals', decimals);
-      stopCountUp(item.element);   // a count that is still running stops (section 5)
+      setCountUpValue(item.element, value, item.typed);
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
       const oldValue = item.element.getAttribute(item.attribute);
@@ -39806,6 +39843,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return {
         children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
         title: this.model.title,
+        lang: this.model.documentElement.getAttribute('lang'),   // the language of the slides
         deckAttributes: UNDO_DECK_ATTRIBUTES.map(name => deckElement.getAttribute(name)),
         blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
         selectedName: this.selected ? this.selected.getAttribute('data-name') : null,
@@ -39819,6 +39857,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     restore(snapshot) {
       this.modelStage().innerHTML = snapshot.children.join('');
       this.model.title = snapshot.title;
+      if (snapshot.lang) this.model.documentElement.setAttribute('lang', snapshot.lang); else if (snapshot.lang === null) this.model.documentElement.removeAttribute('lang');
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
@@ -40461,6 +40500,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         strip.appendChild(swatch);
       });
       if (names.length > 1) grid.appendChild(strip);
+      // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
+      const browserCode = String(navigator.language || '').toLowerCase().split('-')[0];
+      this.starterLang = ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : ['nl', 'fr', 'en'].includes(editorLanguages.originalCode()) ? editorLanguages.originalCode() : 'en';
+      const langs = document.createElement('div');
+      langs.className = 'starter-themes starter-langs';
+      langs.setAttribute('role', 'radiogroup');
+      langs.setAttribute('aria-label', ui('editor.newLanguage'));
+      langs.innerHTML = '<span class="starter-themes-label"></span>';
+      langs.firstChild.textContent = ui('editor.newLanguage');
+      ['nl', 'fr', 'en'].forEach(code => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'starter-lang';
+        chip.dataset.lang = code;
+        chip.textContent = code.toUpperCase();
+        chip.title = LANGUAGE_NAMES[code];
+        chip.setAttribute('aria-label', LANGUAGE_NAMES[code]);
+        chip.setAttribute('role', 'radio');
+        chip.setAttribute('aria-checked', String(code === this.starterLang));
+        chip.tabIndex = code === this.starterLang ? 0 : -1;
+        langs.appendChild(chip);
+      });
+      langs.addEventListener('click', event => {   // a chip: the new deck's language (the tile's handler reads starterLang)
+        const chip = event.target.closest('.starter-lang');
+        if (!chip) return;
+        event.stopPropagation();
+        this.starterLang = chip.dataset.lang;
+        langs.querySelectorAll('.starter-lang').forEach(other => { other.setAttribute('aria-checked', String(other === chip)); other.tabIndex = other === chip ? 0 : -1; });
+      });
+      langs.addEventListener('keydown', event => {   // ← →: the next language (as radio buttons do)
+        const chips = Array.from(langs.querySelectorAll('.starter-lang')), at = chips.indexOf(event.target), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (at < 0 || !step) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = chips[(at + step + chips.length) % chips.length];
+        next.focus();
+        next.click();
+      });
+      grid.appendChild(langs);
       strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
         const swatch = event.target.closest('.starter-swatch');
         if (!swatch) return;
@@ -40616,11 +40694,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.modelScenes().forEach(scene => this.detachSlide(scene));
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
           ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          this.useStarterLang(this.model);
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.select(this.modelScenes()[0]);
       showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => this.undo() });
+    },
+    /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>); that language is no translation of it. */
+    useStarterLang(doc) {
+      const code = this.starterLang;
+      if (!code || !deckLanguages.PATTERN.test(code)) return;
+      doc.documentElement.setAttribute('lang', code);
+      const deckElement = doc.getElementById('deck'), list = deckLanguages.parse(deckElement).filter(entry => entry.code !== code);
+      if (list.length) deckElement.setAttribute('data-languages', JSON.stringify(list)); else deckElement.removeAttribute('data-languages');
     },
     /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
     async newPresentationFile(starterId, themeName) {
@@ -40636,6 +40723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = ui('editor.newTitle');
+        this.useStarterLang(copy);
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },
@@ -44846,10 +44934,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- The switcher in the top bar ---- */
-    /** The switcher's choices: [value, name] ('' the original; '@translations' and '@add' open the window). */
+    /** The switcher's choices: [value, name] ('' the original; '@translations' and '@add' open the window, '@original' sets the language of the slides). */
     choices() {
       return [['', ui('editor.langOriginal', { name: this.originalName() })], ...this.list().map(entry => [entry.code, entry.name]),
-        ['@translations', ui('editor.langTranslations')], ['@add', ui('editor.langAdd')]];
+        ['@translations', ui('editor.langTranslations')], ['@add', ui('editor.langAdd')], ['@original', ui('editor.langSetOriginal')]];
     },
     /** The short code in the chip beside a language's name ("en", "pt-BR": EN, PT). */
     chipOf(code) { return (code || this.originalCode()).split('-')[0].toUpperCase().slice(0, 3); },
@@ -44857,14 +44945,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     choose(value) {
       if (value === '@translations') this.openWindow();
       else if (value === '@add') this.openWindow(true);
+      else if (value === '@original') this.openOriginalWindow();
       else this.use(value);
     },
     /** The switcher's menu under its button: a row a language (its chip, its name, the one shown marked), then the two windows. */
     openMenu(button) {
       const row = ([value, name]) => '<button role="menuitem" data-action="pick-language" data-value="' + escapeHtml(value) + '"' + (value === this.code() ? ' aria-current="true"' : '') + '>' +
         '<i class="lang-chip" aria-hidden="true">' + (value.startsWith('@') ? uiIcon(value === '@add' ? 'plus' : 'globe') : escapeHtml(this.chipOf(value))) + '</i>' + '<span>' + escapeHtml(name) + '</span></button>';
-      const choices = this.choices(), windows = choices.slice(-2);
-      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -2).map(row).join('') + '<hr>' + windows.map(row).join(''));
+      const choices = this.choices(), windows = choices.slice(-3);
+      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -3).map(row).join('') + '<hr>' + windows.map(row).join(''));
     },
     /** The switcher button shows the language being edited; the note over the canvas names it too. */
     renderBar() {
@@ -44903,12 +44992,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Languages: add and remove ---- */
+    /** The language code for a code or a name typed ("nl", "pt_BR", "German", "Deutsch"); checked by the caller. */
+    codeOf(codeText) {
+      const code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
+      if (deckLanguages.PATTERN.test(code)) return code;
+      const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
+      return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
+    },
     addLanguage(codeText, nameText) {
-      let code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
-      if (!deckLanguages.PATTERN.test(code)) {   // a name typed ("German", "Deutsch"): its code
-        const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
-        code = Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
-      }
+      const code = this.codeOf(codeText);
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
       if (code === this.originalCode() || this.list().some(entry => entry.code === code)) { showToast(ui('editor.langExists')); return false; }
       const name = String(nameText || '').replace(/\s+/g, ' ').trim().slice(0, 40) || LANGUAGE_NAMES[code] || code;
@@ -44934,6 +45026,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           editor.model.querySelectorAll('[data-tr-' + code + ']').forEach(element => { element.removeAttribute('data-tr-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
         });
       } finally { editor.nextLabel = null; }
+    },
+
+    /** Sets the language the slides are written in (<html lang>), one undo step; a language the deck has as a translation is refused. */
+    setOriginal(codeText) {
+      const code = this.codeOf(codeText);
+      if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
+      if (code === this.originalCode()) return true;
+      if (this.list().some(entry => entry.code === code)) { showToast(ui('editor.langOriginalTaken', { name: this.nameOf(code) })); return false; }
+      const name = LANGUAGE_NAMES[code] || code;
+      editorCanvas.finishTyping();
+      editor.listPictures = null;
+      editor.nextLabel = ui('editor.historyLangOriginal', { name });
+      try { editor.edit(() => editor.model.documentElement.setAttribute('lang', code)); } finally { editor.nextLabel = null; }
+      this.renderBar();
+      showToast(ui('editor.langOriginalSet', { name }));
+      return true;
+    },
+    /** The Language of the slides window: Nederlands, Français, English, or another code typed. */
+    openOriginalWindow() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('editor.langOriginalTitle'), { icon: 'globe' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note"></p><div class="editor-buttons lang-original-choices"></div>' +
+        '<label class="trans-pick"><span></span><input type="text" class="trans-code" list="langOriginalCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
+        '<datalist id="langOriginalCodes"></datalist><div class="editor-buttons"><button type="button" class="is-primary lang-original-ok"></button></div></div>';
+      grid.querySelector('.editor-note').textContent = ui('editor.langOriginalIntro', { name: this.originalName() });
+      grid.querySelector('.trans-pick span').textContent = ui('editor.langOriginalOther');
+      grid.querySelector('.lang-original-ok').textContent = ui('editor.langOriginalOk');
+      const choices = grid.querySelector('.lang-original-choices'), field = grid.querySelector('.trans-code');
+      ['nl', 'fr', 'en'].forEach(code => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = LANGUAGE_NAMES[code];
+        button.setAttribute('aria-pressed', String(code === this.originalCode()));
+        button.addEventListener('click', () => { if (this.setOriginal(code)) editor.closeDialog(); });
+        choices.appendChild(button);
+      });
+      Object.keys(LANGUAGE_NAMES).forEach(code => grid.querySelector('#langOriginalCodes').appendChild(new Option(LANGUAGE_NAMES[code], code)));
+      const done = () => { if (field.value.trim() && this.setOriginal(field.value)) editor.closeDialog(); };
+      grid.querySelector('.lang-original-ok').addEventListener('click', done);
+      field.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); done(); } });
     },
 
     /* ---- Check my slides ---- */
@@ -46854,10 +46987,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Showing the slide ---- */
-    /** The page's decimal mark (data-decimal on #deck) follows the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
+    /** The page's decimal mark (data-decimal on #deck) and language follow the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
     syncDecimal() {
       const live = document.getElementById('deck'), own = editor.model.getElementById('deck').getAttribute('data-decimal');
       if (live && (live.getAttribute('data-decimal') || '') !== (own || '')) { if (own) live.setAttribute('data-decimal', own); else live.removeAttribute('data-decimal'); }
+      const lang = editor.model.documentElement.getAttribute('lang');   // the language of the slides too (numbers, hyphens), when the page shows the original
+      if (lang && !deckLanguages.code && root.getAttribute('lang') !== lang) { root.setAttribute('lang', lang); deckLanguages.originalCode = lang.toLowerCase(); }
     },
     /** A still copy of a model slide for this page: files put in place, QR codes and charts drawn. */
     stillCopyOf(modelScene, assets, step) {
@@ -47165,7 +47300,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     onInput(event) {
       if (!event.target.isContentEditable) return;
+      this.followTypedNumbers(event.target);
       this.noteTyping(event.target);
+    },
+    /** A count-up typed over on the canvas: its end value (data-to) follows the number typed, so the copy for the file does not put the old one back. */
+    followTypedNumbers(target) {
+      const own = target.closest('.count-up');
+      (own ? [own] : Array.from(target.querySelectorAll('.count-up'))).forEach(number => {
+        const typed = number.textContent, value = parseCountUpValue(typed);
+        if (value === null || typed === countUpText(number, parseFloat(number.dataset.to))) return;   // (not a number yet, or as it was)
+        setCountUpValue(number, value, typed);
+      });
     },
     /** Words typed into `target` of the canvas copy (on the canvas, or through a field of the form view, section 20g; null:
         the speaker notes went): one undo step until typing ends, written into the file after a short pause. */
@@ -48431,10 +48576,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { field, option } = this.panelBuilders();
       const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
       const inText = !number.closest('.stat-value, .progress, .progress-ring');   // a number counted in a text (Count up): it can stop again
-      return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui('editor.numberNote')) +
+      return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui(documentDecimalMark() === ',' ? 'editor.numberNoteComma' : 'editor.numberNote')) +
         '<div class="editor-row">' + field('editor.numberFrom', '<input type="number" step="any" data-element-field="countFrom" value="' + escapeHtml(number.getAttribute('data-from') || '0') + '">') +
         field('editor.numberDuration', '<input type="number" min="100" max="20000" step="100" data-element-field="countDuration" value="' + escapeHtml(number.getAttribute('data-duration') || String(CONFIG.countUp.durationMs)) + '">') + '</div>' +
-        field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-separator') || '')).join('') + '</select>') +
+        field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], [' ,', 'editor.separatorSpaceComma'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), (number.getAttribute('data-separator') || '') + (number.getAttribute('data-separator') === ' ' && number.getAttribute('data-decimal') === ',' ? ',' : ''))).join('') + '</select>') +
         field('editor.countStyle', '<select data-element-field="countStyle">' + [['', 'editor.countStyleCount'], ['roll', 'editor.countStyleRoll']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-count-style') || '')).join('') + '</select>');
     },
     /** A chart: its type, unit, series, rows (and the grid button), colours, stacking, target line, labels, lead and compare series, warnings. */
@@ -48740,12 +48885,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         countUp: () => {
           const number = parseCountUpValue(value);
           if (number === null) { showToast(ui('editor.badNumber')); return; }
-          writeTextItem({ kind: 'number', element: numberElement }, number);
+          writeTextItem({ kind: 'number', element: numberElement, typed: value }, number);
         },
         countFrom: () => { const from = parseFloat(value); if (Number.isFinite(from) && from !== 0) numberElement.setAttribute('data-from', String(from)); else numberElement.removeAttribute('data-from'); },
         countDuration: () => { const ms = clamp(parseInt(value, 10) || 0, 0, 20000); if (ms && ms !== CONFIG.countUp.durationMs) numberElement.setAttribute('data-duration', String(ms)); else numberElement.removeAttribute('data-duration'); },
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
-        countSeparator: () => { if ([',', ' ', '.'].includes(value)) numberElement.setAttribute('data-separator', value); else numberElement.removeAttribute('data-separator'); numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
+        countSeparator: () => {
+          const separator = value === ' ,' ? ' ' : value;   // (" ,": 12 500,5, a space and a decimal comma)
+          if ([',', ' ', '.'].includes(separator)) numberElement.setAttribute('data-separator', separator); else numberElement.removeAttribute('data-separator');
+          if (value === ' ,') numberElement.setAttribute('data-decimal', ',');
+          else if ((value === ' ' || value === ',') && numberElement.getAttribute('data-decimal') === ',') numberElement.removeAttribute('data-decimal');
+          numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
         chartType: () => { element.setAttribute('data-chart', ['bar', 'stacked', 'hstacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : value === 'stacked100' ? 'stacked' : 'bar'); this.setOrRemove(element, 'data-stack', value === 'stacked100' ? 'percent' : ''); },   // (100% stacked: stacked bars as shares)
         chartColour: () => this.setChartColour(element, Number(input.dataset.series), value),
         chartGap: () => this.setOrRemove(element, 'data-stack-gap', value),
@@ -65932,7 +66082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         input.setAttribute('aria-invalid', String(value === null));
         input.title = value === null ? ui('editor.formBadNumber') : '';
         if (value === null) return;
-        writeTextItem({ kind: 'number', element: target }, value);
+        writeTextItem({ kind: 'number', element: target, typed: input.value }, value);
       } else if (key[0] === 'a') {
         writeTextItem({ kind: 'attribute', attribute: target.getAttribute('data-edit-attr'), element: target }, input.value.trim());
       } else {

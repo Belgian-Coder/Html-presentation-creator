@@ -1,5 +1,5 @@
 //@ Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure).
-//@ uses: motion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha (from 05-sync, 01-config, 06-behaviours, 03-helpers)
+//@ uses: motion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha, documentDecimalMark (from 05b-numbers, 05-sync, 01-config, 06-behaviours, 03-helpers)
 //@ where: shared
   /* ---- Count-ups --------------------------------------------------------------
      <span class="count-up" data-to="92.2" data-decimals="1"> counts from 0 to
@@ -12,7 +12,7 @@
     const decimals = parseInt(element.dataset.decimals || '0', 10);
     const separator = element.dataset.separator || '';
     const fixed = (Number(Number(value).toFixed(decimals)) === 0 ? 0 : Number(value)).toFixed(decimals);   // (never "-0")
-    const mark = element.dataset.decimal || (separator === '.' ? ',' : '.');   // data-decimal="," : a decimal comma
+    const mark = element.dataset.decimal || (separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark());   // data-decimal="," : a decimal comma; none: the deck's
     const [whole, fraction] = fixed.split('.');
     const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
     return fraction === undefined ? grouped : grouped + mark + fraction;

@@ -19,12 +19,15 @@
     },
 
     /* ---- Languages: add and remove ---- */
+    /** The language code for a code or a name typed ("nl", "pt_BR", "German", "Deutsch"); checked by the caller. */
+    codeOf(codeText) {
+      const code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
+      if (deckLanguages.PATTERN.test(code)) return code;
+      const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
+      return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
+    },
     addLanguage(codeText, nameText) {
-      let code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
-      if (!deckLanguages.PATTERN.test(code)) {   // a name typed ("German", "Deutsch"): its code
-        const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
-        code = Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
-      }
+      const code = this.codeOf(codeText);
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
       if (code === this.originalCode() || this.list().some(entry => entry.code === code)) { showToast(ui('editor.langExists')); return false; }
       const name = String(nameText || '').replace(/\s+/g, ' ').trim().slice(0, 40) || LANGUAGE_NAMES[code] || code;
@@ -50,6 +53,47 @@
           editor.model.querySelectorAll('[data-tr-' + code + ']').forEach(element => { element.removeAttribute('data-tr-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
         });
       } finally { editor.nextLabel = null; }
+    },
+
+    /** Sets the language the slides are written in (<html lang>), one undo step; a language the deck has as a translation is refused. */
+    setOriginal(codeText) {
+      const code = this.codeOf(codeText);
+      if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
+      if (code === this.originalCode()) return true;
+      if (this.list().some(entry => entry.code === code)) { showToast(ui('editor.langOriginalTaken', { name: this.nameOf(code) })); return false; }
+      const name = LANGUAGE_NAMES[code] || code;
+      editorCanvas.finishTyping();
+      editor.listPictures = null;
+      editor.nextLabel = ui('editor.historyLangOriginal', { name });
+      try { editor.edit(() => editor.model.documentElement.setAttribute('lang', code)); } finally { editor.nextLabel = null; }
+      this.renderBar();
+      showToast(ui('editor.langOriginalSet', { name }));
+      return true;
+    },
+    /** The Language of the slides window: Nederlands, Français, English, or another code typed. */
+    openOriginalWindow() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('editor.langOriginalTitle'), { icon: 'globe' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note"></p><div class="editor-buttons lang-original-choices"></div>' +
+        '<label class="trans-pick"><span></span><input type="text" class="trans-code" list="langOriginalCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
+        '<datalist id="langOriginalCodes"></datalist><div class="editor-buttons"><button type="button" class="is-primary lang-original-ok"></button></div></div>';
+      grid.querySelector('.editor-note').textContent = ui('editor.langOriginalIntro', { name: this.originalName() });
+      grid.querySelector('.trans-pick span').textContent = ui('editor.langOriginalOther');
+      grid.querySelector('.lang-original-ok').textContent = ui('editor.langOriginalOk');
+      const choices = grid.querySelector('.lang-original-choices'), field = grid.querySelector('.trans-code');
+      ['nl', 'fr', 'en'].forEach(code => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = LANGUAGE_NAMES[code];
+        button.setAttribute('aria-pressed', String(code === this.originalCode()));
+        button.addEventListener('click', () => { if (this.setOriginal(code)) editor.closeDialog(); });
+        choices.appendChild(button);
+      });
+      Object.keys(LANGUAGE_NAMES).forEach(code => grid.querySelector('#langOriginalCodes').appendChild(new Option(LANGUAGE_NAMES[code], code)));
+      const done = () => { if (field.value.trim() && this.setOriginal(field.value)) editor.closeDialog(); };
+      grid.querySelector('.lang-original-ok').addEventListener('click', done);
+      field.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); done(); } });
     },
 
     /* ---- Check my slides ---- */

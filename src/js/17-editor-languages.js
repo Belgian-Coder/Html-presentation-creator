@@ -338,10 +338,10 @@
     },
 
     /* ---- The switcher in the top bar ---- */
-    /** The switcher's choices: [value, name] ('' the original; '@translations' and '@add' open the window). */
+    /** The switcher's choices: [value, name] ('' the original; '@translations' and '@add' open the window, '@original' sets the language of the slides). */
     choices() {
       return [['', ui('editor.langOriginal', { name: this.originalName() })], ...this.list().map(entry => [entry.code, entry.name]),
-        ['@translations', ui('editor.langTranslations')], ['@add', ui('editor.langAdd')]];
+        ['@translations', ui('editor.langTranslations')], ['@add', ui('editor.langAdd')], ['@original', ui('editor.langSetOriginal')]];
     },
     /** The short code in the chip beside a language's name ("en", "pt-BR": EN, PT). */
     chipOf(code) { return (code || this.originalCode()).split('-')[0].toUpperCase().slice(0, 3); },
@@ -349,14 +349,15 @@
     choose(value) {
       if (value === '@translations') this.openWindow();
       else if (value === '@add') this.openWindow(true);
+      else if (value === '@original') this.openOriginalWindow();
       else this.use(value);
     },
     /** The switcher's menu under its button: a row a language (its chip, its name, the one shown marked), then the two windows. */
     openMenu(button) {
       const row = ([value, name]) => '<button role="menuitem" data-action="pick-language" data-value="' + escapeHtml(value) + '"' + (value === this.code() ? ' aria-current="true"' : '') + '>' +
         '<i class="lang-chip" aria-hidden="true">' + (value.startsWith('@') ? uiIcon(value === '@add' ? 'plus' : 'globe') : escapeHtml(this.chipOf(value))) + '</i>' + '<span>' + escapeHtml(name) + '</span></button>';
-      const choices = this.choices(), windows = choices.slice(-2);
-      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -2).map(row).join('') + '<hr>' + windows.map(row).join(''));
+      const choices = this.choices(), windows = choices.slice(-3);
+      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -3).map(row).join('') + '<hr>' + windows.map(row).join(''));
     },
     /** The switcher button shows the language being edited; the note over the canvas names it too. */
     renderBar() {
