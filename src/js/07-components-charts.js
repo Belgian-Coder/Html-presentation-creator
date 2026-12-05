@@ -248,6 +248,7 @@
     if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
     return { value, text: chartTargetText(label, value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
   }
+  /** Draws a chart from its table: the kind of data-chart (bars, horizontal bars, lines, a ring, several series or stacked), its labels and the hover tips. */
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = chartUnitOf(figure, rows);

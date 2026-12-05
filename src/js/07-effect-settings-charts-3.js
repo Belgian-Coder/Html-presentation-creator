@@ -1,5 +1,5 @@
 //@ Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn).
-//@ uses: fxNumberSteps, chartRows, editorGrid, ui, fxText, fxWriteItems, fxSetText, fxListSetting, effectSettings, chartText, fxAttributeSetting (from 07-effect-settings, 07-fx-charts-3, 19c-grid, 04-texts, 07-chart-helpers)
+//@ uses: fxNumberSteps, editorGrid, chartRows, ui, chartText, fxWriteItems, fxSetText, fxListSetting, effectSettings, fxAttributeSetting (from 07-effect-settings, 19c-grid, 07-fx-charts-3, 04-texts, 07-chart-helpers)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ---- Settings of the four comparison charts: rows are lines "* Name: 9, 8, 7" (the * marks the highlighted one) ---- */
@@ -27,8 +27,8 @@
         return chartRows(el, count).filter(row => !row.ok).map(row => ui('fx.set.chartNeeds', { name: row.label || '…', count, what: ui(what) }));
       },
       read: el => chartItems(el).map(item => {
-        const label = fxText(item.querySelector('b'));
-        return (item.hasAttribute('data-highlight') ? '* ' : '') + label + (/[:|]/.test(label) ? ' | ' : ': ') + fxText(item.querySelector('span'));
+        const label = chartText(item.querySelector('b'));
+        return (item.hasAttribute('data-highlight') ? '* ' : '') + label + (/[:|]/.test(label) ? ' | ' : ': ') + chartText(item.querySelector('span'));
       }),
       write(el, lines) {
         const old = chartItems(el), click = old.some(item => item.hasAttribute('data-reveal-step'));

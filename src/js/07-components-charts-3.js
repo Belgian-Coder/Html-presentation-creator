@@ -1,5 +1,5 @@
 //@ Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell).
-//@ uses: clamp, chartTextWidth, chartAmount, escapeHtml, chartSeriesStep, chartStepNow, CHART_SIZE, chartLabelLayout, chartGridSvg, chartLabelSvg, chartColumnLabels, chartTicks, chartGroupAdd, chartShow, chartShown, revealStepOf, drawChart, chartUnitOf (from 03-helpers, 07-components-charts, 07-components-charts-2, 07-chart-helpers)
+//@ uses: clamp, chartTextWidth, chartAmount, escapeHtml, chartSeriesStep, chartStepNow, CHART_SIZE, chartLabelLayout, chartGridSvg, chartLabelSvg, chartColumnLabels, chartTicks, chartGroupAdd, chartShown, revealStepOf, chartShow, drawChart, chartUnitOf (from 03-helpers, 07-components-charts, 07-components-charts-2, 07-chart-helpers)
 //@ where: shared
   /* ---- Story charts and callouts (round 151) ----
      A chart with data-story and several value columns shows ONE column at a time: the first at the chart's own click, the next at each click

@@ -1,5 +1,5 @@
 //@ Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing.
-//@ uses: ui, escapeHtml (from 04-texts, 03-helpers)
+//@ uses: escapeHtml, ui (from 03-helpers, 04-texts)
 //@ where: shared
   /* ---- QR code: a small QR encoder (byte mode, error correction level M, versions 1 to 10).
      Up to 213 characters. It follows the QR standard (ISO/IEC 18004); a junior never needs to

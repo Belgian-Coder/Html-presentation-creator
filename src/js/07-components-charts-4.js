@@ -1,5 +1,5 @@
 //@ Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click.
-//@ uses: chartSeriesColours, chartSeriesOf, chartRowsOf, chartGroupAdd, chartAmount, chartGroupFrom, CHART_SIZE, chartTicks, chartZeroTicks, percentText, chartLegendSvg, chartTextWidth, chartRowLabels, clamp, chartLabelLayout, CHART_LABEL, chartStagger, chartGridSvg, escapeHtml, chartLabelBox, chartSpread, chartTargetSvg, chartSeriesLayers, chartLabelSvg, ui, chartCrowded, chartShow, chartNotesDraw (from 07-components-charts-2, 07-components-charts, 07-chart-helpers, 05-sync, 03-helpers, 07-components-charts-3, 04-texts)
+//@ uses: chartSeriesColours, chartSeriesOf, chartRowsOf, chartGroupAdd, chartAmount, chartGroupFrom, CHART_SIZE, chartRowLabels, chartTextWidth, clamp, chartLabelLayout, CHART_LABEL, chartTicks, chartZeroTicks, percentText, chartLegendSvg, chartStagger, chartGridSvg, escapeHtml, chartLabelBox, chartSpread, chartTargetSvg, chartSeriesLayers, chartLabelSvg, ui, chartCrowded, chartShow, chartNotesDraw (from 07-components-charts-2, 07-components-charts, 07-chart-helpers, 03-helpers, 05-sync, 07-components-charts-3, 04-texts)
 //@ where: shared
   /* ---- Stacked bars (round 152) ----
      data-chart="stacked" (upright), "hstacked" or "hbar" with data-stack (in rows, a benchmark): one bar per row, one section per value column. A section's colour is on
@@ -59,9 +59,38 @@
     chartGroupAdd(sums.map((value, i) => ({ value, text: setup.token(i, 0) })));
     return sums.map((value, i) => chartAmount(value, setup.token(i, 0), setup.unit, { decimals, group: chartGroupFrom }));
   }
+  /** The frame of stacked bars: where a value stands (place), where bar i is centred (centre), the bar thickness, the drawing's height, the label layout (upright bars)
+      and the plot's edges (frame); `sizes` holds the axis (ticks, span), the legend, the room kept for a target label and the axis numbers, totalOf and hidden. */
+  function chartStackFrame(figure, setup, horizontal, sizes) {
+    const { rows } = setup, n = rows.length, count = setup.series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const { ticks, span, legend, targetRoom, tickRoom, totalOf, hidden } = sizes;
+    if (horizontal) {
+      const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
+      const left = side.column + (ticks.low < 0 ? totalRoom : 0), scale = (width - totalRoom - left) / span, zero = left - ticks.low * scale;
+      const room = chartRoomBelow(figure, width), budget = Math.max(n * 14, Math.min(room || 440, 520) - legend.height - 24 - 64), rowHeight = Math.min(84, Math.floor(budget / n)), top = legend.height + 24, bottom = top + n * rowHeight;
+      return {
+        thick: clamp(Math.round(rowHeight * .58), 10, 48),
+        place: value => zero + value * scale,
+        centre: i => top + rowHeight * (i + .5),
+        height: bottom + 64,
+        frame: { top, bottom, rowHeight, labels: side.labels, column: side.column, left, right: width - totalRoom },
+      };
+    }
+    const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom - tickRoom) / n;   // (a target's label stands right of its line)
+    const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
+    const place = value => legend.height + valueSpace + (ticks.high - value) / span * plotHeight;
+    return {
+      thick: Math.min(150, columnWidth * .56),
+      place,
+      centre: i => tickRoom + columnWidth * (i + .5),
+      height: legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight),
+      labelSet,
+      frame: { columnWidth, top: place(ticks.high), bottom: place(ticks.low) },
+    };
+  }
   /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
   function drawStackedBars(figure, setup, horizontal) {
-    const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight } = CHART_SIZE;
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
@@ -80,26 +109,8 @@
     const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
     const halfTotal = setup.totals && !hidden && !horizontal ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 36, figure))) / 2 + 8 : 0;   // (an upright total stands over its bar: the axis numbers keep clear of half of it)
     const room0 = Math.min((width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, (width - targetRoom) / n / 2 - halfTotal), tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
-    let place, centre, thick, height, labelSet, frame;
-    if (horizontal) {
-      const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
-      const left = side.column + (ticks.low < 0 ? totalRoom : 0), scale = (width - totalRoom - left) / span, zero = left - ticks.low * scale;
-      const room = chartRoomBelow(figure, width), budget = Math.max(n * 14, Math.min(room || 440, 520) - legend.height - 24 - 64), rowHeight = Math.min(84, Math.floor(budget / n)), top = legend.height + 24, bottom = top + n * rowHeight;
-      thick = clamp(Math.round(rowHeight * .58), 10, 48);
-      place = value => zero + value * scale;
-      centre = i => top + rowHeight * (i + .5);
-      height = bottom + 64;
-      frame = { top, bottom, rowHeight, labels: side.labels, column: side.column, left, right: width - totalRoom };
-    } else {
-      const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom - tickRoom) / n;   // (a target's label stands right of its line)
-      labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
-      thick = Math.min(150, columnWidth * .56);
-      place = value => legend.height + valueSpace + (ticks.high - value) / span * plotHeight;
-      centre = i => tickRoom + columnWidth * (i + .5);
-      height = legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
-      frame = { columnWidth, top: place(ticks.high), bottom: place(ticks.low) };
-    }
-    height += droppedRoom;
+    const stackFrame = chartStackFrame(figure, setup, horizontal, { ticks, span, legend, targetRoom, tickRoom, totalOf, hidden });
+    const { place, centre, thick, labelSet, frame } = stackFrame, height = stackFrame.height + droppedRoom;
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
     const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;

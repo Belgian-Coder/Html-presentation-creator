@@ -1,5 +1,5 @@
 //@ Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list).
-//@ uses: multiplesCells, chartText, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, ui, chartTicks, chartSpread, chartUnits, chartPointsText, chartTextWidth (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 04-texts, 07-components-charts)
+//@ uses: multiplesCells, chartText, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, chartTicks, ui, chartSpread, chartUnits, chartPointsText, chartTextWidth (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 07-components-charts, 04-texts)
 //@ where: shared
   /* ---- Four comparison charts (radar, slope, dumbbell, bubble): shared helpers ----
      The HTML as written is the list `<ul><li><b>Name</b><span>numbers</span></li></ul>` (a data-highlight on an item marks the one in the accent

@@ -1,5 +1,5 @@
 //@ Section 7: the effects registry (`effects`), still effects, adjustable values.
-//@ uses: ui, runSafely, revealStepOf, stepsOf, sendToPeer, scenes, currentScene, chartStories, cueAccess, countUpText, clamp (from 04-texts, 03-helpers, 05-sync, 02-state, 07-components-charts-3, 06-behaviours)
+//@ uses: runSafely, revealStepOf, stepsOf, sendToPeer, scenes, currentScene, chartStories, cueAccess, countUpText, ui, clamp (from 03-helpers, 05-sync, 02-state, 07-components-charts-3, 06-behaviours, 04-texts)
 //@ where: shared
   /* ---- The list the navigation uses ---- */
   /* ---- Effects (.fx-*): components with a small script of their own ------------------------------

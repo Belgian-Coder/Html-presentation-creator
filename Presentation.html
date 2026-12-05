@@ -18357,6 +18357,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
     return { value, text: chartTargetText(label, value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
   }
+  /** Draws a chart from its table: the kind of data-chart (bars, horizontal bars, lines, a ring, several series or stacked), its labels and the hover tips. */
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = chartUnitOf(figure, rows);
@@ -19323,9 +19324,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chartGroupAdd(sums.map((value, i) => ({ value, text: setup.token(i, 0) })));
     return sums.map((value, i) => chartAmount(value, setup.token(i, 0), setup.unit, { decimals, group: chartGroupFrom }));
   }
+  /** The frame of stacked bars: where a value stands (place), where bar i is centred (centre), the bar thickness, the drawing's height, the label layout (upright bars)
+      and the plot's edges (frame); `sizes` holds the axis (ticks, span), the legend, the room kept for a target label and the axis numbers, totalOf and hidden. */
+  function chartStackFrame(figure, setup, horizontal, sizes) {
+    const { rows } = setup, n = rows.length, count = setup.series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const { ticks, span, legend, targetRoom, tickRoom, totalOf, hidden } = sizes;
+    if (horizontal) {
+      const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
+      const left = side.column + (ticks.low < 0 ? totalRoom : 0), scale = (width - totalRoom - left) / span, zero = left - ticks.low * scale;
+      const room = chartRoomBelow(figure, width), budget = Math.max(n * 14, Math.min(room || 440, 520) - legend.height - 24 - 64), rowHeight = Math.min(84, Math.floor(budget / n)), top = legend.height + 24, bottom = top + n * rowHeight;
+      return {
+        thick: clamp(Math.round(rowHeight * .58), 10, 48),
+        place: value => zero + value * scale,
+        centre: i => top + rowHeight * (i + .5),
+        height: bottom + 64,
+        frame: { top, bottom, rowHeight, labels: side.labels, column: side.column, left, right: width - totalRoom },
+      };
+    }
+    const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom - tickRoom) / n;   // (a target's label stands right of its line)
+    const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
+    const place = value => legend.height + valueSpace + (ticks.high - value) / span * plotHeight;
+    return {
+      thick: Math.min(150, columnWidth * .56),
+      place,
+      centre: i => tickRoom + columnWidth * (i + .5),
+      height: legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight),
+      labelSet,
+      frame: { columnWidth, top: place(ticks.high), bottom: place(ticks.low) },
+    };
+  }
   /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
   function drawStackedBars(figure, setup, horizontal) {
-    const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight } = CHART_SIZE;
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
@@ -19344,26 +19374,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const tickWidth = Math.max(...ticks.list.map(value => chartTextWidth(tickText(value), 20, figure)));
     const halfTotal = setup.totals && !hidden && !horizontal ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 36, figure))) / 2 + 8 : 0;   // (an upright total stands over its bar: the axis numbers keep clear of half of it)
     const room0 = Math.min((width - targetRoom) / n / 2 - Math.min(150, (width - targetRoom) / n * .56) / 2 - 8, (width - targetRoom) / n / 2 - halfTotal), tickRoom = horizontal || tickWidth <= room0 ? 0 : Math.ceil(tickWidth) + 10;   // (upright: when the numbers would not fit before the first bar, the plot starts right of a margin for them)
-    let place, centre, thick, height, labelSet, frame;
-    if (horizontal) {
-      const side = chartRowLabels(figure, rows), totalRoom = setup.totals && !hidden ? Math.max(...rows.map((row, i) => chartTextWidth(totalOf(i, count - 1), 24, figure))) + 26 : 26;
-      const left = side.column + (ticks.low < 0 ? totalRoom : 0), scale = (width - totalRoom - left) / span, zero = left - ticks.low * scale;
-      const room = chartRoomBelow(figure, width), budget = Math.max(n * 14, Math.min(room || 440, 520) - legend.height - 24 - 64), rowHeight = Math.min(84, Math.floor(budget / n)), top = legend.height + 24, bottom = top + n * rowHeight;
-      thick = clamp(Math.round(rowHeight * .58), 10, 48);
-      place = value => zero + value * scale;
-      centre = i => top + rowHeight * (i + .5);
-      height = bottom + 64;
-      frame = { top, bottom, rowHeight, labels: side.labels, column: side.column, left, right: width - totalRoom };
-    } else {
-      const plotHeight = baseHeight - labelSpace - valueSpace, columnWidth = (width - targetRoom - tickRoom) / n;   // (a target's label stands right of its line)
-      labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
-      thick = Math.min(150, columnWidth * .56);
-      place = value => legend.height + valueSpace + (ticks.high - value) / span * plotHeight;
-      centre = i => tickRoom + columnWidth * (i + .5);
-      height = legend.height + baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
-      frame = { columnWidth, top: place(ticks.high), bottom: place(ticks.low) };
-    }
-    height += droppedRoom;
+    const stackFrame = chartStackFrame(figure, setup, horizontal, { ticks, span, legend, targetRoom, tickRoom, totalOf, hidden });
+    const { place, centre, thick, labelSet, frame } = stackFrame, height = stackFrame.height + droppedRoom;
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
     const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
@@ -25765,11 +25777,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      write changes only the authored markup (texts, attributes, list items, click markers), never the run-time parts;
      the editor calls it on its canvas inside one undo step and draws the slide again. */
 
-  /** The text of a node with its spaces tidied ('' for none). */
-  function fxText(node) { return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''; }
   /** Writes `text` into a node: its text node takes it; an unchanged text is left alone (its formatting stays). */
   function fxSetText(node, text) {
-    if (!node || fxText(node) === text) return;
+    if (!node || chartText(node) === text) return;
     const textNodes = Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE);
     if (node.children.length || !textNodes.length) { node.textContent = text; return; }
     textNodes[0].nodeValue = text;
@@ -25817,7 +25827,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const textOf = item => (textSelector && item.querySelector(textSelector)) || item;
     return {
       key, label, note, type: 'list', min, max,
-      read: el => items(el).map(item => fxText(textOf(item))),
+      read: el => items(el).map(item => chartText(textOf(item))),
       write(el, lines) {
         const old = items(el), first = fxFirstStep(old);
         const kept = fxWriteItems(old, lines, (item, line) => fxSetText(textOf(item), line));
@@ -25827,7 +25837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A short text: the text of `selector` inside the effect. */
   function fxTextSetting(key, label, selector) {
-    return { key, label, type: 'text', read: el => fxText(el.querySelector(selector)), write: (el, text) => fxSetText(el.querySelector(selector), text) };
+    return { key, label, type: 'text', read: el => chartText(el.querySelector(selector)), write: (el, text) => fxSetText(el.querySelector(selector), text) };
   }
   /** A short text kept in an attribute of the element `selector` (the effect itself when it is ''). */
   function fxAttributeSetting(key, label, selector, attribute) {
@@ -25885,15 +25895,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('odometer', [
     fxAdjustSetting('odometer', 'fx.set.value'),
-    { key: 'prefix', label: 'fx.set.prefix', type: 'text', read: el => fxText(el.querySelector('.fx-odometer-prefix')),
+    { key: 'prefix', label: 'fx.set.prefix', type: 'text', read: el => chartText(el.querySelector('.fx-odometer-prefix')),
       write: (el, text) => fxOptionalText(el.querySelector('.fx-odometer-value'), el.querySelector('.fx-odometer-prefix'), 'span', 'fx-odometer-prefix', text, true) },
-    { key: 'suffix', label: 'fx.set.suffix', type: 'text', read: el => fxText(el.querySelector('.fx-odometer-suffix')),
+    { key: 'suffix', label: 'fx.set.suffix', type: 'text', read: el => chartText(el.querySelector('.fx-odometer-suffix')),
       write: (el, text) => fxOptionalText(el.querySelector('.fx-odometer-value'), el.querySelector('.fx-odometer-suffix'), 'span', 'fx-odometer-suffix', text, false) },
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
     key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
-    read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
+    read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => chartText(item.querySelector('b')) + ': ' + chartText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
       fxSetText(item.querySelector('b'), label);
@@ -25903,13 +25913,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     problems(el) {
       const effect = effects.find(item => item.name === 'donut');
       const bad = effect ? effect.items(el).filter(entry => entry.parsed.negative || !entry.parsed.ok) : [];
-      return bad.length ? [ui('fx.set.slicesLeftOut', { items: bad.map(entry => entry.label + ': ' + fxText(entry.item.querySelector('span'))).join(', ') })] : [];
+      return bad.length ? [ui('fx.set.slicesLeftOut', { items: bad.map(entry => entry.label + ': ' + chartText(entry.item.querySelector('span'))).join(', ') })] : [];
     },
   }]);
 
   effectSettings('bar-race', [{
     key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true, grid: { mode: 'pipes', numbers: [1, 2, 3, 4, 5, 6, 7] },
-    read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(fxText).join(' | ')),
+    read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(chartText).join(' | ')),
     write(el, lines) {
       fxWriteItems(Array.from(el.querySelectorAll('table tr')), lines, (row, line, index) => {
         const texts = line.includes('\t') ? line.split('\t').map(part => part.trim()) : fxParts(line);   // (pasted from a spreadsheet: tabs)
@@ -25933,14 +25943,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('gauge', [
     fxAdjustSetting('gauge', 'fx.set.percent'),
-    { key: 'unit', label: 'fx.set.unit', type: 'text', read: el => fxText(el.querySelector('.fx-gauge-value small')),
+    { key: 'unit', label: 'fx.set.unit', type: 'text', read: el => chartText(el.querySelector('.fx-gauge-value small')),
       write: (el, text) => fxOptionalText(el.querySelector('.fx-gauge-value b'), el.querySelector('.fx-gauge-value small'), 'small', '', text, false) },
   ], 'fx.hint.liveNumber');
 
   effectSettings('line-draw', [{
     key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true, grid: { mode: 'pair', note: true, numbers: [1] },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(item =>
-      fxText(item.querySelector('span')) + ': ' + fxText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
+      chartText(item.querySelector('span')) + ': ' + chartText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
       const parts = fxParts(line), [label, value] = fxPair(parts[0]), callout = parts.slice(1).join(' ').trim();
       fxSetText(item.querySelector('span'), label);
@@ -25951,7 +25961,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('funnel', [{
     key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
-    read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
+    read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => chartText(item.querySelector('b')) + ': ' + chartText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
       fxNumberSteps(fxWriteItems(old, lines, (item, line) => {
@@ -25980,7 +25990,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effectSettings('map-pins', [{
     key: 'pins', label: 'fx.set.pins', note: 'fx.set.pinsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1, 2], heads: ['grid.name', 'grid.x', 'grid.y'] },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(pin =>
-      [fxText(pin), parseFloat(pin.style.getPropertyValue('--x')) || 0, parseFloat(pin.style.getPropertyValue('--y')) || 0].join(' | ')),
+      [chartText(pin), parseFloat(pin.style.getPropertyValue('--x')) || 0, parseFloat(pin.style.getPropertyValue('--y')) || 0].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ul > li')), first = fxFirstStep(old);
       fxNumberSteps(fxWriteItems(old, lines, (pin, line) => {
@@ -25994,7 +26004,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('equation', [{
     key: 'tiles', label: 'fx.set.tiles', note: 'fx.set.tilesNote', type: 'list', min: 2, max: 5,
-    read: el => Array.from(el.querySelectorAll(':scope > li')).map(fxText),
+    read: el => Array.from(el.querySelectorAll(':scope > li')).map(chartText),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > li'));
       const resultStep = (old.length && old[old.length - 1].getAttribute('data-reveal-step')) || '2';
@@ -26016,8 +26026,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effectSettings('pyramid', [{
     key: 'layers', label: 'fx.set.layers', note: 'fx.set.layersNote', type: 'list', min: 3, max: 6, grid: { mode: 'pipes', heads: ['grid.layer', 'grid.note'] },
     read: el => Array.from(el.querySelectorAll(':scope > li')).map(layer => {
-      const note = fxText(layer.querySelector('.note'));
-      return fxText(layer.querySelector('.layer') || layer) + (note ? ' | ' + note : '');
+      const note = chartText(layer.querySelector('.note'));
+      return chartText(layer.querySelector('.layer') || layer) + (note ? ' | ' + note : '');
     }),
     write(el, lines) {
       const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > li')), lines, (layer, line) => {
@@ -26040,7 +26050,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const matrixChips = el => Array.from(el.querySelectorAll('.fx-chip')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
   effectSettings('matrix', [{
     key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1], heads: ['grid.name', 'grid.quadrant'] },
-    read: el => matrixChips(el).map(chip => fxText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
+    read: el => matrixChips(el).map(chip => chartText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
     write(el, lines) {
       const old = matrixChips(el), first = fxFirstStep(old);
       const kept = fxWriteItems(old, lines, (chip, line) => fxSetText(chip, fxParts(line)[0]));
@@ -26059,7 +26069,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     key: 'cards', label: 'fx.set.cards', note: 'fx.set.cardsNote', type: 'list', min: 1, max: 6, grid: { mode: 'pipes', heads: ['grid.name', 'grid.lane'] },
     read: el => Array.from(el.querySelectorAll('.fx-cards > .fx-card')).map(card => {
       const path = (card.getAttribute('data-path') || 'todo').trim().split(/\s+/);
-      return fxText(card.querySelector('span') || card) + ' | ' + path[path.length - 1];
+      return chartText(card.querySelector('span') || card) + ' | ' + path[path.length - 1];
     }),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-cards > .fx-card')), lines, (card, line) => {
       const [text, laneText] = fxParts(line), lane = kanbanLane(laneText || '');
@@ -26072,7 +26082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effectSettings('orbit', [
     fxTextSetting('core', 'fx.set.core', '.fx-core'),
     { key: 'items', label: 'fx.set.items', note: 'fx.set.orbitNote', type: 'list', min: 4, max: 6, grid: { mode: 'pipes', heads: ['grid.name', 'grid.detail'] },
-      read: el => Array.from(el.querySelectorAll('.fx-items > li')).map(item => fxText(item.querySelector('b')) + ' | ' + fxText(item.querySelector('span'))),
+      read: el => Array.from(el.querySelectorAll('.fx-items > li')).map(item => chartText(item.querySelector('b')) + ' | ' + chartText(item.querySelector('span'))),
       write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-items > li')), lines, (item, line) => {
         const parts = fxParts(line);
         fxSetText(item.querySelector('b'), parts[0]);
@@ -26098,7 +26108,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('word-cloud', [{
     key: 'words', label: 'fx.set.words', note: 'fx.set.wordsNote', type: 'list', min: 3, max: 30, grid: { mode: 'pair', numbers: [1] },
-    read: el => Array.from(el.querySelectorAll(':scope > li')).map(word => fxText(word) + ': ' + (word.getAttribute('data-weight') || '3')),
+    read: el => Array.from(el.querySelectorAll(':scope > li')).map(word => chartText(word) + ': ' + (word.getAttribute('data-weight') || '3')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > li')), lines, (word, line) => {
       const [text, weight] = fxPair(line), number = parseInt(weight, 10);
       fxSetText(word, weight && !Number.isFinite(number) ? line.trim() : text);   // (a colon in the word itself)
@@ -26109,7 +26119,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effectSettings('terminal', [
     fxTextSetting('title', 'fx.set.windowTitle', '.fx-term-title'),
     { key: 'lines', label: 'fx.set.lines', note: 'fx.set.terminalNote', type: 'list', min: 1, max: 16,
-      read: el => Array.from(el.querySelectorAll('.fx-term-body > p')).map(line => (line.classList.contains('cmd') ? '$ ' : '') + fxText(line)),
+      read: el => Array.from(el.querySelectorAll('.fx-term-body > p')).map(line => (line.classList.contains('cmd') ? '$ ' : '') + chartText(line)),
       write(el, lines) {
         const old = Array.from(el.querySelectorAll('.fx-term-body > p')), first = fxFirstStep(old);
         let step = first - 1;
@@ -26128,7 +26138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const balanceItems = el => Array.from(el.querySelectorAll('.bal-item')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
   effectSettings('balance', [{
     key: 'items', label: 'fx.set.arguments', note: 'fx.set.balanceNote', type: 'list', min: 1, max: 10, grid: { mode: 'pipes', numbers: [2], heads: ['grid.name', 'grid.side', 'grid.weight'] },
-    read: el => balanceItems(el).map(item => [fxText(item), item.closest('.bal-cons') ? 'con' : 'pro', item.getAttribute('data-weight') || '1'].join(' | ')),
+    read: el => balanceItems(el).map(item => [chartText(item), item.closest('.bal-cons') ? 'con' : 'pro', item.getAttribute('data-weight') || '1'].join(' | ')),
     write(el, lines) {
       const old = balanceItems(el), first = fxFirstStep(old);
       const kept = fxWriteItems(old, lines, (item, line) => fxSetText(item, fxParts(line)[0]));
@@ -26150,7 +26160,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('plans', [{
     key: 'best', label: 'fx.set.bestPlan', type: 'choice',
-    options: el => Array.from(el.querySelectorAll(':scope > .plan')).map((plan, index) => [String(index + 1), fxText(plan.querySelector('h3')) || String(index + 1)]),
+    options: el => Array.from(el.querySelectorAll(':scope > .plan')).map((plan, index) => [String(index + 1), chartText(plan.querySelector('h3')) || String(index + 1)]),
     read: el => String(Array.from(el.querySelectorAll(':scope > .plan')).findIndex(plan => plan.classList.contains('plan-best')) + 1),
     write(el, value) {   // class plan-best, the click and the ribbon move to the chosen card
       const plans = Array.from(el.querySelectorAll(':scope > .plan'));
@@ -26167,7 +26177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('ranking', [{
     key: 'rows', label: 'fx.set.rows', note: 'fx.set.rankingNote', type: 'list', min: 2, max: 8, grid: { mode: 'pipes', numbers: [2], heads: ['grid.name', 'grid.note', 'grid.place'] },
-    read: el => Array.from(el.querySelectorAll('.rank-row')).map(row => [fxText(row.querySelector('.rank-name')), fxText(row.querySelector('.rank-note')), row.getAttribute('data-start') || ''].join(' | ')),
+    read: el => Array.from(el.querySelectorAll('.rank-row')).map(row => [chartText(row.querySelector('.rank-name')), chartText(row.querySelector('.rank-note')), row.getAttribute('data-start') || ''].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll('.rank-row'));
       const together = old.length > 1 && old.every(row => row.getAttribute('data-reveal-step') === old[0].getAttribute('data-reveal-step'));   // all placed on one click
@@ -26196,7 +26206,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('chat', [{
     key: 'messages', label: 'fx.set.messages', note: 'fx.set.messagesNote', type: 'list', min: 1, max: 12,
-    read: el => Array.from(el.querySelectorAll(':scope > .fx-msg')).map(message => (message.classList.contains('me') ? 'me' : 'them') + ': ' + fxText(message.querySelector('.fx-bubble'))),
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-msg')).map(message => (message.classList.contains('me') ? 'me' : 'them') + ': ' + chartText(message.querySelector('.fx-bubble'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > .fx-msg')), first = fxFirstStep(old);
       const avatars = {};   // each side's avatar, for a message that changes side
@@ -26217,13 +26227,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('notifications', [{
     key: 'notes', label: 'fx.set.notifications', note: 'fx.set.notificationsNote', type: 'list', min: 1, max: 6, grid: { mode: 'pipes', heads: ['grid.app', 'grid.time', 'grid.text'] },
-    read: el => Array.from(el.querySelectorAll(':scope > .fx-note')).map(note => [fxText(note.querySelector('.fx-note-top b')), fxText(note.querySelector('.fx-note-top small')), fxText(note.querySelector('.fx-note-body p'))].join(' | ')),
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-note')).map(note => [chartText(note.querySelector('.fx-note-top b')), chartText(note.querySelector('.fx-note-top small')), chartText(note.querySelector('.fx-note-body p'))].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > .fx-note')), first = fxFirstStep(old);
       fxNumberSteps(fxWriteItems(old, lines, (note, line) => {
         const parts = fxParts(line), app = note.querySelector('.fx-note-top b'), icon = note.querySelector('.fx-icon');
         if (parts.length < 3) { fxSetText(note.querySelector('.fx-note-body p'), parts.join(' ')); return; }   // (only a text)
-        if (app && fxText(app) !== parts[0] && icon && !icon.children.length && parts[0]) fxSetText(icon, parts[0].charAt(0).toUpperCase());   // a letter icon follows the app
+        if (app && chartText(app) !== parts[0] && icon && !icon.children.length && parts[0]) fxSetText(icon, parts[0].charAt(0).toUpperCase());   // a letter icon follows the app
         fxSetText(app, parts[0]);
         fxSetText(note.querySelector('.fx-note-top small'), parts[1]);
         fxSetText(note.querySelector('.fx-note-body p'), parts.slice(2).join(' | '));
@@ -26242,7 +26252,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('poll', [{   // (an effect element is one answer row: the setting works on all the rows of its list)
     key: 'answers', label: 'fx.set.answers', note: 'fx.set.answersNote', type: 'list', min: 2, max: 5, grid: { mode: 'pair', numbers: [1] }, fromTable: true,
-    read: el => Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')).map(row => fxText(row.querySelector('.poll-label')) + ': ' + fxText(row.querySelector('.poll-votes'))),
+    read: el => Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')).map(row => chartText(row.querySelector('.poll-label')) + ': ' + chartText(row.querySelector('.poll-votes'))),
     write: (el, lines) => fxWriteItems(Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')), lines, (row, line) => {
       const [label, votes] = fxPair(line);
       fxSetText(row.querySelector('.poll-label'), label);
@@ -26524,8 +26534,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return chartRows(el, count).filter(row => !row.ok).map(row => ui('fx.set.chartNeeds', { name: row.label || '…', count, what: ui(what) }));
       },
       read: el => chartItems(el).map(item => {
-        const label = fxText(item.querySelector('b'));
-        return (item.hasAttribute('data-highlight') ? '* ' : '') + label + (/[:|]/.test(label) ? ' | ' : ': ') + fxText(item.querySelector('span'));
+        const label = chartText(item.querySelector('b'));
+        return (item.hasAttribute('data-highlight') ? '* ' : '') + label + (/[:|]/.test(label) ? ' | ' : ': ') + chartText(item.querySelector('span'));
       }),
       write(el, lines) {
         const old = chartItems(el), click = old.some(item => item.hasAttribute('data-reveal-step'));

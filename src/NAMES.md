@@ -48,7 +48,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-qr-code.js: qrEncoder, qrShortLink, followQrLink, drawQrCode
 - js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, chartStepNow, +11 more
 - js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, chartNotesPlace, +10 more
-- js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, drawStackedBars
+- js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, mediaCaptions, +3 more
 - js/07-components-motion.js: EASINGS, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, customAnimations, +8 more
 - js/07-effects-registry.js: effects, effectsIn, runEffects, effectTriggers, effectWaitingFor, effectFirstClick, effectTitle, effectTarget, rebuildEffects, stillEffects, effectSend, receiveEffectMessage, effectInfo, slideDecoration, +6 more
@@ -63,7 +63,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-sankey-decision.js: sankeyLines, sankeyLineText, sankeySkippedNote, sankeyFlows, sankeyPaths, sankeyShares, sankeySources, sankeyLayout, sankeyMeasurer, sankeyLabelRoom, sankeyEstimateNote, sankeyRibbon, decisionNext, decisionPath. Effects: sankey, decision
 - js/07-fx-charts-3.js: CHART3_HEIGHT, chartRows, chartDelays, chartLiftAxis, chartLeastOverlap, chartPlot, chartAdd, chartSigned, chartTokenText, chartHeadAdd, chartGroup, chartStepper, chartMotion, chartColour
 - js/07-fx-what-if.js: formulaTokens, formulaParse, formulaRun, whatIfDecimals, whatIfSlider, whatIfModel, whatIfSeries, whatIfLook, whatIfParts, whatIfPart, chartLabelMeasure, whatIfChart, whatIfChecks, whatIfShow, +9 more. Effects: what-if, interval
-- js/07-effect-settings.js: fxText, fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, +4 more. Effects: pyramid
+- js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +3 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fitHeroTitleNow, heroTitleTooBig, fitHeroTitles, slideComponents
