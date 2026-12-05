@@ -17528,7 +17528,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Horizontal bars as a story: a row per table row, from the top by rank; { svg, height, paint(svg, frame), anchor(i, frame), avoid(frame) (the bars, for callouts to keep off) }. */
   function chartStoryRows(figure, model) {
     const { rows, high, ticks } = model, n = rows.length, { width } = CHART_SIZE;
-    const rowHeight = clamp(Math.floor(440 / n), 44, 92), barHeight = Math.round(rowHeight * .66), nameSize = clamp(Math.round(rowHeight * 1.2), 64, 110), pad = Math.round(nameSize * .8) + 12, height = pad + 8 + n * rowHeight;   // (the big name stands above the rows, at the right, so no bar or number runs over it)
+    const nameSize = 72, pad = Math.round(nameSize * .8) + 12, rowHeight = clamp(Math.floor((440 - pad) / n), 40, 92), barHeight = Math.round(rowHeight * .66), height = pad + 8 + n * rowHeight;   // (the big name stands above the rows, at the right, so no bar or number runs over it)
     const valueSize = clamp(Math.round(barHeight * .62), 18, 34), labelSize = clamp(Math.round(barHeight * .55), 18, 30);
     const texts = rows.flatMap((row, i) => row.values.map((x, k) => model.textOf(i, k)));
     const widest = Math.max(...rows.map(row => chartTextWidth(row.label, labelSize, figure)));
