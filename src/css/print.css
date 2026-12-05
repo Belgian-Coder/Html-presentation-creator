@@ -19,7 +19,7 @@ html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-
 html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
 html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
 html.calm-motion .fx-fill-text .fx-fill-word { animation-iteration-count: 1, 1, 0 !important; }
-html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s !important; }
+html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s !important; }
 html.calm-motion .scene.is-finished .missed .missed-word { animation: none !important; }
 /* ==== Accessibility baseline (round 29B) ====
    One visible focus ring for every control that has none of its own (:where keeps the weight at nothing: a ring a part

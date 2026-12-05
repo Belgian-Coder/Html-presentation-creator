@@ -2819,7 +2819,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene [data-reveal-step][data-split]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation: split-rise var(--duration-medium) var(--ease-out) both; animation-delay: calc(var(--i) * var(--split-stagger, 60ms)); }
 .still-slide [data-split]:not(.is-previewing, .is-previewing *) .split-part { opacity: 1 !important; animation: none !important; }   /* (a click item not shown yet keeps its parts hidden) */
 /* how each part comes in (data-split-effect; none: it rises): fade, pop, drop, or type (appears at once, as typed) */
-@keyframes split-mask { from { transform: translateY(100%); clip-path: inset(-.15em -.1em 100% -.1em); } }   /* the cover and chapter titles: each word rises out of a mask */
+@keyframes split-mask { from { transform: translateY(100%); clip-path: inset(-.15em -.1em 100% -.1em); } to { transform: none; clip-path: inset(-.15em -.1em -.3em -.1em); } }   /* the cover and chapter titles: each word rises out of a mask */
 @keyframes split-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes split-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
 @keyframes split-drop { from { opacity: 0; transform: translateY(-.8em); } to { opacity: 1; transform: none; } }
@@ -2864,7 +2864,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
 .missed { position: relative; display: inline-block; }
 .missed .missed-word { display: inline-block; opacity: 0; }
-.scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) + .5s), ghost-flicker 5s ease-in-out calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) + 2.1s) infinite; }
+.scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + .5s), ghost-flicker 5s ease-in-out calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 2.1s) infinite; }
 .scene.is-finished .missed .missed-word { opacity: 1; animation: ghost-flicker 5s ease-in-out infinite; }
 @keyframes ghost-appear { from { opacity: 0; filter: blur(8px); transform: translateY(-6px); } to { opacity: 1; filter: none; transform: none; text-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 45%, transparent); } }
 @keyframes ghost-flicker { 0%, 100% { opacity: 1; filter: none; text-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 45%, transparent); transform: none; }
@@ -3073,7 +3073,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .reuse-shots { position: relative; padding: 0 70px 80px 0; }   /* (80px: the slide still fits with a two-line heading in a wide theme font, e.g. Launch) */
 .reuse-shots .reuse-shot-side { position: absolute; right: 0; bottom: 0; width: 42%; rotate: 2.5deg; box-shadow: 0 22px 46px rgb(0 0 0 / .45); }
 .one-day-label { font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; color: var(--color-text-muted); }
-.one-day { margin-top: 8px; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: min(12rem, 24cqi); line-height: .85; color: var(--color-accent); letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
+.one-day { margin-top: 8px; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: min(12rem, 30cqi); line-height: .85; color: var(--color-accent); letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
 .one-digit { position: relative; display: inline-block; margin: 0 .33em 0 .29em; }   /* (room for the ring on both sides) */
 .clock-ring { position: absolute; left: 50%; top: 50%; width: .82em; height: .82em; transform: translate(-50%, -50%) rotate(-90deg); overflow: visible; pointer-events: none; }
 .clock-ring circle { fill: none; stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; opacity: .55; stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -3474,7 +3474,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; inset: 0; z-index: 20; background: #000;
   display: grid; place-items: center; text-align: center; padding: 0 24px; color: #c4c4c4; font-family: var(--font-mono); font-size: 1.1rem; }
 /* the ghost word does not keep flickering in the presenter view */
-.deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s; }
+.deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
 
 .presenter-main { position: absolute; left: 30px;   /* room at the left edge for the Slides and Texts tabs */ top: 20px; right: calc(var(--presenter-side-width) + 50px); bottom: 76px; border-radius: 16px; overflow: hidden; background: var(--color-background); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); box-shadow: 0 18px 48px rgb(0 0 0 / .38), 0 0 0 5px color-mix(in srgb, var(--color-text) 4%, transparent); }   /* (a soft frame) */
@@ -3680,12 +3680,11 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
 
 /* next-slide preview: a still copy of the next slide, shown in its end state */
-.presenter-preview { position: relative; width: min(100%, 480px); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
+.presenter-preview { position: relative; width: min(100%, 480px, calc(20vh * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-muted); font-size: 1.2rem; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
 @media (max-height: 780px) {
-  .presenter-preview { width: min(100%, 340px); }
   .presenter-label { margin-top: 0; }
   .presenter-timer { font-size: 2.2rem; }
   .presenter-countdown, .presenter-clock { font-size: 1.1rem; }
@@ -4586,7 +4585,7 @@ html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-
 html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
 html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
 html.calm-motion .fx-fill-text .fx-fill-word { animation-iteration-count: 1, 1, 0 !important; }
-html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s !important; }
+html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s !important; }
 html.calm-motion .scene.is-finished .missed .missed-word { animation: none !important; }
 /* ==== Accessibility baseline (round 29B) ====
    One visible focus ring for every control that has none of its own (:where keeps the weight at nothing: a ring a part
@@ -4818,7 +4817,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 250ms; }   /* (glide, js/03: a change of layout or theme) */
 .editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: color-mix(in srgb, var(--color-text) 5%, var(--color-presenter-background)); }
 .editor-canvas-scroll { position: absolute; inset: 0; overflow: auto; display: grid; padding: 16px; box-sizing: border-box; }   /* the zoom bar has the strip below */
-.editor-stage-box { view-transition-name: editor-canvas; margin: auto; flex: none; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), 0 16px 48px rgb(0 0 0 / .35); border-radius: 6px; overflow: hidden; background: var(--color-background); }
+.editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), 0 16px 48px rgb(0 0 0 / .35); border-radius: 6px; overflow: hidden; background: var(--color-background); }
 .editor-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; font-size: 1rem; }   /* (as when presenting: the editor's own .95rem never reaches the slide) */
 /* every copy of a slide in the editor (the slide list, the layouts, the overview) in the presentation's text size too */
 .editor .scene { font-size: 1rem; }
@@ -5066,7 +5065,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor.show-tips :is(.help-dot, .help-about) { display: none; }
 .editor.is-touch .help-dot { width: 28px; height: 28px; font-size: .9rem; }
 .editor.is-touch .help-about { min-height: 44px; }
-.help-new { grid-row: 2; grid-column: 2; position: absolute; right: 18px; bottom: 44px; z-index: 6; width: min(360px, calc(100% - 36px)); box-sizing: border-box; padding: 18px 18px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: 14px; animation: ui-in var(--motion-slow) var(--ease-out); }
+.help-new { grid-row: 2 / 3; grid-column: 2 / 3; position: absolute; right: 18px; bottom: 44px; z-index: 6; width: min(360px, calc(100% - 36px)); box-sizing: border-box; padding: 18px 18px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: 14px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .help-new::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--color-accent), var(--color-teal), var(--color-violet)); }
 .help-new h3 { margin: 0 0 2px; font-size: 1.1rem; color: var(--color-accent-text, var(--color-accent)); }
 .help-new p { margin: 0 0 12px; color: var(--color-text-muted); font-size: .85rem; }
@@ -14383,12 +14382,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else setTimeout(work, 200);
   }
 
-  /** Runs `change` inside a short cross-fade of the page (View Transitions; the canvas box is named, so it morphs); at once without it or under reduced motion. Returns a promise that settles when the change is made. */
+  /** Runs `change` inside a short cross-fade of the page (View Transitions); at once without it or under reduced motion. Returns a promise that settles when the change is made. */
   function glide(change) {
     if (!document.startViewTransition || motion.reduced) { change(); return Promise.resolve(); }
     const transition = document.startViewTransition(change);
     transition.ready.catch(() => {}); transition.finished.catch(() => {});   // (a skipped transition is not an error)
-    return transition.updateCallbackDone.catch(() => {});
+    return transition.updateCallbackDone.catch(error => console.error(error));   // (an error of the change itself is shown, not swallowed)
   }
 
   /** "1:05" for 65 seconds. */
@@ -17022,7 +17021,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     play(scene, places) {
       scene.querySelectorAll('.is-morphed').forEach(element => element.classList.remove('is-morphed'));   // from an earlier visit
       if (!places.size) return;
-      const pairs = Array.from(scene.querySelectorAll('[data-morph]')).filter(element => places.has(element.getAttribute('data-morph')));
+      const pairs = Array.from(scene.querySelectorAll('[data-morph]')).filter(element => places.has(element.getAttribute('data-morph')) && !element.parentElement.closest('.reveal:not(.is-morphed)'));   // (a target inside a part still waiting for its entrance: no glide into nothing)
       if (!pairs.length) return;
       stage.classList.add('is-morphing');
       pairs.forEach(element => {
@@ -37934,14 +37933,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     async pickTheme(name) {
       if (!themeLibrary.colorsOf(name)) return;
-      editorGallery.stopHover();   // (the theme shown by the pointer goes back first: the step starts from the real one)
-      const before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
-      this.nextLabel = ui('editor.historyTheme', { name });
-      this.nextThemeChange = true;
-      this.record();
-      this.nextLabel = null;
-      this.nextThemeChange = false;
-      await glide(() => colorSettings.useTheme(name));
+      let before = null;
+      await glide(() => {   // (the fade starts from what the pointer shows: the real theme comes back and is recorded inside it, no flash of the old one)
+        editorGallery.stopHover();
+        before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
+        this.nextLabel = ui('editor.historyTheme', { name });
+        this.nextThemeChange = true;
+        this.record();
+        this.nextLabel = null;
+        this.nextThemeChange = false;
+        colorSettings.useTheme(name);
+      });
       this.changed();   // (the file gets it when it is saved)
       this.renderPanel();
       const again = this.element.querySelector('.editor-panel-body [data-action="bar-theme"]');

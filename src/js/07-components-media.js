@@ -518,7 +518,7 @@
     play(scene, places) {
       scene.querySelectorAll('.is-morphed').forEach(element => element.classList.remove('is-morphed'));   // from an earlier visit
       if (!places.size) return;
-      const pairs = Array.from(scene.querySelectorAll('[data-morph]')).filter(element => places.has(element.getAttribute('data-morph')));
+      const pairs = Array.from(scene.querySelectorAll('[data-morph]')).filter(element => places.has(element.getAttribute('data-morph')) && !element.parentElement.closest('.reveal:not(.is-morphed)'));   // (a target inside a part still waiting for its entrance: no glide into nothing)
       if (!pairs.length) return;
       stage.classList.add('is-morphing');
       pairs.forEach(element => {

@@ -130,14 +130,17 @@
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     async pickTheme(name) {
       if (!themeLibrary.colorsOf(name)) return;
-      editorGallery.stopHover();   // (the theme shown by the pointer goes back first: the step starts from the real one)
-      const before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
-      this.nextLabel = ui('editor.historyTheme', { name });
-      this.nextThemeChange = true;
-      this.record();
-      this.nextLabel = null;
-      this.nextThemeChange = false;
-      await glide(() => colorSettings.useTheme(name));
+      let before = null;
+      await glide(() => {   // (the fade starts from what the pointer shows: the real theme comes back and is recorded inside it, no flash of the old one)
+        editorGallery.stopHover();
+        before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
+        this.nextLabel = ui('editor.historyTheme', { name });
+        this.nextThemeChange = true;
+        this.record();
+        this.nextLabel = null;
+        this.nextThemeChange = false;
+        colorSettings.useTheme(name);
+      });
       this.changed();   // (the file gets it when it is saved)
       this.renderPanel();
       const again = this.element.querySelector('.editor-panel-body [data-action="bar-theme"]');

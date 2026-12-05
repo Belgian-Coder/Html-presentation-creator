@@ -91,12 +91,12 @@
     else setTimeout(work, 200);
   }
 
-  /** Runs `change` inside a short cross-fade of the page (View Transitions; the canvas box is named, so it morphs); at once without it or under reduced motion. Returns a promise that settles when the change is made. */
+  /** Runs `change` inside a short cross-fade of the page (View Transitions); at once without it or under reduced motion. Returns a promise that settles when the change is made. */
   function glide(change) {
     if (!document.startViewTransition || motion.reduced) { change(); return Promise.resolve(); }
     const transition = document.startViewTransition(change);
     transition.ready.catch(() => {}); transition.finished.catch(() => {});   // (a skipped transition is not an error)
-    return transition.updateCallbackDone.catch(() => {});
+    return transition.updateCallbackDone.catch(error => console.error(error));   // (an error of the change itself is shown, not swallowed)
   }
 
   /** "1:05" for 65 seconds. */
