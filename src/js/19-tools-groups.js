@@ -413,7 +413,7 @@
     menuItemHtml(action, label, enabled) {
       const [, name, keys] = /^(.*?) \(((?:Ctrl|Del|Alt)[^)]*)\)$/.exec(ui(label)) || [, ui(label), ''];
       const kind = action.startsWith('here-') ? action.slice(5) : '';
-      const icons = { front: 'toFront', back: 'toBack', animations: 'animations', layers: 'layers', crop: 'image', 'here-textbox': 'type', 'here-label': 'text', 'here-note': 'file', 'here-icon': 'diamond' };
+      const icons = { front: 'toFront', back: 'toBack', animations: 'animations', layers: 'layers', crop: 'image', 'edit-data': 'table', 'here-textbox': 'type', 'here-label': 'text', 'here-note': 'file', 'here-icon': 'diamond' };
       const icon = SHAPES[kind] ? '<svg class="ic is-shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + SHAPES[kind] + '</svg>' : uiIcon(icons[action] || COMMAND_ICONS[action] || 'square');
       return '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + icon + '<span class="menu-label">' + escapeHtml(name) + '</span><kbd>' + escapeHtml(keys) + '</kbd></button>';
     },
@@ -432,7 +432,8 @@
       if (!this.group.includes(block)) { this.group = []; this.drawGroup(); if (block !== editorCanvas.selected) editorCanvas.selectElement(block); }
       const free = editorCanvas.isFree(block), locked = editorLayers.isLocked(block);
       const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
-      const menu = this.contextMenu();
+      const menu = this.contextMenu(), dataHost = editorCanvas.dataOf(event.target);
+      this.menuData = dataHost;
       menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         (this.group.length > 1 ? item('group-make', 'editor.groupMake') + editorCommands.menuRowHtml(['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']]) + '<hr>' : '') +
@@ -441,7 +442,7 @@
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
         item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
-        item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
+        (dataHost ? item('edit-data', 'editor.menuEditData') : '') + item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
       menu.hidden = false;
@@ -524,6 +525,7 @@
         'select-all': () => this.selectAll(), 'select-like': () => { if (element) this.selectAll(element); },
         free: () => { if (element && !editorLayers.refuses([element])) { const freeing = !editorCanvas.isFree(element); editorCanvas.change(() => editorCanvas.setFree(element, freeing), { rerender: true }); if (freeing && element.parentElement !== editorCanvas.scene) showToast(ui('editor.freeLeavesLayout')); } },
         front: () => this.runAction('to-front'), back: () => this.runAction('to-back'),
+        'edit-data': () => { if (this.menuData) editorCanvas.openNumbers(this.menuData); },
         animations: () => { editor.panelTab = 'animations'; editor.renderPanel(); },
         layers: () => { editor.panelTab = 'layers'; editor.renderPanel(); },
         comment: () => this.openComment(element),

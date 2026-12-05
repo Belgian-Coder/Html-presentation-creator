@@ -277,6 +277,11 @@
   const editorEffects = {
     /** The effect with settings and its element for `element`: itself or the nearest one around it, else a direct child.
         `element` may be on the canvas or on a slide copy of the form view (section 20g): the slide is the section around it. */
+    /** True when the element is an effect with a list that opens as a grid (its numbers: a double-click, the right-click menu and the touch bar's Numbers button open it). */
+    hasGrid(element) {
+      const found = this.find(element);
+      return !!found && found.element.contains(element) && found.effect.settings.some(setting => setting.type === 'list' && setting.grid && !(setting.fromTable && this.linkedTable(found.element)));
+    },
     find(element) {
       const scene = element && element.closest && element.closest('section.scene');
       if (!scene) return null;

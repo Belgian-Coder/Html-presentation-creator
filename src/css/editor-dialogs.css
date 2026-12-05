@@ -87,6 +87,7 @@
 .grid-status { margin: 0; min-height: 1.2em; font-size: .85em; color: var(--color-text-muted); }
 .editor.is-touch .data-tools button, .editor.is-touch .data-grid th button { min-width: 44px; min-height: 44px; }
 .editor.is-touch .data-grid input { min-height: 44px; }
+.editor.is-touch .data-grid td.data-flag input { width: 44px; height: 44px; }
 .editor.is-touch .data-grid .data-rownum { width: 9em; }
 .data-paste summary { cursor: pointer; font-weight: 600; }
 .data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
