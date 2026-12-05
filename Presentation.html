@@ -35242,6 +35242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderedFor: '',          // what the list shows now, so it is only drawn again when needed
     saveTimers: new Map(),    // row -> timer: a change is saved shortly after the last key
 
+    /** Draws the panel's tabs, list and buttons into `container` once and wires them. */
     build(container) {
       this.container = container;
       this.renderedFor = '';
@@ -35291,12 +35292,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** Runs a button of the panel: save a copy, export, import or reset the texts. */
     runAction(action) {
       if (action === 'save-copy') {
         try { downloadFile(CONFIG.copyFileName, buildPresentationCopy(), 'text/html'); }
         catch (error) { showToast(ui('toast.saveCopyFailed', { error: error.message })); }
       } else if (action === 'export') {
-        downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json');
+        downloadJson('texts', slideTexts.buildExport());
       } else if (action === 'import') {
         byId('importFile').click();
       } else if (action === 'reset') {
@@ -35416,6 +35418,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       field.style.height = field.scrollHeight + 2 + 'px';
     },
 
+    /** Typing in a field: fits its height and saves it a moment after the last key. */
     onInput(field) {
       if (!field.matches('textarea')) return;
       this.fitHeight(field);
@@ -35452,6 +35455,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** Puts one row's text back to what the file says. */
     resetRow(row) {
       const target = this.itemOfRow(row);
       const field = row.querySelector('textarea');
@@ -35814,6 +35818,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     saveSeconds(seconds) { storage.write(CONFIG.storageKeys.booth, { slideSeconds: seconds }); },
 
+    /** Starts booth mode: the slides and their clicks go on by themselves (never behind the editor or in the audience window). */
     start() {
       if (this.on || sync.isAudience || editorIsOpen()) return;   // never behind the editor
       if (narratedPlay.on) narratedPlay.stop();   // (one automatic show at a time)
@@ -35824,6 +35829,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
+    /** Stops booth mode; `showMessage` says so in a toast. */
     stop(showMessage) {
       if (!this.on) return;
       this.on = false;
@@ -35838,6 +35844,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const delayMs = hasClicksLeft ? CONFIG.booth.stepSeconds * 1000 : this.settings().slideSeconds * 1000;
       this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), delayMs);
     },
+    /** One step of booth mode: the next click or slide, from the end back to the first slide; then plans the next. */
     advance() {
       if (!this.on) return;
       try {
@@ -36084,6 +36091,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('narrated.blocked'));
       this.showStart();
     },
+    /** Pauses or resumes the narrated play (the sound and the clock), and says so on screen. */
     togglePause() {
       if (!this.on) return;
       this.paused = !this.paused;
@@ -36930,16 +36938,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hideTimer: null,
     finalText: '',
 
+    /** true when this browser has speech recognition. */
     isSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+    /** The language the captions listen for (saved in this browser, else the first of CONFIG.captions.languages). */
     language() {
       const saved = storage.read(CONFIG.storageKeys.captions) || {};
       return typeof saved.language === 'string' ? saved.language : CONFIG.captions.languages[0].code;
     },
+    /** Keeps the chosen language and restarts the captions when they are on. */
     saveLanguage(code) {
       storage.write(CONFIG.storageKeys.captions, { language: code });
       if (this.on) { this.stop(); this.start(); }
     },
 
+    /** Starts listening and showing what is said as captions (never in the audience window). */
     start() {
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
@@ -66050,6 +66062,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (event.key === 'Enter' && event.target.matches('.review-name-field')) { event.preventDefault(); this.setName(event.target.value); }
       if (event.key === 'Enter' && event.ctrlKey && event.target.matches('textarea')) { event.preventDefault(); this.add(); }
     },
+    /** A press in the panel: close, set or change the name, add a comment, pick a spot or remove a comment. */
     onPanelClick(event) {
       const button = event.target.closest('button');
       if (!button) return;
@@ -66060,6 +66073,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);
     },
+    /** Keeps the reviewer's name (one line, at most 40 characters); an empty name asks again. */
     setName(value) {
       const name = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!name) { showToast(ui('review.noName')); return; }
@@ -66130,6 +66144,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return '<button type="button" class="review-pin' + (place.corner ? ' is-corner' : '') + '" style="' + style(place) + '" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>';
       }).join('') + (fresh ? '<span class="review-pin is-new' + (fresh.corner ? ' is-corner' : '') + '" style="' + style(fresh) + '" aria-hidden="true">+</span>' : '');
     },
+    /** Draws the panel: the name or the comment form, and the comments on this slide (`here`). */
     drawPanel(here) {
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));

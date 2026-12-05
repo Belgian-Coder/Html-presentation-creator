@@ -125,11 +125,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-settings-panel.js, 457 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
 - js/13-projector-check.js, 200 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 67 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field and the theme's own colours)
-- js/14-texts.js, 469 lines: Section 14: the Texts drawer, change wording without touching the HTML
+- js/14-texts.js, 473 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 313 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
-- js/16-booth-captions.js, 395 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
+- js/16-booth-captions.js, 399 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
 - js/16-lesson-paths.js, 476 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
-- js/16-transcript-captions.js, 359 lines: Section 16: narratedTranscript and liveCaptions
+- js/16-transcript-captions.js, 274 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
+- js/16-live-captions.js, 92 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions)
 - js/16b-custom-code.js, 126 lines: Section 16b: customCode (your own JavaScript through hooks)
 - js/16c-reading-text.js, 345 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-view.js, 266 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
@@ -209,6 +210,6 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20g-editor-form-2.js [editor], 378 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 112 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 80 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
-- js/22b-review.js, 329 lines: Section 22b: reviewMode, the comment bar of a review copy
+- js/22b-review.js, 332 lines: Section 22b: reviewMode, the comment bar of a review copy
 - js/23-startup.js, 148 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

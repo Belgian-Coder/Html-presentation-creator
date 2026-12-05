@@ -103,6 +103,7 @@ js/15-images.js
 js/16-booth-captions.js
 js/16-lesson-paths.js
 js/16-transcript-captions.js
+js/16-live-captions.js
 js/16b-custom-code.js
 js/16c-reading-text.js
 js/16c-reading-view.js
