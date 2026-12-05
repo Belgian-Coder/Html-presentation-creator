@@ -67,7 +67,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 221 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
-- data/themes.html, 179 lines: THEMES JSON block (the 10 themes)
+- data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
 - data/ui-texts.html, 4453 lines, 264 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/ui-texts-lang.html, 926 lines: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)

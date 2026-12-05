@@ -101,15 +101,15 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck::before, .split-pane.is-host::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-  background-size: 64px 64px; opacity: .22;
+  background-size: 64px 64px; opacity: .1;
   mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
 }
 
 /* soft coloured glow behind the stage; amber by default, teal or rose on some slides */
 .glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s ease; will-change: opacity; }
-.glow-amber { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 13%, transparent) 0, transparent 60%); opacity: 1; }
-.glow-teal { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-teal) 14%, transparent) 0, transparent 60%); }
-.glow-rose { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-rose) 14%, transparent) 0, transparent 60%); }
+.glow-amber { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 7%, transparent) 0, transparent 60%); opacity: 1; }
+.glow-teal { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-teal) 7%, transparent) 0, transparent 60%); }
+.glow-rose { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-rose) 7%, transparent) 0, transparent 60%); }
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
 .deck[data-slide="quality"] .glow-amber, .deck[data-slide="flow"] .glow-amber, .deck[data-slide="takeaways"] .glow-amber { opacity: 0; }
 

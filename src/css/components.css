@@ -5,7 +5,7 @@
    5. SHARED TEXT AND COMPONENTS
    Used on several slides.
    =========================================================================== */
-.eyebrow { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .16em; text-transform: uppercase; color: var(--color-teal); }
+.eyebrow { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .16em; text-transform: uppercase; color: var(--color-teal); margin-bottom: .5em; }
 .eyebrow.warning { color: var(--color-rose); }
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: var(--title-tracking); line-height: 1; font-stretch: var(--display-stretch); }
 h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
@@ -238,7 +238,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-grid { stroke: var(--color-line); stroke-width: 1.5; stroke-dasharray: 2 9; stroke-linecap: round; }   /* dashed marks of the value axis; their numbers stand above them at the left edge */
-.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 20px; }
+.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; }
 .chart-area { fill: color-mix(in srgb, var(--color-teal) 16%, transparent); }   /* the soft field under a line */
 .chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
 .chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
