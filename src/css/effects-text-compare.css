@@ -234,7 +234,7 @@
 .fx-balance .bal-plate::before, .fx-balance .bal-plate::after { content: ""; position: absolute; bottom: 100%; width: 2px; height: 194px; margin-bottom: 4px; background: var(--color-text-muted); }
 .fx-balance .bal-plate::before { left: -2px; }
 .fx-balance .bal-plate::after { right: -2px; }
-.fx-balance .bal-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; background: var(--color-surface); border: 2px solid var(--color-text-muted); border-top-width: 4px; border-radius: 0 0 220px 220px / 0 0 56px 56px; }
+.fx-balance .bal-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; background: var(--color-surface); border-style: solid; border-width: 4px 2px 2px; border-color: var(--color-text-muted); border-radius: 0 0 220px 220px / 0 0 56px 56px; }
 .fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase; }
 .fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }

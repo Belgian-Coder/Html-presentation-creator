@@ -578,6 +578,12 @@
       this.enter(el, null, { showEndState: true, reduced: true });
       this.step(el, 0, null, { showEndState: true, reduced: true });
     },
+    /** A still copy (print, handout): the bands drawn and the last source traced, as the talk ends. */
+    still(el) {
+      el.classList.add('fx-live');
+      this.enter(el, null, { showEndState: true, reduced: true });
+      this.step(el, Infinity, null, { showEndState: true, reduced: true });
+    },
     /** The slide goes: back to the start. */
     leave(el) {
       el.classList.remove('is-drawing', 'is-done', 'is-instant', 'is-tracing');
@@ -656,6 +662,11 @@
     first(el) {
       el.classList.add('fx-live', 'fx-first');
       this.step(el, 0, null, { showEndState: true, reduced: true });
+    },
+    /** A still copy (print, handout): the chosen path open and the others stepped back, as the talk ends. */
+    still(el) {
+      el.classList.add('fx-live');
+      this.step(el, Infinity, null, { showEndState: true, reduced: true });
     },
     /** The slide goes: back to the start. */
     leave(el) {

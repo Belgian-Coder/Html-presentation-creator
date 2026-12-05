@@ -303,7 +303,12 @@
   effects.push({ name: 'notifications', selector: '.fx-notifications' });
 
   /* ---- fx-code-diff: only switches the effect on (the CSS applies one hunk per click) ---- */
-  effects.push({ name: 'code-diff', selector: '.fx-code-diff' });
+  effects.push({
+    name: 'code-diff',
+    selector: '.fx-code-diff',
+    /** A still copy (print, handout): every hunk applied (fx-live folds the red lines away, shows the green ones), as the talk ends. */
+    still(el) { el.classList.add('fx-live'); },
+  });
 
   /* ---- fx-photo-pile: each click drops one photo onto the table (random but seeded angle, a bounce, a shadow that tightens) ---- */
   effects.push({

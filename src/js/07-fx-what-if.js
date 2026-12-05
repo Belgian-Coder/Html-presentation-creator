@@ -425,6 +425,11 @@
       el.classList.add('fx-live', 'fx-first');
       if (el._wi) whatIfShow(el, el._wi.slider.baseIndex);
     },
+    /** A still copy (print, handout): the slider at the preset of the last click, as the talk ends. */
+    still(el) {
+      el.classList.add('fx-live');
+      this.step(el, Infinity, null, { showEndState: true, reduced: true });
+    },
     /** The other window moved the slider. */
     message(el, data) {
       if (el._wi && data && Number.isFinite(data.i)) whatIfShow(el, data.i);

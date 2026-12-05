@@ -98,6 +98,11 @@ try {
     if (row.errors.length) report.problems.push(`slide ${slide.name}: script errors: ${row.errors.join(' | ')}`);
     row.layout.forEach(problem => report.problems.push(`slide ${slide.name}: ${problem}`));
   }
+  // a slide rule whose cssText Chrome empties (a var() shorthand mixed with a longhand) loses its style in the picture export (pageCss copies cssText)
+  if (!onlySlide) {
+    const emptied = await evaluate(`(() => { const out = [], skip = /editor|presenter|rehearsal|narr|palette|anim-|tl-|kbd|gallery|share-|lang-|comment|code-card|welcome|op-|^html/; const walk = rules => [...rules].forEach(r => { if (r.type === 1) { if (/: ;/.test(r.cssText) && !/animation-/.test(r.cssText) && !skip.test(r.selectorText)) out.push(r.selectorText); } else if (r.cssRules && r.type !== 7) walk(r.cssRules); }); [...document.styleSheets].forEach(sheet => { if (sheet.ownerNode && sheet.ownerNode.id === 'deckFonts') return; try { walk(sheet.cssRules); } catch (e) { /* unreadable sheet */ } }); return out; })()`).catch(() => []);
+    emptied.forEach(selector => report.problems.push(`CSS rule loses its style in the picture export (cssText has an empty value; write longhands only): ${selector}`));
+  }
   // presenting from the first slide with Next only: which slides the audience sees, in which order (skipped and backup
   // slides are passed over), and that the talk reaches its last slide
   if (!onlySlide && !shard && !fast && slides.length) {
