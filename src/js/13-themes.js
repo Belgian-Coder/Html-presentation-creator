@@ -243,6 +243,7 @@
         else root.style.setProperty(token, colors[token]);
       });
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
+      root.dataset.theme = this.activeThemeName() || '';   // (the theme's name on <html>: CSS fine-tunes one theme, e.g. Swiss has flat cards)
       // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour; when neither reaches 4.5:1, black or white
       ['accent', 'teal', 'violet', 'rose'].forEach(name => {
         const fill = colors['--color-' + name], text = colors['--color-text'], paper = colors['--color-background'];

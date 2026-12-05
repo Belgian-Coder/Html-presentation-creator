@@ -8,12 +8,13 @@
    =========================================================================== */
 :root {
   /* depth of a card: a hair of shadow under it and a long soft one; black at these strengths is quiet on dark themes and lifts a white card off a light page */
-  --card-shadow: 0 1px 2px rgb(0 0 0 / .07), 0 14px 30px -18px rgb(0 0 0 / .34), inset 0 1px 0 rgb(255 255 255 / .06);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / .07), 0 10px 24px -16px rgb(0 0 0 / .22), inset 0 1px 0 rgb(255 255 255 / .06);
   /* the edge of a card: the line colour pulled a little towards the text colour, so it holds on a pale page and on a see-through card (Launch) */
   --card-edge: color-mix(in srgb, var(--color-line) 80%, var(--color-text));
   --chip-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 8px 16px -10px rgb(0 0 0 / .3);   /* the same for small things: a list row, a node, a tab */
   --measure: 60ch;   /* the longest line of running text: 45 to 75 characters read well */
 }
+:root[data-theme="Swiss"] { --card-shadow: none; }   /* (Swiss: flat cards, the edge alone sets them apart) */
 .card, .stat, .agenda-item, .compare-column, .process-steps li, .car-card, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
 /* round 50A: a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
 :root { --card-sheen: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 60%); }

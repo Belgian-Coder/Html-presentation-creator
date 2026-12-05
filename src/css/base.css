@@ -101,8 +101,8 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck::before, .split-pane.is-host::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-  background-size: 64px 64px; opacity: .1;
-  mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
+  background-size: 64px 64px; opacity: .06;
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 10%, transparent 62%);
 }
 
 /* soft coloured glow behind the stage; amber by default, teal or rose on some slides */
