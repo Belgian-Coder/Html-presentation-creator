@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['chartUnits', 'chartAmount', 'chartCompact', 'formatChartNumber', 'chartSpread', 'chartDeltaOf', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf'], { ui: (key, values) => key + ' ' + (values && values.n), Math });
+const ctx = load(['chartUnits', 'chartAmount', 'chartCompact', 'formatChartNumber', 'chartSpread', 'chartDeltaOf', 'chartPointsText', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf', 'chartCellText'], { ui: (key, values) => key + ' ' + (values && values.n), Math });
 
 /** A table row stub: cells are [tag, text, class]. */
 const row = (cells, cls = '') => {
-  const nodes = cells.map(([tag, text, klass]) => ({ tag, textContent: text, classList: { contains: name => klass === name } }));
+  const nodes = cells.map(([tag, text, klass]) => ({ tag, textContent: text, getAttribute: () => null, classList: { contains: name => klass === name } }));
   return { cells: nodes, classList: { contains: name => cls === name }, querySelector: sel => (sel === 'td' ? nodes.find(n => n.tag === 'td') || null : nodes.find(n => n.tag === 'th') || null), querySelectorAll: sel => (sel === 'th' ? nodes.filter(n => n.tag === 'th') : nodes) };
 };
-const figure = rows => ({ dataset: {}, querySelectorAll: () => rows });
+const figure = rows => ({ dataset: {}, hasAttribute: () => false, getAttribute: () => null, querySelectorAll: selector => (selector === 'table tr' ? rows : []) });
 const multi = figure([
   row([['th', ''], ['th', 'Ours', 'is-highlight'], ['th', 'Rival A']]),
   row([['th', 'Speed'], ['td', '92'], ['td', '82']]),
@@ -68,5 +68,5 @@ test('series colours: the highlighted one in the accent, the others muted', () =
 });
 
 test('each click adds one series after the first', () => {
-  assert.equal(ctx.chartSeriesLastStep(Object.assign(figure([row([['th', ''], ['th', 'A'], ['th', 'B'], ['th', 'C']])]), { dataset: {} })), 2);
+  assert.equal(ctx.chartSeriesLastStep(Object.assign(figure([row([['th', ''], ['th', 'A'], ['th', 'B'], ['th', 'C']])]), { dataset: {}, hasAttribute: name => name === 'data-reveal-series' })), 2);
 });

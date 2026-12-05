@@ -268,7 +268,7 @@
   function chartRowsOf(figure) {
     return Array.from(figure.querySelectorAll('table tr')).filter(row => !chartHeaderRow(row)).map(row => {
       const cells = row.querySelectorAll('th, td');
-      const values = Array.from(cells).slice(1).map(cell => ({ valueText: cell.textContent.trim(), value: parseChartNumber(cell.textContent) }));
+      const values = Array.from(cells).slice(1).map(cell => ({ valueText: cell.textContent.trim(), value: parseChartNumber(cell.textContent), note: cell.getAttribute('data-note') || '', noteStep: Math.max(0, parseInt(cell.getAttribute('data-note-step'), 10) || 0) }));
       if (!values.length) values.push({ valueText: '0', value: 0 });
       return { label: cells[0] ? cells[0].textContent.trim() : '', valueText: values[0].valueText, value: values[0].value, values, highlight: row.classList.contains('is-highlight') };
     }).filter(row => row.label || row.valueText);
@@ -283,14 +283,16 @@
   /** The text of the editor's Rows field: "label: value" per line (a * before a highlighted row); with several series a header line "| Ours | *Rival" (a * highlights a series) and "label | 12 | 9" per row. */
   function chartRowsText(figure) {
     const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
-    if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n');
+    if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n');
     const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow), corner = head ? head.querySelector('th').textContent.trim() : '';
-    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name)).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(value => value.valueText)).join(' | '))).join('\n');
+    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name)).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
   }
-  /** The click of the last series when each click adds one (data-reveal-series): the chart's own click plus one per series after the first. */
+  /** The last click a chart uses: its series or story states (one per click, from its own click), or a callout that comes later. */
   function chartSeriesLastStep(figure) {
     const cells = Math.max(0, ...Array.from(figure.querySelectorAll('table tr')).map(row => row.cells.length));
-    return revealStepOf(figure) + Math.max(0, cells - 2);
+    const grows = figure.hasAttribute('data-reveal-series') || figure.hasAttribute('data-story');
+    const notes = Array.from(figure.querySelectorAll('[data-note-step]')).map(cell => parseInt(cell.getAttribute('data-note-step'), 10) || 0);
+    return Math.max(revealStepOf(figure) + (grows ? Math.max(0, cells - 2) : 0), ...notes);
   }
 
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
@@ -432,6 +434,7 @@
     const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
+    const anchors = [];
     rows.forEach((row, i) => {
       const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
       const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
@@ -439,8 +442,10 @@
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
       svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
       svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
+      anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, barX + barWidth + 12, middle, 'right') });
     });
     chartShow(figure, svg + '</svg>');
+    chartNotesDraw(figure, rows, anchors, -1);
   }
 
   /** A ring of parts (data-chart="pie"), each a share of the whole, its label and value beside it. */
@@ -500,6 +505,7 @@
       svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
     const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
+    const anchors = [];
     rows.forEach((row, i) => {
       const centerX = columnWidth * (i + .5);
       const top = yOf(row.value);
@@ -511,8 +517,10 @@
       }
       svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(chartShown(row, unit)) + '</text>';
       svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
+      anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, chartShown(row, unit), valueSize, centerX, top - 12, 'above') });
     });
     chartShow(figure, svg + '</svg>');
+    chartNotesDraw(figure, rows, anchors, -1);
   }
 
   /* ---- Hover tooltip: an element with data-tip (a bar, a dot, a part of a ring) names itself beside the mouse while presenting ---- */

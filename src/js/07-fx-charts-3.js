@@ -1,5 +1,5 @@
 //@ Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list).
-//@ uses: effects, chartText, chartSvg, chartNiceMax, chartTicks, chartInstant, formatChartNumber, chartUnits, chartStagger, chartTextWidth, multiplesCells, revealStepOf (from 07-fx-analysis, 07-components-charts, 07-components-motion, 03-helpers)
+//@ uses: effects, chartText, chartSvg, chartNiceMax, chartTicks, chartInstant, formatChartNumber, chartUnits, chartPointsText, chartStagger, chartTextWidth, multiplesCells, revealStepOf (from 07-fx-analysis, 07-components-charts, 07-components-motion, 03-helpers)
 //@ where: shared
   /* ---- Four comparison charts (radar, slope, dumbbell, bubble): shared helpers ----
      The HTML as written is the list `<ul><li><b>Name</b><span>numbers</span></li></ul>` (a data-highlight on an item marks the one in the accent
@@ -203,7 +203,7 @@
         chartAdd(group, 'text', { class: 'num', x: (xa + (a1 ? -26 : 26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'end' : 'start' }, row.tokens[0]);
         chartAdd(group, 'text', { class: 'num', x: (xb + (a1 ? 26 : -26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'start' : 'end' }, row.tokens[1]);
         const gap = a - b, sign = gap > 0 ? '+' : gap < 0 ? '\u2212' : '';
-        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, sign + chartUnits(row.tokens[0]).pre + formatChartNumber(Math.abs(gap)) + chartUnits(row.tokens[0]).post);
+        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, sign + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + formatChartNumber(Math.abs(gap)) + chartUnits(row.tokens[0]).post));
       });
     },
   }, chartMotion));
@@ -225,11 +225,11 @@
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
       const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', ui('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
       yt.list.forEach(value => {
-        chartAdd(svg, 'line', { class: value === 0 ? 'axis' : 'grid', x1: left, y1: py(value).toFixed(1), x2: right, y2: py(value).toFixed(1) });
+        chartAdd(svg, 'line', { class: value === yt.low ? 'axis' : 'grid', x1: left, y1: py(value).toFixed(1), x2: right, y2: py(value).toFixed(1) });
         chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, formatChartNumber(value));
       });
       xt.list.forEach(value => {
-        chartAdd(svg, 'line', { class: value === 0 ? 'axis' : 'grid', x1: px(value).toFixed(1), y1: top, x2: px(value).toFixed(1), y2: base });
+        chartAdd(svg, 'line', { class: value === xt.low ? 'axis' : 'grid', x1: px(value).toFixed(1), y1: top, x2: px(value).toFixed(1), y2: base });
         chartAdd(svg, 'text', { class: 'tick', x: px(value).toFixed(1), y: base + 30, 'text-anchor': 'middle' }, formatChartNumber(value));
       });
       chartAdd(svg, 'text', { class: 'head', x: (left + right) / 2, y: base + 66, 'text-anchor': 'middle' }, el.getAttribute('data-x') || '');

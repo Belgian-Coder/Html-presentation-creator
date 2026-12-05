@@ -1,0 +1,18 @@
+/*@ Section 5: story charts (one state per click) and click-in callouts on charts. */
+/*@ uses: design tokens (var(--color-*), var(--font-*), --chart-*) of css/base.css and components.css; the keyframes chart-fade */
+/*@ where: shared */
+/* story chart (data-story, js 07 charts 3): the state's name stands big behind the marks and fades into the next one; the marks are moved by the script */
+.chart-story-state { fill: var(--color-text-muted); fill-opacity: .3; font-family: var(--font-display); font-weight: 800; letter-spacing: -.02em; text-anchor: end; pointer-events: none; }
+.chart-story-line { stroke-width: 6; }
+.chart-story-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }
+/* callout (a cell's data-note): a pill with a thin leader line to its mark; it comes with its click, a story chart's while its column is on show */
+.chart-note { transform-box: fill-box; transform-origin: center; transition: opacity var(--duration-medium) var(--ease-out), transform var(--duration-medium) var(--ease-out); }
+.chart-note[data-series-step]:not(.is-revealed) { opacity: 0; transform: scale(.92) translateY(6px); }
+.still-slide .chart-note[data-series-step]:not(.is-previewing) { opacity: 1 !important; transform: none !important; }
+.chart-note.is-story:not(.is-here) { visibility: hidden; }
+.chart-note.is-story.is-here { animation: chart-fade .5s var(--ease-out) both; }
+.chart-note-line { stroke: var(--chart-hi); stroke-width: 2.5; stroke-linecap: round; }
+.chart-note-dot { fill: var(--chart-hi); stroke: var(--color-background); stroke-width: 3; }
+.chart-note-pill { fill: var(--color-background); stroke: var(--chart-hi); stroke-width: 2.5; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .28)); }
+.chart-note-text { fill: var(--color-text); font-family: var(--font-body); font-size: 21px; font-weight: 700; text-anchor: middle; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .chart-note { transform: none !important; transition: opacity .2s; } html:not(.force-motion) .chart-note.is-story.is-here { animation-duration: .2s; } }

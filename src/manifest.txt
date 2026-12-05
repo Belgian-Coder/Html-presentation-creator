@@ -3,6 +3,7 @@ css/base.css
 css/transitions.css
 css/components.css
 css/components-2.css
+css/components-3.css
 css/effects-charts.css
 css/effects-diagrams.css
 css/effects-text-compare.css
@@ -51,6 +52,7 @@ js/05-sync.js
 js/06-behaviours.js
 js/07-components-charts.js
 js/07-components-charts-2.js
+js/07-components-charts-3.js
 js/07-components-media.js
 js/07-components-motion.js
 js/07-fx-charts.js
