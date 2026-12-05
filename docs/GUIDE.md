@@ -619,6 +619,7 @@ Editor:
 | Enter or F2 | Type in the selected text |
 | Enter / Shift+Enter | Finish the text / new line |
 | Esc | Close menu or window, deselect, close the editor |
+| Alt+T | Go to the button of the message on screen (for example "Present with presenter view") |
 | Ctrl+K (or /) | Find any action; go to a slide |
 | Ctrl+F or Ctrl+H | Find and replace text |
 | F7 (Shift+F7) | Check spelling: next (previous) text |
