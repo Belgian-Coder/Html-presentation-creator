@@ -96,7 +96,8 @@
   function glide(change) {
     if (!document.startViewTransition || motion.reduced) { change(); return Promise.resolve(); }
     const transition = document.startViewTransition(change);
-    transition.ready.catch(() => {}); transition.finished.catch(() => {});   // (a skipped transition is not an error)
+    glide.active = true;   // (while the fade runs: a gallery's pointerleave is the fade's, not the person's)
+    transition.ready.catch(() => {}); transition.finished.catch(() => {}).then(() => { glide.active = false; });   // (a skipped transition is not an error)
     return transition.updateCallbackDone.catch(error => console.error(error));   // (an error of the change itself is shown, not swallowed)
   }
 
@@ -430,7 +431,7 @@
     };
     list.addEventListener('pointerover', over);
     list.addEventListener('focusin', over);
-    list.addEventListener('pointerleave', () => { if (!document.documentElement.matches(':active-view-transition')) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
+    list.addEventListener('pointerleave', () => { if (!glide.active) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
     return stop;
   }
 

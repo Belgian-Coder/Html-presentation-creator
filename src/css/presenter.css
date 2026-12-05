@@ -228,7 +228,7 @@
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-muted); font-size: 1.2rem; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
-@media (max-height: 780px) and (max-width: 1180px) { .presenter-preview { width: min(100%, calc(20vh * 16 / 9)); } }
+@media (max-height: 640px) and (max-width: 1180px) { .presenter-preview { width: min(100%, calc(20vh * 16 / 9)); } }
 @media (max-height: 780px) {
   .presenter-label { margin-top: 0; }
   .presenter-timer { font-size: 2.2rem; }

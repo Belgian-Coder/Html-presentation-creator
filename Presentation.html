@@ -690,8 +690,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .data-table[data-table-style="striped"] tbody tr:nth-child(odd):not(.is-highlight) td { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .data-table[data-table-style="grid"] :is(td, th) { border-style: solid; border-width: 0 1px 1px 0; border-color: var(--color-line); padding-top: 10px; padding-bottom: 10px; }   /* a full grid */
 .data-table[data-table-style="grid"] tr > :first-child { border-left-width: 1px; }
-.data-table[data-table-style="grid"] tr:first-child > * { border-top-width: 1px; }
-.data-table[data-table-style="grid"] tbody tr:last-child td { border-bottom-width: 1px; }
+.data-table[data-table-style="grid"] > :first-child > tr:first-child > * { border-top-width: 1px; }
+.data-table[data-table-style="grid"] tbody tr:last-child td { border-bottom: 1px solid var(--color-line); }
 .data-table tr.is-highlight td { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* ★ a row that stands out */
 
 /* an image's look (editor, Image section): a filter on the picture itself (its shadow, Style, stays) */
@@ -3805,7 +3805,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-muted); font-size: 1.2rem; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
-@media (max-height: 780px) and (max-width: 1180px) { .presenter-preview { width: min(100%, calc(20vh * 16 / 9)); } }
+@media (max-height: 640px) and (max-width: 1180px) { .presenter-preview { width: min(100%, calc(20vh * 16 / 9)); } }
 @media (max-height: 780px) {
   .presenter-label { margin-top: 0; }
   .presenter-timer { font-size: 2.2rem; }
@@ -14736,7 +14736,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function glide(change) {
     if (!document.startViewTransition || motion.reduced) { change(); return Promise.resolve(); }
     const transition = document.startViewTransition(change);
-    transition.ready.catch(() => {}); transition.finished.catch(() => {});   // (a skipped transition is not an error)
+    glide.active = true;   // (while the fade runs: a gallery's pointerleave is the fade's, not the person's)
+    transition.ready.catch(() => {}); transition.finished.catch(() => {}).then(() => { glide.active = false; });   // (a skipped transition is not an error)
     return transition.updateCallbackDone.catch(error => console.error(error));   // (an error of the change itself is shown, not swallowed)
   }
 
@@ -15070,7 +15071,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     };
     list.addEventListener('pointerover', over);
     list.addEventListener('focusin', over);
-    list.addEventListener('pointerleave', () => { if (!document.documentElement.matches(':active-view-transition')) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
+    list.addEventListener('pointerleave', () => { if (!glide.active) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
     return stop;
   }
 
