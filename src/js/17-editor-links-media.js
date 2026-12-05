@@ -1,5 +1,5 @@
 //@ Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies).
-//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, deck, assetRefsOf, slideRefs, djb2 (from 17-editor-core, 03-helpers, 18-editor-canvas, 17-editor-routes, 15-images, 02-state)
+//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, deck, assetRefsOf, slideRefs, djb2 (from 17-editor-core, 03-helpers, 03c-interface, 18-editor-canvas, 17-editor-routes, 15-images, 02-state)
 //@ where: editor-only
   /* ---- Links between slides… (Slide menu, and All slides › Links between slides; round 19A) ----
      Every link in the file that jumps to a slide, one row each, in slide order: an agenda item (data-goto), a button or

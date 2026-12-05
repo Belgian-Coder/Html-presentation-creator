@@ -1,5 +1,5 @@
 //@ Section 19c: the "Edit as a grid" window of editorGrid (opening it, filling cells from a paste, checks, notes, undo inside the window, live preview, drawing the cells).
-//@ uses: editorGrid, editorCanvas, editorTouch, scaleThumbnails, runSafely, editor, escapeHtml, ui, uiIcon, showToast, clamp, dataNumber, dataUnitText, dataDecimalMark, dataHasHeader, dataBlankCorner, documentDecimalMark (from 19c-grid, 18-editor-canvas, 20f-editor-touch, 17-editor-core, 03-helpers, 19c-grid-data, 05-sync)
+//@ uses: editorGrid, editorCanvas, editorTouch, scaleThumbnails, runSafely, editor, escapeHtml, ui, uiIcon, showToast, clamp, dataNumber, dataUnitText, dataDecimalMark, dataHasHeader, dataBlankCorner, documentDecimalMark (from 19c-grid, 18-editor-canvas, 20f-editor-touch, 17-editor-layouts, 03-helpers, 17-editor-core, 04-texts, 03b-icons, 03c-interface, 19c-grid-data, 05b-numbers)
 //@ where: editor-only
   /* ===========================================================================
      19c. THE GRID WINDOW (round 150)

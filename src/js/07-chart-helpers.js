@@ -1,5 +1,5 @@
 //@ Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures.
-//@ uses: writtenDecimalSign, parseWrittenNumber, percentText, chartUnits, chartAmount, documentDecimalMark, numberLanguage (from 05-sync, 07-components-charts-2)
+//@ uses: writtenDecimalSign, parseWrittenNumber, percentText, chartUnits, chartAmount, documentDecimalMark, numberLanguage (from 05b-numbers, 07-components-charts-2)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS

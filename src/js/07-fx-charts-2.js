@@ -1,5 +1,5 @@
 //@ Effects: gauge and line draw (number and chart effects).
-//@ uses: effects, clamp, parseWrittenNumber, setPlainText, chartText, escapeHtml (from 07-effects-registry, 03-helpers, 05-sync, 07-chart-helpers)
+//@ uses: effects, clamp, parseWrittenNumber, setPlainText, chartText, escapeHtml (from 07-effects-registry, 03-helpers, 05b-numbers, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-gauge: a half-circle gauge; the needle swings, overshoots and settles while the colour zones fill ---- */
   effects.push({

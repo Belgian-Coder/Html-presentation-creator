@@ -1,5 +1,5 @@
 //@ Section 22b: reviewMode, the comment bar of a review copy.
-//@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow, fileSlug (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 13-files-import, 21-audience-window)
+//@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow, fileSlug (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-files-import, 21-audience-window)
 //@ where: shared
   /* ===========================================================================
      22b. REVIEW COPY (round 23B)

@@ -1,5 +1,5 @@
 //@ Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump).
-//@ uses: editor, editorCanvas, editorTools, editorReview, escapeHtml, uiIcon, ui, showToast, CONFIG, runSafely (from 17-editor-core, 18-editor-canvas, 19-tools-check-findings, 17-editor-links-media, 03-helpers, 01-config)
+//@ uses: editor, editorCanvas, editorTools, editorReview, escapeHtml, uiIcon, ui, showToast, CONFIG, runSafely (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 17-editor-links-media, 03-helpers, 03b-icons, 04-texts, 03c-interface, 01-config)
 //@ where: editor-only
   /* ===========================================================================
      COMMENTS. A comment thread is the editor note of one element (data-editor-note, one comment a line: "[Name] text" or

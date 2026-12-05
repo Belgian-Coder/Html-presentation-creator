@@ -1,5 +1,5 @@
 //@ Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works.
-//@ uses: readingView, hasPresenterView, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog (from 16c-reading-notebook, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows)
+//@ uses: readingView, hasPresenterView, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows)
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */

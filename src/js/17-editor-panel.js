@@ -1,6 +1,6 @@
 //@ Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes (from 17-editor-core, 03-helpers, 19-tools-animations, 18-editor-canvas, 02-state, 20-editor-extras)
+//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
 //@ where: editor-only
     /* ---- Add a slide: a template, or an empty slide ---- */
     blankSlide() {

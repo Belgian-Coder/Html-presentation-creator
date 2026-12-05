@@ -1,5 +1,5 @@
 //@ Section 20d: editorTimeline, the animation panel along the bottom. (first half; the rest is in 20d-editor-timeline-2)
-//@ uses: editor, editorCanvas, escapeHtml, editorMotion, showToast, clamp, editorTools, CONFIG (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 19-tools-animations, 01-config)
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, showToast, clamp, editorTools, CONFIG (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 03c-interface, 19-tools-animations-2, 01-config)
 //@ where: editor-only
   /* ===========================================================================
      20d. EDITOR TIMELINE: the animation panel along the bottom (the object editorTimeline)

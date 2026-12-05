@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for tables and inserting blocks; editorEffects (Effect fields). Closes `editorCanvas`, second half of 18-canvas-buttons.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-buttons; the object ends here)
-//@ uses: editor, escapeHtml, showToast, editorTools, editorLayers, clamp, agenda, editorCanvas, mediaInventory, mediaShrink (from 17-editor-core, 03-helpers, 19-tools-animations, 20-editor-extras, 07-components-media, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink)
+//@ uses: editor, escapeHtml, showToast, editorTools, editorLayers, clamp, agenda, editorCanvas, mediaInventory, mediaShrink (from 17-editor-core, 03-helpers, 03c-interface, 19-tools-animations-2, 20-editor-extras, 07-components-media, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink)
 //@ where: editor-only
     /** + / − row or column of the table the selection is in (after / at the selected cell; else at the end). One undo step;
         a table keeps its heading row, one row and one column. */

@@ -1,5 +1,5 @@
 //@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
-//@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay (from 17-editor-core, 02-state, 03-helpers, 18-editor-canvas, 13-settings, 15-images)
+//@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay (from 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas)
 //@ where: editor-only
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session

@@ -1,5 +1,5 @@
 //@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys).
-//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, uiIcon, root (from 03-helpers, 01-config, 02-state, 04-texts, 03b-icons)
+//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, uiIcon, root (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons)
 //@ where: shared
   /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');

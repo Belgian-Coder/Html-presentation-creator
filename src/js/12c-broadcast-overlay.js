@@ -1,5 +1,5 @@
 //@ Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block.
-//@ uses: DECK_ID, deck, storage, extraWindows, speakers, titleOf, scenes, productionCues, postToWindow, state (from 02-state, 03-helpers, 12c-extra-windows, 10-speakers-cues, 05-sync, 10-talk-routes, 10-timer, 10b-presenter-more)
+//@ uses: DECK_ID, deck, storage, extraWindows, speakers, titleOf, scenes, productionCues, postToWindow, state (from 02-state, 03-helpers, 12c-extra-windows, 10-speakers-cues, 05-sync)
 //@ where: presenter-only
   /* ---- The broadcast overlay (round 34B; js 12c broadcastOverlay) ----
      More › Broadcast overlay… (?view=overlay): a window made to be captured (OBS and others: window or browser capture) that shows

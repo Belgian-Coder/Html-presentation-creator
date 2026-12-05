@@ -1,6 +1,6 @@
 //@ Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close.
 //@ inside: const editorCode = { ... } (from 20e-editor-code; the object ends here)
-//@ uses: editor, editorCanvas, escapeHtml, customCode, deck, root, showToast, editorLayers (from 17-editor-core, 18-editor-canvas, 03-helpers, 16b-custom-code, 02-state, 20-editor-extras)
+//@ uses: editor, editorCanvas, escapeHtml, customCode, deck, root, showToast, editorLayers (from 17-editor-core, 18-editor-canvas, 03-helpers, 16b-custom-code, 02-state, 03c-interface, 20-editor-extras)
 //@ where: editor-only
     /** The HTML typed in a field: one element (a slide: one section.scene), without scripts. { node, removed } or { error }. */
     parseHtml(text, place) {

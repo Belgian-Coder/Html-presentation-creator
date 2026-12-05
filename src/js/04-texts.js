@@ -1,5 +1,5 @@
 //@ Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block.
-//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, markInterface (from 03-helpers, 01-config, 02-state)
+//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, markInterface (from 03-helpers, 01-config, 02-state, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      4. INTERFACE TEXTS

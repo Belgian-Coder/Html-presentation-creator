@@ -1,6 +1,6 @@
 //@ Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag.
 //@ inside: const editorRoutes = { ... } (from 17-editor-routes; the object ends here)
-//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core, 03-helpers, 02-state, 10-timer-rehearsals, 10-timer-routes-stills)
+//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
 //@ where: editor-only
     /* ---- Compare… (round 23B): two versions side by side, read only ---- */
     compare: { on: false, a: '', b: '' },   // the comparison in the window: shown or not, and the two versions (id; '' is the full talk)

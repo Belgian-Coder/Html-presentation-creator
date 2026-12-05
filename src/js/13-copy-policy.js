@@ -1,5 +1,5 @@
 //@ Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument.
-//@ uses: CONFIG, root, deck, stage, DECK_ID, storage, hasOwn, parseJsonOr, slideRefs, remapSlideRefs, interfaceTexts, ui, spotlightSettings, speakers, isHexColor, themeLibrary, colorSettings, slideTexts, imageSwaps, editor, renumberSlideBanners (from 01-config, 02-state, 03-helpers, 04-texts, 09-controls-bar, 10-timer-routes-stills, 13-themes, 14-texts, 15-images, 17-editor-core, 17-editor-layouts)
+//@ uses: CONFIG, root, deck, stage, DECK_ID, storage, hasOwn, parseJsonOr, slideRefs, remapSlideRefs, interfaceTexts, ui, spotlightSettings, speakers, isHexColor, themeLibrary, colorSettings, slideTexts, imageSwaps, editor, renumberSlideBanners (from 01-config, 02-state, 03-helpers, 04-texts, 09-controls-bar, 10-speakers-cues, 13-themes, 14-texts, 15-images, 17-editor-core, 17-editor-layouts)
 //@ where: shared
   /* ---- Save a copy of the whole presentation with the settings written into it ----
      The page keeps the HTML as it was loaded (originalHtml()). The copy gets the current time plan

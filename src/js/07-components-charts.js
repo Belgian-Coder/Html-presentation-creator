@@ -1,5 +1,5 @@
 //@ Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip.
-//@ uses: parseChartNumber, chartGroupFor, ui, chartCleanColour, chartCellText, revealStepOf, escapeHtml, chartShown, chartNiceMax, chartTargetSvg, chartLabelBox, chartNotesDraw, percentText, chartTargetText, drawMultiChart, chartGroupAdd, chartAxisWord, chartZeroTicks, chartAmount (from 07-chart-helpers, 04-texts, 07-components-charts-4, 07-components-charts-3, 03-helpers, 07-components-charts-2, 05-sync)
+//@ uses: parseChartNumber, chartGroupFor, ui, chartCleanColour, chartCellText, revealStepOf, escapeHtml, chartShown, chartNiceMax, chartTargetSvg, chartLabelBox, chartNotesDraw, percentText, chartTargetText, drawMultiChart, chartGroupAdd, chartAxisWord, chartZeroTicks, chartAmount (from 07-chart-helpers, 04-texts, 07-components-charts-4, 07-components-charts-3, 03-helpers, 07-components-charts-2, 05b-numbers)
 //@ where: shared
   /* ---- Chart: a bar or line chart from the table inside .chart ----
      <figure class="chart" data-chart="bar" data-unit="%"> with <table><tr><th>Label</th><td>42</td></tr>...</table>.

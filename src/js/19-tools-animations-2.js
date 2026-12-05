@@ -1,5 +1,5 @@
 //@ Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts.
-//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, effectLabel, duotone, revealStepOf, playStepOf, ELEMENT_ICONS, SHAPES, countOnClick (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-settings, 07-components-media, 19-tools-animations, 06-behaviours)
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, runSafely, effectLabel, duotone, revealStepOf, playStepOf, ELEMENT_ICONS, SHAPES, countOnClick (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 13-themes, 07-components-media, 19-tools-animations, 06-behaviours)
 //@ where: editor-only
   const editorTools = {
     clipboard: null,      // the last copied element(s): { html, files, label } (the label ends in a unique "#id")

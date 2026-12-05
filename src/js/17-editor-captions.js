@@ -1,5 +1,5 @@
 //@ Section 17: editorCaptions and captionEditor (captions of video and sound).
-//@ uses: editor, editorCanvas, showToast, mediaCaptions, escapeHtml, CONFIG, stage, addAsset (from 17-editor-core, 18-editor-canvas, 03-helpers, 07-components-media, 01-config, 02-state)
+//@ uses: editor, editorCanvas, showToast, mediaCaptions, escapeHtml, CONFIG, stage, addAsset (from 17-editor-core, 18-editor-canvas, 03c-interface, 07-components-media, 03-helpers, 01-config, 02-state, 15-images)
 //@ where: editor-only
   /* ---- Captions… (Element tab of a video or sound; round 19A) ----
      A .vtt or .srt file chosen here is read by mediaCaptions.parse (tags stripped) and kept as a clean WebVTT file in the

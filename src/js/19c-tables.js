@@ -1,5 +1,5 @@
 //@ Section 19c: DATA_KINDS and editorTables (data tables).
-//@ uses: editor, escapeHtml, fxSetText, editorCanvas, editorBlocks, fxWriteItems, showToast, runSafely (from 17-editor-core, 03-helpers, 07-effect-settings, 18-editor-canvas, 19c-blocks, 05-sync)
+//@ uses: editor, escapeHtml, fxSetText, editorCanvas, editorBlocks, fxWriteItems, showToast, runSafely (from 17-editor-core, 03-helpers, 07-effect-settings, 18-editor-canvas, 19c-blocks, 03c-interface)
 //@ where: editor-only
   /* ===========================================================================
      19c. DATA TABLES AND REUSABLE BLOCKS (round 19B)

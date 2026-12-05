@@ -1,5 +1,5 @@
 //@ Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel.
-//@ uses: editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core, 20c-commands-menus, 20c-editor-commands, 11-presenter-drawers, 04-texts, 03-helpers)
+//@ uses: editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core, 20c-commands-menus, 20c-editor-commands-2, 11-presenter-drawers, 04-texts, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. HELP AND LEARNING (editorHelp; css/13 "Help and learning")

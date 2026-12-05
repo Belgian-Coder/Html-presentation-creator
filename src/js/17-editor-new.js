@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, isHexColor, CONFIG, fileSlug (from 17-editor-core, 03-helpers, 18-editor-canvas, 19-tools-style, 17-editor-routes, 20f-editor-touch, 10b-presenter-view, 07-cover-title, 01-config)
+//@ uses: editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, isHexColor, CONFIG, fileSlug (from 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config)
 //@ where: editor-only
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */

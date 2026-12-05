@@ -1,5 +1,5 @@
 //@ Section 23: init() and start-up.
-//@ uses: deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts (from 02-state, 01-config, 05-sync, 03-helpers, 17-editor-save-transaction)
+//@ uses: deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts (from 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction)
 //@ where: shared
   /* ===========================================================================
      23. START-UP

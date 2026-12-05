@@ -1,5 +1,5 @@
 //@ Section 7: custom keyframe animations, text split, footer, shape draw, progress line.
-//@ uses: hasOwn, clamp, byId, parseJsonOr, init, scenes, isBackupSlide, talkRoutes, talkPosition, talkLength (from 03-helpers, 02-state, 23-startup, 10-timer-routes-stills)
+//@ uses: hasOwn, clamp, byId, parseJsonOr, init, scenes, isBackupSlide, talkRoutes, talkPosition, talkLength (from 03-helpers, 02-state, 23-startup, 10-talk-routes)
 //@ where: shared
   /* ---- Custom animations with keyframes (made in the editor, or by hand) ----
      The ANIMATIONS block (<script type="application/json" id="deckAnimations">) holds named animations:

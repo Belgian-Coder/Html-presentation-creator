@@ -1,5 +1,5 @@
 //@ Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step).
-//@ uses: editorLayers, editorCanvas, editorTools, ANIMATION_PRESETS, webAnimation, escapeHtml, ui, CONFIG, runSafely, deck, galleryTileHtml, watchGalleryPreview, setLook, lookParts (from 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 03-helpers, 04-texts, 01-config)
+//@ uses: editorLayers, editorCanvas, editorTools, ANIMATION_PRESETS, webAnimation, escapeHtml, ui, CONFIG, runSafely, deck, galleryTileHtml, watchGalleryPreview, setLook, lookParts (from 20-editor-extras, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 01-config, 02-state, 03c-interface, 19-tools-animations)
 //@ where: editor-only
   /* ===========================================================================
      GALLERY: a picker with many choices shows its current value and one button; the button opens this pane under it.

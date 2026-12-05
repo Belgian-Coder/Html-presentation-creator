@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for groups, stagger, zoom, timeline drag, right-click menu, find and replace. Closes `editorTools`.
 //@ inside: const editorTools = { ... } (from 19-tools-clipboard-2; the object ends here)
-//@ uses: editor, editorCanvas, showToast, editorLayers, clamp, escapeHtml, CONFIG, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 01-config, 02-state)
+//@ uses: editor, editorCanvas, showToast, editorLayers, clamp, escapeHtml, CONFIG, stage (from 17-editor-core, 18-editor-canvas, 03c-interface, 20-editor-extras, 03-helpers, 01-config, 02-state)
 //@ where: editor-only
     /* ---- Groups (Ctrl+G): elements placed freely together in one box that moves, turns and animates as one ---- */
     groupSelection() {

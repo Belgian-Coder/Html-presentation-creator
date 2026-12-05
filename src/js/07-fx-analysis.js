@@ -1,5 +1,5 @@
 //@ Effects: waterfall and small multiples.
-//@ uses: chartText, parseWrittenNumber, revealStepOf, wheelRgbOf, wheelContrast, effects, chartNumberText, chartPart, chartScopedStyle, chartInstant, chartNiceMax, chartSvg, formatChartNumber, chartCompact (from 07-chart-helpers, 05-sync, 03-helpers, 07-fx-audience, 07-effects-registry)
+//@ uses: chartText, parseWrittenNumber, revealStepOf, wheelRgbOf, wheelContrast, effects, chartNumberText, chartPart, chartScopedStyle, chartInstant, chartNiceMax, chartSvg, formatChartNumber, chartCompact (from 07-chart-helpers, 05b-numbers, 03-helpers, 07-fx-audience, 07-effects-registry)
 //@ where: shared
   /* ---- Four chart layouts (waterfall, small multiples, sankey, decision tree) ----
      Each one draws its run-time parts (data-fx-runtime) from the written list, in its end state (a still copy and the editor's

@@ -1,5 +1,5 @@
 //@ Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts.
-//@ uses: CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName, deck, SESSION_KEYS, whenIdle, storage, editorDrafts, readDrafts, draftKey, isDraft, fileFingerprint, editorCanvas, editorLanguages, editorHeldImports, editorVersions, imageSwaps (from 01-config, 04-texts, 03-helpers, 17-editor-core, 02-state, 17-editor-storage, 17-editor-versions, 17-editor-languages, 17-editor-shrink, 18-editor-canvas, 15-images)
+//@ uses: CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName, deck, SESSION_KEYS, whenIdle, storage, editorDrafts, readDrafts, draftKey, isDraft, fileFingerprint, editorCanvas, editorLanguages, editorHeldImports, editorVersions, imageSwaps (from 01-config, 04-texts, 03c-interface, 17-editor-core, 02-state, 03-helpers, 17-editor-storage, 18-editor-canvas, 17-editor-languages, 17-editor-shrink, 17-editor-versions, 15-images)
 //@ where: editor-only
   /** The latest save of this tab (the next one starts when it is released), and the texts that a cancelled write may still have put into a file. */
   const saves = { last: null, maybeLanded: new Set() };

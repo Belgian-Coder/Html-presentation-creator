@@ -1,5 +1,5 @@
 //@ Section 17: mediaShrink (make pictures smaller) and editorHeldImports.
-//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS (from 17-editor-links-media, 03-helpers, 17-editor-core, 15-images, 02-state, 18-editor-canvas)
+//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS (from 17-editor-links-media, 03-helpers, 17-editor-core, 03c-interface, 15-images, 02-state)
 //@ where: editor-only
   /* ---- Pictures and media › Make smaller… (round 23B) ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a

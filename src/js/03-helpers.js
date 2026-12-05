@@ -1,5 +1,5 @@
 //@ Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast).
-//@ uses: state, root, editor, deck, presenter, scenes, DECK_ID, presenterView, showToast (from 02-state, 17-editor-core, 10-timer-rehearsals, 10b-presenter-more, 01-config, 03c-interface)
+//@ uses: state, root, editor, deck, presenter, scenes, DECK_ID, presenterView, showToast (from 02-state, 17-editor-core, 10-timer, 10b-presenter-more, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      3. SMALL HELPERS

@@ -1,5 +1,5 @@
 //@ Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide).
-//@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles, countOnClick (from 17-editor-core, 02-state, 03-helpers, 07-components-motion, 01-config, 07-cover-title, 06-behaviours)
+//@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles, countOnClick (from 17-editor-core, 02-state, 03-helpers, 07-effects-registry, 01-config, 07-cover-title, 06-behaviours)
 //@ where: editor-only
   /** What can have the keyboard in the panel (to find it again after a redraw: renderPanel). */
   const PANEL_FOCUSABLE = 'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])';

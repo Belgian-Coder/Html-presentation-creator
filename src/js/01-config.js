@@ -1,5 +1,5 @@
 //@ Section 1, CONFIG: every timing, number, storage key and limit of the script in one object.
-//@ uses: presenter, slideTexts, interfaceTexts, calmMotion, mediaCaptions, rehearsals, cueSheet, stage (from 10-timer-rehearsals, 14-texts, 04-texts, 05-sync, 07-components-media, 10b-presenter-view)
+//@ uses: presenter, slideTexts, interfaceTexts, calmMotion, mediaCaptions, rehearsals, cueSheet, stage (from 10-timer, 14-texts, 04-texts, 05-sync, 07-components-media, 10-rehearsals, 10b-presenter-view, 02-state)
 //@ where: shared
   /* ===========================================================================
      1. CONFIG

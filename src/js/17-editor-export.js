@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, DEFAULT_TITLE, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug (from 17-editor-core, 03-helpers, 02-state, 17-editor-routes, 17-editor-links-media, 17-editor-languages, 10-timer-rehearsal-audio)
+//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, DEFAULT_TITLE, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug (from 17-editor-core, 03-helpers, 02-state, 17-editor-routes, 03c-interface, 17-editor-links-media)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…; round 16B) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the

@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 01-config, 05-sync, 10-presenter-bridges)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT

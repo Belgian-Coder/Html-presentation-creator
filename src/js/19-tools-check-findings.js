@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts.
 //@ inside: const editorTools = { ... } (from 19-tools-check-fit)
-//@ uses: editor, countText, wcagContrast, editorCanvas, escapeHtml, scenes, deck, showToast, editorLayers, stage (from 13-settings, 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20-editor-extras, 07-components-charts)
+//@ uses: editor, countText, wcagContrast, editorCanvas, escapeHtml, scenes, deck, showToast, editorLayers, stage (from 17-editor-core, 13-themes, 18-editor-canvas, 03-helpers, 02-state, 03c-interface, 20-editor-extras)
 //@ where: editor-only
     /** A CSS colour as [r, g, b, alpha] (any form the browser knows: hex, rgb(), color(srgb …), oklch …), or null. */
     rgbaOf(css) {

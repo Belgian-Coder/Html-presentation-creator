@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions).
-//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view)
+//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view)
 //@ where: shared
   /* ---- Live captions ---- */
   const liveCaptions = {

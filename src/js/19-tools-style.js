@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for the Style and Layout sections of the Element tab, and the Slide tab background.
 //@ inside: const editorTools = { ... } (from 19-tools-animations-2)
-//@ uses: editor, escapeHtml, uiIcon, editorControls, editorCanvas, showToast, editorLayers, lookParts, pictureThumbnail, STYLE_COLOURS, flipTargetOf (from 17-editor-core, 03-helpers, 18-editor-canvas, 20-editor-extras, 19-tools-animations, 02-state)
+//@ uses: editor, escapeHtml, uiIcon, editorControls, editorCanvas, showToast, editorLayers, lookParts, pictureThumbnail, STYLE_COLOURS, flipTargetOf (from 17-editor-core, 03-helpers, 03b-icons, 18-canvas-controls, 18-editor-canvas, 03c-interface, 20-editor-extras, 19-tools-animations, 20-editor-gallery)
 //@ where: editor-only
     /* ---- Style section of the Element tab ---- */
     styleSectionHtml(element) {

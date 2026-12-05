@@ -1,5 +1,5 @@
 //@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
-//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2 (from 02-state, 03-helpers, 10-timer-rehearsals, 05-sync, 14-texts, 10-timer-rehearsal-audio)
+//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2 (from 02-state, 03-helpers, 10-timer, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE

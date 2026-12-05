@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for your own guides, the Element tab and element changes, first half.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-select-2)
-//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast, EFFECTS, EMPHASIS_EFFECTS, effectLabel (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations)
+//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast, EFFECTS, EMPHASIS_EFFECTS, effectLabel (from 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations-2, 03c-interface, 18-editor-canvas)
 //@ where: editor-only
     /* ---- Your own guides (data-editor-guides="x640 y360" on the deck, in slide px; on every slide; the editor's only) ---- */
     userGuides() {

@@ -1,5 +1,5 @@
 //@ Section 19c: the spreadsheet tools of the grid window (fill down and the fill handle, sort by a column, a sparkline per row, the Total row; row, column and series tools; Paste, import and export).
-//@ uses: editorGrid, ui, escapeHtml, uiIcon, askToConfirm, downloadFile, clamp, dataParse, dataDecode, dataTsv, dataCsv, dataFileName, documentDecimalMark, dataSeries, dataNameLists, dataSortOrder, dataPlainNumber, dataSparkPoints, dataTotal (from 19c-grid, 03-helpers, 19c-grid-data, 05-sync)
+//@ uses: editorGrid, ui, escapeHtml, uiIcon, askToConfirm, downloadFile, clamp, dataParse, dataDecode, dataTsv, dataCsv, dataFileName, documentDecimalMark, dataSeries, dataNameLists, dataSortOrder, dataPlainNumber, dataSparkPoints, dataTotal (from 19c-grid, 04-texts, 03-helpers, 03b-icons, 03c-interface, 13-files-import, 19c-grid-data, 05b-numbers)
 //@ where: editor-only
   /* ===========================================================================
      19c. GRID TOOLS (round 158)

@@ -1,5 +1,5 @@
 //@ Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all.
-//@ uses: editor, editorCanvas, editorForm, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts (from 17-editor-core, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts)
+//@ uses: editor, editorCanvas, editorForm, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts (from 17-editor-core, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface)
 //@ where: editor-only
   /* ===========================================================================
      FIND AND REPLACE (editorFind; css/13 "Find and replace bar")

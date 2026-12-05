@@ -1,5 +1,5 @@
 //@ Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table).
-//@ uses: editor, escapeHtml, editorTables, editorCanvas, fxParts, fxPair, ui, showToast, editorTouch (from 17-editor-core, 03-helpers, 19c-tables, 18-editor-canvas, 07-effect-settings, 20f-editor-touch)
+//@ uses: editor, escapeHtml, editorTables, editorCanvas, fxParts, fxPair, ui, showToast, editorTouch (from 17-editor-core, 03-helpers, 19c-tables, 18-editor-canvas, 07-effect-settings, 04-texts, 03c-interface, 20f-editor-touch)
 //@ where: editor-only
   /* ===========================================================================
      19c. SPREADSHEET GRID (round 49E)

@@ -1,5 +1,5 @@
 //@ Section 11b: private Q&A preview (find a slide and show it to the presenter only).
-//@ uses: presenter, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, stage, slideNumberText, state (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print, 07-cover-title, 08-navigation)
+//@ uses: presenter, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, stage, slideNumberText, state (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print)
 //@ where: presenter-only
   /* ===========================================================================
      11b. PRIVATE Q&A PREVIEW (Ctrl+F or / in the presenter view, or its Find button)
