@@ -28,20 +28,25 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 138 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 152 lines: Section 4: slide transitions
-- css/components.css, 498 lines: Section 5: shared text and components (charts, tables, quotes, code, ...)
+- css/components.css, 271 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
+- css/components-2.css, 230 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
 - css/effects-charts.css, 330 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
 - css/effects-diagrams.css, 527 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg, matrix, kanban, orbit, constellation
-- css/effects-text-compare.css, 570 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
-- css/effects-audience-analysis.css, 594 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube, zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block
+- css/effects-text-compare.css, 303 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
+- css/effects-text-compare-2.css, 270 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
+- css/effects-audience-analysis.css, 267 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (its END mark is in effects-audience-analysis-2.css)
+- css/effects-audience-analysis-2.css, 330 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 384 lines: Sections 6-7z: shared animations, per-slide styles, design pass
 - css/controls.css, 273 lines: Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles
-- css/presenter.css [presenter], 673 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
+- css/presenter.css [presenter], 356 lines: Section 9: presenter view. Whole file is PRESENTER-ONLY
+- css/presenter-2.css [presenter], 320 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 344 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check
 - css/print.css, 74 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 474 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles, panel basics
 - css/editor-dialogs.css [editor], 526 lines: Section 13: editor dialogs and windows (versions, routes, tables, + Slide, export, captions, languages, narration)
-- css/editor-panels.css [editor], 856 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker
+- css/editor-panels.css [editor], 396 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker
+- css/editor-panels-2.css [editor], 463 lines: Section 13: quick animations, record, motion paths, text styles, morph, Slide / All slides / Layers tab cards, overview, animation panel, Code tab, check rows, transitions picker (second half of editor-panels)
 - css/editor-element.css [editor], 119 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
 - css/editor-touch.css [editor], 396 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
@@ -81,7 +86,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-what-if.js, 575 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 747 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-cover-title.js, 128 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
-- js/08-navigation.js, 362 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
+- js/08-navigation.js, 364 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/09-controls-bar.js, 467 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 183 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
 - js/09-controls-input.js, 448 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind
@@ -124,9 +129,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-narration.js [editor], 551 lines: Section 17: editorNarration, editorLesson (narration and branching lessons)
 - js/17-editor-shrink.js [editor], 212 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
 - js/18-editor-canvas.js [editor], 659 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
-- js/18-canvas-select.js [editor], 825 lines: Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides)
-- js/18-canvas-element.js [editor], 723 lines: Section 18: editorCanvas methods for your own guides, the Element tab and element changes
-- js/18-canvas-buttons.js [editor], 891 lines: Section 18: editorCanvas methods for Element tab buttons, files, insert a block; editorEffects (Effect fields). Closes `editorCanvas`
+- js/18-canvas-select.js [editor], 446 lines: Section 18: editorCanvas methods for selecting and free placement (drag, resize, guides)
+- js/18-canvas-select-2.js [editor], 383 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout), second half of 18-canvas-select
+- js/18-canvas-element.js [editor], 351 lines: Section 18: editorCanvas methods for your own guides, the Element tab and element changes, first half
+- js/18-canvas-element-2.js [editor], 376 lines: Section 18: editorCanvas methods for keyframe editor and the Element tab, second half of 18-canvas-element
+- js/18-canvas-buttons.js [editor], 433 lines: Section 18: editorCanvas methods for Element tab buttons, files, insert a block; editorEffects (Effect fields), first half
+- js/18-canvas-buttons-2.js [editor], 462 lines: Section 18: editorCanvas methods for tables and inserting blocks; editorEffects (Effect fields). Closes `editorCanvas`, second half of 18-canvas-buttons
 - js/18-canvas-controls.js [editor], 187 lines: Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups
 - js/19c-tables-blocks.js [editor], 697 lines: Section 19c: DATA_KINDS and editorTables (data tables)
 - js/19c-grid.js [editor], 182 lines: Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table)
@@ -151,12 +159,14 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-editor-commands.js [editor], 598 lines: Section 20c: COMMANDS table, COMMAND_WORDS, editorTour (guided tour), editorA11y
 - js/20c-commands-menus.js [editor], 561 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 623 lines: Section 20c: editorCommands methods for find an action, selection bar, number labels, empty slide. Closes `editorCommands`
-- js/20d-editor-timeline.js [editor], 918 lines: Section 20d: editorTimeline, the animation panel along the bottom
+- js/20d-editor-timeline.js [editor], 423 lines: Section 20d: editorTimeline, the animation panel along the bottom. (first half; the rest is in 20d-editor-timeline-2)
+- js/20d-editor-timeline-2.js [editor], 499 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
 - js/20e-editor-code.js [editor], 741 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)
 - js/20e-editor-help.js [editor], 157 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-welcome.js [editor], 120 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
 - js/20e-editor-share.js [editor], 122 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
-- js/20f-editor-touch.js [editor], 960 lines: Section 20f: editorTouch, tablets and phones
+- js/20f-editor-touch.js [editor], 501 lines: Section 20f: editorTouch, tablets and phones
+- js/20f-editor-touch-2.js [editor], 464 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
 - js/20g-editor-form.js [editor], 805 lines: Section 20g: editorForm, the form view: all slides as a scrolling document of cards. Closes the EDITOR-ONLY block
 - js/21-audience-window.js, 111 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 80 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys

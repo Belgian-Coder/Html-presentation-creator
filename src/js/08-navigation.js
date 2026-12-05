@@ -109,7 +109,9 @@
     cancelPendingReset(scene);
     wakeHiddenSlide(scene);   // (its endless animations go on)
     scene.classList.remove(...SCENE_STATE_CLASSES);
+    scene.style.contentVisibility = 'visible';   // (a waiting slide skips its contents' styles: shown for the reflow, so the cleared state classes really end its animations)
     forceReflow(scene);                         // so its entrance animations play again
+    scene.style.removeProperty('content-visibility');
     scene.classList.add('is-active', 'is-visible');
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
