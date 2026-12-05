@@ -28,7 +28,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 143 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 159 lines: Section 4: slide transitions
-- css/components.css, 316 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
+- css/components.css, 331 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
 - css/components-2.css, 246 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
 - css/components-3.css, 28 lines: Section 5: story charts (one state per click) and click-in callouts on charts
 - css/effects-charts.css, 343 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
@@ -40,7 +40,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-compare-charts.css, 84 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 319 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 322 lines: Sections 6-7: shared animations, per-slide styles
-- css/slides-design-pass.css, 71 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
+- css/slides-design-pass.css, 70 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 156 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/review-narrated.css, 142 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
 - css/presenter.css [presenter], 252 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
@@ -70,7 +70,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - templates/layouts-2.html [editor], 417 lines: Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts)
 - templates/layouts-3.html [editor], 485 lines: Hidden slide layouts for + Slide, part 3 (from the word and compare layouts)
 - templates/layouts-4.html [editor], 450 lines: Hidden slide layouts for + Slide, part 4 (the last layouts; closes the template list)
-- data/starters.html [editor], 1084 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
+- data/starters.html [editor], 1101 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 228 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
