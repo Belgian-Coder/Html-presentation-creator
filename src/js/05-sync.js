@@ -57,7 +57,9 @@
        fx-value               { slideName, index, value }  a number of an effect changed on the slide (section 7)
        fx-message             { slideName, index, data }  an effect tells its copy in the other window (section 7)
        motion                 { on }  animations forced on/off
-       move                   { left, top, width, height }  presenter -> audience: move to the projector
+       move                   { left, top, width, height, fullscreen }  presenter -> audience or an extra window: move to that screen (full screen when the
+                              presenter's click came with it, section 12c screenPlacement)
+       share                  { left, top, width, height }  presenter -> audience: be the window for screen sharing in that region (section 21)
        pointer                { spotlight, followVisible, zoom, x, y, spotlightRadius, dimPercent, zoomLevel, version }  spotlight
                               and zoom (version counts its changes: an older state than the window's own is ignored)
        presence               audience -> presenter, every 2 seconds while nothing came from the presenter for 2 seconds: "I am here"
@@ -155,7 +157,7 @@
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
   let sharedStageScale = 0;
   // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
-  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'lang'];
+  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang'];
   const isForwarded = type => !OWN_MESSAGES.includes(type) && !kindMessages('receive').includes(type) && !kindMessages('reply').includes(type);
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
@@ -211,9 +213,9 @@
     }
     // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
     // it would be applied to a slide that is about to be replaced, or twice)
-    if (sync.isAudience && sync.waitingForSnapshot && message.type !== 'snapshot' && message.type !== 'move') return;
+    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(message.type)) return;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'mediacaptions', 'motion', 'calm'].includes(message.type)) return;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(message.type)) return;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return;
@@ -265,6 +267,9 @@
           break;
         case 'move':
           if (sync.isAudience) moveAudienceWindow(payload);
+          break;
+        case 'share':   // the window for screen sharing (Teams, Zoom)
+          if (sync.isAudience && !sync.view) applyShareWindow(payload);
           break;
         case 'pointer':
           pointerTools.apply(payload);

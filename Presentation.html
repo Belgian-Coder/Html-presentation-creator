@@ -4357,6 +4357,17 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
 @media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } .deck.is-presenter .controls { opacity: 1; } }
+/* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
+.screen-picker .second-card { --card-width: 600px; }
+.screen-picker h3 { margin: 0 0 4px; font-size: 1rem; }
+.screen-picker small { color: var(--color-text-muted); }
+.screen-badge { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin-right: 4px; border-radius: 50%; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-size: .85rem; }
+.screen-window-list select, .screen-share-custom input { font: inherit; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.screen-share-custom { display: flex; flex-wrap: wrap; gap: 8px 14px; padding-top: 4px; }
+.screen-share-custom input { width: 6em; }
+:is(.screen-ask, .screen-identify-row, .screen-windows, .screen-share-custom)[hidden] { display: none; }
+.screen-number { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; font: 700 min(40vh, 40vw)/1 var(--font-display, system-ui); color: #fff; text-shadow: 0 0 40px rgb(0 0 0 / .8); background: rgb(0 0 0 / .45); }
+.deck.is-share-window :is(.controls, .fullscreen-hint) { display: none; }
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
@@ -11084,7 +11095,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section data-group="checks">
         <h3 data-ui="tech.heading"></h3>
         <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
         </div>
@@ -11308,8 +11319,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.chaptersTooltip": "Show or hide the chapter list (or hover over the right edge)",
   "presenter.openAudienceButton": "Open audience window",
   "presenter.openAudienceTooltip": "Open the audience window on this computer, even on a touch screen",
-  "presenter.projectorButton": "Projector",
-  "presenter.projectorTooltip": "Move the audience window to the projector",
+  "presenter.projectorButton": "Screens…",
+  "presenter.projectorTooltip": "Choose the screen for the slides and the other windows",
   "presenter.settingsButton": "Settings (S)",
   "presenter.settingsTooltip": "Settings, export, print and PDF",
   "presenter.exitButton": "Exit (Esc)",
@@ -11473,6 +11484,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.audienceNotOpen": "The audience window is not open. Press P first.",
   "toast.sentToProjector": "Sent to the other screen. Check the projector, then click the audience window and press F.",
   "toast.moveNotAllowed": "The browser did not allow moving the window. Drag it to the projector instead.",
+  "screens.button": "Screens…",
+  "screens.settingsButton": "Screens and screen sharing…",
+  "screens.title": "Screens",
+  "screens.close": "Close",
+  "screens.note": "Choose where each window shows. This browser remembers the choice for each screen by its name.",
+  "screens.askNote": "The browser asks once whether this page may see your screens. Then it can put the slides on the projector by itself.",
+  "screens.unsupported": "This browser cannot place windows on screens (Chrome or Edge on a computer can). Drag the slides window to the projector, then press F11 there.",
+  "screens.denied": "The browser may not see your screens. Allow “Window management” in the site settings (the icon left of the address), or drag the slides window to the projector and press F11.",
+  "screens.allow": "Show my screens",
+  "screens.fallbackName": "Screen {number}",
+  "screens.size": "{width} × {height}",
+  "screens.thisScreen": "this screen",
+  "screens.primary": "main screen",
+  "screens.identify": "Identify",
+  "screens.windowsHeading": "Where the windows show",
+  "screens.audienceWindow": "Slides (audience window)",
+  "screens.whereLabel": "Screen",
+  "screens.keepHere": "Leave where it is",
+  "screens.offer": "A second screen is connected. Show the slides there?",
+  "screens.offerButton": "Show slides there",
+  "screens.placedOffer": "{name} is connected. Show the slides there?",
+  "screens.placed": "Slides on {name}.",
+  "screens.fullscreenButton": "Full screen",
+  "screens.gone": "{name} is gone. The slides window stays open; plug the screen back in and the slides go back.",
+  "screens.back": "{name} is back: the slides are on it again.",
+  "screens.hint": "Tip: drag the slides window to the projector, then press F11 there.",
+  "share.button": "Window for screen sharing…",
+  "share.tooltip": "A window with only the slide, to share in Teams or Zoom",
+  "share.heading": "Window for screen sharing",
+  "share.note": "For Teams or Zoom: a window on this screen with only the slide, exactly 16:9. Share that window, not the whole screen.",
+  "share.region": "Place on this screen",
+  "share.quarter": "Top-left quarter",
+  "share.left": "Left half",
+  "share.full": "Full screen",
+  "share.custom": "Custom",
+  "share.customLeft": "Left (px)",
+  "share.customTop": "Top (px)",
+  "share.customWidth": "Width (px)",
+  "share.open": "Open the window",
+  "share.windowTitle": "Slides – share this window",
+  "share.opened": "In Teams or Zoom, share the window “{title}”.",
   "toast.themesBlockBroken": "The THEMES block in the HTML is not valid, so the built-in themes are missing. Check it for a missing quote or an extra comma.",
   "toast.importNotRecognized": "Import failed: {file} is not a time plan, realized-times file, theme or texts file exported by this presentation.",
   "toast.imported": "Imported: {what}.",
@@ -16588,8 +16640,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.phoneNavLabel": "Navigatie tussen dia's",
 "presenter.previewBig": "Grotere diavoorvertoning",
 "presenter.previewSmall": "Kleinere diavoorvertoning (meer plaats voor notities)",
-"presenter.projectorButton": "Projector",
-"presenter.projectorTooltip": "Het publieksvenster naar de projector verplaatsen",
+"presenter.projectorButton": "Schermen…",
+"presenter.projectorTooltip": "Het scherm kiezen voor de dia's en de andere vensters",
 "presenter.releaseShort": "Vrijgeven",
 "presenter.reset": "Op nul",
 "presenter.resume": "Verder",
@@ -16854,6 +16906,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.imageNotSaved": "Afbeelding vervangen door {file}, maar deze browser kon ze niet bewaren: na herladen is ze weg. Een kopie bewaren houdt ze bij.",
 "toast.imageReplaced": "Afbeelding vervangen door {file}.",
 "toast.moveNotAllowed": "De browser liet niet toe het venster te verplaatsen. Sleep het zelf naar de projector.",
+"screens.button": "Schermen…",
+"screens.settingsButton": "Schermen en scherm delen…",
+"screens.title": "Schermen",
+"screens.close": "Sluiten",
+"screens.note": "Kies waar elk venster komt. Deze browser onthoudt de keuze per scherm, bij zijn naam.",
+"screens.askNote": "De browser vraagt één keer of deze pagina je schermen mag zien. Daarna zet hij de dia's zelf op de projector.",
+"screens.unsupported": "Deze browser kan vensters niet op schermen zetten (Chrome of Edge op een computer wel). Sleep het diavenster naar de projector en druk daar op F11.",
+"screens.denied": "De browser mag je schermen niet zien. Sta “Vensterbeheer” toe in de site-instellingen (het pictogram links van het adres), of sleep het diavenster naar de projector en druk op F11.",
+"screens.allow": "Mijn schermen tonen",
+"screens.fallbackName": "Scherm {number}",
+"screens.size": "{width} × {height}",
+"screens.thisScreen": "dit scherm",
+"screens.primary": "hoofdscherm",
+"screens.identify": "Aanwijzen",
+"screens.windowsHeading": "Waar de vensters komen",
+"screens.audienceWindow": "Dia's (publieksvenster)",
+"screens.whereLabel": "Scherm",
+"screens.keepHere": "Laten waar het is",
+"screens.offer": "Er is een tweede scherm aangesloten. De dia's daar tonen?",
+"screens.offerButton": "Dia's daar tonen",
+"screens.placedOffer": "{name} is aangesloten. De dia's daar tonen?",
+"screens.placed": "Dia's op {name}.",
+"screens.fullscreenButton": "Volledig scherm",
+"screens.gone": "{name} is weg. Het diavenster blijft open; sluit het scherm weer aan en de dia's gaan terug.",
+"screens.back": "{name} is terug: de dia's staan er weer op.",
+"screens.hint": "Tip: sleep het diavenster naar de projector en druk daar op F11.",
+"share.button": "Venster om te delen…",
+"share.tooltip": "Een venster met alleen de dia, om te delen in Teams of Zoom",
+"share.heading": "Venster om te delen",
+"share.note": "Voor Teams of Zoom: een venster op dit scherm met alleen de dia, precies 16:9. Deel dat venster, niet het hele scherm.",
+"share.region": "Plaats op dit scherm",
+"share.quarter": "Kwart linksboven",
+"share.left": "Linkerhelft",
+"share.full": "Volledig scherm",
+"share.custom": "Zelf kiezen",
+"share.customLeft": "Links (px)",
+"share.customTop": "Boven (px)",
+"share.customWidth": "Breedte (px)",
+"share.open": "Venster openen",
+"share.windowTitle": "Dia's – deel dit venster",
+"share.opened": "Deel in Teams of Zoom het venster “{title}”.",
 "toast.noRealizedTimes": "Nog geen afgewerkte dia's van minstens {seconds} s.",
 "toast.notAnImage": "Dat is geen afbeeldingsbestand. Gebruik een .jpg-, .png-, .webp-, .gif- of .svg-bestand.",
 "toast.oneScreenOnly": "Maar één scherm gevonden. Sluit de projector aan en probeer opnieuw.",
@@ -17639,8 +17732,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.phoneNavLabel": "Navigation entre diapositives",
 "presenter.previewBig": "Aperçu plus grand",
 "presenter.previewSmall": "Aperçu plus petit (plus de place pour les notes)",
-"presenter.projectorButton": "Projecteur",
-"presenter.projectorTooltip": "Déplacer la fenêtre du public vers le projecteur",
+"presenter.projectorButton": "Écrans…",
+"presenter.projectorTooltip": "Choisir l’écran des diapositives et des autres fenêtres",
 "presenter.releaseShort": "Reprendre",
 "presenter.reset": "Remise à 0",
 "presenter.resume": "Reprendre",
@@ -17905,6 +17998,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.imageNotSaved": "Image remplacée par {file}, mais ce navigateur n’a pas pu l’enregistrer : elle disparaîtra au rechargement. Enregistrer une copie la conserve.",
 "toast.imageReplaced": "Image remplacée par {file}.",
 "toast.moveNotAllowed": "Le navigateur n’a pas permis de déplacer la fenêtre. Faites-la glisser vers le projecteur.",
+"screens.button": "Écrans…",
+"screens.settingsButton": "Écrans et partage d’écran…",
+"screens.title": "Écrans",
+"screens.close": "Fermer",
+"screens.note": "Choisissez où va chaque fenêtre. Ce navigateur retient le choix pour chaque écran, par son nom.",
+"screens.askNote": "Le navigateur demande une fois si cette page peut voir vos écrans. Ensuite il met les diapositives sur le projecteur tout seul.",
+"screens.unsupported": "Ce navigateur ne sait pas placer les fenêtres sur les écrans (Chrome ou Edge sur un ordinateur le peuvent). Faites glisser la fenêtre des diapositives vers le projecteur, puis appuyez sur F11.",
+"screens.denied": "Le navigateur ne peut pas voir vos écrans. Autorisez « Gestion des fenêtres » dans les paramètres du site (l’icône à gauche de l’adresse), ou faites glisser la fenêtre vers le projecteur et appuyez sur F11.",
+"screens.allow": "Voir mes écrans",
+"screens.fallbackName": "Écran {number}",
+"screens.size": "{width} × {height}",
+"screens.thisScreen": "cet écran",
+"screens.primary": "écran principal",
+"screens.identify": "Identifier",
+"screens.windowsHeading": "Où vont les fenêtres",
+"screens.audienceWindow": "Diapositives (fenêtre du public)",
+"screens.whereLabel": "Écran",
+"screens.keepHere": "Laisser où elle est",
+"screens.offer": "Un deuxième écran est branché. Y montrer les diapositives ?",
+"screens.offerButton": "Y montrer les diapositives",
+"screens.placedOffer": "{name} est branché. Y montrer les diapositives ?",
+"screens.placed": "Diapositives sur {name}.",
+"screens.fullscreenButton": "Plein écran",
+"screens.gone": "{name} a disparu. La fenêtre des diapositives reste ouverte ; rebranchez l’écran et elles y retournent.",
+"screens.back": "{name} est revenu : les diapositives y sont de nouveau.",
+"screens.hint": "Astuce : faites glisser la fenêtre des diapositives vers le projecteur, puis appuyez sur F11.",
+"share.button": "Fenêtre à partager…",
+"share.tooltip": "Une fenêtre avec seulement la diapositive, à partager dans Teams ou Zoom",
+"share.heading": "Fenêtre à partager",
+"share.note": "Pour Teams ou Zoom : une fenêtre sur cet écran avec seulement la diapositive, exactement en 16:9. Partagez cette fenêtre, pas tout l’écran.",
+"share.region": "Place sur cet écran",
+"share.quarter": "Quart en haut à gauche",
+"share.left": "Moitié gauche",
+"share.full": "Plein écran",
+"share.custom": "Sur mesure",
+"share.customLeft": "Gauche (px)",
+"share.customTop": "Haut (px)",
+"share.customWidth": "Largeur (px)",
+"share.open": "Ouvrir la fenêtre",
+"share.windowTitle": "Diapositives – partagez cette fenêtre",
+"share.opened": "Dans Teams ou Zoom, partagez la fenêtre « {title} ».",
 "toast.noRealizedTimes": "Pas encore de diapositive terminée d’au moins {seconds} s.",
 "toast.notAnImage": "Ce n’est pas un fichier image. Utilisez un fichier .jpg, .png, .webp, .gif ou .svg.",
 "toast.oneScreenOnly": "Un seul écran trouvé. Branchez le projecteur, puis réessayez.",
@@ -18148,7 +18282,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
-    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
+    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, shareSettleMs: 400, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
+    screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 } },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
       spotlightSizePercent: 20,                       // start radius of the circle, % of the slide height (Settings can change it)
       minSpotlightSizePercent: 8, maxSpotlightSizePercent: 50,   // also the limits for the mouse wheel and + / −
@@ -18189,6 +18324,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
+      screens: 'screens',                             // the screen chosen for each kind of window, by screen name: { audience: 'DELL U2720Q', confidence: ... }
+      shareWindow: 'shareWindow',                     // the window for screen sharing: { preset: quarter | left | full | custom, left, top, width }
     },
     exportFilePrefix: 'presentation',                 // exported files are named presentation-time-plan-<date>.json etc.
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"
@@ -19323,7 +19460,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        fx-value               { slideName, index, value }  a number of an effect changed on the slide (section 7)
        fx-message             { slideName, index, data }  an effect tells its copy in the other window (section 7)
        motion                 { on }  animations forced on/off
-       move                   { left, top, width, height }  presenter -> audience: move to the projector
+       move                   { left, top, width, height, fullscreen }  presenter -> audience or an extra window: move to that screen (full screen when the
+                              presenter's click came with it, section 12c screenPlacement)
+       share                  { left, top, width, height }  presenter -> audience: be the window for screen sharing in that region (section 21)
        pointer                { spotlight, followVisible, zoom, x, y, spotlightRadius, dimPercent, zoomLevel, version }  spotlight
                               and zoom (version counts its changes: an older state than the window's own is ignored)
        presence               audience -> presenter, every 2 seconds while nothing came from the presenter for 2 seconds: "I am here"
@@ -19421,7 +19560,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
   let sharedStageScale = 0;
   // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
-  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'lang'];
+  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang'];
   const isForwarded = type => !OWN_MESSAGES.includes(type) && !kindMessages('receive').includes(type) && !kindMessages('reply').includes(type);
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
@@ -19477,9 +19616,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
     // it would be applied to a slide that is about to be replaced, or twice)
-    if (sync.isAudience && sync.waitingForSnapshot && message.type !== 'snapshot' && message.type !== 'move') return;
+    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(message.type)) return;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'mediacaptions', 'motion', 'calm'].includes(message.type)) return;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(message.type)) return;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return;
@@ -19531,6 +19670,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'move':
           if (sync.isAudience) moveAudienceWindow(payload);
+          break;
+        case 'share':   // the window for screen sharing (Teams, Zoom)
+          if (sync.isAudience && !sync.view) applyShareWindow(payload);
           break;
         case 'pointer':
           pointerTools.apply(payload);
@@ -32353,6 +32495,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
   /** The Tech check (round 27B, Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
   function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }
+  /** Settings › Screens and screen sharing (the presenter view's Screens dialog). */
+  function openScreens() { if (hasPresenterView()) presenterView.openScreens(); }
   function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }
   /** While the Tech check is open it takes the keys: true when the key was handled. */
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
@@ -32802,8 +32946,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       sendSnapshot();                  // already open: bring it forward and resync (this window's slide goes on)
     } else {
       sync.helloReceived = false;
-      sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', 'popup,width=1280,height=720');
+      screenPlacement.shareOnHello = false;
+      sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', screenPlacement.features(''));   // (on the projector when the screens can be read, section 12c)
       audienceConnection.onOpened();
+      if (sync.audienceWindow) screenPlacement.afterOpen();
       if (!sync.audienceWindow) {   // blocked (no click of the person, e.g. P in the preview tab): the presenter view opens anyway, a button opens the window with a real click
         showToast(ui('toast.popupBlocked'), null, { label: ui('presenter.openAudienceButton'), run: () => showPresenterView(true) });
       } else {
@@ -32899,7 +33045,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-reading" data-ui="readview.button" data-ui-title="readview.tooltip"></button>' +   // the reading view: the slide as large text (round 34A)
             '<button class="presenter-operator" data-ui="operator.button" data-ui-title="operator.tooltip"></button>' +   // the operator window for the production cues (round 34B)
             '<button class="presenter-overlay" data-ui="overlay.button" data-ui-title="overlay.tooltip"></button>' +   // the broadcast overlay (round 34B)
-            (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
+            '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' +   // the Screens dialog (section 12c)
+            '<button class="presenter-share" data-ui="share.button" data-ui-title="share.tooltip"></button>' +   // the window for screen sharing (Teams, Zoom)
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
             '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
           '</div>' +
@@ -33057,7 +33204,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (close) close.closest('.presenter-drawer').classList.remove('is-open');
     });
     presenterMore.setUp(panel);
-    if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
+    onToolClick('.presenter-move', () => screenPlacement.openDialog(false));
+    onToolClick('.presenter-share', () => screenPlacement.openDialog(true));
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
   }
 
@@ -33148,17 +33296,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clearPace();
     document.title = DEFAULT_TITLE;
     fitStageToWindow();
-  }
-
-  /** Asks the audience window to move itself to the other screen (Chrome/Edge window management). */
-  function moveAudienceToProjector() {
-    window.getScreenDetails().then(details => {
-      const otherScreen = details.screens.filter(screen => screen !== details.currentScreen)[0];
-      if (!otherScreen) { showToast(ui('toast.oneScreenOnly')); return; }
-      if (!peerWindow()) { showToast(ui('toast.audienceNotOpen')); return; }
-      sendToPeer('move', { left: otherScreen.availLeft, top: otherScreen.availTop, width: otherScreen.availWidth, height: otherScreen.availHeight });
-      showToast(ui('toast.sentToProjector'));
-    }).catch(() => showToast(ui('toast.moveNotAllowed')));
   }
 
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
@@ -33511,6 +33648,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
     openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
+    openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
     techCheckIsOpen: () => techCheck.isOpen(),
     techCheckKey: event => techCheck.onKey(event),
     techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue
@@ -34005,6 +34143,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onHello() {
       this.lastAnswerAt = performance.now();
       this.otherSlideCount = 0;
+      screenPlacement.onAudienceHello();   // (its screen, or its size as the window for screen sharing: section 12c)
     },
     /** Called every presenter refresh; asks at most once per CONFIG.checks.pingEveryMs. */
     ping() {
@@ -34241,12 +34380,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="tech-check-progress" aria-hidden="true"><u></u></div><ol class="tech-check-list"></ol>' +
           '<div class="tech-check-ask" aria-live="polite" hidden></div>' +
           '<p class="tech-check-summary" role="status" aria-live="polite"></p>' +
-          '<div class="tech-check-actions"><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
+          '<div class="tech-check-actions"><button type="button" class="tech-check-screens" data-ui="screens.button"></button><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
         '</div>';
       deck.appendChild(element);
       applyInterfaceTexts(element);
       element.querySelector('.tech-check-close').addEventListener('click', () => this.close());
       element.querySelector('.tech-check-start').addEventListener('click', () => this.start());
+      element.querySelector('.tech-check-screens').addEventListener('click', () => screenPlacement.openDialog(false));   // the screens and where the windows show (section 12c)
       element.addEventListener('click', event => {
         const answer = event.target.closest('[data-answer]');
         if (answer && this.asking) this.asking.resolve(answer.dataset.answer);
@@ -34882,7 +35022,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       url.searchParams.set('lang', mine);
       if (WINDOW_KINDS[view].code) url.searchParams.set(WINDOW_KINDS[view].code, code);   // (the second window's language, the side-by-side window's pair)
       const single = WINDOW_KINDS[view].single;
-      const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), 'popup,width=1280,height=720');
+      const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), single ? screenPlacement.features(view) : 'popup,width=1280,height=720');   // (on the screen chosen for it before, section 12c screenPlacement)
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
       this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (single ? '' : code)));   // (the same name, or the same window, is one entry)
       const item = { win, view, code: single ? '' : code, layout: view, openedAt: performance.now(), answeredAt: 0, out: 0 };
@@ -35844,6 +35984,374 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Two screens (Window Management API: Chrome and Edge on a computer) ----
+     The presenting window reads the screens (window.getScreenDetails, after the browser asked once) and opens the audience window
+     on the projector: left/top/width/height of window.open in screen coordinates. Full screen needs a click: the Full screen button
+     of the toast or of the Screens dialog passes its click to the audience window (postMessage with delegate: 'fullscreen'); without
+     it the audience window shows its "press F" hint. The choice is kept per screen name (CONFIG.storageKeys.screens: kind -> name),
+     so the next talk on the same projector goes there by itself. A screen plugged out or in during the talk (screenschange): a calm
+     note, and the slides go back when the projector comes back. The extra windows (confidence monitor, teleprompter, overlay...)
+     can be sent to a screen too. Without the API (another browser, or not allowed): today's behaviour and a short hint.
+     The window for screen sharing (Teams, Zoom): the audience window on a part of THIS screen, its inside exactly 16:9 (the audience
+     window works out its own frame: shareWindowPlan, section 21), without controls, titled so it is easy to pick. Nothing is saved
+     in the file. */
+
+  /** A screen's room for a window (left, top, width, height in screen coordinates; the taskbar's room left out where the browser says). */
+  function screenRect(screen) {
+    const pick = (a, b) => (typeof a === 'number' ? a : typeof b === 'number' ? b : 0);
+    return { left: pick(screen.availLeft, screen.left), top: pick(screen.availTop, screen.top), width: pick(screen.availWidth, screen.width), height: pick(screen.availHeight, screen.height) };
+  }
+
+  /** The window features of window.open for a window at rect (width and height are the inside of the window). */
+  function screenWindowFeatures(rect) {
+    return 'popup,left=' + Math.round(rect.left) + ',top=' + Math.round(rect.top) + ',width=' + Math.round(rect.width) + ',height=' + Math.round(rect.height);
+  }
+
+  /** One name per screen, each different: its label, or fallback(number); a second screen with the same label gets " (2)". */
+  function screenNames(screens, fallback) {
+    const counts = {};
+    return screens.map((screen, index) => {
+      const base = String(screen.label || '').trim() || fallback(index + 1);
+      counts[base] = (counts[base] || 0) + 1;
+      return counts[base] > 1 ? base + ' (' + counts[base] + ')' : base;
+    });
+  }
+
+  /** The screen for the slides: the remembered name when that screen is there, else the first other screen than `current` (an external one first); -1 for none. */
+  function chooseScreen(names, screens, current, remembered) {
+    if (remembered && names.includes(remembered)) return names.indexOf(remembered);
+    const others = screens.map((screen, index) => index).filter(index => index !== current);
+    const external = others.find(index => screens[index].isInternal === false);
+    return external !== undefined ? external : others.length ? others[0] : -1;
+  }
+
+  /** What a change of the screens means for a window kept on the screen `name`: 'back', 'gone' or '' (nothing for it). */
+  function screenChange(before, after, name) {
+    if (!name) return '';
+    const was = before.includes(name), is = after.includes(name);
+    return was === is ? '' : is ? 'back' : 'gone';
+  }
+
+  /** The part of a screen's room `area` that a preset of the window for screen sharing takes (custom: { left, top, width } inside the area). */
+  function shareRegion(preset, area, custom) {
+    if (preset === 'full') return Object.assign({}, area);
+    if (preset === 'left') return { left: area.left, top: area.top, width: Math.floor(area.width / 2), height: area.height };
+    if (preset === 'custom' && custom) {
+      const left = Math.max(0, Math.min(area.width - 160, Math.round(custom.left) || 0)), top = Math.max(0, Math.min(area.height - 90, Math.round(custom.top) || 0));
+      const width = Math.max(160, Math.min(area.width - left, Math.round(custom.width) || area.width));
+      return { left: area.left + left, top: area.top + top, width, height: area.height - top };
+    }
+    return { left: area.left, top: area.top, width: Math.floor(area.width / 2), height: Math.floor(area.height / 2) };
+  }
+
+  const SHARE_PRESETS = ['quarter', 'left', 'full', 'custom'];
+
+  const screenPlacement = {
+    details: null,        // the browser's ScreenDetails, once allowed
+    names: [],            // the names of its screens (screenNames)
+    status: '',           // 'unsupported', 'prompt', 'granted' or 'denied'
+    hinted: false,        // the offer or the hint was shown in this page
+    placeOnHello: -1,     // the screen the audience window goes to when it says hello (it opened before the screens were read)
+    shareOnHello: false,  // the audience window is the window for screen sharing: its size again after a hello (it was opened, or reloaded)
+    placed: {},           // kind ('audience', 'confidence', ...) -> the screen name it was sent to in this page
+    dialog: null,
+    watching: false,
+
+    supported() { return typeof window.getScreenDetails === 'function'; },
+    /** The browser's answer for window management: 'unsupported', 'prompt', 'granted' or 'denied'. */
+    async permission() {
+      if (!this.supported()) return 'unsupported';
+      if (!navigator.permissions || !navigator.permissions.query) return 'prompt';
+      for (const name of ['window-management', 'window-placement']) {   // (the older name of Chrome 100 to 110)
+        try { return (await navigator.permissions.query({ name })).state; } catch (e) { /* the other name */ }
+      }
+      return 'prompt';
+    },
+    /** Reads the screens; ask: the browser may ask the person (needs a click). True when they could be read. */
+    async load(ask) {
+      if (this.details) { this.names = this.readNames(); return true; }
+      this.status = await this.permission();
+      if (this.status === 'unsupported' || this.status === 'denied' || (this.status === 'prompt' && !ask)) return false;
+      try { this.details = await window.getScreenDetails(); } catch (e) { this.status = 'denied'; return false; }
+      this.status = 'granted';
+      this.names = this.readNames();
+      this.details.addEventListener('screenschange', () => this.onScreensChange());
+      return true;
+    },
+    /** Presenting window, at start: the screens when the browser already allows it, and a watch on a second screen plugged in. */
+    start() {
+      if (sync.isAudience || !this.supported()) return;
+      this.load(false).then(() => this.renderDialog()).catch(() => {});
+      if (this.watching || !window.screen.addEventListener) return;
+      this.watching = true;
+      window.screen.addEventListener('change', () => { if (!this.details && window.screen.isExtended && peerWindow()) this.offer(); });   // (not allowed yet: offer it)
+    },
+    readNames() { return screenNames(this.details.screens, number => ui('screens.fallbackName', { number })); },
+    currentIndex() { return this.details ? this.details.screens.indexOf(this.details.currentScreen) : -1; },
+    remembered() { return storage.read(CONFIG.storageKeys.screens) || {}; },
+    /** Keeps the screen of a kind of window ('' is the audience window) in this browser. */
+    remember(view, name) {
+      const all = Object.assign({}, this.remembered());
+      if (name) all[view || 'audience'] = name; else delete all[view || 'audience'];
+      storage.write(CONFIG.storageKeys.screens, all);
+    },
+    /** The screen a window of `view` goes on ('' the audience window: also a best guess), or -1. */
+    targetOf(view) {
+      if (!this.details) return -1;
+      const saved = this.remembered()[view || 'audience'];
+      if (view) return saved ? this.names.indexOf(saved) : -1;
+      return chooseScreen(this.names, this.details.screens, this.currentIndex(), saved);
+    },
+    /** The window features for a new window of `view`: on its screen when known, else the usual size. */
+    features(view) {
+      const at = this.targetOf(view);
+      if (at < 0 || (!view && at === this.currentIndex())) return 'popup,width=1280,height=720';
+      this.placed[view || 'audience'] = this.names[at];
+      return screenWindowFeatures(screenRect(this.details.screens[at]));
+    },
+    /** The window of a kind ('' the audience window), or null. */
+    windowOf(view) {
+      if (!view) return peerWindow();
+      const item = extraWindows.of(view)[0];
+      return item ? item.win : null;
+    },
+    /** Sends a window to a screen; inside a click it goes full screen too (the click's right to it goes with the message). */
+    sendTo(win, index) {
+      if (!win || !this.details || !this.details.screens[index]) return;
+      const message = { source: MESSAGE_SOURCE, type: 'move', payload: Object.assign({ fullscreen: true }, screenRect(this.details.screens[index])) };
+      try { win.postMessage(message, { targetOrigin: '*', delegate: 'fullscreen' }); return; } catch (e) { /* no click to pass on, or an older browser */ }
+      postToWindow(win, 'move', message.payload);
+    },
+    /** Shows a kind of window on screen `index` and remembers it; false when that window is not open. */
+    showOn(view, index) {
+      const name = this.names[index];
+      if (!name) return false;
+      this.remember(view, name);
+      this.placed[view || 'audience'] = name;
+      if (!view) this.shareOnHello = false;
+      const win = this.windowOf(view);
+      this.sendTo(win, index);
+      return !!win;
+    },
+
+    /** After the presenter view opened the audience window: it goes to the projector, or the offer, or the hint (once per page). */
+    async afterOpen() {
+      this.placeOnHello = -1;
+      if (this.supported() && window.screen.isExtended === false) return;   // one screen: nothing to offer
+      if (await this.load(false)) {
+        const at = this.targetOf('');
+        if (at < 0 || at === this.currentIndex()) return;
+        this.placeOnHello = at;
+        return;
+      }
+      if (this.hinted) return;
+      this.hinted = true;
+      setTimeout(() => {
+        if (!peerWindow()) return;
+        if (this.status === 'prompt' && window.screen.isExtended) this.offer();
+        else showToast(ui('screens.hint'));
+      }, CONFIG.screens.toastDelayMs);
+    },
+    /** "A second screen is connected. Show the slides there?" with its button. */
+    offer() { showToast(ui('screens.offer'), null, { label: ui('screens.offerButton'), run: () => this.placeAudience(true) }); },
+    /** Asks for the screens when needed and sends the audience window to the projector. */
+    async placeAudience(ask) {
+      if (!(await this.load(ask))) { showToast(ui(this.status === 'denied' ? 'toast.moveNotAllowed' : 'screens.hint')); return; }
+      const at = this.targetOf('');
+      if (at < 0 || at === this.currentIndex()) { showToast(ui('toast.oneScreenOnly')); return; }
+      if (this.showOn('', at)) this.toastPlaced(at);
+      this.renderDialog();
+    },
+    /** "Slides on NAME." with a Full screen button (its click goes full screen on the projector). */
+    toastPlaced(index) {
+      showToast(ui('screens.placed', { name: this.names[index] }), null, { label: ui('screens.fullscreenButton'), run: () => this.sendTo(peerWindow(), index) });
+    },
+    /** The audience window said hello: its place (it opened before the screens were read, or came back) and its size for screen sharing. */
+    onAudienceHello() {
+      if (this.shareOnHello) { this.sendShare(); return; }
+      if (!this.details) return;
+      const at = this.placeOnHello >= 0 ? this.placeOnHello : this.names.indexOf(this.placed.audience || '');
+      this.placeOnHello = -1;
+      if (at < 0 || at === this.currentIndex()) return;
+      this.placed.audience = this.names[at];
+      this.sendTo(peerWindow(), at);
+      setTimeout(() => {
+        if (peerWindow() && !(audienceConnection.answer && audienceConnection.answer.isFullscreen)) this.toastPlaced(at);
+      }, CONFIG.screens.toastDelayMs);
+    },
+    /** A screen was plugged in or out: the windows kept on a screen that came back go there again; a calm note when one went. */
+    onScreensChange() {
+      const before = this.names;
+      this.names = this.readNames();
+      let note = '';
+      Object.keys(this.placed).forEach(kind => {
+        const name = this.placed[kind], view = kind === 'audience' ? '' : kind, change = screenChange(before, this.names, name);
+        if (change === 'back') { this.sendTo(this.windowOf(view), this.names.indexOf(name)); if (!view) note = ui('screens.back', { name }); }
+        if (change === 'gone' && !view) note = ui('screens.gone', { name });
+      });
+      if (!this.placed.audience && this.names.length > before.length && peerWindow() && !this.shareOnHello) {
+        const at = this.targetOf('');
+        if (at >= 0 && at !== this.currentIndex()) showToast(ui('screens.placedOffer', { name: this.names[at] }), null, { label: ui('screens.offerButton'), run: () => { this.showOn('', at); } });
+      } else if (note) {
+        const at = this.names.indexOf(this.placed.audience);
+        if (at >= 0 && peerWindow()) showToast(note, null, { label: ui('screens.fullscreenButton'), run: () => this.sendTo(peerWindow(), at) });
+        else showToast(note);
+      }
+      this.renderDialog();
+    },
+
+    /** Identify: a big number on every screen for a moment (here, and a small window on each other screen; a browser may allow only one per click). */
+    identify() {
+      if (!this.details) return;
+      const current = this.currentIndex();
+      this.details.screens.forEach((screen, index) => {
+        const number = String(index + 1);
+        if (index === current) {
+          const mark = document.createElement('div');
+          mark.className = 'screen-number';
+          mark.textContent = number;
+          deck.appendChild(mark);
+          setTimeout(() => mark.remove(), CONFIG.screens.identifyMs);
+          return;
+        }
+        const rect = screenRect(screen), size = 320;
+        let win = null;
+        try { win = window.open('', 'presentation-identify-' + index, screenWindowFeatures({ left: rect.left + (rect.width - size) / 2, top: rect.top + (rect.height - size) / 2, width: size, height: size })); } catch (e) { /* blocked */ }
+        if (!win) return;
+        try {
+          win.document.write('<!DOCTYPE html><title>' + number + '</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#111;color:#fff;font:700 220px/1 system-ui,sans-serif">' + number + '</body>');
+          win.document.close();
+        } catch (e) { /* another origin: the window stays empty */ }
+        setTimeout(() => { try { win.close(); } catch (e) { /* gone */ } }, CONFIG.screens.identifyMs);
+      });
+    },
+
+    /* ---- The window for screen sharing ---- */
+    /** The saved preset and custom place ({ preset, left, top, width }). */
+    shareChoice() {
+      const saved = storage.read(CONFIG.storageKeys.shareWindow) || {};
+      return { preset: SHARE_PRESETS.includes(saved.preset) ? saved.preset : 'quarter', left: Number(saved.left) || 0, top: Number(saved.top) || 0, width: Number(saved.width) || 1280 };
+    },
+    /** The room of the screen this window is on (screen coordinates, without the taskbar). */
+    currentArea() {
+      if (this.details && this.details.currentScreen) return screenRect(this.details.currentScreen);
+      return screenRect(window.screen);
+    },
+    /** The region of the chosen preset on this screen. */
+    shareTarget() {
+      const choice = this.shareChoice();
+      return shareRegion(choice.preset, this.currentArea(), choice);
+    },
+    /** Sends the audience window its region: it takes its own frame off and sizes its inside to 16:9 (shareWindowPlan). */
+    sendShare() {
+      const win = peerWindow();
+      if (win) postToWindow(win, 'share', this.shareTarget());
+    },
+    /** Opens the audience window as the window for screen sharing on this screen, or moves the one that is open. */
+    openShare() {
+      const region = this.shareTarget();
+      this.shareOnHello = true;
+      delete this.placed.audience;
+      if (peerWindow()) {
+        this.sendShare();
+      } else {
+        const url = new URL(audienceUrl());
+        url.searchParams.set('share', '1');
+        const guess = shareWindowPlan(region, CONFIG.screens.popupFrame, window.devicePixelRatio || 1);   // (a first guess of the popup's frame; the window corrects it itself)
+        sync.helloReceived = false;
+        sync.audienceWindow = window.open(url.href, 'presentation-audience', screenWindowFeatures({ left: guess.left, top: guess.top, width: guess.width, height: guess.height }));
+        audienceConnection.onOpened();
+        if (!sync.audienceWindow) { showToast(ui('toast.popupBlocked')); return; }
+      }
+      showPresenterView();
+      showToast(ui('share.opened', { title: ui('share.windowTitle') }));
+    },
+
+    /* ---- The Screens dialog (More › Screens…, the Tech check, Settings) ---- */
+    /** Opens the dialog; share: the keyboard starts at the window for screen sharing. */
+    openDialog(share) {
+      if (!this.dialog) this.buildDialog();
+      this.renderDialog();
+      modalWindow.show(this.dialog, this.dialog.querySelector(share ? '.screen-share-open' : '.second-card'));
+      if (this.supported() && !this.details) this.load(false).then(() => this.renderDialog()).catch(() => {});
+    },
+    closeDialog() { if (this.dialog && !this.dialog.hidden) modalWindow.hide(this.dialog); },
+    /** Builds the dialog: the screens, Identify, the windows and where they show, the window for screen sharing. */
+    buildDialog() {
+      const element = this.dialog = document.createElement('div');
+      element.className = 'second-window screen-picker';
+      element.hidden = true;
+      element.setAttribute('aria-labelledby', 'screenPickerTitle');
+      modalWindow.wire(element, () => this.closeDialog());
+      element.innerHTML =
+        '<div class="second-card" tabindex="-1">' +
+          '<div class="second-bar"><h2 id="screenPickerTitle" data-ui="screens.title"></h2><button type="button" class="second-close" data-ui="screens.close"></button></div>' +
+          '<p class="second-note screen-state"></p>' +
+          '<div class="screen-ask" hidden><button type="button" class="screen-allow second-open" data-ui="screens.allow"></button></div>' +
+          '<ul class="second-open-list screen-list"></ul>' +
+          '<div class="screen-identify-row" hidden><button type="button" class="screen-identify" data-ui="screens.identify"></button></div>' +
+          '<div class="screen-windows" hidden><h3 data-ui="screens.windowsHeading"></h3><ul class="second-open-list screen-window-list"></ul></div>' +
+          '<div class="screen-share"><h3 data-ui="share.heading"></h3><p class="second-note" data-ui="share.note"></p>' +
+            '<fieldset class="second-layouts screen-share-presets"><legend data-ui="share.region"></legend>' +
+              SHARE_PRESETS.map(preset => '<label><input type="radio" name="sharePreset" value="' + preset + '"> <span data-ui="share.' + preset + '"></span></label>').join('') +
+              '<div class="screen-share-custom">' + ['left', 'top', 'width'].map(field => '<label><span data-ui="share.custom' + field[0].toUpperCase() + field.slice(1) + '"></span> <input type="number" min="0" step="10" data-share="' + field + '"></label>').join('') + '</div>' +
+            '</fieldset>' +
+            '<div class="second-actions"><button type="button" class="screen-share-open second-open" data-ui="share.open"></button></div></div>' +
+        '</div>';
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      element.querySelector('.second-close').addEventListener('click', () => this.closeDialog());
+      element.querySelector('.screen-allow').addEventListener('click', () => this.load(true).then(() => this.renderDialog()));
+      element.querySelector('.screen-identify').addEventListener('click', () => this.identify());
+      element.querySelector('.screen-window-list').addEventListener('change', event => {
+        const select = event.target.closest('select[data-view]');
+        if (!select) return;
+        const view = select.dataset.view, index = Number(select.value);
+        if (index < 0) { this.remember(view, ''); delete this.placed[view || 'audience']; return; }
+        if (this.showOn(view, index)) showToast(ui('toast.sentToProjector'));
+        else if (!view) showToast(ui('toast.audienceNotOpen'));   // (kept for when it opens)
+      });
+      const saveShare = () => {
+        const choice = { preset: (element.querySelector('[name="sharePreset"]:checked') || {}).value || 'quarter' };
+        element.querySelectorAll('[data-share]').forEach(input => { choice[input.dataset.share] = Number(input.value) || 0; });
+        storage.write(CONFIG.storageKeys.shareWindow, choice);
+        element.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+      };
+      element.querySelector('.screen-share').addEventListener('change', saveShare);
+      element.querySelector('.screen-share-open').addEventListener('click', () => { saveShare(); this.closeDialog(); this.openShare(); });
+      element.addEventListener('click', event => { if (event.target === element) this.closeDialog(); });
+    },
+    /** The dialog's state, screens, windows and the saved preset. */
+    renderDialog() {
+      const element = this.dialog;
+      if (!element) return;
+      const ready = !!this.details;
+      const state = !this.supported() ? 'screens.unsupported' : this.status === 'denied' ? 'screens.denied' : ready ? 'screens.note' : 'screens.askNote';
+      element.querySelector('.screen-state').textContent = ui(state);
+      element.querySelector('.screen-ask').hidden = ready || !this.supported() || this.status === 'denied';
+      element.querySelector('.screen-identify-row').hidden = !ready;
+      const current = this.currentIndex();
+      const screens = ready ? this.details.screens : [];
+      element.querySelector('.screen-list').innerHTML = screens.map((screen, index) =>
+        '<li><span><b class="screen-badge">' + (index + 1) + '</b> ' + escapeHtml(this.names[index]) + ' <small>' + escapeHtml(ui('screens.size', { width: screen.width, height: screen.height })) +
+        (index === current ? ' · ' + escapeHtml(ui('screens.thisScreen')) : '') + (screen.isPrimary ? ' · ' + escapeHtml(ui('screens.primary')) : '') + '</small></span></li>').join('');
+      const kinds = [''].concat(extraWindows.alive().map(item => item.view).filter((view, at, all) => WINDOW_KINDS[view].single && all.indexOf(view) === at));
+      const saved = this.remembered();
+      const options = '<option value="-1">' + escapeHtml(ui('screens.keepHere')) + '</option>' + screens.map((screen, index) => '<option value="' + index + '">' + (index + 1) + ' · ' + escapeHtml(this.names[index]) + '</option>').join('');
+      element.querySelector('.screen-windows').hidden = !ready;
+      element.querySelector('.screen-window-list').innerHTML = !ready ? '' : kinds.map(view =>
+        '<li><span>' + escapeHtml(view ? ui(WINDOW_KINDS[view].title) : ui('screens.audienceWindow')) + '</span><select data-view="' + view + '" aria-label="' + escapeHtml(ui('screens.whereLabel')) + '">' + options + '</select></li>').join('');
+      element.querySelectorAll('.screen-window-list select').forEach(select => {
+        const view = select.dataset.view, name = this.placed[view || 'audience'] || saved[view || 'audience'];
+        select.value = String(name ? this.names.indexOf(name) : -1);
+      });
+      const choice = this.shareChoice();
+      element.querySelectorAll('[name="sharePreset"]').forEach(radio => { radio.checked = radio.value === choice.preset; });
+      element.querySelectorAll('[data-share]').forEach(input => { input.value = choice[input.dataset.share]; });
+      element.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+    },
+  };
+  screenPlacement.start();
   /* ---- The broadcast overlay (round 34B; js 12c broadcastOverlay) ----
      More › Broadcast overlay… (?view=overlay): a window made to be captured (OBS and others: window or browser capture) that shows
      only lower thirds: the speaker's name and role (data-speaker; data-speaker-roles on #deck gives the role), the chapter's
@@ -36823,6 +37331,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
+      if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
@@ -68698,12 +69207,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
   }
 
-  function moveAudienceWindow(target) {
+  /** Moves this window to the place the presenter chose (another screen); full screen there when the presenter's click came with the message. */
+  async function moveAudienceWindow(target) {
+    leaveShareLook();
+    if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) { /* already out */ } }
     try {
       window.moveTo(target.left, target.top);
       window.resizeTo(target.width, target.height);
     } catch (e) { /* not allowed */ }
+    if (target.fullscreen && root.requestFullscreen) {
+      try { await root.requestFullscreen(); hideFullscreenHint(); return; } catch (e) { /* no click passed on: the hint asks for one */ }
+    }
     showFullscreenHint();
+  }
+
+  /** The window for screen sharing (Teams, Zoom): the window's place and outer size so its inside is exactly the slide's shape
+      (CONFIG.stage) inside `region`, in whole device pixels where it can; frame: the window's border and bar (outer minus inner size). */
+  function shareWindowPlan(region, frame, ratio) {
+    const dpr = ratio > 0 ? ratio : 1;
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    const unitW = CONFIG.stage.width / gcd(CONFIG.stage.width, CONFIG.stage.height), unitH = CONFIG.stage.height / gcd(CONFIG.stage.width, CONFIG.stage.height);
+    const roomW = Math.max(unitW, region.width - frame.width), roomH = Math.max(unitH, region.height - frame.height);
+    const most = Math.max(1, Math.floor(Math.min(roomW * dpr / unitW, roomH * dpr / unitH)));
+    const whole = value => Math.abs(value - Math.round(value)) < 1e-6;
+    let k = most;
+    for (let step = most; step > Math.max(0, most - 400); step--) {   // (the largest size whose device pixels are whole CSS pixels too: no blurred edge)
+      if (whole(step * unitW / dpr) && whole(step * unitH / dpr)) { k = step; break; }
+    }
+    const width = Math.round(k * unitW / dpr), height = Math.round(k * unitH / dpr);
+    return { left: region.left, top: region.top, width, height, outerWidth: width + frame.width, outerHeight: height + frame.height };
+  }
+
+  /** This audience window becomes the window for screen sharing: its title, no controls or hint, and its inside sized to the slide in `region`. */
+  function applyShareWindow(region) {
+    deck.classList.add('is-share-window');
+    document.title = ui('share.windowTitle');
+    hideFullscreenHint();
+    const place = () => {
+      const plan = shareWindowPlan(region, { width: Math.max(0, window.outerWidth - window.innerWidth), height: Math.max(0, window.outerHeight - window.innerHeight) }, window.devicePixelRatio);
+      try { window.moveTo(plan.left, plan.top); window.resizeTo(plan.outerWidth, plan.outerHeight); } catch (e) { /* not allowed */ }
+      return plan;
+    };
+    const fit = () => {
+      const plan = place();
+      setTimeout(() => { if (Math.abs(window.innerWidth - plan.width) > 1 || Math.abs(window.innerHeight - plan.height) > 1) place(); }, CONFIG.audience.shareSettleMs);   // (the frame can change once the window has its size)
+    };
+    if (document.fullscreenElement) document.exitFullscreen().then(fit, fit);
+    else fit();
+  }
+  /** Back to an ordinary audience window (it was sent to a screen). */
+  function leaveShareLook() {
+    if (!deck.classList.contains('is-share-window')) return;
+    deck.classList.remove('is-share-window');
+    document.title = DEFAULT_TITLE + ' · ' + ui('audience.windowTitle');
   }
 
   function setUpAudienceWindow() {
@@ -68716,6 +69272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fullscreenHint.addEventListener('click', () => { hideFullscreenHint(); toggleFullscreen(); });
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
+    if (PAGE_PARAMS.get('share') === '1' && !sync.view) { deck.classList.add('is-share-window'); document.title = ui('share.windowTitle'); hideFullscreenHint(); }   // the window for screen sharing (its size comes with the presenter's share message)
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideFullscreenHint(); });
     document.addEventListener('keydown', hideFullscreenHint);
     window.addEventListener('resize', () => { if (window.innerHeight >= screen.height - 2) hideFullscreenHint(); });   // F11 full screen

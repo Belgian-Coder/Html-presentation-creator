@@ -1,5 +1,5 @@
 //@ Section 21: the audience window (?audience=1).
-//@ uses: deck, CONFIG, sync, stage, peerWindow, sendToPeer, presenter, DEFAULT_TITLE (from 02-state, 01-config, 05-sync, 10-timer)
+//@ uses: deck, root, CONFIG, sync, stage, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui (from 02-state, 01-config, 05-sync, 10-timer, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)
@@ -17,12 +17,59 @@
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
   }
 
-  function moveAudienceWindow(target) {
+  /** Moves this window to the place the presenter chose (another screen); full screen there when the presenter's click came with the message. */
+  async function moveAudienceWindow(target) {
+    leaveShareLook();
+    if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) { /* already out */ } }
     try {
       window.moveTo(target.left, target.top);
       window.resizeTo(target.width, target.height);
     } catch (e) { /* not allowed */ }
+    if (target.fullscreen && root.requestFullscreen) {
+      try { await root.requestFullscreen(); hideFullscreenHint(); return; } catch (e) { /* no click passed on: the hint asks for one */ }
+    }
     showFullscreenHint();
+  }
+
+  /** The window for screen sharing (Teams, Zoom): the window's place and outer size so its inside is exactly the slide's shape
+      (CONFIG.stage) inside `region`, in whole device pixels where it can; frame: the window's border and bar (outer minus inner size). */
+  function shareWindowPlan(region, frame, ratio) {
+    const dpr = ratio > 0 ? ratio : 1;
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    const unitW = CONFIG.stage.width / gcd(CONFIG.stage.width, CONFIG.stage.height), unitH = CONFIG.stage.height / gcd(CONFIG.stage.width, CONFIG.stage.height);
+    const roomW = Math.max(unitW, region.width - frame.width), roomH = Math.max(unitH, region.height - frame.height);
+    const most = Math.max(1, Math.floor(Math.min(roomW * dpr / unitW, roomH * dpr / unitH)));
+    const whole = value => Math.abs(value - Math.round(value)) < 1e-6;
+    let k = most;
+    for (let step = most; step > Math.max(0, most - 400); step--) {   // (the largest size whose device pixels are whole CSS pixels too: no blurred edge)
+      if (whole(step * unitW / dpr) && whole(step * unitH / dpr)) { k = step; break; }
+    }
+    const width = Math.round(k * unitW / dpr), height = Math.round(k * unitH / dpr);
+    return { left: region.left, top: region.top, width, height, outerWidth: width + frame.width, outerHeight: height + frame.height };
+  }
+
+  /** This audience window becomes the window for screen sharing: its title, no controls or hint, and its inside sized to the slide in `region`. */
+  function applyShareWindow(region) {
+    deck.classList.add('is-share-window');
+    document.title = ui('share.windowTitle');
+    hideFullscreenHint();
+    const place = () => {
+      const plan = shareWindowPlan(region, { width: Math.max(0, window.outerWidth - window.innerWidth), height: Math.max(0, window.outerHeight - window.innerHeight) }, window.devicePixelRatio);
+      try { window.moveTo(plan.left, plan.top); window.resizeTo(plan.outerWidth, plan.outerHeight); } catch (e) { /* not allowed */ }
+      return plan;
+    };
+    const fit = () => {
+      const plan = place();
+      setTimeout(() => { if (Math.abs(window.innerWidth - plan.width) > 1 || Math.abs(window.innerHeight - plan.height) > 1) place(); }, CONFIG.audience.shareSettleMs);   // (the frame can change once the window has its size)
+    };
+    if (document.fullscreenElement) document.exitFullscreen().then(fit, fit);
+    else fit();
+  }
+  /** Back to an ordinary audience window (it was sent to a screen). */
+  function leaveShareLook() {
+    if (!deck.classList.contains('is-share-window')) return;
+    deck.classList.remove('is-share-window');
+    document.title = DEFAULT_TITLE + ' · ' + ui('audience.windowTitle');
   }
 
   function setUpAudienceWindow() {
@@ -35,6 +82,7 @@
     fullscreenHint.addEventListener('click', () => { hideFullscreenHint(); toggleFullscreen(); });
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
+    if (PAGE_PARAMS.get('share') === '1' && !sync.view) { deck.classList.add('is-share-window'); document.title = ui('share.windowTitle'); hideFullscreenHint(); }   // the window for screen sharing (its size comes with the presenter's share message)
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideFullscreenHint(); });
     document.addEventListener('keydown', hideFullscreenHint);
     window.addEventListener('resize', () => { if (window.innerHeight >= screen.height - 2) hideFullscreenHint(); });   // F11 full screen

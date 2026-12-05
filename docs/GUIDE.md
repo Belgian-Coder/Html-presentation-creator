@@ -85,7 +85,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 Press **P**. Use it with a projector: set Windows to **Extend** these displays (Windows key + P) first.
 
 1. A second window opens. This is what the audience sees. If the browser blocks it, the presenter view opens anyway: press **Open audience window** in the message.
-2. Drag it to the projector, or click **Move to projector** (*More* list). Click in it and press **F**.
+2. In Chrome or Edge it opens on the projector by itself once you allowed it (see **Two screens**). Elsewhere, drag it to the projector, click in it and press **F**.
 3. Present from the first window. The audience window follows every click.
 
 ![Presenter view](presenter-view.png)
@@ -110,7 +110,8 @@ What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom** 
 | Reset, Rehearse, Voice | Reset the timer. Record a run. Record your voice in the run |
 | Log | The event log of the talk |
 | Tech check | A pass or fail test before the talk |
-| Open audience window, Projector | Open the audience window. Move it to the projector |
+| Open audience window, Screens… | Open the audience window. Choose the screen of each window |
+| Window for screen sharing… | A window with only the slide, for Teams or Zoom |
 | Chapters | The chapter list |
 | Second audience window… | Another language for a second screen |
 | Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay… | The extra windows below |
@@ -155,6 +156,28 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 **Tech check.** *More › Tech check…* (or in Settings) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
 
 **Time recovery.** When the talk runs late and chapters ahead are marked *can be left out*, a box under the next cue says how far behind you are and which chapters would win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
+
+### Two screens
+
+In Chrome or Edge on a computer, the presenter view puts the slides on the projector for you.
+
+1. Set Windows to **Extend** (Windows key + P) and press **P**.
+2. The first time, a message offers **Show slides there**. The browser then asks once to manage windows on your screens. Allow it.
+3. The audience window opens on the projector. Press **Full screen** in the message: your click makes it full screen there.
+
+The choice is kept per screen name, so the same projector next time gets the slides at once. *More › Screens…* (also in the Tech check and *Settings › Screens and screen sharing…*) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows; they open there next time too.
+
+**Unplugged during the talk.** A calm note says the projector is gone; the slides window stays open. Plug it back in and the slides go back there. Press **Full screen** in the note.
+
+**Limits.** Only Chrome and Edge on a computer (not Firefox, Safari or phones). The browser asks once; if you said no, allow *Window management* in the site settings (the icon left of the address). Full screen always needs one click. It works from a file on your disk too: the browser treats a local file as a safe page and asks the same question. Without it, the presenter view works as before: drag the slides window to the projector and press **F11** there.
+
+**Share in Teams or Zoom.** *More › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px). The inside of the window is exactly 16:9, so the slide fills it with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*. Your choice is kept.
+
+1. Open the window, then keep the presenter view (and the meeting) beside it.
+2. In Teams or Zoom choose **Share › Window** and pick *Slides – share this window*. Share the window, not the whole screen: people then never see your notes.
+3. Teams in Edge can also share a browser tab instead; then use the slides tab itself.
+
+Limits: a browser popup keeps a thin address bar at the top; it is not part of the slide, but some meeting apps show it. Moving or resizing the window by hand undoes the exact 16:9. Open the dialog again to put it right.
 
 ### Extra windows
 
