@@ -1162,6 +1162,24 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-line-draw.fx-live.is-done .callout span { transform: translateX(calc(-50% + var(--shift, 0px))); }
 .fx-line-draw.fx-live.is-done .dot { offset-distance: 100%; opacity: 1; }
 
+/* story steps (data-chart-focus on an empty click item): the chart glides to a range, the rest dims, a bubble gives the value at its end */
+.fx-line-draw .fx-line-focus { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-line-draw .line-focus { fill: none; stroke: var(--color-accent); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.fx-line-draw .line-focus, .fx-line-draw .area-focus, .fx-line-draw .focus-callout span { opacity: 0; }
+.fx-line-draw .focus-callout { position: absolute; width: 0; height: 0; pointer-events: none; }
+.fx-line-draw .focus-callout span { position: absolute; left: 0; bottom: 20px; transform: translateX(calc(-50% + var(--shift, 0px))); white-space: nowrap; padding: 10px 20px;
+  border-radius: calc(14px * var(--radius-scale)); background: var(--color-text); color: var(--color-background); font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.2; box-shadow: 0 10px 22px rgb(0 0 0 / .28); }
+.fx-line-draw .focus-callout span::after { content: ""; position: absolute; top: 100%; left: calc(50% - var(--shift, 0px)); margin-left: -8px; border: 8px solid transparent; border-top-color: var(--color-text); border-bottom: 0; }
+.fx-line-draw.fx-live :is(.line, .area, .pt, .dot, .line-focus, .area-focus, .callout span, .focus-callout span), .fx-line-draw.fx-live li :is(span, b) { transition: opacity .6s var(--ease-out); }
+.fx-line-draw.is-zoomed .fx-line-draw-plot { clip-path: inset(-240px 0 -40px 0); }
+.fx-line-draw.is-done.is-focused .line { opacity: .3; }
+.fx-line-draw.is-done.is-focused .area { opacity: .25; }
+.fx-line-draw.is-done.is-focused :is(.line-focus, .area-focus, .focus-callout span) { opacity: 1; }
+.fx-line-draw.is-done.is-focused .pt.is-dim, .fx-line-draw.is-done.is-focused .callout.is-dim span { opacity: .3; }
+.fx-line-draw.is-done.is-focused .callout.is-hidden span, .fx-line-draw.is-done.is-focused .dot, .fx-line-draw.is-done.is-zoomed .dot { opacity: 0; }
+.fx-line-draw.is-focused li.is-focus-dim :is(span, b) { opacity: .4; }
+.fx-line-draw.fx-instant * { transition: none !important; }
+
 @keyframes fx-line-draw-trace { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
 @keyframes fx-line-draw-ride { from { offset-distance: 0%; opacity: 1; } to { offset-distance: 100%; opacity: 1; } }
 @keyframes fx-line-draw-glow { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-accent) 14%, transparent), 0 0 40px 14px color-mix(in srgb, var(--color-accent) 70%, transparent); } }
@@ -1171,6 +1189,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-line-draw .dot { animation: none !important; }
+  html:not(.force-motion) .fx-line-draw * { transition: none !important; }
 }
 
 /* ---- fx-funnel: conversion funnel, stages drop in one per click, conversion badges between them ---- */
@@ -7035,7 +7054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .fx-heads { font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-heads .fx-cells > span { padding-inline: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-cells { display: grid; gap: 4px; min-width: 0; }   /* (a row with several values: one cell each; the widths come with the list) */
-.fx-cells input { min-width: 0; padding-inline: 6px; }
+.fx-cells :is(input, select) { min-width: 0; padding-inline: 6px; }
 .fx-cells input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
 .fx-row.is-lifted { opacity: .35; }
 .fx-grip { display: grid; place-items: center; width: 18px; height: 28px; color: var(--color-text-muted); cursor: grab; touch-action: none; border-radius: var(--r-sm); }
@@ -8612,6 +8631,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </aside>
     </section>
 
+    <!-- TEMPLATE · line chart story: each click zooms to a range of months (an empty click item with data-chart-focus="Mar-May", one month "Jun" or "all"); the number with data-focus-number counts to the value in focus -->
+    <section class="scene" data-name="template-line-story" data-category="numbers" data-keywords="line chart story zoom focus trend months steps" data-title="Template: line chart story" data-estimate="60">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Growth story</div>
+        <h2 class="reveal" style="--order:1"><span class="highlight"><span class="count-up" data-to="94" data-focus-number>94</span>k</span> users this year</h2>
+        <div class="fx-line-draw reveal" style="--order:2">
+          <ul>
+            <li><span>Jan</span><b>12</b></li>
+            <li><span>Feb</span><b>18</b></li>
+            <li data-callout="Launch"><span>Mar</span><b>31</b></li>
+            <li><span>Apr</span><b>29</b></li>
+            <li><span>May</span><b>46</b></li>
+            <li><span>Jun</span><b>58</b></li>
+            <li><span>Jul</span><b>71</b></li>
+            <li data-callout="Record"><span>Aug</span><b>94</b></li>
+          </ul>
+          <span class="fx-line-focus" data-reveal-step="1" data-chart-focus="Mar-May"></span>
+          <span class="fx-line-focus" data-reveal-step="2" data-chart-focus="Jun-Aug"></span>
+          <span class="fx-line-focus" data-reveal-step="3" data-chart-focus="all"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Click 1: the launch months. Click 2: the summer climb. Click 3: the whole year again.</p>
+        <p>To change it: Element tab, Effect, Story steps (one click each: From and To, or one point).</p>
+      </aside>
+    </section>
+
     <!-- TEMPLATE · conversion funnel: change each stage name and number (4 or 5 stages); the percentages between stages are worked out for you -->
     <section class="scene" data-name="template-funnel" data-category="numbers" data-keywords="funnel conversion sales pipeline" data-title="Template: conversion funnel" data-estimate="40">
       <div class="content">
@@ -10023,6 +10069,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     "Equation": ["Équation", "Formule"],
     "Fireworks finale": ["Final en feu d’artifice", "Vuurwerkfinale"],
     "Image and text": ["Image et texte", "Beeld en tekst"],
+    "Line chart story": ["Courbe racontée", "Lijngrafiek als verhaal"],
     "Line that draws itself": ["Ligne qui se dessine", "Lijn die zichzelf tekent"],
     "Map with pins": ["Carte avec repères", "Kaart met spelden"],
     "Morph (after)": ["Morphing (après)", "Morph (na)"],
@@ -10065,6 +10112,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     "Growth": ["Croissance", "Groei"],
     "Users,": ["Utilisateurs,", "Gebruikers,"],
     "month by month": ["mois par mois", "maand per maand"],
+    "Growth story": ["Histoire de croissance", "Groeiverhaal"],
+    "users this year": ["utilisateurs cette année", "gebruikers dit jaar"],
     "Jan": ["janv", "jan"],
     "Feb": ["févr", "feb"],
     "Mar": ["mars", "mrt"],
@@ -11522,6 +11571,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.fx.fireworks": "sends more fireworks",
   "cue.fxWaits": "waits for your click",
   "cue.fx.odometer": "rolls the number to {target}",
+  "cue.fx.lineFocus": "moves the line chart to its next focus",
   "cue.fx.wheel": "spins the wheel",
   "cue.fx.emojiRain": "sends a shower of emoji",
   "cue.fx.scratch": "scratches off the foil",
@@ -12972,6 +13022,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.set.tableNote": "One row per line, cells split by | (or pasted from a spreadsheet). First row: the periods; first cell: the item.",
   "fx.set.points": "Points",
   "fx.set.pointsNote": "One per line: label: number, then | and words for a bubble (Mar: 31 | Launch).",
+  "fx.set.storySteps": "Story steps",
+  "fx.set.storyStepsNote": "One click each: the chart zooms to a range (From and To) or one point (From only), dims the rest and shows the value at its end. Whole chart zooms back out.",
+  "fx.set.focusFrom": "From",
+  "fx.set.focusTo": "To",
+  "fx.set.focusAll": "Whole chart",
+  "fx.set.focusOne": "(one point)",
   "fx.set.stages": "Stages",
   "fx.set.stagesNote": "One per line: name: number, largest first (2 to 6). One click each. Decimals and thousands as in the presentation's language.",
   "fx.set.weeks": "Weeks",
@@ -13034,6 +13090,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.set.zoom": "Zoom into each spot (1.1 to 4)",
   "fx.set.bursts": "Extra bursts (clicks)",
   "fx.hint.liveNumber": "While presenting, hover the number to change it live (not saved).",
+  "fx.hint.lineStory": "Story steps zoom the chart one click at a time. A count-up on the slide with data-focus-number counts to the value in focus.",
   "fx.hint.barRace": "Each click moves to the next period; the clicks follow the number of periods.",
   "fx.hint.kanban": "Every card starts in the first lane; each click moves one card one lane on.",
   "fx.hint.ranking": "The rows start in their starting places; each click moves one row to its final place, from the last up.",
@@ -16932,6 +16989,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "cue.fx.fireworks": "stuurt meer vuurwerk",
 "cue.fx.interval": "toont de volgende groep",
 "cue.fx.odometer": "rolt het getal naar {target}",
+"cue.fx.lineFocus": "zoomt de lijngrafiek naar de volgende focus",
 "cue.fx.sankey": "volgt de volgende bron door de stroom",
 "cue.fx.scratch": "krast de folie weg",
 "cue.fx.timer": "start de klok",
@@ -18108,6 +18166,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "cue.fx.fireworks": "lance d’autres feux d’artifice",
 "cue.fx.interval": "affiche le groupe suivant",
 "cue.fx.odometer": "fait défiler le nombre jusqu’à {target}",
+"cue.fx.lineFocus": "amène la courbe sur le point suivant",
 "cue.fx.sankey": "suit la source suivante dans le flux",
 "cue.fx.scratch": "gratte la pellicule",
 "cue.fx.timer": "lance le chrono",
@@ -24418,17 +24477,83 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
 
-  /* ---- fx-line-draw: a line chart that draws itself (glowing dot, fading area, callout bubbles) ---- */
+  /* ---- fx-line-draw: a line chart that draws itself (glowing dot, fading area, callout bubbles) ----
+     Story steps: an empty click item inside it with data-chart-focus="Mar-Jun" (a range of its categories), "Mar" (one point)
+     or "all" (the whole chart again). On that click the chart glides (LINE_FOCUS_MS) to the focus with a point of context on
+     each side, dims the rest, and a bubble at the focus end gives its value (and the change over a range; data-focus-text
+     gives own words). A count-up on the slide with data-focus-number counts to the value at the focus end. step() is the
+     one way in (applyCueState calls it): Back, a still copy and less motion set the state at once. */
+  const LINE_FOCUS_MS = 600;
+  /** A story step's focus on a chart with the category names `labels`: { all: true } for "all" (or nothing), { from, to } (indexes,
+      from <= to) for "Mar-Jun" or "Mar", or null when it names no category. A whole name counts first (it may hold a dash:
+      "2023-24"), then the text is cut at a dash, "..", "to", "tot", "à" or an arrow; a number from 1 counts when no name matches. */
+  function lineFocusRange(text, labels) {
+    const clean = value => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const wanted = clean(text);
+    if (!wanted || wanted === 'all') return { all: true };
+    const names = labels.map(clean);
+    const find = part => {
+      const name = clean(part), at = names.indexOf(name);
+      if (at >= 0 || !/^\d+$/.test(name)) return at;
+      return Number(name) >= 1 && Number(name) <= names.length ? Number(name) - 1 : -1;
+    };
+    const whole = find(wanted);
+    if (whole >= 0) return { from: whole, to: whole };
+    const cut = /\s*(?:[-\u2010-\u2015\u2192]|\.\.)\s*|\s+(?:to|tot|à|bis)\s+/g;
+    for (let found = cut.exec(wanted); found; found = cut.exec(wanted)) {
+      const left = find(wanted.slice(0, found.index)), right = find(wanted.slice(found.index + found[0].length));
+      if (left >= 0 && right >= 0) return { from: Math.min(left, right), to: Math.max(left, right) };
+    }
+    return null;
+  }
+  /** What the chart shows for a focus (`range` from lineFocusRange) on `count` points: focused, zoomed, the focus (from, to), the points
+      in view (lo to hi: one point of context on each side, at least three) and its x range in point units (a, b; the whole chart is -0.5 to count - 0.5). */
+  function lineFocusView(count, range) {
+    if (!range || range.all || count < 2) return { focused: false, zoomed: false, from: 0, to: Math.max(0, count - 1), lo: 0, hi: Math.max(0, count - 1), a: -0.5, b: count - 0.5 };
+    const from = Math.min(Math.max(0, range.from), count - 1), to = Math.min(Math.max(from, range.to), count - 1);
+    let lo = Math.max(0, from - 1), hi = Math.min(count - 1, to + 1);
+    if (hi - lo < 2) { hi = Math.min(count - 1, lo + 2); lo = Math.max(0, hi - 2); }
+    return { focused: true, zoomed: lo > 0 || hi < count - 1, from, to, lo, hi, a: lo - 0.5, b: hi + 0.5 };
+  }
+  /** The story step on show at click `step`: the one of `steps` ({ step, ... }) with the highest click up to `step`, or null. */
+  function lineFocusAt(steps, step) {
+    let found = null;
+    steps.forEach(entry => { if (entry.step > 0 && entry.step <= step && (!found || entry.step >= found.step)) found = entry; });
+    return found;
+  }
+  /** The words of the focus bubble: the value at the focus end as written ("1,2 M€"), over a range with the change from its start ("58 (+87%)"). */
+  function lineFocusNote(points, view) {
+    const end = points[view.to], start = points[view.from];
+    if (!end) return '';
+    if (view.from === view.to || !start || !start.value) return end.text;
+    const change = Math.round((end.value - start.value) / Math.abs(start.value) * 100);
+    return end.text + ' (' + (change < 0 ? '\u2212' : '+') + percentText(Math.abs(change)) + ')';
+  }
+
   let lineDrawCount = 0;   // makes the gradient name of each chart unique
   effects.push({
     name: 'line-draw',
     selector: '.fx-line-draw',
+    cue: 'cue.fx.lineFocus',
+    /** The state kept on the element. */
+    state(el) {
+      if (!el._fx) el._fx = { points: [], parts: null, width: 1280, base: 344, view: null, shown: null, raf: 0, numberRaf: 0, numberAt: null, lastStep: -1 };
+      return el._fx;
+    },
+    /** The story steps: { step, focus, text } of the click items with data-chart-focus inside it. */
+    focusSteps(el) {
+      return Array.from(el.querySelectorAll('[data-chart-focus][data-reveal-step]')).map(item => ({ step: revealStepOf(item), focus: item.getAttribute('data-chart-focus') || '', text: item.getAttribute('data-focus-text') || '' }));
+    },
     /** Reads the list (label, number, data-callout) and draws the chart as run-time SVG and HTML. */
     build(el) {
+      const fx = this.state(el);
+      this.stopGlide(el);
+      fx.view = null; fx.shown = null; fx.numberAt = null; fx.lastStep = -1; fx.parts = null; fx.points = [];
+      this.clearLabels(el);
       const width = 1280, height = 360, top = 84, base = height - 16;
       const points = Array.from(el.querySelectorAll(':scope > ul > li')).map(item => {
         const text = (item.querySelector('b') || item).textContent;
-        return { value: parseWrittenNumber(text).value, callout: item.getAttribute('data-callout') || '', tip: chartText(item.querySelector('span')) + ': ' + text.trim() };
+        return { value: parseWrittenNumber(text).value, text: text.trim(), label: chartText(item.querySelector('span')), callout: item.getAttribute('data-callout') || '', tip: chartText(item.querySelector('span')) + ': ' + text.trim() };
       });
       if (points.length < 2) return;
       const low = Math.min(0, ...points.map(point => point.value));
@@ -24452,7 +24577,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       svg += '<line class="base" x1="0" x2="' + width + '" y1="' + base + '" y2="' + base + '"/>';
       svg += '<path class="area" d="' + area + '" fill="url(#' + gradient + ')"/>';
+      svg += '<path class="area-focus" d="" fill="url(#' + gradient + ')"/>';
       svg += '<path class="line" d="' + line + '" pathLength="1"/>';
+      svg += '<path class="line-focus" d=""/>';
       points.forEach((point, index) => {
         svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + (lengths[index] / total).toFixed(3) + '"/>';
       });
@@ -24466,19 +24593,141 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dot.className = 'dot';
       dot.style.offsetPath = 'path("' + line + '")';
       plot.appendChild(dot);
+      const callouts = [];
       points.forEach((point, index) => {
         if (!point.callout) return;
-        const half = point.callout.length * 6.5 + 22;   // about half the bubble width: keeps it inside the chart
-        const shift = point.x < half ? half - point.x : (point.x > width - half ? width - half - point.x : 0);
         const bubble = document.createElement('div');
         bubble.className = 'callout';
-        bubble.style.cssText = 'left:' + point.x.toFixed(1) + 'px; top:' + (point.y - 4).toFixed(1) + 'px; --shift:' + shift.toFixed(0) + 'px; --at:' + (lengths[index] / total).toFixed(3);
+        bubble.style.cssText = 'top:' + (point.y - 4).toFixed(1) + 'px; --at:' + (lengths[index] / total).toFixed(3);
         const label = document.createElement('span');
         label.textContent = point.callout;
         bubble.appendChild(label);
         plot.appendChild(bubble);
+        callouts.push({ node: bubble, index, half: point.callout.length * 6.5 + 22 });   // (about half the bubble width: keeps it inside the chart)
       });
+      const focusBubble = document.createElement('div');
+      focusBubble.className = 'focus-callout';
+      focusBubble.appendChild(document.createElement('span'));
+      plot.appendChild(focusBubble);
       el.appendChild(plot);
+      Object.assign(fx, { points, width, base, parts: { line: plot.querySelector('.line'), area: plot.querySelector('.area'), lineFocus: plot.querySelector('.line-focus'), areaFocus: plot.querySelector('.area-focus'),
+        circles: Array.from(plot.querySelectorAll('.pt')), callouts, dot, focusBubble } });
+      this.place(el, -0.5, points.length - 0.5);
+    },
+    /** Puts every part where the x range `a` to `b` (in point units) shows it: the line, area, points, bubbles, the dot's path and the labels under the chart. */
+    place(el, a, b) {
+      const fx = this.state(el), { points, parts, width, base } = fx;
+      if (!parts) return;
+      const xs = points.map((point, index) => (index - a) / (b - a) * width);
+      const path = (from, to) => 'M' + points.slice(from, to + 1).map((point, k) => xs[from + k].toFixed(1) + ' ' + point.y.toFixed(1)).join(' L');
+      const area = (from, to) => path(from, to) + ' L' + xs[to].toFixed(1) + ' ' + base + ' L' + xs[from].toFixed(1) + ' ' + base + ' Z';
+      const last = points.length - 1, line = path(0, last);
+      const shift = (x, half) => (x < half ? half - x : (x > width - half ? width - half - x : 0));
+      parts.line.setAttribute('d', line);
+      parts.area.setAttribute('d', area(0, last));
+      parts.dot.style.offsetPath = 'path("' + line + '")';
+      parts.circles.forEach((circle, index) => circle.setAttribute('cx', xs[index].toFixed(1)));
+      parts.callouts.forEach(({ node, index, half }) => {
+        node.style.left = xs[index].toFixed(1) + 'px';
+        node.style.setProperty('--shift', shift(xs[index], half).toFixed(0) + 'px');
+      });
+      const view = fx.view;
+      if (view && view.focused) {
+        parts.lineFocus.setAttribute('d', view.to > view.from ? path(view.from, view.to) : '');
+        parts.areaFocus.setAttribute('d', view.to > view.from ? area(view.from, view.to) : '');
+        const bubble = parts.focusBubble, words = bubble.firstChild.textContent;
+        bubble.style.left = xs[view.to].toFixed(1) + 'px';
+        bubble.style.top = (points[view.to].y - 4).toFixed(1) + 'px';
+        bubble.style.setProperty('--shift', shift(xs[view.to], words.length * 6.5 + 22).toFixed(0) + 'px');
+      }
+      const full = Math.abs(a + 0.5) < 1e-3 && Math.abs(b - last - 0.5) < 1e-3;
+      el.classList.toggle('is-zoomed', !full);
+      Array.from(el.querySelectorAll(':scope > ul > li')).forEach((item, index) => {
+        if (full) { item.style.removeProperty('flex-grow'); item.style.removeProperty('opacity'); return; }
+        const share = Math.max(0, Math.min(index + 0.5, b) - Math.max(index - 0.5, a));   // (how much of its slot is in view: its width under the chart)
+        item.style.flexGrow = share.toFixed(4);
+        item.style.opacity = Math.min(1, share).toFixed(3);
+      });
+    },
+    /** The marks of a focus: the chart dims outside it, the bubble gets its words, the labels outside it fade. */
+    mark(el, view, words) {
+      const fx = this.state(el), parts = fx.parts, on = !!(view && view.focused);
+      el.classList.toggle('is-focused', on);
+      if (on && !el.classList.contains('is-done')) { el.classList.remove('is-drawing'); el.classList.add('is-done'); }   // (a story step shows the drawn line)
+      const outside = index => on && (index < view.from || index > view.to);
+      parts.circles.forEach((circle, index) => circle.classList.toggle('is-dim', outside(index)));
+      parts.callouts.forEach(({ node, index }) => {
+        node.classList.toggle('is-dim', outside(index));
+        node.classList.toggle('is-hidden', on && (index === view.to || index < view.lo || index > view.hi));   // (the focus bubble takes its place; one out of view goes)
+      });
+      parts.focusBubble.firstChild.textContent = on ? words : '';
+      if (!on) { parts.lineFocus.setAttribute('d', ''); parts.areaFocus.setAttribute('d', ''); }
+      Array.from(el.querySelectorAll(':scope > ul > li')).forEach((item, index) => item.classList.toggle('is-focus-dim', outside(index)));
+    },
+    /** Takes the run-time marks off the labels under the chart (the written list keeps only what the author wrote). */
+    clearLabels(el) {
+      el.querySelectorAll(':scope > ul > li').forEach(item => {
+        item.classList.remove('is-focus-dim');
+        if (!item.classList.length) item.removeAttribute('class');
+        item.style.removeProperty('flex-grow');
+        item.style.removeProperty('opacity');
+        if (!item.getAttribute('style')) item.removeAttribute('style');
+      });
+    },
+    /** Stops a glide and a count that may still run. */
+    stopGlide(el) {
+      const fx = this.state(el);
+      if (fx.raf) cancelAnimationFrame(fx.raf);
+      if (fx.numberRaf) cancelAnimationFrame(fx.numberRaf);
+      fx.raf = 0; fx.numberRaf = 0;
+    },
+    /** Shows the focus of click `step`: a glide of LINE_FOCUS_MS, or at once (`instant`). */
+    focusTo(el, step, instant) {
+      const fx = this.state(el);
+      if (!fx.parts) return;
+      const count = fx.points.length, at = lineFocusAt(this.focusSteps(el), step);
+      const view = lineFocusView(count, at ? lineFocusRange(at.focus, fx.points.map(point => point.label)) : null);
+      fx.view = view;
+      this.stopGlide(el);
+      this.mark(el, view, view.focused ? (at.text || lineFocusNote(fx.points, view)) : '');
+      el.classList.toggle('fx-instant', !!instant);
+      const from = fx.shown || { a: -0.5, b: count - 0.5 };
+      if (instant || (from.a === view.a && from.b === view.b)) {
+        fx.shown = { a: view.a, b: view.b };
+        this.place(el, view.a, view.b);
+      } else {
+        const began = performance.now();
+        const tick = now => {
+          const progress = Math.min(1, (now - began) / LINE_FOCUS_MS);
+          const eased = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;   // (ease in and out)
+          fx.shown = { a: from.a + (view.a - from.a) * eased, b: from.b + (view.b - from.b) * eased };
+          this.place(el, fx.shown.a, fx.shown.b);
+          fx.raf = progress < 1 ? requestAnimationFrame(tick) : 0;
+        };
+        this.place(el, from.a, from.b);
+        fx.raf = requestAnimationFrame(tick);
+      }
+      this.focusNumber(el, view.focused ? fx.points[view.to].value : null, instant);
+    },
+    /** The big number of the story (a count-up with data-focus-number on the slide) counts to `value`; null: back to its own end, if the story moved it. */
+    focusNumber(el, value, instant) {
+      const fx = this.state(el), scene = el.closest('section.scene');
+      const number = scene && scene.querySelector('.count-up[data-focus-number]');
+      if (!number || (value === null && fx.numberAt === null)) return;
+      const own = countUpRange(number).target, goal = value === null ? own : value;
+      const start = fx.numberAt === null ? own : fx.numberAt;
+      fx.numberAt = value;
+      if (!Number.isFinite(goal)) return;
+      const run = stopCountUp(number);
+      if (instant || !Number.isFinite(start) || start === goal) { number.textContent = countUpText(number, goal); return; }
+      const began = performance.now();
+      const tick = now => {
+        if (run !== number.countUpRun) { fx.numberRaf = 0; return; }
+        const progress = Math.min(1, (now - began) / LINE_FOCUS_MS);
+        setPlainText(number, countUpText(number, start + (goal - start) * (1 - Math.pow(1 - progress, 3))));
+        fx.numberRaf = progress < 1 ? requestAnimationFrame(tick) : 0;
+      };
+      fx.numberRaf = requestAnimationFrame(tick);
     },
     /** The slide comes on screen: draw from the start (or show the finished chart). */
     enter(el, scene, info) {
@@ -24486,12 +24735,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       void el.offsetWidth;
       el.classList.add(info.showEndState || info.reduced ? 'is-done' : 'is-drawing');
     },
-    /** The slide goes: back to the empty start. */
+    /** A click: the story step on show glides in (Back, a still copy and less motion: at once). A chart without story steps has nothing to do. */
+    step(el, step, scene, info) {
+      const fx = this.state(el), back = step < fx.lastStep;
+      fx.lastStep = step;
+      if (!fx.parts || (!fx.shown && !lineFocusAt(this.focusSteps(el), step))) return;
+      this.focusTo(el, step, info.showEndState || info.reduced || back);
+    },
+    /** False while the chart glides or its number counts. */
+    settled(el) { const fx = this.state(el); return !fx.raf && !fx.numberRaf; },
+    /** The slide goes: back to the empty start and the whole chart. */
     leave(el) {
       el.classList.remove('is-drawing', 'is-done');
+      const fx = this.state(el);
+      this.stopGlide(el);
+      if (fx.parts && fx.shown) { fx.view = null; this.mark(el, null, ''); this.place(el, -0.5, fx.points.length - 0.5); }
+      el.classList.remove('is-focused', 'fx-instant');
+      fx.shown = null; fx.numberAt = null; fx.lastStep = -1;
+    },
+    /** A still copy shows the drawn chart at its last story step. */
+    still(el) {
+      if (!this.state(el).parts) this.build(el);
+      el.classList.add('is-done');
+      this.focusTo(el, Infinity, true);
+    },
+    /** A still copy before the first click: the whole drawn chart (as the live slide shows it once drawn). */
+    first(el) {
+      if (!this.state(el).parts) this.build(el);
+      el.classList.add('is-done');
+      this.focusTo(el, 0, true);
     },
   });
-
   /* ---- fx-funnel: the conversion badges between the stages (computed from the numbers), shown with the stage below ---- */
   effects.push({
     name: 'funnel',
@@ -29036,7 +29310,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fxSetText(item.querySelector('b'), value || '0');
       if (callout) item.setAttribute('data-callout', callout); else item.removeAttribute('data-callout');
     }),
-  }]);
+  }, {
+    key: 'story', label: 'fx.set.storySteps', note: 'fx.set.storyStepsNote', type: 'list', min: 0, max: 12,
+    grid: el => {   // (two picked cells a row: from and to, out of the chart's own categories)
+      const names = lineDrawLabels(el).map(name => [name, name]);
+      return { mode: 'pipes', heads: ['fx.set.focusFrom', 'fx.set.focusTo'], choices: [[['', '\u2014'], ['all', ui('fx.set.focusAll')]].concat(names), [['', ui('fx.set.focusOne')]].concat(names)] };
+    },
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-line-focus[data-chart-focus]')).map(item => {
+      const labels = lineDrawLabels(el), text = item.getAttribute('data-chart-focus') || '', range = lineFocusRange(text, labels);
+      if (!range) return text;
+      return range.all ? 'all' : labels[range.from] + (range.to > range.from ? ' | ' + labels[range.to] : '');
+    }),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll(':scope > .fx-line-focus[data-chart-focus]')), scene = el.closest('section.scene');
+      const first = old.length ? Math.min(...old.map(revealStepOf).filter(step => step > 0), Infinity) : Infinity;
+      const start = Number.isFinite(first) ? first : (scene ? stepsOf(scene) : 0) + 1;   // (new story steps come after the slide's last click)
+      const texts = old.map(item => item.getAttribute('data-focus-text') || '');
+      old.forEach(item => {
+        if (item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.nodeValue.trim()) item.previousSibling.remove();
+        item.remove();
+      });
+      lines.forEach((line, index) => {
+        const [from, to] = fxParts(line), focus = !from || from.toLowerCase() === 'all' ? 'all' : (to && to !== from ? from + '-' + to : from);
+        const item = el.ownerDocument.createElement('span');
+        item.className = 'fx-line-focus';
+        item.setAttribute('data-reveal-step', String(start + index));
+        item.setAttribute('data-chart-focus', focus);
+        if (texts[index]) item.setAttribute('data-focus-text', texts[index]);
+        el.appendChild(item);
+      });
+    },
+  }], 'fx.hint.lineStory');
+  /** The category names of a line draw (its labels under the chart). */
+  function lineDrawLabels(el) { return Array.from(el.querySelectorAll(':scope > ul > li')).map(item => chartText(item.querySelector('span'))); }
 
   effectSettings('funnel', [{
     key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
@@ -55547,6 +55853,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const headOf = column => (spec ? editorGrid.headOf(spec, column) : '');
       const cell = (value, at, column) => {   // (a number cell only while it holds a plain number: "12%" stays text, nothing is lost)
         const number = spec && (spec.numbers || []).includes(column) && /^(-?\d+(\.\d+)?)?$/.test(value), head = headOf(column);
+        const choices = spec && spec.choices && spec.choices[column];   // (a cell picked from a list: [value, text] pairs; a value not in it is kept as its own choice)
+        if (choices) {
+          const list = choices.some(([option]) => option === value) ? choices : choices.concat([[value, value]]);
+          return '<select data-fx-row="' + at + '" data-fx-cell="' + column + '" aria-label="' + escapeHtml(head ? ui('fx.row.cell', { name, n: at + 1, head }) : ui('fx.row.label', { name, n: at + 1 })) + '"' + (locked ? ' disabled' : '') + '>' +
+            list.map(([option, text]) => '<option value="' + escapeHtml(option) + '"' + (option === value ? ' selected' : '') + '>' + escapeHtml(text) + '</option>').join('') + '</select>';
+        }
         return '<input type="' + (number ? 'number" step="any" inputmode="decimal' : 'text" spellcheck="false') + '" data-fx-row="' + at + '" data-fx-cell="' + column + '" value="' + escapeHtml(value) + '"' + (head ? ' placeholder="' + escapeHtml(head) + '"' : '') +
           ' aria-label="' + escapeHtml(head ? ui('fx.row.cell', { name, n: at + 1, head }) : ui('fx.row.label', { name, n: at + 1 })) + '"' + (locked ? ' readonly' : '') + '>';
       };
@@ -55565,7 +55877,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       area.hidden = true;
       area.after(box);
       const values = () => Array.from(box.querySelectorAll('.fx-row')).map(item => {   // (the lines the rows make: the same text format as before)
-        const inputs = Array.from(item.querySelectorAll('input')).map(input => input.value);
+        const inputs = Array.from(item.querySelectorAll('input, select')).map(input => input.value);
         return spec ? editorGrid.join({ cells: inputs }, spec) : inputs[0];
       });
       const commit = list => { area.value = list.join('\n'); area.dispatchEvent(new Event('change', { bubbles: true })); };

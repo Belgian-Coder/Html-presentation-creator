@@ -394,6 +394,12 @@
       const headOf = column => (spec ? editorGrid.headOf(spec, column) : '');
       const cell = (value, at, column) => {   // (a number cell only while it holds a plain number: "12%" stays text, nothing is lost)
         const number = spec && (spec.numbers || []).includes(column) && /^(-?\d+(\.\d+)?)?$/.test(value), head = headOf(column);
+        const choices = spec && spec.choices && spec.choices[column];   // (a cell picked from a list: [value, text] pairs; a value not in it is kept as its own choice)
+        if (choices) {
+          const list = choices.some(([option]) => option === value) ? choices : choices.concat([[value, value]]);
+          return '<select data-fx-row="' + at + '" data-fx-cell="' + column + '" aria-label="' + escapeHtml(head ? ui('fx.row.cell', { name, n: at + 1, head }) : ui('fx.row.label', { name, n: at + 1 })) + '"' + (locked ? ' disabled' : '') + '>' +
+            list.map(([option, text]) => '<option value="' + escapeHtml(option) + '"' + (option === value ? ' selected' : '') + '>' + escapeHtml(text) + '</option>').join('') + '</select>';
+        }
         return '<input type="' + (number ? 'number" step="any" inputmode="decimal' : 'text" spellcheck="false') + '" data-fx-row="' + at + '" data-fx-cell="' + column + '" value="' + escapeHtml(value) + '"' + (head ? ' placeholder="' + escapeHtml(head) + '"' : '') +
           ' aria-label="' + escapeHtml(head ? ui('fx.row.cell', { name, n: at + 1, head }) : ui('fx.row.label', { name, n: at + 1 })) + '"' + (locked ? ' readonly' : '') + '>';
       };
@@ -412,7 +418,7 @@
       area.hidden = true;
       area.after(box);
       const values = () => Array.from(box.querySelectorAll('.fx-row')).map(item => {   // (the lines the rows make: the same text format as before)
-        const inputs = Array.from(item.querySelectorAll('input')).map(input => input.value);
+        const inputs = Array.from(item.querySelectorAll('input, select')).map(input => input.value);
         return spec ? editorGrid.join({ cells: inputs }, spec) : inputs[0];
       });
       const commit = list => { area.value = list.join('\n'); area.dispatchEvent(new Event('change', { bubbles: true })); };

@@ -66,7 +66,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-components-motion.js: EASINGS, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, customAnimations, +8 more
 - js/07-effects-registry.js: effects, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectTitle, effectTarget, rebuildEffects, stillEffects, effectSend, receiveEffectMessage, effectInfo, +7 more
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
-- js/07-fx-charts-2.js: lineDrawCount. Effects: gauge, line-draw
+- js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js: kineticStop, kineticHit, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, +7 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
 - js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, photo-pile
@@ -76,7 +76,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-sankey-decision.js: sankeyLines, sankeyLineText, sankeySkippedNote, sankeyFlows, sankeyPaths, sankeyShares, sankeySources, sankeyLayout, sankeyMeasurer, sankeyLabelRoom, sankeyEstimateNote, sankeyRibbon, decisionNext, decisionPath. Effects: sankey, decision
 - js/07-fx-charts-3.js: CHART3_HEIGHT, chartRows, chartDelays, chartLiftAxis, chartLeastOverlap, chartPlot, chartAdd, chartSigned, chartTokenText, chartHeadAdd, chartGroup, chartStepper, chartMotion, chartColour
 - js/07-fx-what-if.js: formulaTokens, formulaParse, formulaRun, whatIfDecimals, whatIfSlider, whatIfModel, whatIfSeries, whatIfLook, whatIfParts, whatIfPart, chartLabelMeasure, whatIfChart, whatIfChecks, whatIfShow, +9 more. Effects: what-if, interval
-- js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +3 more. Effects: pyramid
+- js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +4 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fitHeroTitleNow, heroTitleTooBig, fitHeroTitles, slideComponents

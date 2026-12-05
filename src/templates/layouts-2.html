@@ -72,6 +72,33 @@
       </aside>
     </section>
 
+    <!-- TEMPLATE · line chart story: each click zooms to a range of months (an empty click item with data-chart-focus="Mar-May", one month "Jun" or "all"); the number with data-focus-number counts to the value in focus -->
+    <section class="scene" data-name="template-line-story" data-category="numbers" data-keywords="line chart story zoom focus trend months steps" data-title="Template: line chart story" data-estimate="60">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Growth story</div>
+        <h2 class="reveal" style="--order:1"><span class="highlight"><span class="count-up" data-to="94" data-focus-number>94</span>k</span> users this year</h2>
+        <div class="fx-line-draw reveal" style="--order:2">
+          <ul>
+            <li><span>Jan</span><b>12</b></li>
+            <li><span>Feb</span><b>18</b></li>
+            <li data-callout="Launch"><span>Mar</span><b>31</b></li>
+            <li><span>Apr</span><b>29</b></li>
+            <li><span>May</span><b>46</b></li>
+            <li><span>Jun</span><b>58</b></li>
+            <li><span>Jul</span><b>71</b></li>
+            <li data-callout="Record"><span>Aug</span><b>94</b></li>
+          </ul>
+          <span class="fx-line-focus" data-reveal-step="1" data-chart-focus="Mar-May"></span>
+          <span class="fx-line-focus" data-reveal-step="2" data-chart-focus="Jun-Aug"></span>
+          <span class="fx-line-focus" data-reveal-step="3" data-chart-focus="all"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Click 1: the launch months. Click 2: the summer climb. Click 3: the whole year again.</p>
+        <p>To change it: Element tab, Effect, Story steps (one click each: From and To, or one point).</p>
+      </aside>
+    </section>
+
     <!-- TEMPLATE · conversion funnel: change each stage name and number (4 or 5 stages); the percentages between stages are worked out for you -->
     <section class="scene" data-name="template-funnel" data-category="numbers" data-keywords="funnel conversion sales pipeline" data-title="Template: conversion funnel" data-estimate="40">
       <div class="content">

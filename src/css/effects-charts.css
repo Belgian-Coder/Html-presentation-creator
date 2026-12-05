@@ -234,6 +234,24 @@
 .fx-line-draw.fx-live.is-done .callout span { transform: translateX(calc(-50% + var(--shift, 0px))); }
 .fx-line-draw.fx-live.is-done .dot { offset-distance: 100%; opacity: 1; }
 
+/* story steps (data-chart-focus on an empty click item): the chart glides to a range, the rest dims, a bubble gives the value at its end */
+.fx-line-draw .fx-line-focus { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-line-draw .line-focus { fill: none; stroke: var(--color-accent); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.fx-line-draw .line-focus, .fx-line-draw .area-focus, .fx-line-draw .focus-callout span { opacity: 0; }
+.fx-line-draw .focus-callout { position: absolute; width: 0; height: 0; pointer-events: none; }
+.fx-line-draw .focus-callout span { position: absolute; left: 0; bottom: 20px; transform: translateX(calc(-50% + var(--shift, 0px))); white-space: nowrap; padding: 10px 20px;
+  border-radius: calc(14px * var(--radius-scale)); background: var(--color-text); color: var(--color-background); font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.2; box-shadow: 0 10px 22px rgb(0 0 0 / .28); }
+.fx-line-draw .focus-callout span::after { content: ""; position: absolute; top: 100%; left: calc(50% - var(--shift, 0px)); margin-left: -8px; border: 8px solid transparent; border-top-color: var(--color-text); border-bottom: 0; }
+.fx-line-draw.fx-live :is(.line, .area, .pt, .dot, .line-focus, .area-focus, .callout span, .focus-callout span), .fx-line-draw.fx-live li :is(span, b) { transition: opacity .6s var(--ease-out); }
+.fx-line-draw.is-zoomed .fx-line-draw-plot { clip-path: inset(-240px 0 -40px 0); }
+.fx-line-draw.is-done.is-focused .line { opacity: .3; }
+.fx-line-draw.is-done.is-focused .area { opacity: .25; }
+.fx-line-draw.is-done.is-focused :is(.line-focus, .area-focus, .focus-callout span) { opacity: 1; }
+.fx-line-draw.is-done.is-focused .pt.is-dim, .fx-line-draw.is-done.is-focused .callout.is-dim span { opacity: .3; }
+.fx-line-draw.is-done.is-focused .callout.is-hidden span, .fx-line-draw.is-done.is-focused .dot, .fx-line-draw.is-done.is-zoomed .dot { opacity: 0; }
+.fx-line-draw.is-focused li.is-focus-dim :is(span, b) { opacity: .4; }
+.fx-line-draw.fx-instant * { transition: none !important; }
+
 @keyframes fx-line-draw-trace { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
 @keyframes fx-line-draw-ride { from { offset-distance: 0%; opacity: 1; } to { offset-distance: 100%; opacity: 1; } }
 @keyframes fx-line-draw-glow { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-accent) 14%, transparent), 0 0 40px 14px color-mix(in srgb, var(--color-accent) 70%, transparent); } }
@@ -243,6 +261,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-line-draw .dot { animation: none !important; }
+  html:not(.force-motion) .fx-line-draw * { transition: none !important; }
 }
 
 /* ---- fx-funnel: conversion funnel, stages drop in one per click, conversion badges between them ---- */

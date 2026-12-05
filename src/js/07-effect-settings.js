@@ -1,5 +1,5 @@
 //@ Section 7: effectSettings(), the fields of an effect in the editor Element tab.
-//@ uses: chartText, effects, ui, clamp (from 07-chart-helpers, 07-effects-registry, 04-texts, 03-helpers)
+//@ uses: chartText, effects, ui, clamp, lineFocusRange, revealStepOf, stepsOf (from 07-chart-helpers, 07-effects-registry, 04-texts, 03-helpers, 07-fx-charts-2)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ==== EFFECT SETTINGS: the fields of an effect in the editor's Element tab (section Effect) ====
@@ -194,7 +194,39 @@
       fxSetText(item.querySelector('b'), value || '0');
       if (callout) item.setAttribute('data-callout', callout); else item.removeAttribute('data-callout');
     }),
-  }]);
+  }, {
+    key: 'story', label: 'fx.set.storySteps', note: 'fx.set.storyStepsNote', type: 'list', min: 0, max: 12,
+    grid: el => {   // (two picked cells a row: from and to, out of the chart's own categories)
+      const names = lineDrawLabels(el).map(name => [name, name]);
+      return { mode: 'pipes', heads: ['fx.set.focusFrom', 'fx.set.focusTo'], choices: [[['', '\u2014'], ['all', ui('fx.set.focusAll')]].concat(names), [['', ui('fx.set.focusOne')]].concat(names)] };
+    },
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-line-focus[data-chart-focus]')).map(item => {
+      const labels = lineDrawLabels(el), text = item.getAttribute('data-chart-focus') || '', range = lineFocusRange(text, labels);
+      if (!range) return text;
+      return range.all ? 'all' : labels[range.from] + (range.to > range.from ? ' | ' + labels[range.to] : '');
+    }),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll(':scope > .fx-line-focus[data-chart-focus]')), scene = el.closest('section.scene');
+      const first = old.length ? Math.min(...old.map(revealStepOf).filter(step => step > 0), Infinity) : Infinity;
+      const start = Number.isFinite(first) ? first : (scene ? stepsOf(scene) : 0) + 1;   // (new story steps come after the slide's last click)
+      const texts = old.map(item => item.getAttribute('data-focus-text') || '');
+      old.forEach(item => {
+        if (item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.nodeValue.trim()) item.previousSibling.remove();
+        item.remove();
+      });
+      lines.forEach((line, index) => {
+        const [from, to] = fxParts(line), focus = !from || from.toLowerCase() === 'all' ? 'all' : (to && to !== from ? from + '-' + to : from);
+        const item = el.ownerDocument.createElement('span');
+        item.className = 'fx-line-focus';
+        item.setAttribute('data-reveal-step', String(start + index));
+        item.setAttribute('data-chart-focus', focus);
+        if (texts[index]) item.setAttribute('data-focus-text', texts[index]);
+        el.appendChild(item);
+      });
+    },
+  }], 'fx.hint.lineStory');
+  /** The category names of a line draw (its labels under the chart). */
+  function lineDrawLabels(el) { return Array.from(el.querySelectorAll(':scope > ul > li')).map(item => chartText(item.querySelector('span'))); }
 
   effectSettings('funnel', [{
     key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1], bad: 'negative' },
