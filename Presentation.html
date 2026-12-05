@@ -4904,7 +4904,6 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-panel-body .editor-section-head::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn arrow, as on the Presentation tab cards) */
 .editor-panel-body .editor-section-head[data-folded]::before { rotate: -45deg; }
 .editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; cursor: pointer; border-radius: 6px; }   /* (the heading's button: looks like the heading) */
-.editor-panel-body.is-cards .editor-section-head[data-folded]::after { rotate: -45deg; translate: -30% -50%; }   /* (the card arrow of a folded section) */
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
@@ -6086,7 +6085,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }
 .editor-panel-body.is-cards :is(.editor-section-head, .anim-pace > summary)::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
-.editor-panel-body.is-cards :is(.editor-section-head[aria-expanded="false"], .anim-pace:not([open]) > summary)::after { rotate: -45deg; translate: -30% -50%; }
+.editor-panel-body.is-cards :is(.editor-section-head[data-folded], .anim-pace:not([open]) > summary)::after { rotate: -45deg; translate: -30% -50%; }
 .editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }

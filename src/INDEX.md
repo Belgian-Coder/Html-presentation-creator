@@ -43,7 +43,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/reading.css, 103 lines: Reading view and audience notebook styles
 - css/settings.css, 344 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check
 - css/print.css, 74 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 474 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles, panel basics
+- css/editor-core.css [editor], 473 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles, panel basics
 - css/editor-dialogs.css [editor], 526 lines: Section 13: editor dialogs and windows (versions, routes, tables, + Slide, export, captions, languages, narration)
 - css/editor-panels.css [editor], 396 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker
 - css/editor-panels-2.css [editor], 463 lines: Section 13: quick animations, record, motion paths, text styles, morph, Slide / All slides / Layers tab cards, overview, animation panel, Code tab, check rows, transitions picker (second half of editor-panels)
