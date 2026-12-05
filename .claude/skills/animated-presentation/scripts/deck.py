@@ -437,13 +437,8 @@ def reusable_blocks(deck, errors):
     return names
 
 
-def validate(deck):
-    errors, warnings = [], []
-    if not deck.stage:
-        return ['no <div id="stage">: this is not an animated presentation file'], warnings
-    slides = deck.slides()
-    if not slides:
-        errors.append('no slides in #stage')
+def check_slides(deck, slides, errors, warnings):
+    """Each slide: its name, title, speaker, production cues, numbers, narration, and what must not be inside it."""
     names = [s.get('data-name') for s in slides]
     narration_assets = deck.assets()   # (the sounds and captions the slides' narration names)
     for index, slide in enumerate(slides, 1):
@@ -510,6 +505,10 @@ def validate(deck):
                 errors.append(where + ': a <script> inside a slide runs at once; slide code goes in <script type="text/plain" data-slide-js>')
             if node.tag == 'section' and 'scene' in node.classes():
                 errors.append(where + ': a slide inside a slide (a <section class="scene"> was not closed?)')
+
+
+def check_runtime_markup(deck, slides, errors, warnings):
+    """What only the running page or the editor makes, and unsafe markup, inside the slides."""
     # what only exists while the page runs (written by hand it doubles or breaks), and unsafe markup
     runtime_classes = {'slide-footer', 'deck-progress', 'split-part', 'split-word', 'is-editor-selected', 'is-sample-text', 'chart-drawing'}
     state_classes = {'is-active', 'is-visible', 'is-leaving', 'is-playing', 'is-finished', 'is-returning', 'is-revealed', 'is-dimmed'}
@@ -536,6 +535,10 @@ def validate(deck):
                 warnings.append(where + ': <%s data-asset> also has src="data:…" (overwritten at load; use the asset only)' % node.tag)
             if node.tag == 'aside' and 'speaker-notes' in node.classes() and node.parent is not slide:
                 warnings.append(where + ': the speaker notes must be a direct child of the <section>')
+
+
+def check_marks(deck, slides, errors, warnings):
+    """The EDITOR-ONLY and PRESENTER-ONLY marks come in pairs, and #deck and #stage are there."""
     for kind in ('EDITOR', 'PRESENTER'):
         starts = len(re.findall(r'/\* ' + kind + r'-ONLY-START|<!-- ' + kind + r'-ONLY-START -->', deck.text))   # (the marks the exports cut)
         ends = len(re.findall(kind + r'-ONLY-END \*/|<!-- ' + kind + r'-ONLY-END -->', deck.text))
@@ -544,6 +547,11 @@ def validate(deck):
     for element_id in ('deck', 'stage'):
         if not any(n.get('id') == element_id for n in deck.nodes):
             errors.append('no element with id="%s": the presentation cannot start' % element_id)
+
+
+def check_slide_links(deck, slides, errors, warnings):
+    """Every attribute that names a slide names one that exists."""
+    names = [s.get('data-name') for s in slides]
     # links between slides
     for node in deck.nodes:
         if node.in_template:
@@ -553,6 +561,10 @@ def validate(deck):
             if target and target not in names:
                 slide = deck.slide_of(node)
                 errors.append('%s: %s="%s" points to no slide' % ((slide.get('data-name') if slide else 'deck'), attribute, target))
+
+
+def check_branches(deck, slides, errors, warnings):
+    """Quiz answers send to backup or skipped slides, and the extra help never loops back."""
     # extra help after a quiz answer (data-branch): the target must be a backup or skipped slide, and its end (data-rejoin) must come after the quiz
     order = [sl for sl in slides if sl.get('data-backup') is None] + [sl for sl in slides if sl.get('data-backup') is not None]   # (the order the page plays: the talk, then the backup slides)
     position = {sl.get('data-name'): at for at, sl in enumerate(order)}
@@ -584,6 +596,11 @@ def validate(deck):
         goes_on = end.get('data-rejoin')
         if goes_on and goes_on in position and (position[goes_on] <= position[quiz_slide.get('data-name')] or position[goes_on] in run):
             errors.append('%s: its extra help ends with data-rejoin="%s" (on "%s"), which is at or before the quiz: the lesson would loop. Use a slide after the quiz, or leave it empty' % (quiz_slide.get('data-name'), goes_on, end.get('data-name')))
+
+
+def check_deck_lists(deck, slides, errors, warnings):
+    """The JSON lists on #deck: kept rehearsal recordings, speaker roles and talk versions."""
+    names = [s.get('data-name') for s in slides]
     # talk versions (data-routes on #deck): a JSON list of {"name", "slides": [data-name, ...], "order", "minutes"}
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     recordings = deck_node.get('data-rehearsal-audio') if deck_node else None   # a rehearsal voice recording kept in the file: [{"id", "asset", "at", "ms", "size", "cues"}]
@@ -635,10 +652,20 @@ def validate(deck):
                         warnings.append('talk version "%s": names backup slides (%s): backup slides are in every version already' % (route['name'], ', '.join(n for n in route['slides'] if n in backup_names)))
         except ValueError as error:
             errors.append('data-routes on #deck: not valid JSON (%s)' % error)
+
+
+def check_review_ids(deck, slides, errors, warnings):
+    """data-rid-next on #deck is a whole number."""
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     # review ids: data-rid-next on #deck is the counter behind data-rid (a whole number; the editor only raises it)
     rid_next = deck_node.get('data-rid-next') if deck_node else None
     if rid_next is not None and not re.match(r'^\d+$', rid_next.strip()):
         errors.append('data-rid-next on #deck: must be a whole number (the counter of the review ids), not "%s"' % rid_next)
+
+
+def check_languages(deck, slides, errors, warnings):
+    """data-languages on #deck and the data-tr-<code> translations on the elements."""
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     # languages of the slides (round 25A): data-languages on #deck lists them, data-tr-<code> on an element holds its translation
     html_node = next((n for n in deck.nodes if n.tag == 'html'), None)
     original_language = ((html_node.get('lang') if html_node else '') or 'en').lower()
@@ -689,6 +716,10 @@ def validate(deck):
     for code in sorted(language_codes - {original_language}):
         if not translated.get(code):
             warnings.append('language "%s" (data-languages on #deck) has no translation yet' % code)
+
+
+def check_ids(deck, slides, errors, warnings):
+    """No id is used twice."""
     # ids
     seen = {}
     for node in deck.nodes:
@@ -698,6 +729,10 @@ def validate(deck):
     for element_id, count in seen.items():
         if count > 1:
             errors.append('id="%s" is used %d times (ids must be unique)' % (element_id, count))
+
+
+def check_data_blocks(deck, slides, errors, warnings):
+    """The data blocks are there and their JSON is well formed."""
     # data blocks
     for short, (element_id, kind) in BLOCKS.items():
         node = next((n for n in deck.nodes if n.get('id') == element_id and n.tag in ('script', 'style') and not n.in_template), None)
@@ -717,6 +752,10 @@ def validate(deck):
                 errors.append('%s block: not valid JSON (%s)' % (short, error))
         if '</script' in deck.inner(node).lower() and node.tag == 'script':
             errors.append('%s block: contains "</script", which ends the block early' % short)
+
+
+def check_tables_and_blocks(deck, slides, errors, warnings):
+    """The data tables and reusable blocks the elements name exist."""
     # data tables and reusable blocks: the blocks are well formed and what the slides name is there
     tables, block_names = data_tables(deck, errors), reusable_blocks(deck, errors)
     for node in deck.nodes:
@@ -744,6 +783,10 @@ def validate(deck):
         block_name = node.get('data-block')
         if block_name and block_name not in block_names:
             errors.append('%s: data-block="%s" names no reusable block (the deckBlocks block has: %s)' % (where, block_name, ', '.join(block_names) or 'none'))
+
+
+def check_assets(deck, slides, errors, warnings):
+    """Every asset is a media data URL, every used asset is there, unused ones are noted."""
     # assets
     assets = deck.assets()
     for name, value in assets.items():
@@ -758,6 +801,10 @@ def validate(deck):
     for name in assets:
         if name not in uses and not name.startswith('font'):
             warnings.append('asset "%s" is not used by any slide (it only makes the file bigger)' % name)
+
+
+def check_offline(deck, slides, errors, warnings):
+    """Nothing is loaded from the internet, and the file is not too big."""
     # offline: nothing loaded from the internet
     for node in deck.nodes:
         for attribute in ('src', 'href'):
@@ -769,6 +816,35 @@ def validate(deck):
     size = len(deck.text.encode('utf-8'))
     if size > 60 * 1024 * 1024:
         warnings.append('the file is %.0f MB: large files open slowly and browsers may refuse to keep a draft' % (size / 1048576))
+
+
+VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are listed
+    check_slides,
+    check_runtime_markup,
+    check_marks,
+    check_slide_links,
+    check_branches,
+    check_deck_lists,
+    check_review_ids,
+    check_languages,
+    check_ids,
+    check_data_blocks,
+    check_tables_and_blocks,
+    check_assets,
+    check_offline,
+)
+
+
+def validate(deck):
+    """(errors, warnings) of the file: every check in VALIDATE_CHECKS, in order."""
+    errors, warnings = [], []
+    if not deck.stage:
+        return ['no <div id="stage">: this is not an animated presentation file'], warnings
+    slides = deck.slides()
+    if not slides:
+        errors.append('no slides in #stage')
+    for check in VALIDATE_CHECKS:
+        check(deck, slides, errors, warnings)
     return errors, warnings
 
 
@@ -874,6 +950,432 @@ def new_unit(section_text, name, nl='\n'):
     return '<!-- ==================== SLIDE 00 · %s ==================== -->%s  %s' % (name, nl, section_text)
 
 
+def cmd_info(deck, command, rest, options):
+    """info: a summary of slides, assets, blocks and size."""
+    slides = deck.slides()
+    assets = deck.assets()
+    print('%s: %.1f MB, %d slides, %d templates, %d assets' % (deck.path, len(deck.text.encode('utf-8')) / 1048576, len(slides), len(deck.templates()), len(assets)))
+    themes = deck.block_json('themes')
+    print('theme: %s (of %s)' % (themes.get('active'), ', '.join(themes.get('themes', {}))))
+    for short in ('animations', 'text-styles'):
+        try:
+            print('%s: %s' % (short, ', '.join(deck.block_json(short)) or '(none)'))
+        except SystemExit:
+            pass
+    for short, key in (('tables', 'tables'), ('blocks', 'blocks')):   # data tables and reusable blocks: {"tables": [...]}, {"blocks": [...]}
+        try:
+            print('%s: %s' % (short, ', '.join(str(entry.get('name')) for entry in deck.block_json(short).get(key, []) if isinstance(entry, dict)) or '(none)'))
+        except SystemExit:
+            pass
+    for short in ('custom-css', 'custom-js'):
+        try:
+            print('%s: %d characters' % (short, len(deck.block_text(short).strip())))
+        except SystemExit:
+            pass
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck'), None)
+    if deck_node:
+        print('deck settings: ' + ' '.join('%s="%s"' % (k, v) for k, v in deck_node.attrs.items() if k.startswith('data-')))
+    total = sum(float(s.get('data-estimate') or 0) for s in slides if s.get('data-backup') is None)
+    print('planned time: %d:%02d' % (total // 60, total % 60))
+    errors, warnings = validate(deck)
+    print('validate: %d errors, %d warnings (python deck.py validate %s)' % (len(errors), len(warnings), deck.path))
+    return 0
+
+
+def cmd_slides(deck, command, rest, options):
+    """slides: the slides in order with number, name, title, time, steps and flags."""
+    rows = [slide_row(deck, i, s) for i, s in enumerate(deck.slides(), 1)]
+    if options.get('--json'):
+        print(json.dumps(rows, indent=1, ensure_ascii=False))
+    else:
+        for row in rows:
+            print('%2d  %-14s %-36s %5ss %s%s%s' % (row['number'], row['name'], (row['title'] or '')[:36], row['estimate'] or '-',
+                  ('clicks=' + row['steps'] + ' ') if row['steps'] else '', ' '.join(row['flags']), ' [own script]' if row['own_script'] else ''))
+    return 0
+
+
+def cmd_show_slide(deck, command, rest, options):
+    """show-slide: a slide's HTML."""
+    print(deck.outer(deck.slide(rest[0])))
+    return 0
+
+
+def cmd_notes(deck, command, rest, options):
+    """notes: a slide's speaker notes."""
+    aside = next((n for n in deck.slide(rest[0]).children if n.tag == 'aside' and 'speaker-notes' in n.classes()), None)
+    print(deck.inner(aside).strip() or '(no speaker notes)' if aside else '(no speaker notes)')
+    return 0
+
+
+def cmd_templates(deck, command, rest, options):
+    """templates: the ready-made slide layouts."""
+    for template in deck.templates():
+        print('%-28s %s' % ((template.get('data-name') or '').replace('template-', ''), (template.get('data-title') or '').replace('Template: ', '')))
+    return 0
+
+
+def cmd_texts(deck, command, rest, options):
+    """texts: every visible text on the slides, and the texts in attributes."""
+    rows = []
+    targets = [deck.slide(options['--slide'])] if '--slide' in options else deck.slides()
+    for slide in targets:
+        for start, end, owner, data in deck.tree.texts:
+            if slide.start <= start < slide.end and owner.tag not in ('script', 'style'):
+                in_notes = any(p.tag == 'aside' and 'speaker-notes' in p.classes() for p in ancestors(owner))
+                rows.append({'slide': slide.get('data-name'), 'tag': owner.tag, 'class': owner.get('class') or '', 'notes': in_notes, 'text': ' '.join(html.unescape(data).split())})
+        rows.append({'slide': slide.get('data-name'), 'tag': '[attr] data-title', 'class': '', 'notes': False, 'text': slide.get('data-title') or ''})
+        for node in walk(slide):
+            for attribute in ('alt', 'aria-label', 'title', 'data-caption'):
+                if node.get(attribute):
+                    rows.append({'slide': slide.get('data-name'), 'tag': '[attr] %s on <%s>' % (attribute, node.tag), 'class': node.get('class') or '', 'notes': False, 'text': node.get(attribute)})
+    if options.get('--json'):
+        print(json.dumps(rows, indent=1, ensure_ascii=False))
+    else:
+        for row in rows:
+            print('%-12s %-14s %s%s' % (row['slide'], row['tag'] + ('.' + row['class'].split()[0] if row['class'] else ''), '[notes] ' if row['notes'] else '', row['text']))
+    return 0
+
+
+def cmd_assets(deck, command, rest, options):
+    """assets: the embedded files with type, size and where they are used."""
+    assets, uses = deck.assets(), deck.asset_uses()
+    rows = [{'name': name, 'type': value.split(';')[0][5:] if isinstance(value, str) else '?', 'kb': round(len(value) * 3 / 4 / 1024), 'used_by': sorted(set(uses.get(name, [])))} for name, value in assets.items()]
+    if options.get('--json'):
+        print(json.dumps(rows, indent=1))
+    else:
+        for row in rows:
+            print('%-28s %-16s %7d KB  %s' % (row['name'], row['type'], row['kb'], ', '.join(row['used_by']) or 'NOT USED'))
+    return 0
+
+
+def cmd_block(deck, command, rest, options):
+    """block: one data block."""
+    short = rest[0]
+    if BLOCKS.get(short, (None, None))[1] == 'json' and short != 'assets':
+        print(json.dumps(deck.block_json(short), indent=2, ensure_ascii=False))
+    elif short == 'assets':
+        print(json.dumps({k: v[:60] + '…' for k, v in deck.assets().items()}, indent=1))
+    else:
+        print(deck.block_text(short))
+    return 0
+
+
+def cmd_validate(deck, command, rest, options):
+    """validate: the errors and warnings of the file."""
+    errors, warnings = validate(deck)
+    if options.get('--json'):
+        print(json.dumps({'errors': errors, 'warnings': warnings}, indent=1, ensure_ascii=False))
+    else:
+        for error in errors:
+            print('ERROR   ' + error)
+        for warning in warnings:
+            print('warning ' + warning)
+        print('%s: %d errors, %d warnings' % (deck.path, len(errors), len(warnings)))
+    return 1 if errors else 0
+
+
+def cmd_extract_asset(deck, command, rest, options):
+    """extract-asset: write an embedded file back to disk."""
+    value = deck.assets().get(rest[0])
+    if not value:
+        raise SystemExit('No asset "%s".' % rest[0])
+    with open(rest[1], 'wb') as handle:
+        handle.write(base64.b64decode(value.split(',', 1)[1]))
+    print('wrote ' + rest[1])
+    return 0
+
+
+def cmd_set_slide(deck, command, rest, options):
+    """set-slide: set or remove a slide's attributes (links follow a new name)."""
+    edit = Edit(deck, options)
+    slide = deck.slide(rest[0])
+    changes = {}
+    for pair in rest[1:]:
+        name, _, value = pair.partition('=')
+        if name == 'data-name' and not valid_name(value):
+            raise SystemExit('data-name: lower-case letters, digits and dashes only.')
+        changes[name] = value if '=' in pair else None
+    old_name = slide.get('data-name')
+    edit.replace(slide.start, slide.open_end, start_tag_with(deck, slide, changes, options.get('--remove', [])))
+    if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
+        for node in deck.nodes:
+            for attribute in SLIDE_REFS:
+                if node.get(attribute) == old_name and node is not slide:
+                    edit.replace(node.start, node.open_end, start_tag_with(deck, node, {attribute: changes['data-name']}))
+    edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
+    return 0
+
+
+def cmd_set_deck(deck, command, rest, options):
+    """set-deck: set or remove the attributes of #deck."""
+    edit = Edit(deck, options)
+    node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    if not node:
+        raise SystemExit('No <div id="deck">.')
+    changes = {}
+    for pair in rest:
+        name, _, value = pair.partition('=')
+        if name in ('id', 'class'):
+            raise SystemExit('Keep id and class of #deck as they are.')
+        changes[name] = value if '=' in pair else None
+    edit.replace(node.start, node.open_end, start_tag_with(deck, node, changes, options.get('--remove', [])))
+    edit.commit('deck: ' + ', '.join(rest + ['-' + r for r in options.get('--remove', [])]))
+    return 0
+
+
+def cmd_set_title(deck, command, rest, options):
+    """set-title: the browser-tab title."""
+    edit = Edit(deck, options)
+    node = next((n for n in deck.nodes if n.tag == 'title'), None)
+    if not node:
+        raise SystemExit('No <title>.')
+    edit.replace(node.open_end, node.close_start, html.escape(rest[0], quote=False))
+    edit.commit('title: ' + rest[0])
+    return 0
+
+
+def cmd_replace_slide(deck, command, rest, options):
+    """replace-slide: a whole slide from a file or text."""
+    edit = Edit(deck, options)
+    slide = deck.slide(rest[0])
+    node, fragment = parse_section(read_input(options))
+    fragment = re.sub(r'\r?\n', deck.nl, fragment)   # (the file's own line ends, whatever the fragment had)
+    edit.replace(slide.start, slide.end, fragment)
+    edit.commit('slide "%s" replaced' % rest[0])
+    return 0
+
+
+def cmd_add_or_duplicate_slide(deck, command, rest, options):
+    """add-slide and duplicate-slide: a new slide from a layout, a file or another slide."""
+    edit = Edit(deck, options)
+    if command == 'duplicate-slide':
+        source = deck.slide(rest[0])
+        fragment = deck.outer(source)
+        base = options.get('--name') or source.get('data-name')
+    elif '--template' in options:
+        wanted = options['--template']
+        source = next((t for t in deck.templates() if t.get('data-name') in (wanted, 'template-' + wanted)), None)
+        if not source:
+            raise SystemExit('No template "%s". Templates: %s' % (wanted, ', '.join((t.get('data-name') or '').replace('template-', '') for t in deck.templates())))
+        fragment = deck.outer(source)
+        base = options.get('--name') or slugify(options.get('--title') or wanted)
+    else:
+        source, fragment = parse_section(read_input(options))
+        base = options.get('--name') or source.get('data-name') or slugify(options.get('--title') or 'slide')
+    node, fragment = parse_section(fragment)
+    name = unique_name(deck, slugify(base))
+    changes = {'data-name': name}
+    title = options.get('--title') or (node.get('data-title') or '').replace('Template: ', '')
+    if title:
+        changes['data-title'] = title
+    tag_end = node.open_end
+    fragment = start_tag_with_text(fragment[:tag_end], changes) + fragment[tag_end:]
+    if '--template' in options:
+        fragment = mark_samples(fragment)   # (the layout's example texts: examples until typed over, as the editor marks them)
+    fragment = re.sub(r'(<[a-zA-Z][^<>]*?)\sid="[^"]*"', r'\1', fragment)   # (ids must stay unique: a copy has none, as in the editor)
+    fragment = re.sub(r'\sdata-category="[^"]*"', '', fragment)   # (only the layouts in + Slide have a category)
+    fragment = re.sub(r'\sdata-keywords="[^"]*"', '', fragment)   # (nor search words)
+    fragment = re.sub(r'\sdata-morph="[^"]*"', '', fragment) if command == 'duplicate-slide' and '--keep-morph' not in options else fragment
+    at, side = insert_point(deck, options) if (options.keys() & {'--after', '--before', '--first', '--last'}) or command == 'add-slide' else (deck.slide(rest[0]).end, 'after')
+    edit.replace(at, at, placed(new_unit(fragment, name, deck.nl), side, deck.nl))
+    edit.commit('slide "%s" added' % name)
+    return 0
+
+
+def cmd_delete_slide(deck, command, rest, options):
+    """delete-slide: remove a slide (never the last one)."""
+    edit = Edit(deck, options)
+    slide = deck.slide(rest[0])
+    if len(deck.slides()) == 1:
+        raise SystemExit('The last slide cannot go.')
+    start, end = deck.unit_span(slide)
+    edit.replace(start, end, '')
+    edit.commit('slide "%s" deleted' % rest[0])
+    return 0
+
+
+def cmd_move_slide(deck, command, rest, options):
+    """move-slide: put a slide elsewhere."""
+    edit = Edit(deck, options)
+    slide = deck.slide(rest[0])
+    start, end = deck.unit_span(slide)
+    core = deck.text[deck.core_start(slide):end]
+    at, side = insert_point(deck, options)
+    if start <= at <= end:
+        print('Already there.')
+        return 0
+    edit.replace(start, end, '')
+    edit.replace(at, at, placed(core, side, deck.nl))
+    edit.commit('slide "%s" moved' % rest[0])
+    return 0
+
+
+def cmd_set_notes(deck, command, rest, options):
+    """set-notes: a slide's speaker notes."""
+    edit = Edit(deck, options)
+    slide = deck.slide(rest[0])
+    value = read_input(options)
+    if '<' not in value:   # plain text: one paragraph per line; "2: text" lights up at click 2 (as the editor writes it)
+        paragraphs = []
+        for line in value.splitlines():
+            line = line.strip()
+            step = re.match(r'^(\d+):\s*(.*)$', line)
+            if step:
+                paragraphs.append('<p data-note-step="%s">%s</p>' % (step.group(1), html.escape(step.group(2))))
+            elif line:
+                paragraphs.append('<p>%s</p>' % html.escape(line))
+        value = ''.join(paragraphs)
+    aside = next((n for n in slide.children if n.tag == 'aside' and 'speaker-notes' in n.classes()), None)
+    if aside and not value.strip():   # empty notes: no aside (as the editor does)
+        start = aside.start
+        while start > 0 and deck.text[start - 1] in ' \t':
+            start -= 1
+        edit.replace(start, aside.end, '')
+    elif aside:
+        edit.replace(aside.open_end, aside.close_start, value)
+    else:
+        edit.replace(slide.close_start, slide.close_start, '  <aside class="speaker-notes">%s</aside>\n  ' % value)
+    edit.commit('speaker notes of "%s" set' % rest[0])
+    return 0
+
+
+def cmd_replace_text(deck, command, rest, options):
+    """replace-text: change a text on the slides (never tags or attributes)."""
+    edit = Edit(deck, options)
+    old, new = rest[0], rest[1]
+    targets = [deck.slide(options['--slide'])] if '--slide' in options else deck.slides()
+    count = 0
+    for slide in targets:
+        for start, end, owner, data in deck.tree.texts:
+            if not (slide.start <= start < slide.end) or owner.tag in ('script', 'style'):
+                continue
+            raw = deck.text[start:end]
+            escaped_old = html.escape(old, quote=False)
+            if escaped_old in raw:
+                times = raw.count(escaped_old) if options.get('--all') else 1
+                edit.replace(start, end, raw.replace(escaped_old, html.escape(new, quote=False), times))
+                count += times
+                if not options.get('--all'):
+                    break
+        if count and not options.get('--all'):
+            break
+    if not count:
+        raise SystemExit('"%s" not found in the slides%s (a text split by tags, e.g. <span>, is not one text: change it with show-slide / replace-slide).' % (old, ' of ' + options['--slide'] if '--slide' in options else ''))
+    edit.commit('%d× "%s" → "%s"' % (count, old, new))
+    return 0
+
+
+def cmd_add_or_remove_asset(deck, command, rest, options):
+    """add-asset and remove-asset: embed a file or take one out."""
+    edit = Edit(deck, options)
+    node = deck.block('assets')
+    assets = deck.assets()
+    name = rest[0]
+    if command == 'add-asset':
+        if name in assets and not options.get('--replace'):
+            raise SystemExit('Asset "%s" exists: add --replace to replace it.' % name)
+        mime = mimetypes.guess_type(rest[1])[0] or ''
+        if rest[1].lower().endswith('.webm'):
+            mime = 'video/webm'
+        if rest[1].lower().endswith('.m4a'):
+            mime = 'audio/mp4'
+        if rest[1].lower().endswith('.vtt'):
+            mime = 'text/vtt'   # (a captions file for <track data-asset>)
+        with open(rest[1], 'rb') as handle:
+            data = 'data:%s;base64,%s' % (mime, base64.b64encode(handle.read()).decode('ascii'))
+        if not ALLOWED_MEDIA.match(data):
+            raise SystemExit('"%s" (%s) is not an image, video, sound, captions file (.vtt) or font the presentation can show.' % (rest[1], mime or 'unknown type'))
+        assets[name] = data
+    else:
+        if name not in assets:
+            raise SystemExit('No asset "%s".' % name)
+        if deck.asset_uses().get(name) and not options.get('--force'):
+            raise SystemExit('Asset "%s" is used by %s: change those first, or add --force.' % (name, ', '.join(sorted(set(deck.asset_uses()[name])))))
+        del assets[name]
+    body = '{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in assets.items()) + '\n}'
+    edit.replace(node.open_end, node.close_start, '\n' + body + '\n')
+    edit.commit('asset "%s" %s' % (name, 'added' if command == 'add-asset' else 'removed'))
+    if command == 'add-asset':
+        print('Use it with data-asset="%s" (an <img> or <video>), or data-asset-background="%s" on a slide.' % (name, name))
+    return 0
+
+
+def cmd_set_block(deck, command, rest, options):
+    """set-block: replace a data block."""
+    edit = Edit(deck, options)
+    short = rest[0]
+    node = deck.block(short)
+    value = read_input(options)
+    if BLOCKS[short][1] == 'json':
+        try:
+            value = json.dumps(json.loads(value), indent=2, ensure_ascii=False)
+        except ValueError as error:
+            raise SystemExit('Not valid JSON: %s' % error)
+    if '</script' in value.lower() or '</style' in value.lower():
+        raise SystemExit('The block may not contain "</script" or "</style".')
+    edit.replace(node.open_end, node.close_start, '\n' + value.strip('\n') + '\n')
+    edit.commit('block "%s" replaced' % short)
+    return 0
+
+
+def cmd_set_theme_color(deck, command, rest, options):
+    """set-theme-color: one colour of a theme."""
+    edit = Edit(deck, options)
+    node = deck.block('themes')
+    themes = deck.block_json('themes')
+    name = options.get('--theme') or themes.get('active')
+    if name not in themes.get('themes', {}):
+        raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes.get('themes', {}))))
+    known_options = {'--theme', '--out', '--dry-run', '--force'}
+    dashed = [k for k in options if k not in known_options]   # (written as --color-accent VALUE: read as an option)
+    variable, value = (dashed[0], options[dashed[0]]) if not rest and dashed else (rest[0], rest[1])
+    if not variable.startswith('--'):
+        variable = '--' + variable
+    known = themes['themes'][name]
+    if variable not in known:
+        print('note: %s is new in theme "%s" (it has: %s)' % (variable, name, ', '.join(k for k in known if k.startswith('--'))))
+    known[variable] = value
+    edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
+    edit.commit('theme "%s": %s = %s' % (name, variable, value))
+    return 0
+
+
+def cmd_renumber(deck, command, rest, options):
+    """renumber: renumber the SLIDE banner comments."""
+    edit = Edit(deck, options)
+    edit.commit('banners renumbered')
+    return 0
+
+
+COMMANDS = {   # command -> its function (python deck.py COMMAND file.html ...)
+    'info': cmd_info,
+    'slides': cmd_slides,
+    'show-slide': cmd_show_slide,
+    'notes': cmd_notes,
+    'templates': cmd_templates,
+    'texts': cmd_texts,
+    'assets': cmd_assets,
+    'block': cmd_block,
+    'validate': cmd_validate,
+    'extract-asset': cmd_extract_asset,
+    'set-slide': cmd_set_slide,
+    'set-deck': cmd_set_deck,
+    'set-title': cmd_set_title,
+    'replace-slide': cmd_replace_slide,
+    'add-slide': cmd_add_or_duplicate_slide,
+    'duplicate-slide': cmd_add_or_duplicate_slide,
+    'delete-slide': cmd_delete_slide,
+    'move-slide': cmd_move_slide,
+    'set-notes': cmd_set_notes,
+    'replace-text': cmd_replace_text,
+    'add-asset': cmd_add_or_remove_asset,
+    'remove-asset': cmd_add_or_remove_asset,
+    'set-block': cmd_set_block,
+    'set-theme-color': cmd_set_theme_color,
+    'renumber': cmd_renumber,
+}
+
+
 def main(argv):
     for stream in (sys.stdout, sys.stderr):   # (Windows consoles: arrows, quotes and accents print too)
         try:
@@ -889,349 +1391,10 @@ def main(argv):
         raise SystemExit('Give the presentation file: python deck.py %s <file.html> …' % command)
     deck = Deck(positional[0])
     rest = positional[1:]
-
-    if command == 'info':
-        slides = deck.slides()
-        assets = deck.assets()
-        print('%s: %.1f MB, %d slides, %d templates, %d assets' % (deck.path, len(deck.text.encode('utf-8')) / 1048576, len(slides), len(deck.templates()), len(assets)))
-        themes = deck.block_json('themes')
-        print('theme: %s (of %s)' % (themes.get('active'), ', '.join(themes.get('themes', {}))))
-        for short in ('animations', 'text-styles'):
-            try:
-                print('%s: %s' % (short, ', '.join(deck.block_json(short)) or '(none)'))
-            except SystemExit:
-                pass
-        for short, key in (('tables', 'tables'), ('blocks', 'blocks')):   # data tables and reusable blocks: {"tables": [...]}, {"blocks": [...]}
-            try:
-                print('%s: %s' % (short, ', '.join(str(entry.get('name')) for entry in deck.block_json(short).get(key, []) if isinstance(entry, dict)) or '(none)'))
-            except SystemExit:
-                pass
-        for short in ('custom-css', 'custom-js'):
-            try:
-                print('%s: %d characters' % (short, len(deck.block_text(short).strip())))
-            except SystemExit:
-                pass
-        deck_node = next((n for n in deck.nodes if n.get('id') == 'deck'), None)
-        if deck_node:
-            print('deck settings: ' + ' '.join('%s="%s"' % (k, v) for k, v in deck_node.attrs.items() if k.startswith('data-')))
-        total = sum(float(s.get('data-estimate') or 0) for s in slides if s.get('data-backup') is None)
-        print('planned time: %d:%02d' % (total // 60, total % 60))
-        errors, warnings = validate(deck)
-        print('validate: %d errors, %d warnings (python deck.py validate %s)' % (len(errors), len(warnings), deck.path))
-        return 0
-
-    if command == 'slides':
-        rows = [slide_row(deck, i, s) for i, s in enumerate(deck.slides(), 1)]
-        if options.get('--json'):
-            print(json.dumps(rows, indent=1, ensure_ascii=False))
-        else:
-            for row in rows:
-                print('%2d  %-14s %-36s %5ss %s%s%s' % (row['number'], row['name'], (row['title'] or '')[:36], row['estimate'] or '-',
-                      ('clicks=' + row['steps'] + ' ') if row['steps'] else '', ' '.join(row['flags']), ' [own script]' if row['own_script'] else ''))
-        return 0
-
-    if command == 'show-slide':
-        print(deck.outer(deck.slide(rest[0])))
-        return 0
-
-    if command == 'notes':
-        aside = next((n for n in deck.slide(rest[0]).children if n.tag == 'aside' and 'speaker-notes' in n.classes()), None)
-        print(deck.inner(aside).strip() or '(no speaker notes)' if aside else '(no speaker notes)')
-        return 0
-
-    if command == 'templates':
-        for template in deck.templates():
-            print('%-28s %s' % ((template.get('data-name') or '').replace('template-', ''), (template.get('data-title') or '').replace('Template: ', '')))
-        return 0
-
-    if command == 'texts':
-        rows = []
-        targets = [deck.slide(options['--slide'])] if '--slide' in options else deck.slides()
-        for slide in targets:
-            for start, end, owner, data in deck.tree.texts:
-                if slide.start <= start < slide.end and owner.tag not in ('script', 'style'):
-                    in_notes = any(p.tag == 'aside' and 'speaker-notes' in p.classes() for p in ancestors(owner))
-                    rows.append({'slide': slide.get('data-name'), 'tag': owner.tag, 'class': owner.get('class') or '', 'notes': in_notes, 'text': ' '.join(html.unescape(data).split())})
-            rows.append({'slide': slide.get('data-name'), 'tag': '[attr] data-title', 'class': '', 'notes': False, 'text': slide.get('data-title') or ''})
-            for node in walk(slide):
-                for attribute in ('alt', 'aria-label', 'title', 'data-caption'):
-                    if node.get(attribute):
-                        rows.append({'slide': slide.get('data-name'), 'tag': '[attr] %s on <%s>' % (attribute, node.tag), 'class': node.get('class') or '', 'notes': False, 'text': node.get(attribute)})
-        if options.get('--json'):
-            print(json.dumps(rows, indent=1, ensure_ascii=False))
-        else:
-            for row in rows:
-                print('%-12s %-14s %s%s' % (row['slide'], row['tag'] + ('.' + row['class'].split()[0] if row['class'] else ''), '[notes] ' if row['notes'] else '', row['text']))
-        return 0
-
-    if command == 'assets':
-        assets, uses = deck.assets(), deck.asset_uses()
-        rows = [{'name': name, 'type': value.split(';')[0][5:] if isinstance(value, str) else '?', 'kb': round(len(value) * 3 / 4 / 1024), 'used_by': sorted(set(uses.get(name, [])))} for name, value in assets.items()]
-        if options.get('--json'):
-            print(json.dumps(rows, indent=1))
-        else:
-            for row in rows:
-                print('%-28s %-16s %7d KB  %s' % (row['name'], row['type'], row['kb'], ', '.join(row['used_by']) or 'NOT USED'))
-        return 0
-
-    if command == 'block':
-        short = rest[0]
-        if BLOCKS.get(short, (None, None))[1] == 'json' and short != 'assets':
-            print(json.dumps(deck.block_json(short), indent=2, ensure_ascii=False))
-        elif short == 'assets':
-            print(json.dumps({k: v[:60] + '…' for k, v in deck.assets().items()}, indent=1))
-        else:
-            print(deck.block_text(short))
-        return 0
-
-    if command == 'validate':
-        errors, warnings = validate(deck)
-        if options.get('--json'):
-            print(json.dumps({'errors': errors, 'warnings': warnings}, indent=1, ensure_ascii=False))
-        else:
-            for error in errors:
-                print('ERROR   ' + error)
-            for warning in warnings:
-                print('warning ' + warning)
-            print('%s: %d errors, %d warnings' % (deck.path, len(errors), len(warnings)))
-        return 1 if errors else 0
-
-    if command == 'extract-asset':
-        value = deck.assets().get(rest[0])
-        if not value:
-            raise SystemExit('No asset "%s".' % rest[0])
-        with open(rest[1], 'wb') as handle:
-            handle.write(base64.b64decode(value.split(',', 1)[1]))
-        print('wrote ' + rest[1])
-        return 0
-
-    # ---- changes
-    edit = Edit(deck, options)
-
-    if command == 'set-slide':
-        slide = deck.slide(rest[0])
-        changes = {}
-        for pair in rest[1:]:
-            name, _, value = pair.partition('=')
-            if name == 'data-name' and not valid_name(value):
-                raise SystemExit('data-name: lower-case letters, digits and dashes only.')
-            changes[name] = value if '=' in pair else None
-        old_name = slide.get('data-name')
-        edit.replace(slide.start, slide.open_end, start_tag_with(deck, slide, changes, options.get('--remove', [])))
-        if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
-            for node in deck.nodes:
-                for attribute in SLIDE_REFS:
-                    if node.get(attribute) == old_name and node is not slide:
-                        edit.replace(node.start, node.open_end, start_tag_with(deck, node, {attribute: changes['data-name']}))
-        edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
-        return 0
-
-    if command == 'set-deck':
-        node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
-        if not node:
-            raise SystemExit('No <div id="deck">.')
-        changes = {}
-        for pair in rest:
-            name, _, value = pair.partition('=')
-            if name in ('id', 'class'):
-                raise SystemExit('Keep id and class of #deck as they are.')
-            changes[name] = value if '=' in pair else None
-        edit.replace(node.start, node.open_end, start_tag_with(deck, node, changes, options.get('--remove', [])))
-        edit.commit('deck: ' + ', '.join(rest + ['-' + r for r in options.get('--remove', [])]))
-        return 0
-
-    if command == 'set-title':
-        node = next((n for n in deck.nodes if n.tag == 'title'), None)
-        if not node:
-            raise SystemExit('No <title>.')
-        edit.replace(node.open_end, node.close_start, html.escape(rest[0], quote=False))
-        edit.commit('title: ' + rest[0])
-        return 0
-
-    if command == 'replace-slide':
-        slide = deck.slide(rest[0])
-        node, fragment = parse_section(read_input(options))
-        fragment = re.sub(r'\r?\n', deck.nl, fragment)   # (the file's own line ends, whatever the fragment had)
-        edit.replace(slide.start, slide.end, fragment)
-        edit.commit('slide "%s" replaced' % rest[0])
-        return 0
-
-    if command in ('add-slide', 'duplicate-slide'):
-        if command == 'duplicate-slide':
-            source = deck.slide(rest[0])
-            fragment = deck.outer(source)
-            base = options.get('--name') or source.get('data-name')
-        elif '--template' in options:
-            wanted = options['--template']
-            source = next((t for t in deck.templates() if t.get('data-name') in (wanted, 'template-' + wanted)), None)
-            if not source:
-                raise SystemExit('No template "%s". Templates: %s' % (wanted, ', '.join((t.get('data-name') or '').replace('template-', '') for t in deck.templates())))
-            fragment = deck.outer(source)
-            base = options.get('--name') or slugify(options.get('--title') or wanted)
-        else:
-            source, fragment = parse_section(read_input(options))
-            base = options.get('--name') or source.get('data-name') or slugify(options.get('--title') or 'slide')
-        node, fragment = parse_section(fragment)
-        name = unique_name(deck, slugify(base))
-        changes = {'data-name': name}
-        title = options.get('--title') or (node.get('data-title') or '').replace('Template: ', '')
-        if title:
-            changes['data-title'] = title
-        tag_end = node.open_end
-        fragment = start_tag_with_text(fragment[:tag_end], changes) + fragment[tag_end:]
-        if '--template' in options:
-            fragment = mark_samples(fragment)   # (the layout's example texts: examples until typed over, as the editor marks them)
-        fragment = re.sub(r'(<[a-zA-Z][^<>]*?)\sid="[^"]*"', r'\1', fragment)   # (ids must stay unique: a copy has none, as in the editor)
-        fragment = re.sub(r'\sdata-category="[^"]*"', '', fragment)   # (only the layouts in + Slide have a category)
-        fragment = re.sub(r'\sdata-keywords="[^"]*"', '', fragment)   # (nor search words)
-        fragment = re.sub(r'\sdata-morph="[^"]*"', '', fragment) if command == 'duplicate-slide' and '--keep-morph' not in options else fragment
-        at, side = insert_point(deck, options) if (options.keys() & {'--after', '--before', '--first', '--last'}) or command == 'add-slide' else (deck.slide(rest[0]).end, 'after')
-        edit.replace(at, at, placed(new_unit(fragment, name, deck.nl), side, deck.nl))
-        edit.commit('slide "%s" added' % name)
-        return 0
-
-    if command == 'delete-slide':
-        slide = deck.slide(rest[0])
-        if len(deck.slides()) == 1:
-            raise SystemExit('The last slide cannot go.')
-        start, end = deck.unit_span(slide)
-        edit.replace(start, end, '')
-        edit.commit('slide "%s" deleted' % rest[0])
-        return 0
-
-    if command == 'move-slide':
-        slide = deck.slide(rest[0])
-        start, end = deck.unit_span(slide)
-        core = deck.text[deck.core_start(slide):end]
-        at, side = insert_point(deck, options)
-        if start <= at <= end:
-            print('Already there.')
-            return 0
-        edit.replace(start, end, '')
-        edit.replace(at, at, placed(core, side, deck.nl))
-        edit.commit('slide "%s" moved' % rest[0])
-        return 0
-
-    if command == 'set-notes':
-        slide = deck.slide(rest[0])
-        value = read_input(options)
-        if '<' not in value:   # plain text: one paragraph per line; "2: text" lights up at click 2 (as the editor writes it)
-            paragraphs = []
-            for line in value.splitlines():
-                line = line.strip()
-                step = re.match(r'^(\d+):\s*(.*)$', line)
-                if step:
-                    paragraphs.append('<p data-note-step="%s">%s</p>' % (step.group(1), html.escape(step.group(2))))
-                elif line:
-                    paragraphs.append('<p>%s</p>' % html.escape(line))
-            value = ''.join(paragraphs)
-        aside = next((n for n in slide.children if n.tag == 'aside' and 'speaker-notes' in n.classes()), None)
-        if aside and not value.strip():   # empty notes: no aside (as the editor does)
-            start = aside.start
-            while start > 0 and deck.text[start - 1] in ' \t':
-                start -= 1
-            edit.replace(start, aside.end, '')
-        elif aside:
-            edit.replace(aside.open_end, aside.close_start, value)
-        else:
-            edit.replace(slide.close_start, slide.close_start, '  <aside class="speaker-notes">%s</aside>\n  ' % value)
-        edit.commit('speaker notes of "%s" set' % rest[0])
-        return 0
-
-    if command == 'replace-text':
-        old, new = rest[0], rest[1]
-        targets = [deck.slide(options['--slide'])] if '--slide' in options else deck.slides()
-        count = 0
-        for slide in targets:
-            for start, end, owner, data in deck.tree.texts:
-                if not (slide.start <= start < slide.end) or owner.tag in ('script', 'style'):
-                    continue
-                raw = deck.text[start:end]
-                escaped_old = html.escape(old, quote=False)
-                if escaped_old in raw:
-                    times = raw.count(escaped_old) if options.get('--all') else 1
-                    edit.replace(start, end, raw.replace(escaped_old, html.escape(new, quote=False), times))
-                    count += times
-                    if not options.get('--all'):
-                        break
-            if count and not options.get('--all'):
-                break
-        if not count:
-            raise SystemExit('"%s" not found in the slides%s (a text split by tags, e.g. <span>, is not one text: change it with show-slide / replace-slide).' % (old, ' of ' + options['--slide'] if '--slide' in options else ''))
-        edit.commit('%d× "%s" → "%s"' % (count, old, new))
-        return 0
-
-    if command in ('add-asset', 'remove-asset'):
-        node = deck.block('assets')
-        assets = deck.assets()
-        name = rest[0]
-        if command == 'add-asset':
-            if name in assets and not options.get('--replace'):
-                raise SystemExit('Asset "%s" exists: add --replace to replace it.' % name)
-            mime = mimetypes.guess_type(rest[1])[0] or ''
-            if rest[1].lower().endswith('.webm'):
-                mime = 'video/webm'
-            if rest[1].lower().endswith('.m4a'):
-                mime = 'audio/mp4'
-            if rest[1].lower().endswith('.vtt'):
-                mime = 'text/vtt'   # (a captions file for <track data-asset>)
-            with open(rest[1], 'rb') as handle:
-                data = 'data:%s;base64,%s' % (mime, base64.b64encode(handle.read()).decode('ascii'))
-            if not ALLOWED_MEDIA.match(data):
-                raise SystemExit('"%s" (%s) is not an image, video, sound, captions file (.vtt) or font the presentation can show.' % (rest[1], mime or 'unknown type'))
-            assets[name] = data
-        else:
-            if name not in assets:
-                raise SystemExit('No asset "%s".' % name)
-            if deck.asset_uses().get(name) and not options.get('--force'):
-                raise SystemExit('Asset "%s" is used by %s: change those first, or add --force.' % (name, ', '.join(sorted(set(deck.asset_uses()[name])))))
-            del assets[name]
-        body = '{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in assets.items()) + '\n}'
-        edit.replace(node.open_end, node.close_start, '\n' + body + '\n')
-        edit.commit('asset "%s" %s' % (name, 'added' if command == 'add-asset' else 'removed'))
-        if command == 'add-asset':
-            print('Use it with data-asset="%s" (an <img> or <video>), or data-asset-background="%s" on a slide.' % (name, name))
-        return 0
-
-    if command == 'set-block':
-        short = rest[0]
-        node = deck.block(short)
-        value = read_input(options)
-        if BLOCKS[short][1] == 'json':
-            try:
-                value = json.dumps(json.loads(value), indent=2, ensure_ascii=False)
-            except ValueError as error:
-                raise SystemExit('Not valid JSON: %s' % error)
-        if '</script' in value.lower() or '</style' in value.lower():
-            raise SystemExit('The block may not contain "</script" or "</style".')
-        edit.replace(node.open_end, node.close_start, '\n' + value.strip('\n') + '\n')
-        edit.commit('block "%s" replaced' % short)
-        return 0
-
-    if command == 'set-theme-color':
-        node = deck.block('themes')
-        themes = deck.block_json('themes')
-        name = options.get('--theme') or themes.get('active')
-        if name not in themes.get('themes', {}):
-            raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes.get('themes', {}))))
-        known_options = {'--theme', '--out', '--dry-run', '--force'}
-        dashed = [k for k in options if k not in known_options]   # (written as --color-accent VALUE: read as an option)
-        variable, value = (dashed[0], options[dashed[0]]) if not rest and dashed else (rest[0], rest[1])
-        if not variable.startswith('--'):
-            variable = '--' + variable
-        known = themes['themes'][name]
-        if variable not in known:
-            print('note: %s is new in theme "%s" (it has: %s)' % (variable, name, ', '.join(k for k in known if k.startswith('--'))))
-        known[variable] = value
-        edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
-        edit.commit('theme "%s": %s = %s' % (name, variable, value))
-        return 0
-
-    if command == 'renumber':
-        edit.commit('banners renumbered')
-        return 0
-
-    raise SystemExit('Unknown command "%s" (python deck.py help).' % command)
+    handler = COMMANDS.get(command)
+    if not handler:
+        raise SystemExit('Unknown command "%s" (python deck.py help).' % command)
+    return handler(deck, command, rest, options)
 
 
 def ancestors(node):
