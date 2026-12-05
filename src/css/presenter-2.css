@@ -230,6 +230,9 @@
 .presenter-cue-light[data-state="acked"] i { background: transparent; border: 3px solid #2ecc71; }
 @keyframes cue-pulse { 50% { opacity: .3; } }
 .presenter-overlay-row select { font: inherit; font-size: .82rem; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-captions-row .presenter-prompter-label { flex: none; }
+.presenter-captions-state { flex: 1 1 auto; font-size: .82rem; color: var(--color-text-muted); }
+.presenter-captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
 .is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
 .cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }

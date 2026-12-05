@@ -152,7 +152,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 **Event log.** *More › Log* lists what happened: each slide you reached, the hold, the black screen, timer pauses and captions on or off, with clock time and time elapsed. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
-**Tech check.** *More › Tech check…* (or in Settings) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
+**Tech check.** *More › Tech check…* (or in Settings) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet, with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
 
 **Time recovery.** When the talk runs late and chapters ahead are marked *can be left out*, a box under the next cue says how far behind you are and which chapters would win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
 
@@ -683,7 +683,23 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 | Print, handout and PDF | Slides, handout with notes, cue sheet |
 | Presentation file | **Save a copy with these settings**, **Show slide templates** |
 
-**Live captions** send your microphone sound to Google or Microsoft. Do not use them for confidential talks.
+**Live captions** run on your computer when the browser can (see below). Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
+
+### Live captions offline and translated
+
+**Offline captions.** In Chrome or Edge 139 or later, the browser can recognise speech on your computer. Then nothing leaves the computer and captions keep working without internet. *Settings › Live captions* shows the state for the language you speak:
+
+| State | Meaning |
+|---|---|
+| Works offline (already downloaded) | The language is on this computer; it is reused by every presentation |
+| Download … for offline use | Press the button once, while you have internet |
+| Needs internet | This browser cannot do this language on your computer (in tests, Chrome had French and English but not Dutch); the captions use the browser's speech service |
+
+While you present, the presenter view shows a **Live captions** row: *Works offline – on this computer*, *Offline – on this computer*, *Through the internet* or *Paused*. Captions use your computer first. If they run through the internet and the connection drops (or the speech service fails), they switch to your computer at once and keep the line on screen. When the connection comes back they stay on your computer. A language that is not downloaded pauses until the connection is back; you get one message with a download button.
+
+**Translated captions.** In Chrome 144 or later or Edge 148 or later on a computer, tick up to two languages under **Translated captions** (Dutch, French, English and the presentation's own languages). The browser translates on your computer. Each line appears under your words with a small language tag, in the audience window, the reading view and the broadcast overlay. In the reading view, a viewer picks **Captions: All languages** or one language. Each state is shown: *already downloaded*, *downloads once when you tick it*, or the download progress. Languages the browser cannot translate are hidden, with a note. Offline, languages not downloaded yet are hidden too.
+
+**Before the talk.** Open the presentation on the presenting laptop while it has internet. Run the **Tech check** (its **Captions offline** step offers **Download now**), or press the download buttons in Settings. Downloads are kept per browser profile, so do it in the browser you present with. It also works from the local Presentation.html file. Other browsers (Firefox, Safari) keep the captions as before, or show none.
 
 ![Export and import](settings-export.png)
 

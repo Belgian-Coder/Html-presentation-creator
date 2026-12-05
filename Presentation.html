@@ -3566,6 +3566,11 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   background: rgba(0, 0, 0, .74); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: 2.1rem; line-height: 1.3; text-align: center;
   opacity: 0; transition: opacity var(--duration-fast) ease; pointer-events: none; }
 .live-captions.is-shown { opacity: 1; }
+/* translated live captions (round 39): the original, then up to two translations, each with a small language tag (also the reading view and the overlay) */
+.cap-line { display: flex; justify-content: center; align-items: baseline; gap: .5em; }
+.cap-line + .cap-line { margin-top: .2em; }
+.cap-line.is-translated { font-size: .84em; opacity: .9; }
+.cap-lang { flex: none; padding: .05em .4em; border: 1px solid currentColor; border-radius: .35em; font-size: .5em; font-weight: 700; letter-spacing: .06em; line-height: 1.4; opacity: .75; }
 /* captions of a video or sound (round 19A): a box at the bottom of the slide in the theme's own colours */
 .media-captions { position: absolute; left: 50%; bottom: 96px; z-index: 7; width: max-content; max-width: var(--cap-w, min(1400px, 90%)); transform: translateX(-50%); padding: 14px 30px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
   background: color-mix(in srgb, var(--color-background) 82%, transparent); backdrop-filter: blur(14px); color: var(--color-text); font-family: var(--font-body); font-size: 2.1rem; line-height: 1.35; text-align: center; text-wrap: balance;
@@ -4246,6 +4251,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-cue-light[data-state="acked"] i { background: transparent; border: 3px solid #2ecc71; }
 @keyframes cue-pulse { 50% { opacity: .3; } }
 .presenter-overlay-row select { font: inherit; font-size: .82rem; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-captions-row .presenter-prompter-label { flex: none; }
+.presenter-captions-state { flex: 1 1 auto; font-size: .82rem; color: var(--color-text-muted); }
+.presenter-captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
 .is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
 .cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
@@ -4700,6 +4708,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 
 .settings-card .number-field { width: 80px; font-family: var(--font-mono); text-align: right; }
 .captions-switch { margin-top: 0; }
+.captions-offline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
+.captions-translate h4 { margin: 14px 0 4px; }
+.captions-targets { display: grid; gap: 6px; }
 /* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
    filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */
 .projector-check { position: absolute; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; box-sizing: border-box; background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); }
@@ -10971,6 +10983,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
+        <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <div class="captions-translate" id="captionsTranslate" hidden>
+          <h4 data-ui="settings.captionsTranslate"></h4>
+          <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
+          <div class="captions-targets" id="captionsTargets"></div>
+        </div>
+        <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
       </section>
       <section data-group="checks">
@@ -11540,14 +11559,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.boothStopped": "Booth mode stopped.",
   "toast.captionsUnsupported": "Live captions need Chrome or Edge.",
   "toast.captionsNoMicrophone": "Live captions stopped: the browser may not use the microphone. Allow it in the address bar, then switch captions on again.",
-  "toast.captionsNoInternet": "Live captions stopped: the speech recognition needs internet.",
+  "toast.captionsNoInternet": "Live captions paused: the speech recognition needs internet. They start again by themselves when it works.",
   "settings.boothHeading": "Booth mode",
   "settings.boothNote": "The presentation plays by itself and starts again after the last slide, for a screen at a stand. Clicks inside a slide come every 4 s. Any key, click or touch stops it. Also: open the file with ?booth=20 at the end of the address.",
   "settings.boothSeconds": "Seconds per slide",
   "settings.boothSecondsHint": "How long each slide stays before the next one.",
   "settings.startBooth": "Start booth mode",
   "settings.captionsHeading": "Live captions (optional)",
-  "settings.captionsNote": "What you say appears as subtitles at the bottom of the slides, also on the projector. It uses the browser's speech recognition: Chrome and Edge send the sound of your microphone to Google or Microsoft for this, so it needs internet. Off until you switch it on; it stops when you close the window.",
+  "settings.captionsNote": "What you say appears as subtitles at the bottom of the slides, also on the projector. It uses the browser's speech recognition. In Chrome and Edge 139 or later it runs on this computer once the language is downloaded: private, and it works offline. Otherwise the browser sends the sound of your microphone to Google or Microsoft, so it needs internet. Off until you switch it on; it stops when you close the window.",
   "settings.captionsOn": "Show live captions",
   "settings.captionsHint": "Your words appear as subtitles at the bottom of the slides.",
   "settings.captionsLanguage": "Language you speak",
@@ -11556,6 +11575,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.imageNotSaved": "Image replaced by {file}, but this browser could not save it: it is gone after a reload. Save a copy keeps it.",
   "toast.captionsLanguage": "Live captions stopped: this language is not available for speech recognition here.",
   "toast.captionsStopped": "Live captions stopped: the speech recognition keeps stopping. Check the microphone and the internet connection.",
+  "settings.captionsTranslate": "Translated captions",
+  "settings.captionsTranslateNote": "Show up to two translations under your words. The browser translates on this computer: nothing is sent anywhere. Each language is downloaded once, then works offline.",
+  "captions.state.ready": "Works offline: {language} is on this computer (already downloaded).",
+  "captions.state.downloadable": "Needs internet now. Download {language} once to use captions offline.",
+  "captions.state.downloading": "Downloading {language} for offline use…",
+  "captions.state.needsInternet": "Needs internet: this browser cannot recognise {language} on this computer.",
+  "captions.state.blocked": "This browser does not allow captions on this computer in a local file. Captions need internet.",
+  "captions.state.onDevice": "Works offline – on this computer.",
+  "captions.state.offline": "Offline – on this computer.",
+  "captions.state.server": "Through the internet (the browser's speech service).",
+  "captions.state.waiting": "Paused: no internet, and {language} is not on this computer.",
+  "captions.download": "Download {language} for offline use",
+  "captions.downloading": "Downloading {language}…",
+  "captions.rowLabel": "Live captions",
+  "captions.stop": "Stop",
+  "captions.translatedTo": "translated: {list}",
+  "captions.notice.switched": "No internet: captions go on, on this computer.",
+  "captions.notice.notInstalled": "No internet, and {language} is not downloaded for offline use. Captions pause until the connection is back.",
+  "captions.notice.noOffline": "No internet: captions pause. This browser cannot recognise {language} on this computer.",
+  "captions.notice.canDownload": "Captions use the internet now. Download {language} before the talk to keep them working offline.",
+  "captions.notice.localFailed": "Captions on this computer failed: they go on through the internet.",
+  "captions.notice.downloadFailed": "{language} could not be downloaded for offline use. Check the connection and try again.",
+  "captions.translate.available": "On this computer (already downloaded).",
+  "captions.translate.downloadable": "Downloads once when you tick it.",
+  "captions.translate.downloading": "Downloading… {percent}%",
+  "captions.translate.ready": "{language} translation is ready on this computer.",
+  "captions.translate.failed": "The {language} translation could not be prepared.",
+  "captions.translate.unsupported": "Translated captions need Chrome 144 or later, or Edge 148 or later, on a computer.",
+  "captions.translate.hidden": "Not available in this browser: {list}.",
+  "captions.translate.hiddenOffline": "Not downloaded, so hidden while offline: {list}.",
+  "captions.translate.blocked": "This browser does not allow translation in a local file.",
+  "readview.captionLanguage": "Captions",
+  "readview.captionAll": "All languages",
+  "tech.step.captionsOffline": "Captions offline",
+  "tech.offlineNoSpeech": "This browser has no speech recognition.",
+  "tech.offlinePair": "translation to {language}",
+  "tech.offlineAsk": "Not on this computer yet: {list}. Download now, while there is internet, so captions work offline?",
+  "tech.offlineDownload": "Download now",
+  "tech.offlineLater": "Not now",
+  "tech.offlineDownloading": "Downloading…",
+  "tech.offlineReady": "Works offline: {list} (on this computer).",
+  "tech.offlineMissing": "Not downloaded yet: {list}.",
+  "tech.offlineCannot": "Needs internet in this browser: {list}.",
   "controls.editor": "Edit this presentation (E)",
   "keys.editor": "Editor: make and change slides",
   "editor.title": "Editor",
@@ -15837,20 +15899,63 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.boothStopped": "Standmodus gestopt.",
 "toast.captionsUnsupported": "Live ondertitels vragen Chrome of Edge.",
 "toast.captionsNoMicrophone": "Live ondertitels gestopt: de browser mag de microfoon niet gebruiken. Sta het toe in de adresbalk en zet de ondertitels opnieuw aan.",
-"toast.captionsNoInternet": "Live ondertitels gestopt: de spraakherkenning heeft internet nodig.",
+"toast.captionsNoInternet": "Live ondertitels gepauzeerd: de spraakherkenning heeft internet nodig. Ze starten vanzelf opnieuw zodra het werkt.",
 "settings.boothHeading": "Standmodus",
 "settings.boothNote": "De presentatie speelt vanzelf en begint opnieuw na de laatste dia, voor een scherm op een beursstand. Klikken binnen een dia komen om de 4 s. Elke toets, klik of aanraking stopt hem. Ook: open het bestand met ?booth=20 achter het adres.",
 "settings.boothSeconds": "Seconden per dia",
 "settings.boothSecondsHint": "Hoelang elke dia blijft voor de volgende komt.",
 "settings.startBooth": "Standmodus starten",
 "settings.captionsHeading": "Live ondertitels (optioneel)",
-"settings.captionsNote": "Wat je zegt verschijnt als ondertitels onderaan de dia's, ook op de projector. Het gebruikt de spraakherkenning van de browser: Chrome en Edge sturen daarvoor het geluid van je microfoon naar Google of Microsoft, dus het heeft internet nodig. Uit tot je het aanzet; het stopt als je het venster sluit.",
+"settings.captionsNote": "Wat je zegt verschijnt als ondertitels onderaan de dia's, ook op de projector. Het gebruikt de spraakherkenning van de browser. In Chrome en Edge 139 of later werkt die op deze computer zodra de taal gedownload is: privé, en ook offline. Anders stuurt de browser het geluid van je microfoon naar Google of Microsoft, dus dan is internet nodig. Uit tot je het aanzet; het stopt als je het venster sluit.",
 "settings.captionsOn": "Live ondertitels tonen",
 "settings.captionsHint": "Je woorden verschijnen als ondertitels onderaan de dia's.",
 "settings.captionsLanguage": "Taal die je spreekt",
 "settings.captionsUnsupported": "Deze browser heeft geen spraakherkenning. Gebruik Chrome of Edge.",
 "toast.captionsLanguage": "Live ondertitels gestopt: deze taal is hier niet beschikbaar voor spraakherkenning.",
 "toast.captionsStopped": "Live ondertitels gestopt: de spraakherkenning blijft stoppen. Controleer de microfoon en de internetverbinding.",
+"settings.captionsTranslate": "Vertaalde ondertitels",
+"settings.captionsTranslateNote": "Toon tot twee vertalingen onder je woorden. De browser vertaalt op deze computer: er wordt niets verstuurd. Elke taal wordt één keer gedownload en werkt daarna offline.",
+"captions.state.ready": "Werkt offline: {language} staat op deze computer (al gedownload).",
+"captions.state.downloadable": "Heeft nu internet nodig. Download {language} één keer om ondertitels offline te gebruiken.",
+"captions.state.downloading": "{language} wordt gedownload voor offline gebruik…",
+"captions.state.needsInternet": "Heeft internet nodig: deze browser kan {language} niet op deze computer herkennen.",
+"captions.state.blocked": "Deze browser staat ondertitels op deze computer niet toe in een lokaal bestand. Ondertitels hebben internet nodig.",
+"captions.state.onDevice": "Werkt offline – op deze computer.",
+"captions.state.offline": "Offline – op deze computer.",
+"captions.state.server": "Via internet (de spraakdienst van de browser).",
+"captions.state.waiting": "Gepauzeerd: geen internet, en {language} staat niet op deze computer.",
+"captions.download": "{language} downloaden voor offline gebruik",
+"captions.downloading": "{language} wordt gedownload…",
+"captions.rowLabel": "Live ondertitels",
+"captions.stop": "Stoppen",
+"captions.translatedTo": "vertaald: {list}",
+"captions.notice.switched": "Geen internet: de ondertitels gaan door, op deze computer.",
+"captions.notice.notInstalled": "Geen internet, en {language} is niet gedownload voor offline gebruik. De ondertitels pauzeren tot de verbinding terug is.",
+"captions.notice.noOffline": "Geen internet: de ondertitels pauzeren. Deze browser kan {language} niet op deze computer herkennen.",
+"captions.notice.canDownload": "De ondertitels gebruiken nu internet. Download {language} voor je presentatie, dan werken ze ook offline.",
+"captions.notice.localFailed": "Ondertitels op deze computer lukten niet: ze gaan door via internet.",
+"captions.notice.downloadFailed": "{language} kon niet gedownload worden voor offline gebruik. Controleer de verbinding en probeer opnieuw.",
+"captions.translate.available": "Op deze computer (al gedownload).",
+"captions.translate.downloadable": "Wordt één keer gedownload als je het aanvinkt.",
+"captions.translate.downloading": "Downloaden… {percent}%",
+"captions.translate.ready": "Vertaling naar het {language} staat klaar op deze computer.",
+"captions.translate.failed": "De vertaling naar het {language} kon niet klaargezet worden.",
+"captions.translate.unsupported": "Vertaalde ondertitels vragen Chrome 144 of later, of Edge 148 of later, op een computer.",
+"captions.translate.hidden": "Niet beschikbaar in deze browser: {list}.",
+"captions.translate.hiddenOffline": "Niet gedownload, dus verborgen zolang je offline bent: {list}.",
+"captions.translate.blocked": "Deze browser staat vertalen niet toe in een lokaal bestand.",
+"readview.captionLanguage": "Ondertitels",
+"readview.captionAll": "Alle talen",
+"tech.step.captionsOffline": "Ondertitels offline",
+"tech.offlineNoSpeech": "Deze browser heeft geen spraakherkenning.",
+"tech.offlinePair": "vertaling naar het {language}",
+"tech.offlineAsk": "Nog niet op deze computer: {list}. Nu downloaden, nu er internet is, zodat de ondertitels offline werken?",
+"tech.offlineDownload": "Nu downloaden",
+"tech.offlineLater": "Niet nu",
+"tech.offlineDownloading": "Downloaden…",
+"tech.offlineReady": "Werkt offline: {list} (op deze computer).",
+"tech.offlineMissing": "Nog niet gedownload: {list}.",
+"tech.offlineCannot": "Heeft internet nodig in deze browser: {list}.",
 "controls.editor": "Deze presentatie bewerken (E)",
 "keys.editor": "Editor: dia's maken en wijzigen",
 "lesson.extraHelp": "Extra uitleg",
@@ -16871,20 +16976,63 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.boothStopped": "Mode stand arrêté.",
 "toast.captionsUnsupported": "Les sous-titres en direct demandent Chrome ou Edge.",
 "toast.captionsNoMicrophone": "Sous-titres en direct arrêtés : le navigateur ne peut pas utiliser le micro. Autorisez-le dans la barre d’adresse, puis réactivez les sous-titres.",
-"toast.captionsNoInternet": "Sous-titres en direct arrêtés : la reconnaissance vocale a besoin d’internet.",
+"toast.captionsNoInternet": "Sous-titres en direct en pause : la reconnaissance vocale a besoin d’internet. Ils reprennent d’eux-mêmes dès que cela fonctionne.",
 "settings.boothHeading": "Mode stand",
 "settings.boothNote": "La présentation défile toute seule et recommence après la dernière diapositive, pour un écran sur un stand. Les clics dans une diapositive viennent toutes les 4 s. Toute touche, tout clic ou toucher l’arrête. Aussi : ouvrez le fichier avec ?booth=20 à la fin de l’adresse.",
 "settings.boothSeconds": "Secondes par diapositive",
 "settings.boothSecondsHint": "Combien de temps chaque diapositive reste avant la suivante.",
 "settings.startBooth": "Lancer le mode stand",
 "settings.captionsHeading": "Sous-titres en direct (facultatif)",
-"settings.captionsNote": "Ce que vous dites apparaît en sous-titres au bas des diapositives, aussi sur le projecteur. Cela utilise la reconnaissance vocale du navigateur : Chrome et Edge envoient pour cela le son de votre micro à Google ou Microsoft, il faut donc internet. Désactivé tant que vous ne l’activez pas ; s’arrête quand vous fermez la fenêtre.",
+"settings.captionsNote": "Ce que vous dites apparaît en sous-titres au bas des diapositives, aussi sur le projecteur. Cela utilise la reconnaissance vocale du navigateur. Dans Chrome et Edge 139 ou plus récent, elle fonctionne sur cet ordinateur dès que la langue est téléchargée : privé, et aussi hors ligne. Sinon, le navigateur envoie le son de votre micro à Google ou Microsoft, et il faut internet. Désactivé tant que vous ne l’activez pas ; s’arrête quand vous fermez la fenêtre.",
 "settings.captionsOn": "Afficher les sous-titres en direct",
 "settings.captionsHint": "Vos paroles apparaissent en sous-titres au bas des diapositives.",
 "settings.captionsLanguage": "Langue que vous parlez",
 "settings.captionsUnsupported": "Ce navigateur n’a pas de reconnaissance vocale. Utilisez Chrome ou Edge.",
 "toast.captionsLanguage": "Sous-titres en direct arrêtés : cette langue n’est pas disponible ici pour la reconnaissance vocale.",
 "toast.captionsStopped": "Sous-titres en direct arrêtés : la reconnaissance vocale s’arrête sans cesse. Vérifiez le micro et la connexion internet.",
+"settings.captionsTranslate": "Sous-titres traduits",
+"settings.captionsTranslateNote": "Affichez jusqu’à deux traductions sous vos paroles. Le navigateur traduit sur cet ordinateur : rien n’est envoyé. Chaque langue est téléchargée une fois, puis fonctionne hors ligne.",
+"captions.state.ready": "Fonctionne hors ligne : {language} est sur cet ordinateur (déjà téléchargé).",
+"captions.state.downloadable": "Internet nécessaire pour l’instant. Téléchargez {language} une fois pour les sous-titres hors ligne.",
+"captions.state.downloading": "Téléchargement de {language} pour l’usage hors ligne…",
+"captions.state.needsInternet": "Internet nécessaire : ce navigateur ne reconnaît pas {language} sur cet ordinateur.",
+"captions.state.blocked": "Ce navigateur n’autorise pas les sous-titres sur cet ordinateur dans un fichier local. Les sous-titres ont besoin d’internet.",
+"captions.state.onDevice": "Fonctionne hors ligne – sur cet ordinateur.",
+"captions.state.offline": "Hors ligne – sur cet ordinateur.",
+"captions.state.server": "Par internet (le service vocal du navigateur).",
+"captions.state.waiting": "En pause : pas d’internet, et {language} n’est pas sur cet ordinateur.",
+"captions.download": "Télécharger {language} pour l’usage hors ligne",
+"captions.downloading": "Téléchargement de {language}…",
+"captions.rowLabel": "Sous-titres en direct",
+"captions.stop": "Arrêter",
+"captions.translatedTo": "traduits : {list}",
+"captions.notice.switched": "Pas d’internet : les sous-titres continuent, sur cet ordinateur.",
+"captions.notice.notInstalled": "Pas d’internet, et {language} n’est pas téléchargé pour l’usage hors ligne. Les sous-titres sont en pause jusqu’au retour de la connexion.",
+"captions.notice.noOffline": "Pas d’internet : les sous-titres sont en pause. Ce navigateur ne reconnaît pas {language} sur cet ordinateur.",
+"captions.notice.canDownload": "Les sous-titres utilisent internet. Téléchargez {language} avant la présentation pour qu’ils fonctionnent hors ligne.",
+"captions.notice.localFailed": "Les sous-titres sur cet ordinateur ont échoué : ils continuent par internet.",
+"captions.notice.downloadFailed": "{language} n’a pas pu être téléchargé pour l’usage hors ligne. Vérifiez la connexion et réessayez.",
+"captions.translate.available": "Sur cet ordinateur (déjà téléchargé).",
+"captions.translate.downloadable": "Téléchargé une fois quand vous le cochez.",
+"captions.translate.downloading": "Téléchargement… {percent} %",
+"captions.translate.ready": "La traduction en {language} est prête sur cet ordinateur.",
+"captions.translate.failed": "La traduction en {language} n’a pas pu être préparée.",
+"captions.translate.unsupported": "Les sous-titres traduits demandent Chrome 144 ou plus récent, ou Edge 148 ou plus récent, sur un ordinateur.",
+"captions.translate.hidden": "Non disponible dans ce navigateur : {list}.",
+"captions.translate.hiddenOffline": "Non téléchargé, donc masqué hors ligne : {list}.",
+"captions.translate.blocked": "Ce navigateur n’autorise pas la traduction dans un fichier local.",
+"readview.captionLanguage": "Sous-titres",
+"readview.captionAll": "Toutes les langues",
+"tech.step.captionsOffline": "Sous-titres hors ligne",
+"tech.offlineNoSpeech": "Ce navigateur n’a pas de reconnaissance vocale.",
+"tech.offlinePair": "traduction en {language}",
+"tech.offlineAsk": "Pas encore sur cet ordinateur : {list}. Télécharger maintenant, tant qu’il y a internet, pour des sous-titres hors ligne ?",
+"tech.offlineDownload": "Télécharger",
+"tech.offlineLater": "Pas maintenant",
+"tech.offlineDownloading": "Téléchargement…",
+"tech.offlineReady": "Fonctionne hors ligne : {list} (sur cet ordinateur).",
+"tech.offlineMissing": "Pas encore téléchargé : {list}.",
+"tech.offlineCannot": "Internet nécessaire dans ce navigateur : {list}.",
 "controls.editor": "Modifier cette présentation (E)",
 "keys.editor": "Éditeur : créer et modifier des diapositives",
 "lesson.extraHelp": "Aide supplémentaire",
@@ -17993,6 +18141,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hideAfterMs: 4000,                              // the bar hides after this much silence
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
+      retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this
+      translateInterimMs: 700,                        // the words still being spoken are translated at most this often
+      maxTargets: 2,                                  // translated caption lines under the original
     },
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
@@ -19414,8 +19565,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           deckLanguages.choose(payload.code || '', true);
           break;
         case 'caption':
-          liveCaptions.display(payload.text, payload.hold);
-          if (sync.kind.onCaption) sync.kind.onCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
+          liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang);   // (lines: the translations, round 39)
+          if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang);   // (the broadcast overlay has its own caption line, round 34B)
           break;
         default: {
           const take = sync.kind.receive && sync.kind.receive[message.type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
@@ -32670,6 +32821,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<select class="presenter-overlay-auto" data-ui-aria-label="overlay.autoLabel"><option value="chapter" data-ui="overlay.autoChapter"></option><option value="slide" data-ui="overlay.autoSlide"></option><option value="off" data-ui="overlay.autoOff"></option></select>' +
           '<select class="presenter-overlay-seconds" data-ui-aria-label="overlay.secondsLabel"><option value="0" data-ui="overlay.secondsStay"></option>' + [4, 6, 8, 12, 20].map(seconds => '<option value="' + seconds + '">' + ui('overlay.seconds', { n: seconds }) + '</option>').join('') + '</select>' +
           '<label class="presenter-overlay-captions-label"><input class="presenter-overlay-captions" type="checkbox"> <span data-ui="overlay.captions"></span></label><button class="presenter-overlay-close" data-ui="overlay.close"></button></div>' +
+        '<div class="presenter-stage-row presenter-captions-row" hidden><span class="presenter-prompter-label" data-ui="captions.rowLabel"></span><span class="presenter-captions-state" role="status"></span>' +
+          '<button class="presenter-captions-download" hidden></button><button class="presenter-captions-stop" data-ui="captions.stop"></button></div>' +   // the live captions' state (round 39: on this computer or through the internet, translations)
         '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>' +   // the production cue that needs attention (round 34B, operatorDesk)
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
@@ -32794,6 +32947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-prompter', () => extraWindows.openSingle('prompter'));   // the teleprompter (round 32B)
     onToolClick('.presenter-reading', () => extraWindows.openSingle('reading'));   // the reading view (round 34A)
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
+    captionControls.setUpPanel(panel);   // the live captions' row (round 39)
     onToolClick('.presenter-operator', () => extraWindows.openSingle('operator'));   // the operator window (round 34B)
     onToolClick('.presenter-overlay', () => broadcastOverlay.open());   // the broadcast overlay (round 34B)
     presenterLog.setUp(panel);
@@ -33932,12 +34086,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
        Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
        Captions     where the captions would sit on the slide on screen, and you say whether that is right;
+       Offline      live captions (and their translations) work on this computer without internet; a download is offered when one is missing;
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
      A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
      (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
   const TECH_CHECK_ICONS = { run: 'loader', pass: 'check', fail: 'circleX', skip: 'minus' };   // the mark of each step's state
   const techCheck = {
-    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'projector'],
+    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'captionsOffline', 'projector'],
     element: null,
     session: 0,           // counts the runs: a run that is no longer the latest (or a closed window) stops
     results: {},          // step -> { status: 'wait' | 'run' | 'pass' | 'fail' | 'skip', detail }
@@ -34175,6 +34330,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (answer === 'stop') return { status: 'skip', detail: '' };
       return answer === 'yes' ? { status: 'pass', detail: ui('tech.captionsPass', { where: ui('tech.where.' + picture.mode) }) } : { status: 'fail', detail: ui('tech.captionsFail') };
     },
+    /** Step 6: live captions without internet: the language spoken and the translated languages on this computer; offers the download before the talk. */
+    async captionsOfflineStep(id) {
+      if (!liveCaptions.isSupported()) return { status: 'skip', detail: ui('tech.offlineNoSpeech') };
+      await liveCaptions.checkLocal();
+      await captionTranslation.check();
+      const parts = () => {
+        const speech = { name: liveCaptions.languageName(), state: liveCaptions.machine.local, get: () => liveCaptions.install() };
+        const pairs = captionTranslation.supported() ? captionTranslation.targets().map(code => {
+          const item = captionTranslation.item(code);
+          return { name: ui('tech.offlinePair', { language: captionTranslation.nameOf(code) }), state: item.translator ? 'available' : item.state, get: () => captionTranslation.prepare(code) };
+        }) : [];
+        return [speech].concat(pairs);
+      };
+      let missing = parts().filter(part => part.state === 'downloadable');
+      if (missing.length) {
+        const answer = await this.ask(ui('tech.offlineAsk', { list: missing.map(part => part.name).join(', ') }), [{ label: ui('tech.offlineDownload'), value: 'download' }, { label: ui('tech.offlineLater'), value: 'later' }]);
+        if (answer === 'stop' || this.session !== id) return { status: 'skip', detail: '' };
+        if (answer === 'download') { this.setResult('captionsOffline', 'run', ui('tech.offlineDownloading')); await Promise.all(missing.map(part => part.get())); await captionTranslation.check(); }
+      }
+      const all = parts(), ready = all.filter(part => part.state === 'available').map(part => part.name), cannot = all.filter(part => !['available', 'downloadable', 'downloading'].includes(part.state)).map(part => part.name);
+      missing = all.filter(part => ['downloadable', 'downloading'].includes(part.state)).map(part => part.name);
+      const detail = [ready.length ? ui('tech.offlineReady', { list: ready.join(', ') }) : '', missing.length ? ui('tech.offlineMissing', { list: missing.join(', ') }) : '', cannot.length ? ui('tech.offlineCannot', { list: cannot.join(', ') }) : ''].filter(Boolean).join(' ');
+      return { status: missing.length ? 'fail' : ready.length ? 'pass' : 'skip', detail };
+    },
     /** A small picture of the slide on screen with a sample caption at the place captions get there (the same rule as the real ones). { frame, mode } */
     captionPreview() {
       const index = Math.max(0, state.currentIndex);
@@ -34209,7 +34388,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       frame.remove();
       return { frame, mode: spot.mode };
     },
-    /** Step 6: the audience window is wide enough and close to 16:9 (from the cue's confirmation). */
+    /** Step 7: the audience window is wide enough and close to 16:9 (from the cue's confirmation). */
     async projectorStep() {
       const info = this.audienceInfo;
       if (!info) return { status: 'skip', detail: ui('tech.needsAudience') };
@@ -35777,12 +35956,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.visible = false;
       setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0);
     },
-    /** A line of live captions (an empty text clears it); it goes by itself after a silence. */
-    caption(text) {
+    /** A line of live captions with its translations (an empty text clears it); it goes by itself after a silence. */
+    caption(text, lines, lang) {
       if (!this.box) return;
       const bar = this.box.querySelector('.ov-caption');
-      bar.textContent = this.wantCaptions ? String(text || '') : '';
-      bar.hidden = !bar.textContent;
+      paintCaption(bar, this.wantCaptions ? text : '', lang, lines, '');
+      bar.hidden = !this.wantCaptions || !text;
       clearTimeout(this.captionTimer);
       if (!bar.hidden) this.captionTimer = setTimeout(() => { bar.hidden = true; }, CONFIG.captions.hideAfterMs);
     },
@@ -35822,7 +36001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   Object.assign(WINDOW_KINDS.overlay, {
     receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went, round 34B)
     greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
-    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: text => broadcastOverlay.caption(text),
+    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: (text, lines, lang) => broadcastOverlay.caption(text, lines, lang),
   });
 /* PRESENTER-ONLY-END */
   /* ===========================================================================
@@ -36620,6 +36799,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       CONFIG.captions.languages.forEach(({ code, label }) => languageSelect.append(new Option(label, code)));
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
+      captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
     },
 
@@ -36959,6 +37139,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
+      captionControls.refresh();
     },
     renderSpotlight() {
       const settings = spotlightSettings.current();
@@ -39179,93 +39360,518 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Live captions ---- */
+  /* ---- Live captions: pure helpers (tests/live-captions.test.mjs) ---- */
+  /** The language part of a code: 'nl-BE' -> 'nl'. */
+  function captionBase(code) { return String(code || '').toLowerCase().split(/[-_]/)[0]; }
+  /** The locales to try for on-device recognition of `code`: itself first, then the usual ones of its language (one may be downloadable when the other is not). */
+  function captionLocales(code) {
+    const SIBLINGS = { nl: ['nl-NL', 'nl-BE'], fr: ['fr-FR', 'fr-BE', 'fr-CA', 'fr-CH'], en: ['en-US', 'en-GB'], de: ['de-DE'], es: ['es-ES'], it: ['it-IT'] };
+    const base = captionBase(code);
+    return [code, ...(SIBLINGS[base] || [base])].filter((value, i, all) => value && all.indexOf(value) === i);
+  }
+  /** The best of [{ locale, state }] for on-device use: available, then downloading, then downloadable; null when none can be. */
+  function bestCaptionLocale(results) {
+    const RANK = { available: 3, downloading: 2, downloadable: 1 };
+    return results.filter(item => RANK[item.state]).sort((a, b) => RANK[b.state] - RANK[a.state])[0] || null;
+  }
+  /** The languages captions may be translated to: nl, fr, en and the deck's languages, without the one spoken. */
+  function captionTargetChoices(source, deckCodes) {
+    const spoken = captionBase(source);
+    return ['nl', 'fr', 'en', ...(deckCodes || [])].map(captionBase).filter((code, i, all) => code && code !== spoken && all.indexOf(code) === i);
+  }
+  /** The chosen languages to translate to that still make sense: among the choices, unique, at most `max` (2). */
+  function captionTargets(source, wanted, choices, max = 2) {
+    const spoken = captionBase(source);
+    return (Array.isArray(wanted) ? wanted : []).map(captionBase).filter((code, i, all) => code !== spoken && choices.includes(code) && all.indexOf(code) === i).slice(0, max);
+  }
+  /** Adds words to a running caption and keeps its last `keep` words. */
+  function mergeCaptionWords(previous, addition, keep) {
+    const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
+    return words.slice(-keep).join(' ');
+  }
+  /** The lines a caption box shows: the original (labelled by `lang`), then each translation; `only` (a code) keeps one, falling back to the original. */
+  function captionLines(text, lang, lines, only) {
+    const all = [{ lang: captionBase(lang), text: String(text || ''), original: true }]
+      .concat((Array.isArray(lines) ? lines : []).filter(line => line && line.text).map(line => ({ lang: captionBase(line.lang), text: String(line.text), original: false })));
+    if (!all[0].text) return [];
+    if (!only) return all;
+    const picked = all.filter(line => line.lang === only);
+    return picked.length ? picked : all.slice(0, 1);
+  }
+
+  /** Where speech is recognised while captions are on (a state machine; liveCaptions feeds it events and acts on the result).
+      state: { mode: 'off' | 'on-device' | 'server' | 'none', online, local (on-device availability: available, downloadable,
+      downloading, unavailable, unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
+      event: start { online, local } · stop · online · offline · local { local } · error { code } · end { quick } · result.
+      The answer is the next state with `restart` (start the recognition again, in its new mode) and `notice` (a message to show once).
+      Rules: on-device first when available; the server only when on-device cannot and there is a connection; a lost connection or a failing
+      server moves to on-device at once; a connection that returns leaves on-device alone (no flapping). */
+  function captionMode(state, event, maxQuickEnds = 5) {
+    const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, ...state, restart: false, notice: '' };
+    const listening = next.mode === 'on-device' || next.mode === 'server';
+    const offlineNotice = () => (['downloadable', 'downloading'].includes(next.local) ? 'not-installed' : 'no-offline');
+    const leaveServer = () => {   // the server cannot be used now: on-device, else wait
+      if (next.local === 'available') { next.mode = 'on-device'; next.restart = true; next.notice = 'switched'; }
+      else { next.mode = 'none'; next.notice = offlineNotice(); }
+    };
+    switch (event.type) {
+      case 'start':
+        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0 });
+        if (event.local) next.local = event.local;
+        if (next.local === 'available') next.mode = 'on-device';
+        else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
+        else { next.mode = 'none'; next.notice = offlineNotice(); }
+        next.restart = next.mode !== 'none';
+        break;
+      case 'stop': next.mode = 'off'; next.quickEnds = 0; break;
+      case 'offline':
+        next.online = false;
+        if (next.mode === 'server') leaveServer();
+        break;
+      case 'online':
+        next.online = true;
+        if (next.mode === 'none') {
+          if (next.local === 'available') next.mode = 'on-device';
+          else if (!next.serverFailed) next.mode = 'server';
+          next.restart = next.mode !== 'none';
+        }
+        break;
+      case 'local':
+        next.local = event.local;
+        if ((next.mode === 'server' || next.mode === 'none') && next.local === 'available') { next.mode = 'on-device'; next.restart = true; }   // (just downloaded: private and offline from now on)
+        break;
+      case 'result': next.quickEnds = 0; break;
+      case 'error': {
+        const code = event.code;
+        if (['not-allowed', 'audio-capture'].includes(code)) { next.mode = 'off'; next.notice = 'no-microphone'; break; }
+        if (!listening) break;
+        if (next.mode === 'server' && (code === 'network' || code === 'service-not-allowed')) {
+          if (code === 'service-not-allowed') next.serverFailed = true;
+          leaveServer();
+          if (next.mode === 'none' && code === 'network' && next.online) next.notice = 'no-internet';
+        } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
+          next.local = 'unavailable';
+          if (next.online && !next.serverFailed) { next.mode = 'server'; next.restart = true; next.notice = 'local-failed'; }
+          else { next.mode = 'none'; next.notice = 'no-offline'; }
+        } else if (code === 'language-not-supported') { next.mode = 'off'; next.notice = 'language'; }
+        break;
+      }
+      case 'end':
+        if (!listening) break;
+        next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
+        next.restart = true;
+        if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
+          next.quickEnds = 0;
+          if (next.mode === 'server') { next.serverFailed = true; leaveServer(); }
+          else { next.mode = 'off'; next.restart = false; next.notice = 'stopped'; }
+        }
+        break;
+      default: break;
+    }
+    return next;
+  }
+  /** The status line of the captions control for a captionMode state (an interface text key). */
+  function captionStatusKey(state) {
+    if (state.local === 'blocked') return 'captions.state.blocked';
+    if (state.mode === 'on-device') return state.online ? 'captions.state.onDevice' : 'captions.state.offline';
+    if (state.mode === 'server') return 'captions.state.server';
+    if (state.mode === 'none') return 'captions.state.waiting';
+    return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
+  }
+  /* ---- Live captions ----
+     Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
+     Otherwise the browser's speech server does it (internet). captionMode (16-caption-helpers) decides; a lost connection or a failing
+     server moves to this computer at once, keeping the line. Nothing is sent anywhere by this page: the browser does the recognition. */
+  /** Puts a caption (and its translations, each labelled by language) into `element`; `only` (a language code) shows one. */
+  function paintCaption(element, text, lang, lines, only) {
+    const list = captionLines(text, lang, lines, only);
+    element.classList.toggle('has-lines', list.length > 1 || (list.length === 1 && !list[0].original));
+    if (!element.classList.contains('has-lines')) { element.textContent = list.length ? list[0].text : ''; return; }
+    element.replaceChildren(...list.map(line => {
+      const row = document.createElement('div');
+      row.className = 'cap-line' + (line.original ? '' : ' is-translated');
+      row.lang = line.lang;
+      const tag = document.createElement('span');
+      tag.className = 'cap-lang';
+      tag.textContent = line.lang.toUpperCase();
+      const words = document.createElement('span');
+      words.className = 'cap-text';
+      words.textContent = line.text;
+      row.append(tag, words);
+      return row;
+    }));
+  }
+
   const liveCaptions = {
     recognition: null,
-    on: false,
+    on: false,            // the presenter wants captions
     hideTimer: null,
     finalText: '',
+    shown: '',            // the original words on show now
+    machine: { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0 },
+    locale: '',           // the locale recognised on this computer (nl-NL may be there when nl-BE is not)
+    checkedFor: '',       // the language whose on-device availability is known
+    noticed: {},          // messages already shown (once per language)
+    watching: false,
+    retryTimer: 0,
 
+    Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
-    isSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+    isSupported() { return !!this.Recognition(); },
+    /** true when this browser can recognise speech on this computer (Chrome and Edge 139+). */
+    canRunLocally() { const Recognition = this.Recognition(); return !!Recognition && typeof Recognition.available === 'function' && 'processLocally' in Recognition.prototype; },
+    saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
+    save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
     /** The language the captions listen for (saved in this browser, else the first of CONFIG.captions.languages). */
     language() {
-      const saved = storage.read(CONFIG.storageKeys.captions) || {};
+      const saved = this.saved();
       return typeof saved.language === 'string' ? saved.language : CONFIG.captions.languages[0].code;
     },
-    /** Keeps the chosen language and restarts the captions when they are on. */
-    saveLanguage(code) {
-      storage.write(CONFIG.storageKeys.captions, { language: code });
-      if (this.on) { this.stop(); this.start(); }
+    languageName() { return (CONFIG.captions.languages.find(entry => entry.code === this.language()) || { label: this.language() }).label; },
+    /** Keeps the chosen language, checks it on this computer and restarts the captions when they are on. */
+    async saveLanguage(code) {
+      this.save({ language: code });
+      const was = this.on;
+      if (was) this.stop();
+      await this.checkLocal();
+      captionTranslation.check();
+      if (was) this.start();
     },
 
-    /** Starts listening and showing what is said as captions (never in the audience window). */
-    start() {
+    /** Asks the browser whether the language can run on this computer: available (downloaded), downloadable, downloading or unavailable. */
+    async checkLocal() {
+      const language = this.language();
+      if (!this.canRunLocally()) { this.checkedFor = language; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
+      const Recognition = this.Recognition(), results = [];
+      let blocked = false;
+      for (const locale of captionLocales(language)) {
+        try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
+        catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
+        if (results.length && results[results.length - 1].state === 'available') break;
+      }
+      const best = bestCaptionLocale(results);
+      this.locale = best ? best.locale : language;
+      this.checkedFor = language;
+      this.feed({ type: 'local', local: best ? best.state : blocked ? 'blocked' : 'unavailable' });
+      return this.machine.local;
+    },
+    /** Downloads the language for use on this computer (after a click: the browser asks for one). */
+    async install() {
+      const Recognition = this.Recognition();
+      if (!this.canRunLocally() || typeof Recognition.install !== 'function') return false;
+      this.feed({ type: 'local', local: 'downloading' });
+      let done = false;
+      try { done = await Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { done = false; }
+      await this.checkLocal();
+      if (!done || this.machine.local !== 'available') showToast(ui('captions.notice.downloadFailed', { language: this.languageName() }));
+      return this.machine.local === 'available';
+    },
+
+    /** Feeds an event to captionMode and acts on the answer: restart the recognition, stop it, show a message once. */
+    feed(event) {
+      const before = this.machine;
+      const next = this.machine = captionMode(before, event, CONFIG.captions.maxQuickRestarts);
+      if (!this.on && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }
+      else {
+        if (next.notice) this.notify(next.notice);
+        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); }
+        else if (next.restart) this.listen();
+        else if (next.mode === 'none') this.quiet();
+        clearTimeout(this.retryTimer);
+        if (this.machine.mode === 'none' && this.machine.online) this.retryTimer = setTimeout(() => { if (this.on) this.feed({ type: 'online' }); }, CONFIG.captions.retryMs);   // (the server failed while the connection seems up: try again later)
+      }
+      if (before.mode !== this.machine.mode || before.local !== this.machine.local || before.online !== this.machine.online || event.type === 'start' || event.type === 'stop') captionControls.render();
+    },
+    /** A message for the presenter (each kind once per language, except the ones that stop the captions). */
+    notify(notice) {
+      const language = this.languageName(), seen = notice + ':' + this.language();
+      const once = ['switched', 'not-installed', 'no-offline', 'can-download', 'local-failed'];
+      if (once.includes(notice)) { if (this.noticed[seen]) return; this.noticed[seen] = true; }
+      const download = { label: ui('captions.download', { language }), run: () => this.install() };
+      const messages = {
+        switched: ['captions.notice.switched'], 'not-installed': ['captions.notice.notInstalled', download], 'no-offline': ['captions.notice.noOffline'],
+        'can-download': ['captions.notice.canDownload', download], 'local-failed': ['captions.notice.localFailed'], 'no-internet': ['toast.captionsNoInternet'],
+        'no-microphone': ['toast.captionsNoMicrophone'], language: ['toast.captionsLanguage'], stopped: ['toast.captionsStopped'],
+      };
+      const [key, action] = messages[notice] || [];
+      if (key) showToast(ui(key, { language }), null, action || null);
+    },
+
+    /** Starts listening and showing what is said as captions (never in the audience window); on this computer first. */
+    async start() {
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
-      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const recognition = this.recognition = new Recognition();
-      recognition.lang = this.language();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.onresult = event => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const text = event.results[i][0].transcript;
-          if (event.results[i].isFinal) this.finalText = (this.finalText + ' ' + text).trim();
-          else interim += text;
-        }
-        const words = (this.finalText + ' ' + interim).trim().split(/\s+/);
-        this.finalText = this.finalText.split(/\s+/).slice(-CONFIG.captions.keepWords).join(' ');
-        this.show(words.slice(-CONFIG.captions.showWords).join(' '));
-      };
-      recognition.onerror = event => {
-        const messages = { 'not-allowed': 'toast.captionsNoMicrophone', 'service-not-allowed': 'toast.captionsNoMicrophone', 'audio-capture': 'toast.captionsNoMicrophone',
-          network: 'toast.captionsNoInternet', 'language-not-supported': 'toast.captionsLanguage' };
-        if (messages[event.error]) { this.stop(); showToast(ui(messages[event.error])); }
-      };
-      // it stops by itself after a pause: start again, but give up when it keeps stopping at once
-      let quickEnds = 0, startedAt = performance.now();
-      recognition.onend = () => {
-        if (!this.on) return;
-        quickEnds = performance.now() - startedAt < CONFIG.captions.quickEndMs ? quickEnds + 1 : 0;
-        if (quickEnds >= CONFIG.captions.maxQuickRestarts) { this.stop(); showToast(ui('toast.captionsStopped')); return; }
-        startedAt = performance.now();
-        try { recognition.start(); } catch (e) { /* already started */ }
-      };
       this.on = true;
       this.finalText = '';
-      try { recognition.start(); } catch (e) { /* already started */ }
-      settingsPanel.render();
+      captionTranslation.reset();
+      this.watchConnection();
+      if (this.checkedFor !== this.language()) await this.checkLocal();
+      if (!this.on) return;
+      this.feed({ type: 'start', online: navigator.onLine !== false, local: this.machine.local });
+      if (settingsPanel.isOpen()) settingsPanel.render();
     },
     stop() {
       this.on = false;
-      if (this.recognition) {
-        this.recognition.onend = null;
-        try { this.recognition.stop(); } catch (e) { /* not running */ }
-        this.recognition = null;
-      }
+      this.feed({ type: 'stop' });
+      this.quiet();
       this.show('');
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
-    /** Shows the caption here and in the other window; it disappears after a moment of silence. */
-    show(text) {
-      this.display(text);
-      sendToPeer('caption', { text });
+    /** The browser says the connection went or came back. */
+    watchConnection() {
+      if (this.watching) return;
+      this.watching = true;
+      window.addEventListener('offline', () => { if (this.on) this.feed({ type: 'offline' }); else { this.machine.online = false; captionControls.render(); } });
+      window.addEventListener('online', () => { if (this.on) this.feed({ type: 'online' }); else { this.machine.online = true; captionControls.render(); } captionTranslation.check(); });
     },
-    /** Puts the text in the caption bar of this window (also called for a message from the other window). */
-    display(text, hold) {
-      readingView.caption(text, hold);   // (the reading view shows them in big type, round 34A)
+    /** Ends the recognition that runs (without starting it again). */
+    quiet() {
+      const old = this.recognition;
+      this.recognition = null;
+      if (!old) return;
+      old.onend = old.onresult = old.onerror = null;
+      try { old.abort(); } catch (e) { /* not running */ }
+    },
+    /** (Re)starts the recognition in the mode captionMode chose; the words on show stay. */
+    listen() {
+      this.quiet();
+      const Recognition = this.Recognition();
+      const recognition = this.recognition = new Recognition();
+      const local = this.machine.mode === 'on-device';
+      recognition.lang = local ? this.locale || this.language() : this.language();
+      if ('processLocally' in recognition) recognition.processLocally = local;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = event => {
+        let interim = '', added = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const text = event.results[i][0].transcript;
+          if (event.results[i].isFinal) added += ' ' + text;
+          else interim += text;
+        }
+        if (this.machine.quickEnds) this.feed({ type: 'result' });
+        this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
+        captionTranslation.heard(added.trim(), interim.trim());
+        this.show(mergeCaptionWords(this.finalText, interim, CONFIG.captions.showWords));
+      };
+      recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
+      const startedAt = performance.now();
+      recognition.onend = () => { if (recognition === this.recognition && this.on) this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs }); };   // (it stops by itself after a pause: captionMode starts it again)
+      try { recognition.start(); } catch (e) { /* already started */ }
+    },
+
+    /** Shows the caption (with its translations) here and in the other windows; it disappears after a moment of silence. */
+    show(text) {
+      this.shown = text;
+      const lang = captionBase(this.language()), lines = text ? captionTranslation.lines() : [];
+      this.display(text, false, lines, lang);
+      sendToPeer('caption', lines.length ? { text, lang, lines } : { text, lang });
+    },
+    /** The words again with new translations (a translation arrived after them). */
+    resend() { if (this.on && this.shown) this.show(this.shown); },
+    /** Puts the text in the caption bar of this window (also called for a message from the other window). lines: [{ lang, text }] translations. */
+    display(text, hold, lines, lang) {
+      readingView.caption(text, hold, lines, lang);   // (the reading view shows them in big type, round 34A)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
         stage.appendChild(bar);
       }
-      bar.textContent = String(text || '');
+      paintCaption(bar, text, lang, lines, '');
       bar.classList.toggle('is-shown', !!text);
       clearTimeout(this.hideTimer);
       if (text && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+    },
+  };
+  /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
+     The presenting window translates each finished caption line (and, at most every CONFIG.captions.translateInterimMs, the words
+     still being spoken) with the browser's Translator, on this computer: a language pair is downloaded once by the browser, then
+     works offline. The translations go with the `caption` message ({ text, lang, lines: [{ lang, text }] }); older windows ignore them. */
+  const captionTranslation = {
+    items: {},            // code -> { state, progress, translator, pending (the promise while it is made), final, interim, seq, timer, chain }
+    checkedFor: '',       // the spoken language the states belong to
+    checkedAt: 0,
+
+    supported() { return typeof window.Translator !== 'undefined' && typeof window.Translator.create === 'function'; },
+    source() { return captionBase(liveCaptions.language()); },
+    /** The languages one can pick: nl, fr, en and the deck's languages, without the one spoken. */
+    choices() { return captionTargetChoices(this.source(), [deckLanguages.originalCode, ...deckLanguages.list().map(entry => entry.code)]); },
+    /** The languages picked (at most CONFIG.captions.maxTargets). */
+    targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
+    nameOf(code) { return LANGUAGE_NAMES[code] || code; },
+    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, final: '', interim: '', seq: 0, timer: 0 }); },
+
+    /** Asks the browser, for each language one can pick, whether the pair is on this computer (available), can be downloaded, or not at all. */
+    async check() {
+      if (!this.supported()) return;
+      const source = this.source();
+      if (this.checkedFor !== source) { Object.values(this.items).forEach(item => { if (item.translator && item.translator.destroy) item.translator.destroy(); }); this.items = {}; }
+      this.checkedFor = source;
+      this.checkedAt = Date.now();
+      await Promise.all(this.choices().map(async code => {
+        const item = this.item(code);
+        if (item.translator || item.state === 'downloading') return;
+        try { item.state = await window.Translator.availability({ sourceLanguage: source, targetLanguage: code }); }
+        catch (error) { item.state = location.protocol === 'file:' && error && error.name === 'SecurityError' ? 'blocked' : 'unavailable'; }
+      }));
+      if (this.source() !== source) return;
+      this.targets().forEach(code => { if (this.item(code).state === 'available') this.prepare(code); });   // (downloaded before: ready without a click)
+      captionControls.render();
+    },
+    /** Makes the translator of a language (a download needs a click first: call it from one); shows the progress. Resolves when done. */
+    prepare(code) {
+      const item = this.item(code), source = this.source();
+      if (item.translator || item.pending || !['available', 'downloadable', 'downloading'].includes(item.state)) return item.pending || Promise.resolve();
+      const downloading = item.state !== 'available';
+      const created = window.Translator.create({ sourceLanguage: source, targetLanguage: code, monitor(monitor) {
+        monitor.addEventListener('downloadprogress', event => {
+          if (!downloading) return;
+          item.state = 'downloading';
+          item.progress = Math.round(100 * (event.loaded || 0));
+          captionControls.render();
+        });
+      } });
+      const done = item.pending = created.then(translator => {
+        if (this.source() !== source) { if (translator.destroy) translator.destroy(); return; }
+        item.translator = translator;
+        item.state = 'available';
+        if (downloading) showToast(ui('captions.translate.ready', { language: this.nameOf(code) }));
+      }, error => {
+        item.state = error && error.name === 'NotAllowedError' ? 'downloadable' : 'unavailable';
+        if (downloading) showToast(ui('captions.translate.failed', { language: this.nameOf(code) }));
+      }).finally(() => { item.pending = null; captionControls.render(); });
+      if (downloading) { item.state = 'downloading'; captionControls.render(); }
+      return done;
+    },
+    /** A language ticked or unticked (from a click: a download may start here). */
+    choose(code, on) {
+      const now = this.targets().filter(target => target !== code);
+      liveCaptions.save({ targets: on ? now.concat(code) : now });
+      if (on) this.prepare(code);
+      captionControls.render();
+      liveCaptions.resend();
+    },
+    /** A new caption start: no old translated words. */
+    reset() { Object.values(this.items).forEach(item => { item.final = ''; item.interim = ''; item.seq++; clearTimeout(item.timer); }); },
+    /** New words: `added` finished (translated in order), `interim` still being spoken (translated a little later). */
+    heard(added, interim) {
+      this.targets().forEach(code => {
+        const item = this.item(code);
+        if (!item.translator) return;
+        clearTimeout(item.timer);
+        if (added) {
+          const seq = ++item.seq;
+          item.chain = (item.chain || Promise.resolve()).then(() => item.translator.translate(added)).then(text => {
+            item.final = mergeCaptionWords(item.final, text, CONFIG.captions.keepWords);
+            if (seq === item.seq) item.interim = '';
+            liveCaptions.resend();
+          }, () => { /* a line that could not be translated is left out */ });
+        }
+        if (interim) {
+          item.timer = setTimeout(() => {
+            const seq = item.seq;
+            item.translator.translate(interim).then(text => { if (seq === item.seq) { item.interim = text; liveCaptions.resend(); } }, () => { /* left out */ });
+          }, CONFIG.captions.translateInterimMs);
+        }
+      });
+    },
+    /** The translated lines to show: [{ lang, text }], each the last words like the original. */
+    lines() {
+      return this.targets().map(code => ({ lang: code, text: mergeCaptionWords(this.item(code).final, this.item(code).interim, CONFIG.captions.showWords) })).filter(line => line.text);
+    },
+  };
+
+  /* ---- The captions control: state, download and languages in Settings › Live captions, and a row in the presenter view ---- */
+  const captionControls = {
+    refreshedAt: 0,
+
+    /** Settings opened or redrawn: asks the browser again (at most every few seconds) so the real state shows, then draws. */
+    refresh() {
+      if (Date.now() - this.refreshedAt > 3000 || liveCaptions.checkedFor !== liveCaptions.language()) {
+        this.refreshedAt = Date.now();
+        if (liveCaptions.isSupported()) liveCaptions.checkLocal().then(() => captionTranslation.check());
+      }
+      this.render();
+    },
+    render() {
+      if (settingsPanel.isOpen()) this.renderSettings();
+      this.renderPresenter();
+    },
+    /** The state line of the speech recognition, for the language spoken. */
+    stateText() { return ui(captionStatusKey(liveCaptions.machine), { language: liveCaptions.languageName() }); },
+    /** The download button's text, or '' when there is nothing to download. */
+    downloadLabel() {
+      const local = liveCaptions.machine.local, language = liveCaptions.languageName();
+      return local === 'downloadable' ? ui('captions.download', { language }) : local === 'downloading' ? ui('captions.downloading', { language }) : '';
+    },
+    /** Wires the Settings parts once (the language boxes are drawn again on every render). */
+    wireSettings() {
+      byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
+      byId('captionsTargets').addEventListener('change', event => {
+        const box = event.target.closest('input[data-target]');
+        if (box) captionTranslation.choose(box.dataset.target, box.checked);
+      });
+    },
+    renderSettings() {
+      const state = byId('captionsState');
+      if (!state) return;
+      state.hidden = !liveCaptions.isSupported();
+      state.textContent = this.stateText();
+      state.dataset.mode = liveCaptions.machine.mode;
+      const download = byId('btnCaptionsDownload'), label = this.downloadLabel();
+      download.hidden = !label;
+      download.textContent = label;
+      download.disabled = liveCaptions.machine.local === 'downloading';
+      byId('captionsOn').checked = liveCaptions.on;
+      this.renderTargets();
+    },
+    /** The languages to translate to, each with its state; the ones that cannot be used now are hidden with a note. */
+    renderTargets() {
+      const box = byId('captionsTranslate'), reason = byId('captionsTranslateReason');
+      if (!liveCaptions.isSupported() || !captionTranslation.supported()) {
+        box.hidden = true;
+        reason.hidden = !liveCaptions.isSupported();
+        reason.textContent = ui('captions.translate.unsupported');
+        return;
+      }
+      const chosen = captionTranslation.targets(), offline = navigator.onLine === false, hidden = [];
+      const rows = captionTranslation.choices().map(code => {
+        const item = captionTranslation.item(code), state = item.translator ? 'available' : item.state;
+        if (!state) return '';
+        if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(captionTranslation.nameOf(code)); return ''; }
+        const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
+        const note = state === 'downloading' ? ui('captions.translate.downloading', { percent: item.progress || 0 }) : ui('captions.translate.' + state);
+        return '<label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full || state === 'downloading' ? ' disabled' : '') + '>' +
+          '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + '</b><small>' + escapeHtml(note) + '</small></span></label>';
+      }).join('');
+      const list = byId('captionsTargets');
+      if (list.innerHTML !== rows) list.innerHTML = rows;
+      box.hidden = !rows;
+      const blocked = captionTranslation.choices().some(code => captionTranslation.item(code).state === 'blocked');
+      reason.hidden = !hidden.length;
+      reason.textContent = blocked ? ui('captions.translate.blocked') : ui(offline ? 'captions.translate.hiddenOffline' : 'captions.translate.hidden', { list: hidden.join(', ') });
+    },
+
+    /** The presenter view's captions row (shown while captions are on): the state, a download button, translated languages, Stop. */
+    setUpPanel(panel) {
+      panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.install(); });
+      panel.querySelector('.presenter-captions-stop').addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
+      this.renderPresenter();
+    },
+    renderPresenter() {
+      const panel = presenter.panel, row = panel && panel.querySelector('.presenter-captions-row');
+      if (!row) return;
+      row.hidden = !liveCaptions.on;
+      if (row.hidden) return;
+      const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).translator);
+      const state = row.querySelector('.presenter-captions-state');
+      state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase()).join(', ') }) : '');
+      state.dataset.mode = liveCaptions.machine.mode;
+      const download = row.querySelector('.presenter-captions-download'), label = this.downloadLabel();
+      download.hidden = !label;
+      download.textContent = label;
+      download.disabled = liveCaptions.machine.local === 'downloading';
     },
   };
   /* ===========================================================================
@@ -39747,6 +40353,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pageHtml: '',          // what the page shows now (the same words: the nodes stay)
     drawTimer: 0,
     captionTimer: 0,
+    captionOnly: '',       // the language of the live captions this viewer reads ('' = all lines)
+    captionLangs: [],      // the languages seen in the captions
     hadPeer: false,
     statusText: '',
     popup: null,           // a viewer's copy without the presenter view: the window it opened
@@ -39801,6 +40409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button type="button" class="rv-next" data-ui="readview.next" hidden></button>' +
             '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
             '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
+            '<label class="rv-field rv-caplang-field" hidden><span data-ui="readview.captionLanguage"></span> <select class="rv-caplang"></select></label>' +
             '<button type="button" class="rv-mark" aria-pressed="false"></button>' +
             '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
           '</div>' +
@@ -39817,6 +40426,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
       select.value = this.theme;
       select.addEventListener('change', () => { this.theme = select.value; this.apply(); this.save(); });
+      this.captionOnly = typeof prefs.captionOnly === 'string' ? prefs.captionOnly : '';
+      const captionSelect = box.querySelector('.rv-caplang');
+      captionSelect.addEventListener('change', () => { this.captionOnly = captionSelect.value; this.save(); this.paintCaption(); });
       box.querySelector('.rv-pause').addEventListener('click', () => this.pause());
       box.querySelector('.rv-live').addEventListener('click', () => this.backToLive());
       box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
@@ -39840,7 +40452,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.box.querySelector('.rv-smaller').disabled = this.scaleAt === 0;
       this.box.querySelector('.rv-bigger').disabled = this.scaleAt === this.SCALES.length - 1;
     },
-    save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme }); },
+    save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme, captionOnly: this.captionOnly }); },
     resize(direction) { this.scaleAt = clamp(this.scaleAt + direction, 0, this.SCALES.length - 1); this.apply(); this.save(); },
     cycleTheme() {
       this.theme = this.THEMES[(this.THEMES.indexOf(this.theme) + 1) % this.THEMES.length];
@@ -39968,13 +40580,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (lang.textContent !== label) lang.textContent = label;
     },
     /** Live captions (the presenter's microphone, or a narration): in big type at the foot of the window. */
-    caption(text, hold) {
+    caption(text, hold, lines, lang) {
       if (!this.box) return;
+      this.lastCaption = { text, lines, lang };
+      this.noteCaptionLanguages(lang, lines);
+      this.paintCaption();
       const bar = this.box.querySelector('.rv-captions');
-      bar.textContent = String(text || '');
       bar.classList.toggle('is-shown', !!text);
       clearTimeout(this.captionTimer);
       if (text && !hold) this.captionTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);
+    },
+    /** The last caption again, in the language this viewer chose. */
+    paintCaption() {
+      const last = this.lastCaption || {};
+      paintCaption(this.box.querySelector('.rv-captions'), last.text, last.lang, last.lines, this.captionOnly);
+    },
+    /** Translated captions arrived: the viewer may pick one language (the choice shows once there is more than one). */
+    noteCaptionLanguages(lang, lines) {
+      const codes = [lang].concat((lines || []).map(line => line.lang)).filter(Boolean);
+      const fresh = codes.filter(code => !this.captionLangs.includes(code));
+      if (!fresh.length && this.captionLangs.length) return;
+      this.captionLangs = this.captionLangs.concat(fresh);
+      const select = this.box.querySelector('.rv-caplang');
+      select.replaceChildren(new Option(ui('readview.captionAll'), ''), ...this.captionLangs.map(code => new Option(LANGUAGE_NAMES[code] || code.toUpperCase(), code)));
+      select.value = this.captionLangs.includes(this.captionOnly) ? this.captionOnly : '';
+      this.box.querySelector('.rv-caplang-field').hidden = this.captionLangs.length < 2;
     },
     /** The window's own keys: P pause or back to live, ← → (paused) one slide, + − text size, T colours, N notes, R bookmark. True when the key was used. */
     onKey(event) {

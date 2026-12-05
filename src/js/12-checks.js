@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges)
+//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -201,12 +201,13 @@
        Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
        Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
        Captions     where the captions would sit on the slide on screen, and you say whether that is right;
+       Offline      live captions (and their translations) work on this computer without internet; a download is offered when one is missing;
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
      A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
      (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
   const TECH_CHECK_ICONS = { run: 'loader', pass: 'check', fail: 'circleX', skip: 'minus' };   // the mark of each step's state
   const techCheck = {
-    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'projector'],
+    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'captionsOffline', 'projector'],
     element: null,
     session: 0,           // counts the runs: a run that is no longer the latest (or a closed window) stops
     results: {},          // step -> { status: 'wait' | 'run' | 'pass' | 'fail' | 'skip', detail }
@@ -444,6 +445,30 @@
       if (answer === 'stop') return { status: 'skip', detail: '' };
       return answer === 'yes' ? { status: 'pass', detail: ui('tech.captionsPass', { where: ui('tech.where.' + picture.mode) }) } : { status: 'fail', detail: ui('tech.captionsFail') };
     },
+    /** Step 6: live captions without internet: the language spoken and the translated languages on this computer; offers the download before the talk. */
+    async captionsOfflineStep(id) {
+      if (!liveCaptions.isSupported()) return { status: 'skip', detail: ui('tech.offlineNoSpeech') };
+      await liveCaptions.checkLocal();
+      await captionTranslation.check();
+      const parts = () => {
+        const speech = { name: liveCaptions.languageName(), state: liveCaptions.machine.local, get: () => liveCaptions.install() };
+        const pairs = captionTranslation.supported() ? captionTranslation.targets().map(code => {
+          const item = captionTranslation.item(code);
+          return { name: ui('tech.offlinePair', { language: captionTranslation.nameOf(code) }), state: item.translator ? 'available' : item.state, get: () => captionTranslation.prepare(code) };
+        }) : [];
+        return [speech].concat(pairs);
+      };
+      let missing = parts().filter(part => part.state === 'downloadable');
+      if (missing.length) {
+        const answer = await this.ask(ui('tech.offlineAsk', { list: missing.map(part => part.name).join(', ') }), [{ label: ui('tech.offlineDownload'), value: 'download' }, { label: ui('tech.offlineLater'), value: 'later' }]);
+        if (answer === 'stop' || this.session !== id) return { status: 'skip', detail: '' };
+        if (answer === 'download') { this.setResult('captionsOffline', 'run', ui('tech.offlineDownloading')); await Promise.all(missing.map(part => part.get())); await captionTranslation.check(); }
+      }
+      const all = parts(), ready = all.filter(part => part.state === 'available').map(part => part.name), cannot = all.filter(part => !['available', 'downloadable', 'downloading'].includes(part.state)).map(part => part.name);
+      missing = all.filter(part => ['downloadable', 'downloading'].includes(part.state)).map(part => part.name);
+      const detail = [ready.length ? ui('tech.offlineReady', { list: ready.join(', ') }) : '', missing.length ? ui('tech.offlineMissing', { list: missing.join(', ') }) : '', cannot.length ? ui('tech.offlineCannot', { list: cannot.join(', ') }) : ''].filter(Boolean).join(' ');
+      return { status: missing.length ? 'fail' : ready.length ? 'pass' : 'skip', detail };
+    },
     /** A small picture of the slide on screen with a sample caption at the place captions get there (the same rule as the real ones). { frame, mode } */
     captionPreview() {
       const index = Math.max(0, state.currentIndex);
@@ -478,7 +503,7 @@
       frame.remove();
       return { frame, mode: spot.mode };
     },
-    /** Step 6: the audience window is wide enough and close to 16:9 (from the cue's confirmation). */
+    /** Step 7: the audience window is wide enough and close to 16:9 (from the cue's confirmation). */
     async projectorStep() {
       const info = this.audienceInfo;
       if (!info) return { status: 'skip', detail: ui('tech.needsAudience') };
