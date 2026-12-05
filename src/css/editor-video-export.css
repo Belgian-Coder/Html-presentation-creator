@@ -1,0 +1,15 @@
+/*@ Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css; the .narrated-start card of css/review-narrated.css */
+/*@ where: editor-only */
+/* ==== Export as video: the tab that records itself (the card is the narrated Start card's look) ==== */
+.deck.is-video-export .controls { opacity: 0 !important; pointer-events: none !important; }
+.deck.is-video-recording { cursor: none; }
+.deck.is-video-recording > :not(.stage, .glow, .video-progress) { visibility: hidden !important; }   /* (messages, the pause note, a key hint: never in the video) */
+.deck.is-video-element .stage { background: var(--color-background); isolation: isolate; }   /* (Element Capture draws the stage alone: it carries the page's background) */
+.video-card .video-card-tip { font-size: .95rem; max-width: 34em; }
+.video-card .video-card-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+.video-card .video-card-buttons button.is-secondary { margin-top: 8px; }
+.video-progress { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; width: min(420px, 60vw); color: var(--color-text-muted); font-size: .8rem; }
+.video-progress i { flex: 1; height: 4px; border-radius: 99px; background: linear-gradient(var(--color-accent), var(--color-accent)) no-repeat 0 0 / var(--done, 0%) 100%, color-mix(in srgb, var(--color-text) 14%, transparent); transition: background-size .5s linear; }
+.video-progress span { white-space: nowrap; }
+@media print { .video-card, .video-progress { display: none !important; } }

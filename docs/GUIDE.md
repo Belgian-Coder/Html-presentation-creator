@@ -537,6 +537,30 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 
 **Slides as pictures.** *File › Save slides as pictures (PNG)…* saves PNG pictures of the selected slide, the whole talk or one version, without controls, at 1920 × 1080 or 3840 × 2160 (4K). Choose the finished state (after the last click) or the start (before the first click), and one zip or separate files. Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
 
+### Export as a video
+
+*File › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.
+
+1. Choose the size (1080p or 720p), the file type and the time per slide. The window shows how long the video will be and about how big.
+2. Press *Open the recording tab*. A new tab opens with your slides as they are now (also unsaved changes).
+3. Press *Start recording* there, then choose *This tab* in the browser's share window. Keep *Share tab audio* on for narration and video sound.
+4. The talk plays by itself. Each slide shows its clicks spread over its planned time, or a fixed time per slide. A narrated presentation follows its narration, with the voice in the video.
+5. At the end the file downloads. *Save a copy as…* puts it somewhere else.
+
+The tab's title shows the progress and the time left. Esc cancels; nothing is saved then.
+
+Limits:
+
+- **Chrome or Edge on a computer.** Safari, Firefox and phones cannot record their own tab: the command says so.
+- **A share prompt.** The browser asks every time. Only *This tab* works; a window or screen is refused.
+- **Real time.** The video takes as long as the talk: a 10-minute talk records for 10 minutes.
+- **Keep the window visible** and in front until the end. A hidden tab can stutter.
+- **Sharpness follows the window.** The video cuts out the slide (Region Capture); a slide shown smaller than the video size is scaled up. Full screen (F11) on a 1080p screen gives a sharp 1080p video. A browser that cannot cut out the slide records the whole tab.
+- **File size.** At most about 61 MB a minute at 1080p and 38 MB at 720p; calm slides need less.
+- **File type.** MP4 (H.264 and AAC) plays almost everywhere; WebM (VP9 and Opus) is smaller. When the browser cannot write the type you chose, it uses the other and says so.
+
+A later option: drawing the frames with WebCodecs, faster than real time. It is not built yet.
+
 **Show pack.** *File › Save a show pack…* writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`: the audience copy, a print copy (open it and choose *Save as PDF*; it needs the audience copy next to it), the cue sheet, a media checklist (every picture, video and sound with size and slide) and `README.txt` (the files, when the deck was last saved, how to run it). Choose the whole talk or one version, and one zip or separate downloads.
 
 **Settings file.** *Settings › Export and import*:
