@@ -16946,7 +16946,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Where the value axis of a chart starts: 0, as bars need; a line or an area of positive numbers in a narrow range (the lowest above half the highest) starts at a rounded value near the lowest instead, so the changes show. */
   function chartAxisStart(values, line) {
     const low = Math.min(...values), high = Math.max(...values);
-    return line && low > 0 && low > high / 2 ? low : Math.min(0, low);
+    return line && low > 0 && high > low && low > high / 2 ? low : Math.min(0, low);
   }
   /** The gridlines of a value axis, dashed and fading in one after another (the zero line is the axis); `place(value)` gives a line's x1 x2 y1 y2. */
   function chartGridSvg(ticks, place) {
@@ -16961,7 +16961,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value), isLine), Math.max(...rows.map(row => row.value)));
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));
     const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
     const scale = (right - left) / (high - low), zero = left - low * scale;
@@ -17025,7 +17025,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const labelSet = chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
     const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const plotHeight = baseHeight - labelSpace - valueSpace;
-    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));   // (a signed domain, the zero line where 0 is)
+    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value), isLine), Math.max(...rows.map(row => row.value)));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
