@@ -448,6 +448,8 @@
     apply(input, element) {
       const found = this.find(element || editorCanvas.selected);
       const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
+      const paste = input.dataset.gridPaste ? JSON.parse(input.dataset.gridPaste) : null;   // (a grid paste: its header names go with the rows, in the same undo step)
+      delete input.dataset.gridPaste;
       if (!setting) return;
       if (setting.fromTable && this.linkedTable(found.element)) { showToast(ui('data.linkedField', { name: this.linkedTable(found.element) })); editor.renderPanel(); return; }   // (the table writes these lines)
       let value = input.value;
@@ -463,7 +465,7 @@
         value = String(value).trim();
       }
       const before = runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.read(found.element), null);
-      if (JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
-      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.write(found.element, value)), { rerender: true });
+      if (!paste && JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
+      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => { setting.write(found.element, value); if (paste && setting.afterPaste) setting.afterPaste(found.element, paste); }), { rerender: true });
     },
   };

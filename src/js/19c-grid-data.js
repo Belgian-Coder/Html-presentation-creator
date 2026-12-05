@@ -4,7 +4,7 @@
   /* ===========================================================================
      19c. DATA GRID TEXT (round 150)
        dataParse(text) reads cells: tab (Excel, Google Sheets), semicolon or comma (CSV), "quoted, fields".
-       dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "2k", "(4)" as { value, text } (text: the plain form "1234.5").
+       dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "4.215 k€" (unit moved), "(4)" as { value, text, moved } (text: the plain form "1234.5").
        dataHasHeader(rows) tells whether the first row names the columns; dataTsv and dataCsv write cells out again.
      =========================================================================== */
   /** The cells of pasted or file text as { rows, mark }: tabs (Excel), else ; (when every line has one) or , (a CSV file; "quoted, text" stays whole).
@@ -50,12 +50,12 @@
     if (plain) lone.forEach(sign => { if (sign === ',') point++; else comma++; });   // (thousands: the other mark is the decimal one)
     return comma > point ? ',' : point > comma ? '.' : fallback;
   }
-  /** A number as written in a spreadsheet: { value, text } (value: the number, "2M" is 2000000; text: the cell as typed, only a decimal comma, a thousands dot and a minus in brackets are rewritten: "12,5%" is "12.5%", "(4)" is "-4", "2M" and "€1,200" stay), or null when the cell is no number.
+  /** A number as written in a spreadsheet: { value, text, moved } (value: the plain number, "4.215 k€" is 4215; text: the cell as typed, only a decimal comma, a thousands dot and a minus in brackets are rewritten: "12,5%" is "12.5%", "(4)" is "-4", "€1,200" stays; moved: a unit after the number, "k€", "ms", "mln", which belongs in the chart's Unit and is not in text), or null when the cell is no number.
       `decimalComma`: a comma is the decimal mark (the paste's decision, see dataDecimalMark), else a point is. */
   function dataNumber(cell, decimalComma) {
     const raw = String(cell).replace(/[  ]/g, ' ').trim();
-    if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
-    const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|ms|pts?|[kKmMbB]|[sx])?\s*([€$£]?)\)?$/.exec(raw);
+    if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { moved: '', value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
+    const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|mln|mld|mrd|mio|ms|pts?|[kKmMbB]|[sx])?\s*([€$£]?)\)?$/.exec(raw);
     if (!match) return null;
     const [, paren, sign1, before, sign2, body, suffix, after] = match;
     const digits = body.replace(/[ ']/g, '');
@@ -68,17 +68,22 @@
     const plain = decimal ? digits.split(decimal === ',' ? '.' : ',').join('').replace(decimal, '.') : digits.replace(/[.,]/g, '');
     let value = parseFloat(plain);
     if (!Number.isFinite(value)) return null;
-    const times = { k: 1e3, m: 1e6, b: 1e9, mn: 1e6, bn: 1e9 }[String(suffix || '').toLowerCase()];
-    if (times && suffix !== '%') value *= times;
     const negative = /[-\u2212]/.test(sign1 + sign2) || !!paren;
     if (negative) value = -value;
-    const kept = !suffix || ['%', 'k', 'K', 'M', 'bn'].includes(suffix), shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (a unit the chart reads stays; thousands commas stay)
-    const unit = kept ? suffix || '' : '', moved = /^(ms|pts?|s|x)$/.test(suffix || '') ? suffix : '';   // (a short unit after the number goes to the chart's unit)
-    return { moved, value, text: before + (negative ? '-' : '') + (kept ? shown : String(+Math.abs(value).toPrecision(12))) + unit + after };
+    const percent = suffix === '%', moved = suffix && !percent ? (/^[a-z]{2,}$/i.test(suffix) && after ? suffix + ' ' + after : suffix + after) : '';   // (a unit after the number, "ms", "k€", "mln", goes to the chart's unit; the number stays plain)
+    const shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (thousands commas stay)
+    return { moved, value, text: before + (negative ? '-' : '') + (moved ? String(+Math.abs(value).toPrecision(12)) : shown) + (percent ? '%' : '') + (moved ? '' : after) };
   }
   /** A unit moved out of a cell ("ms", "x") as the chart's unit text: a word gets a space before it ("ms" gives " ms"), a sign stays close. */
-  function dataUnitText(moved) { return (/^[a-z]{2,}$/i.test(moved) ? ' ' : '') + moved; }
-  /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there. */
+  function dataUnitText(moved) { return (/^[a-z]{2,}(?:\s|$)/i.test(moved) ? ' ' : '') + moved; }
+  /** True when the first of `rows` has an empty first cell, names or years in the other cells, and labels in the first column below (the shape the grid's own Export CSV writes for a chart with series). */
+  function dataBlankCorner(rows) {
+    if (rows.length < 2 || rows[0].length < 2 || rows[0][0] || !rows[0].slice(1).some(Boolean)) return false;
+    const comma = rows.some(row => row.some(cell => /^\d{1,3}(\.\d{3})*,\d+$/.test(cell)));
+    const labels = rows.slice(1).map(row => row[0]).filter(Boolean);
+    return labels.length > 0 && labels.filter(cell => !dataNumber(cell, comma)).length * 2 > labels.length;
+  }
+  /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there (or an empty first cell over labels, with years, quarters or words after it). */
   function dataHasHeader(rows) {
     if (rows.length < 2 || rows[0].length < 2) return false;
     const comma = rows.some(row => row.some(cell => /^\d{1,3}(\.\d{3})*,\d+$/.test(cell)));
@@ -88,9 +93,14 @@
       return c > 0 && cells.length && cells.filter(isNumber).length * 2 > cells.length;
     });
     if (!numeric.length) return false;
+    if (dataBlankCorner(rows)) return true;
     const word = cell => !isNumber(cell) || (/^(?:(?:19|20)\d\d|FY\s?\d{2,4})$/i.test(cell) && !!rows[0][0] && !isNumber(rows[0][0]));   // (a word and years or "FY24" in the first row: the names of the columns)
     const words = numeric.filter(c => rows[0][c] && word(rows[0][c])).length;
     return words * 2 >= numeric.length;
+  }
+  /** The text of a file's bytes: UTF-8 when they are valid UTF-8, else windows-1252 (a Dutch Excel CSV: "€" is one byte there). */
+  function dataDecode(bytes) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { return new TextDecoder('windows-1252').decode(bytes); }
   }
   /** Cells as text for the clipboard (Excel pastes it into cells): tabs between cells, lines between rows; a cell with a tab, a line break or a quote is quoted. */
   function dataTsv(rows) {

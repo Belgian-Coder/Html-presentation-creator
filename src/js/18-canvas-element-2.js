@@ -143,7 +143,7 @@
         chartStory: () => { element.toggleAttribute('data-story', !!value); if (value) element.removeAttribute('data-reveal-series'); },
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
-        chartRows: () => { if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
+        chartRows: () => { if (input.dataset.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete input.dataset.gridDrop; } if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
         animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';

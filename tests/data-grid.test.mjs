@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['dataParse', 'dataBody', 'dataLoneMark', 'dataDecimalMark', 'dataNumber', 'dataHasHeader', 'dataTsv', 'dataCsv', 'dataFileName']);
+const ctx = load(['dataParse', 'dataBody', 'dataLoneMark', 'dataDecimalMark', 'dataNumber', 'dataBlankCorner', 'dataHasHeader', 'dataDecode', 'dataUnitText', 'dataTsv', 'dataCsv', 'dataFileName'], { TextDecoder });
 
 test('tabs from Excel make cells', () => {
   assert.deepEqual(plain(ctx.dataParse('A\tB\r\n1\t2\r\n')), { rows: [['A', 'B'], ['1', '2']], mark: '\t' });
@@ -34,16 +34,24 @@ test('numbers in both local forms', () => {
   assert.equal(text('€ 1.250,00'), '€1250.00');
   assert.equal(text('-7,5'), '-7.5');
 });
-test('units stay as typed; only decimal commas, thousands dots and brackets are rewritten', () => {
+test('only decimal commas, thousands dots and brackets are rewritten; a unit after the number is moved out', () => {
   const text = (cell, comma) => (ctx.dataNumber(cell, comma) || {}).text;
-  assert.equal(text('2M'), '2M');
-  assert.equal(text('3.5k'), '3.5k');
   assert.equal(text('€1,200'), '€1,200');
-  assert.equal(text('$3,5k'), '$3.5k');
   assert.equal(text('(4)'), '-4');
   assert.equal(text('(1.200,5)', true), '-1200.5');
-  assert.equal(ctx.dataNumber('2M').value, 2000000);
-  assert.equal(ctx.dataNumber('3.5k').value, 3500);
+  assert.equal(text('12,5%'), '12.5%');
+});
+test('k, M, mln and mld units go to the unit and the number stays plain', () => {
+  const read = (cell, comma) => { const n = ctx.dataNumber(cell, comma); return n && [n.text, n.value, n.moved]; };
+  assert.deepEqual(read('4.215 k€', true), ['4215', 4215, 'k€']);
+  assert.deepEqual(read('2M'), ['2', 2, 'M']);
+  assert.deepEqual(read('3.5k'), ['3.5', 3.5, 'k']);
+  assert.deepEqual(read('$3,5k', true), ['$3.5', 3.5, 'k']);
+  assert.deepEqual(read('12,5 mln', true), ['12.5', 12.5, 'mln']);
+  assert.deepEqual(read('1,2 mld €', true), ['1.2', 1.2, 'mld €']);
+  assert.deepEqual(read('-3,5 M€', true), ['-3.5', -3.5, 'M€']);
+  assert.deepEqual(read('72,4 ms', true), ['72.4', 72.4, 'ms']);
+  assert.equal(ctx.dataNumber('12%').moved, '');
 });
 test('the decimal mark is decided once from all the cells', () => {
   assert.equal(ctx.dataDecimalMark(['1.200', '1.350,5', '€ 2.000'], '.'), ',');   // (one cell with both marks says so for the thousands dots)
@@ -98,4 +106,24 @@ test('a unit moved out of a cell becomes the chart unit', () => {
   const number = dataNumber('72 ms', false);
   assert.equal(number.text, '72');
   assert.equal(number.moved, 'ms');
+});
+
+test('a header with an empty first cell is a header (the shape Export CSV writes)', () => {
+  assert.equal(ctx.dataHasHeader([['', '2025', '2024'], ['Omzet', '10', '9'], ['Kosten', '8', '7']]), true);
+  assert.equal(ctx.dataHasHeader([['', 'Q1', 'Q2'], ['Omzet', '10', '9']]), true);
+  assert.equal(ctx.dataBlankCorner([['', '2025', '2024'], ['Omzet', '10', '9']]), true);
+  assert.equal(ctx.dataBlankCorner([['', '', ''], ['1', '10', '9']]), false);
+  assert.equal(ctx.dataBlankCorner([['Naam', '2025'], ['Omzet', '10']]), false);
+  assert.equal(ctx.dataHasHeader([['', '5', '6'], ['3', '10', '9']]), false);
+});
+test('Export CSV text read again gives the same rows', () => {
+  const rows = [['', '2025', '2024'], ['Omzet', '10,5', '9'], ['Kosten', '8', '7']];
+  const back = plain(ctx.dataParse(ctx.dataCsv(rows, ';'))).rows;
+  assert.deepEqual(back, rows);
+  assert.equal(ctx.dataHasHeader(back), true);
+});
+test('a file is decoded as UTF-8, else as windows-1252', () => {
+  assert.equal(ctx.dataDecode(new Uint8Array([0x34, 0x20, 0xE2, 0x82, 0xAC]).buffer), '4 \u20ac');
+  assert.equal(ctx.dataDecode(new Uint8Array([0x34, 0x20, 0x80]).buffer), '4 \u20ac');
+  assert.equal(ctx.dataDecode(new Uint8Array([0xEF, 0xBB, 0xBF, 0x41]).buffer), 'A');
 });

@@ -11120,6 +11120,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.useData": "Use first row as data",
   "grid.unit": "Unit",
   "grid.unitSet": "Unit set to {unit}.",
+  "grid.unitReset": "The unit \"{unit}\" was cleared, because the cells carry their own.",
+  "grid.targetDropped": "The target line at {target} was removed, because it lies outside the new numbers.",
   "grid.noteText": "Note for the chart",
   "grid.noteClick": "Comes with click",
   "grid.noteAuto": "auto",
@@ -24867,10 +24869,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     items.slice(0, 1).forEach(item => item.removeAttribute('data-reveal-step'));
     fxNumberSteps(items.slice(1), 1);
   }
-  /** The list field of the rows: one line per item; `need(el)` gives { count (numbers a row needs), what (ui key saying which) }. */
-  function chartRowsSetting(key, label, note, min, max, need, columns) {
+  /** The list field of the rows: one line per item (`afterPaste(el, { names, replace })` runs after a grid paste: a pasted header names the axes, qualities or dots; `header`: how far the columns may grow); `need(el)` gives { count (numbers a row needs), what (ui key saying which) }. */
+  function chartRowsSetting(key, label, note, min, max, need, columns, afterPaste, header) {
     return {
-      key, label, note, type: 'list', min, max, grid: el => editorGrid.valuesSpec(columns(el), min, max),   // (the grid: a name, then a number under each of `columns`)
+      key, label, note, type: 'list', min, max, afterPaste, grid: el => editorGrid.valuesSpec(columns(el), min, max, header || {}),   // (the grid: a name, then a number under each of `columns`)
       problems(el) {
         const { count, what } = need(el);
         return chartRows(el, count).filter(row => !row.ok).map(row => ui('fx.set.chartNeeds', { name: row.label || '…', count, what: ui(what) }));
@@ -24902,28 +24904,43 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       },
     };
   }
+  /** The radar's qualities: the list of the spokes (a pasted header sets them, and so their count). */
+  const radarQualities = Object.assign(fxListSetting('qualities', 'fx.set.radarQualities', 'fx.set.radarQualitiesNote', ':scope > ol > li', { min: 3, max: 8 }),
+    { problems: el => el.querySelectorAll(':scope > ol > li').length < 3 ? [ui('fx.set.radarFew')] : [] });
+  /** Sets the attributes named by `attributes` (in order) from the pasted header names; a blank name leaves its attribute alone. */
+  function chartNamesToAttributes(el, paste, attributes) {
+    (paste.names || []).slice(0, attributes.length).forEach((name, at) => { if (name) el.setAttribute(attributes[at], name); });
+  }
   effectSettings('radar', [
     chartRowsSetting('items', 'fx.set.radarItems', 'fx.set.radarItemsNote', 1, 3, el => ({ count: el.querySelectorAll(':scope > ol > li').length, what: 'fx.set.needRadar' }),
-      el => Array.from(el.querySelectorAll(':scope > ol > li')).map(chartText)),
-    Object.assign(fxListSetting('qualities', 'fx.set.radarQualities', 'fx.set.radarQualitiesNote', ':scope > ol > li', { min: 3, max: 8 }),
-      { problems: el => el.querySelectorAll(':scope > ol > li').length < 3 ? [ui('fx.set.radarFew')] : [] }),
+      el => Array.from(el.querySelectorAll(':scope > ol > li')).map(chartText),
+      (el, paste) => { if (paste.names && paste.names.length >= 3) radarQualities.write(el, paste.names.slice(0, 8)); }, { resize: true, min: 3, max: 8 }),
+    radarQualities,
     chartRevealSetting(),
     fxAttributeSetting('max', 'fx.set.radarMax', '', 'data-max'),
   ], 'fx.hint.radar');
   effectSettings('slope', [
-    chartRowsSetting('lines', 'fx.set.slopeLines', 'fx.set.slopeLinesNote', 2, 10, () => ({ count: 2, what: 'fx.set.needSlope' }), el => [el.getAttribute('data-from') || ui('grid.from'), el.getAttribute('data-to') || ui('grid.to')]),
+    chartRowsSetting('lines', 'fx.set.slopeLines', 'fx.set.slopeLinesNote', 2, 10, () => ({ count: 2, what: 'fx.set.needSlope' }), el => [el.getAttribute('data-from') || ui('grid.from'), el.getAttribute('data-to') || ui('grid.to')],
+      (el, paste) => chartNamesToAttributes(el, paste, ['data-from', 'data-to'])),
     fxAttributeSetting('from', 'fx.set.slopeFrom', '', 'data-from'),
     fxAttributeSetting('to', 'fx.set.slopeTo', '', 'data-to'),
     chartRevealSetting(),
   ], 'fx.hint.slope');
   effectSettings('dumbbell', [
-    chartRowsSetting('rows', 'fx.set.dumbbellRows', 'fx.set.dumbbellRowsNote', 2, 8, () => ({ count: 2, what: 'fx.set.needDumbbell' }), el => [el.getAttribute('data-a') || 'A', el.getAttribute('data-b') || 'B']),
+    chartRowsSetting('rows', 'fx.set.dumbbellRows', 'fx.set.dumbbellRowsNote', 2, 8, () => ({ count: 2, what: 'fx.set.needDumbbell' }), el => [el.getAttribute('data-a') || 'A', el.getAttribute('data-b') || 'B'],
+      (el, paste) => chartNamesToAttributes(el, paste, ['data-a', 'data-b'])),
     fxAttributeSetting('a', 'fx.set.dumbbellA', '', 'data-a'),
     fxAttributeSetting('b', 'fx.set.dumbbellB', '', 'data-b'),
     chartRevealSetting(),
   ], 'fx.hint.dumbbell');
   effectSettings('bubble', [
-    chartRowsSetting('bubbles', 'fx.set.bubbleItems', 'fx.set.bubbleItemsNote', 2, 12, () => ({ count: 3, what: 'fx.set.needBubble' }), el => [el.getAttribute('data-x') || 'X', el.getAttribute('data-y') || 'Y', ui('grid.size')]),
+    chartRowsSetting('bubbles', 'fx.set.bubbleItems', 'fx.set.bubbleItemsNote', 2, 12, () => ({ count: 3, what: 'fx.set.needBubble' }), el => [el.getAttribute('data-x') || 'X', el.getAttribute('data-y') || 'Y', ui('grid.size')],
+      (el, paste) => {
+        chartNamesToAttributes(el, paste, ['data-x', 'data-y']);
+        const quadrant = (el.getAttribute('data-quadrant') || '').split(/[,;]\s*/).map(Number), rows = chartRows(el, 3).filter(row => row.ok);
+        const outside = at => rows.length && (quadrant[at] < Math.min(...rows.map(row => row.values[at])) || quadrant[at] > Math.max(...rows.map(row => row.values[at])));
+        if (paste.replace && quadrant.length === 2 && quadrant.every(Number.isFinite) && (outside(0) || outside(1))) el.removeAttribute('data-quadrant');   // (a quadrant line that crosses none of the new bubbles)
+      }),
     fxAttributeSetting('x', 'fx.set.bubbleX', '', 'data-x'),
     fxAttributeSetting('y', 'fx.set.bubbleY', '', 'data-y'),
     Object.assign(fxAttributeSetting('quadrant', 'fx.set.bubbleQuadrant', '', 'data-quadrant'), {
@@ -46207,7 +46224,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartStory: () => { element.toggleAttribute('data-story', !!value); if (value) element.removeAttribute('data-reveal-series'); },
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
-        chartRows: () => { if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
+        chartRows: () => { if (input.dataset.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete input.dataset.gridDrop; } if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
         animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';
@@ -47423,6 +47440,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     apply(input, element) {
       const found = this.find(element || editorCanvas.selected);
       const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
+      const paste = input.dataset.gridPaste ? JSON.parse(input.dataset.gridPaste) : null;   // (a grid paste: its header names go with the rows, in the same undo step)
+      delete input.dataset.gridPaste;
       if (!setting) return;
       if (setting.fromTable && this.linkedTable(found.element)) { showToast(ui('data.linkedField', { name: this.linkedTable(found.element) })); editor.renderPanel(); return; }   // (the table writes these lines)
       let value = input.value;
@@ -47438,8 +47457,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         value = String(value).trim();
       }
       const before = runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.read(found.element), null);
-      if (JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
-      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.write(found.element, value)), { rerender: true });
+      if (!paste && JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
+      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => { setting.write(found.element, value); if (paste && setting.afterPaste) setting.afterPaste(found.element, paste); }), { rerender: true });
     },
   };
   /* ===========================================================================
@@ -48304,7 +48323,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ===========================================================================
      19c. DATA GRID TEXT (round 150)
        dataParse(text) reads cells: tab (Excel, Google Sheets), semicolon or comma (CSV), "quoted, fields".
-       dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "2k", "(4)" as { value, text } (text: the plain form "1234.5").
+       dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "4.215 k€" (unit moved), "(4)" as { value, text, moved } (text: the plain form "1234.5").
        dataHasHeader(rows) tells whether the first row names the columns; dataTsv and dataCsv write cells out again.
      =========================================================================== */
   /** The cells of pasted or file text as { rows, mark }: tabs (Excel), else ; (when every line has one) or , (a CSV file; "quoted, text" stays whole).
@@ -48350,12 +48369,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (plain) lone.forEach(sign => { if (sign === ',') point++; else comma++; });   // (thousands: the other mark is the decimal one)
     return comma > point ? ',' : point > comma ? '.' : fallback;
   }
-  /** A number as written in a spreadsheet: { value, text } (value: the number, "2M" is 2000000; text: the cell as typed, only a decimal comma, a thousands dot and a minus in brackets are rewritten: "12,5%" is "12.5%", "(4)" is "-4", "2M" and "€1,200" stay), or null when the cell is no number.
+  /** A number as written in a spreadsheet: { value, text, moved } (value: the plain number, "4.215 k€" is 4215; text: the cell as typed, only a decimal comma, a thousands dot and a minus in brackets are rewritten: "12,5%" is "12.5%", "(4)" is "-4", "€1,200" stays; moved: a unit after the number, "k€", "ms", "mln", which belongs in the chart's Unit and is not in text), or null when the cell is no number.
       `decimalComma`: a comma is the decimal mark (the paste's decision, see dataDecimalMark), else a point is. */
   function dataNumber(cell, decimalComma) {
     const raw = String(cell).replace(/[  ]/g, ' ').trim();
-    if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
-    const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|ms|pts?|[kKmMbB]|[sx])?\s*([€$£]?)\)?$/.exec(raw);
+    if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { moved: '', value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
+    const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|mln|mld|mrd|mio|ms|pts?|[kKmMbB]|[sx])?\s*([€$£]?)\)?$/.exec(raw);
     if (!match) return null;
     const [, paren, sign1, before, sign2, body, suffix, after] = match;
     const digits = body.replace(/[ ']/g, '');
@@ -48368,17 +48387,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const plain = decimal ? digits.split(decimal === ',' ? '.' : ',').join('').replace(decimal, '.') : digits.replace(/[.,]/g, '');
     let value = parseFloat(plain);
     if (!Number.isFinite(value)) return null;
-    const times = { k: 1e3, m: 1e6, b: 1e9, mn: 1e6, bn: 1e9 }[String(suffix || '').toLowerCase()];
-    if (times && suffix !== '%') value *= times;
     const negative = /[-\u2212]/.test(sign1 + sign2) || !!paren;
     if (negative) value = -value;
-    const kept = !suffix || ['%', 'k', 'K', 'M', 'bn'].includes(suffix), shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (a unit the chart reads stays; thousands commas stay)
-    const unit = kept ? suffix || '' : '', moved = /^(ms|pts?|s|x)$/.test(suffix || '') ? suffix : '';   // (a short unit after the number goes to the chart's unit)
-    return { moved, value, text: before + (negative ? '-' : '') + (kept ? shown : String(+Math.abs(value).toPrecision(12))) + unit + after };
+    const percent = suffix === '%', moved = suffix && !percent ? (/^[a-z]{2,}$/i.test(suffix) && after ? suffix + ' ' + after : suffix + after) : '';   // (a unit after the number, "ms", "k€", "mln", goes to the chart's unit; the number stays plain)
+    const shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (thousands commas stay)
+    return { moved, value, text: before + (negative ? '-' : '') + (moved ? String(+Math.abs(value).toPrecision(12)) : shown) + (percent ? '%' : '') + (moved ? '' : after) };
   }
   /** A unit moved out of a cell ("ms", "x") as the chart's unit text: a word gets a space before it ("ms" gives " ms"), a sign stays close. */
-  function dataUnitText(moved) { return (/^[a-z]{2,}$/i.test(moved) ? ' ' : '') + moved; }
-  /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there. */
+  function dataUnitText(moved) { return (/^[a-z]{2,}(?:\s|$)/i.test(moved) ? ' ' : '') + moved; }
+  /** True when the first of `rows` has an empty first cell, names or years in the other cells, and labels in the first column below (the shape the grid's own Export CSV writes for a chart with series). */
+  function dataBlankCorner(rows) {
+    if (rows.length < 2 || rows[0].length < 2 || rows[0][0] || !rows[0].slice(1).some(Boolean)) return false;
+    const comma = rows.some(row => row.some(cell => /^\d{1,3}(\.\d{3})*,\d+$/.test(cell)));
+    const labels = rows.slice(1).map(row => row[0]).filter(Boolean);
+    return labels.length > 0 && labels.filter(cell => !dataNumber(cell, comma)).length * 2 > labels.length;
+  }
+  /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there (or an empty first cell over labels, with years, quarters or words after it). */
   function dataHasHeader(rows) {
     if (rows.length < 2 || rows[0].length < 2) return false;
     const comma = rows.some(row => row.some(cell => /^\d{1,3}(\.\d{3})*,\d+$/.test(cell)));
@@ -48388,9 +48412,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return c > 0 && cells.length && cells.filter(isNumber).length * 2 > cells.length;
     });
     if (!numeric.length) return false;
+    if (dataBlankCorner(rows)) return true;
     const word = cell => !isNumber(cell) || (/^(?:(?:19|20)\d\d|FY\s?\d{2,4})$/i.test(cell) && !!rows[0][0] && !isNumber(rows[0][0]));   // (a word and years or "FY24" in the first row: the names of the columns)
     const words = numeric.filter(c => rows[0][c] && word(rows[0][c])).length;
     return words * 2 >= numeric.length;
+  }
+  /** The text of a file's bytes: UTF-8 when they are valid UTF-8, else windows-1252 (a Dutch Excel CSV: "€" is one byte there). */
+  function dataDecode(bytes) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { return new TextDecoder('windows-1252').decode(bytes); }
   }
   /** Cells as text for the clipboard (Excel pastes it into cells): tabs between cells, lines between rows; a cell with a tab, a line break or a quote is quoted. */
   function dataTsv(rows) {
@@ -48609,8 +48638,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return spec.mode === 'pair' ? ui(['grid.label', 'grid.value', 'grid.note'][column]) : (spec.mode === 'values' && !column ? ui('grid.name') : '');
     },
     /** The shape of a list of lines "* Name: 9, 8, 7": a name, then one number per column in `names` (the texts above the numbers). */
-    valuesSpec(names, min, max) {
-      return { mode: 'values', flag: '*', min, max, headTexts: [ui('grid.name')].concat(names), numbers: names.map((x, at) => at + 1) };
+    valuesSpec(names, min, max, header) {
+      return { mode: 'values', flag: '*', min, max, headTexts: [ui('grid.name')].concat(names), numbers: names.map((x, at) => at + 1), header: header || undefined };   // (header: a pasted header row names the columns on the slide; { resize, min, max } lets the columns grow)
     },
     /** True when cell (row, column) of the grid holds a number (the header line of a table of series does not). */
     isNumber(state, row, column) { return (state.spec.numbers || []).includes(column) && !(state.spec.series && row === 0); },
@@ -48667,7 +48696,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('beforeinput', event => { if (event.target.matches('[data-c]') && state.typing !== event.target) { this.snap(state); state.typing = event.target; } });   // (typing in one cell is one step)
       box.addEventListener('change', event => {   // (a number typed in a cell is read like a pasted one: "12,5%" is "12.5%")
         const input = event.target;
-        if (!input.matches('[data-c]') || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
+        if (!input.matches('[data-c]') || state.quiet || !input.isConnected || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
         const number = input.value.trim() && dataNumber(input.value, documentDecimalMark() === ',');
         if (number && number.text !== input.value) {
           if (number.moved && this.unitOf(state) !== null) { this.snap(state); state.unit = dataUnitText(number.moved); state.dirtyUnit = true; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = state.unit; this.say(state, ui('grid.unitSet', { unit: number.moved })); }
@@ -48799,6 +48828,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const mine = state.undo[state.undo.length - 1];
       let { spec } = state;
       if (!state.dirtyUnit) state.unit = undefined;
+      state.dropTarget = false;
       const width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
       const looksHeader = count > 1 && this.isHeader(state, matrix), header = force && force.header !== undefined ? force.header && count > 1 : looksHeader, kept = replace ? this.notesByName(state) : null;
       const figure = spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
@@ -48815,6 +48845,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (spec.chart && !spec.series && column + width > (highlight ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
       if (spec.series && !state.rows.length) state.rows.push({ flag: false, cells: Array.from({ length: state.columns }, (x, c) => (c ? ui('chart.seriesName', { n: c }) : '')) });
       if (spec.series && row === 0 && !header) row = 1;   // (the names stay unless the paste brings its own)
+      const names = spec.header && header && !row && !column ? matrix[0].slice(1).map(cell => cell.trim()) : null;   // (a header pasted in the first cell names the columns on the slide too)
+      if (names && replace && spec.header.resize) { state.columns = clamp(width, 1 + spec.header.min, 1 + spec.header.max); state.heads = Array.from({ length: state.columns }, (x, c) => state.heads[c] || String.fromCharCode(65 + c)); }
+      if (names) state.heads = state.heads.map((head, c) => (c && names[c - 1]) || head);
+      if (spec.header && (names || replace)) state.paste = { names: names ? names.filter(Boolean) : null, replace: !!replace };
       if (header && !(spec.series && row === 0)) { matrix = matrix.slice(1); notes.push(ui('grid.usedHeader')); }
       const wanted = spec.series ? clamp(column + width, 3, 8) : state.columns;
       if (wanted > state.columns) this.growColumns(state, wanted);
@@ -48847,16 +48881,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
       }
+      if (replace && figure) this.dropStale(state, figure, units, notes);
       if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
       if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
       const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
-      if (count > 1 && !header && matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
+      if (count > 1 && !header && (matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma)) || dataBlankCorner(matrix))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
       else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
+    },
+    /** After a full replace: a target line outside the new numbers is dropped when the rows are written (the old sample's 80 over data of 3 to 9), and a unit that the cells now carry themselves ("€ 4", "12%") is reset; each is said. */
+    dropStale(state, figure, units, notes) {
+      const numbers = [];
+      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { const n = this.isNumber(state, r, c) && cell ? dataNumber(cell, false) : null; if (n && Number.isFinite(n.value)) numbers.push(n.value); }));
+      const target = parseFloat(figure.getAttribute('data-target'));
+      if (numbers.length && Number.isFinite(target)) {
+        const sums = figure.hasAttribute('data-stack') ? state.rows.map(row => row.cells.slice(1).reduce((sum, cell) => sum + (Number.parseFloat(cell) || 0), 0)) : [];
+        if (target < Math.min(0, ...numbers) || target > Math.max(...numbers, ...sums) * 1.25) { state.dropTarget = true; notes.push(ui('grid.targetDropped', { target })); }
+      }
+      const unit = this.unitOf(state);
+      if (unit && !units.size && !state.dirtyUnit && state.rows.some((row, r) => row.cells.some((cell, c) => this.isNumber(state, r, c) && /[%€$£]/.test(cell)))) { state.unit = ''; state.dirtyUnit = true; notes.push(ui('grid.unitReset', { unit: unit.trim() })); }
     },
     /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes". */
     isFlagColumn(rows, step, header) {
@@ -48889,7 +48936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A CSV or text file chosen or dropped on the grid replaces all. */
     importFile(state, file) {
-      file.text().then(text => this.replaceAll(state, text), () => this.say(state, ui('grid.fileFailed')));
+      file.arrayBuffer().then(bytes => this.replaceAll(state, dataDecode(bytes)), () => this.say(state, ui('grid.fileFailed')));
     },
     /** A chart of one series becomes a chart with series: a first row holds the names, the rows keep their label and value. */
     toSeries(state) {
@@ -49025,6 +49072,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Ctrl+Z (`back`) or Ctrl+Y: the grid goes to the step before, or forward again. */
     step(state, back) {
       const from = back ? state.undo : state.redo;
+      const active = document.activeElement;
+      if (active && state.box.contains(active) && active.matches('[data-c]')) active.blur();   // (its change is written now, not after the grid went back)
       if (!from.length) return;
       (back ? state.redo : state.undo).push(this.copyOf(state));
       Object.assign(state, from.pop(), { typing: null });
@@ -49067,12 +49116,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes the rows back as the lines of the field and lets the field's own change take it. The first write is the one undo step; later ones take its place. Nothing when nothing changed or too few rows are left. */
     commit(state, final) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean).join('\n'), min = state.spec.min || 1;
-      if (lines === state.last && !state.dirtyUnit) return;
+      if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget) return;
       if (lines.split('\n').length < min || !lines) { if (final) showToast(ui('fx.set.tooFew', { min })); return; }   // (the field keeps its lines)
       const field = state.locate(), top = editor.history[editor.history.length - 1];
       field.value = lines;
       if (state.unit !== undefined) field.dataset.gridUnit = state.unit;   // (the Rows change writes the unit with the rows: one undo step)
       state.dirtyUnit = false;
+      if (state.dropTarget) { field.dataset.gridDrop = '1'; state.dropTarget = false; }   // (the chart drops its target line in the same undo step)
+      if (state.paste) { field.dataset.gridPaste = JSON.stringify(state.paste); state.paste = null; }   // (the setting writes the header names and drops what no longer fits, in the same undo step)
       field.dispatchEvent(new Event('change', { bubbles: true }));
       state.last = lines;
       this.drawPreview(state);
@@ -49092,6 +49143,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Draws the grid, its tools and the status line; `at`: the cell to put the typing in. */
     render(state, at) {
+      state.quiet = true;   // (the cell that is replaced must not write its late change into the data)
       const { spec, rows, columns } = state, series = !!spec.series, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
       const button = (act, label, extra, icon) => '<button type="button" data-grid-act="' + act + '"' + (extra || '') + (icon ? ' tabindex="-1" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + uiIcon(icon) + '</button>' : '>' + escapeHtml(label) + '</button>');   // (the tools in a header are no Tab stops: Tab goes from cell to cell)
       const cell = (r, c) => '<td' + ((rows[r].notes || [])[c] ? ' class="has-note"' : '') + '><input size="1" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(rows[r].cells[c]) + '" aria-label="' + escapeHtml(this.cellName(state, r, c)) + '"></td>';
@@ -49115,6 +49167,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.box.querySelectorAll('input[data-r][data-c]').forEach(input => { if (this.problem(state, Number(input.dataset.r), Number(input.dataset.c))) this.mark(state, input); });
       state.sel = null;
       if (spec.notes) this.noteFormHtml(state);
+      state.quiet = false;
       const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) this.goTo(target);
     },
