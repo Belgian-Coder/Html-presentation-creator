@@ -38,9 +38,13 @@
   }
   /** A number as people write it, at most two decimals. */
   function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
-  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M). */
-  function chartCompact(value) {
+  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M). */
+  function chartCompact(value, step) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (step > 0 && size >= 1e3) {
+      const div = size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3, decimals = Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9)));
+      return sign + String(Number((size / div).toFixed(decimals))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
+    }
     if (size >= 1e9) return sign + String(Math.round(size / 1e8) / 10) + 'bn';
     if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
     if (size >= 1e3) return sign + String(Math.round(size / 100) / 10) + 'k';

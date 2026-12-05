@@ -49,7 +49,7 @@
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
-    const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 }));
+    const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
     const textOf = (i, s) => (setup.percent ? Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from) + '%' : setup.text(i, s));
     const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.abs(setup.value(i, k)) : setup.value(i, k)), 0);
     const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit);

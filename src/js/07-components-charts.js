@@ -1,5 +1,5 @@
 //@ Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip.
-//@ uses: escapeHtml, root, parseWrittenNumber, documentDecimalMark, chartCompact (from 03-helpers, 02-state, 05-sync, 07-fx-analysis)
+//@ uses: escapeHtml, root, parseWrittenNumber, documentDecimalMark, chartCompact, formatChartNumber, chartTargetSvg (from 03-helpers, 02-state, 05-sync, 07-fx-analysis, 07-components-charts-2)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS
@@ -408,7 +408,7 @@
     const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
     if (!match) return text;
     const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
-    if (mark && fraction.length === 3 && whole.length <= 3) return text;
+    if (mark && fraction.length === 3 && whole.length <= 3 && !/^0+$/.test(whole)) return text;   
     const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
     return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
   }
@@ -439,16 +439,18 @@
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));
+    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value), ...reach), Math.max(...rows.map(row => row.value), ...reach));
     const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
     const scale = (right - left) / (high - low), zero = left - low * scale;
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
     const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
-    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
+    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight + (goal ? 36 : 0)), barHeight = Math.min(38, rowHeight - 14);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
     const anchors = [], avoid = [];
+    if (goal) { const x = (zero + goal.value * scale).toFixed(1), at = chartTargetSvg({ targetText: goal.text }, 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - 36) + '"', 'x="' + Math.min(+x, width - 120).toFixed(1) + '" y="' + (height - 8) + '" style="text-anchor:' + (+x > width - 120 ? 'end' : 'middle') + '"'); svg += at.line + at.label; }
     rows.forEach((row, i) => {
       const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
       const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
@@ -490,11 +492,17 @@
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
   function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
+  /** The target of a one-series chart (data-target, data-target-label) as { value, text }, or null. */
+  function chartOneTarget(figure, unit) {
+    const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
+    if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
+    return { value, text: (label ? label + ' ' : '') + chartShown({ valueText: formatChartNumber(value) }, unit) };
+  }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = chartUnitOf(figure, rows);
     const series = chartSeriesOf(figure, rows);
-    if ((series.length > 1 || (figure.hasAttribute('data-target') && /^(bar|line|area|hbar|)$/.test(figure.getAttribute('data-chart') || ''))) && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
+    if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
     const kind = { stacked: 'bar', hstacked: 'hbar', area: 'line' }[figure.getAttribute('data-chart')] || figure.getAttribute('data-chart');   // (one series: stacked is a bar chart, an area a line)
     if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }
@@ -503,12 +511,13 @@
     const labelSet = chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
     const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const plotHeight = baseHeight - labelSpace - valueSpace;
-    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value), isLine), Math.max(...rows.map(row => row.value)));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
+    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    const tickTexts = ticks.list.map(value => chartCompact(value) + (unit.length <= 2 ? unit : ''));
+    const tickTexts = ticks.list.map(value => chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
@@ -519,6 +528,7 @@
       svg += '<path class="chart-area" d="M ' + columnWidth / 2 + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + columnWidth * (rows.length - .5) + ',' + zeroY + ' Z"/>';
       svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
+    if (goal) { const ty = yOf(goal.value), at = chartTargetSvg({ targetText: goal.text }, 'x1="0" x2="' + width + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + (ty - 12).toFixed(1) + '" style="text-anchor:start"'); svg += at.line + at.label; }
     const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
     const anchors = [], avoid = [];
     rows.forEach((row, i) => {

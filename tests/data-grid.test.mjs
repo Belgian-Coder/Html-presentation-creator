@@ -90,3 +90,12 @@ test('a chart line is cut at its last colon, so a time label keeps its colon', (
   assert.deepEqual(plain(split('Q1: 34 [v2: launch @2]')), ['Q1', ' 34 [v2: launch @2]']);
   assert.deepEqual(plain(split('Q1:34')), ['Q1', '34']);
 });
+
+test('a unit moved out of a cell becomes the chart unit', () => {
+  const { dataUnitText, dataNumber } = load(['dataUnitText', 'dataNumber']);
+  assert.equal(dataUnitText('ms'), ' ms');
+  assert.equal(dataUnitText('x'), 'x');
+  const number = dataNumber('72 ms', false);
+  assert.equal(number.text, '72');
+  assert.equal(number.moved, 'ms');
+});
