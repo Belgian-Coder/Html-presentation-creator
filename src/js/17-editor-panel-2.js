@@ -17,9 +17,13 @@
       const section = control && control.closest('.editor-section');
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
     },
+    /** A named field: its label, the control and an optional note that describes it. */
     field(label, inputHtml, note) {
       const number = inputHtml.match(/<input type="number"[^>]*>/), scrubs = number && !/disabled|data-step-by/.test(number[0]);   // (a number's name can be dragged; a stepper's cannot)
-      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"' + (note ? ' title="' + escapeHtml(note) + '"' : '') + '><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</label>';
+      if (!note) return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + '</label>';
+      const id = 'fieldNote' + (this.noteCount = (this.noteCount || 0) + 1);   // the note describes the field (aria-describedby); it is left out of the field's name
+      const described = /aria-describedby/.test(inputHtml) ? inputHtml : inputHtml.replace(/<(input|select|textarea)\b/, match => match + ' aria-describedby="' + id + '"');
+      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
     },
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */

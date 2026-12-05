@@ -101,6 +101,7 @@
     if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
     editor.renderAll();
     editor.savedPulse();
+    announce(ui('editor.savedPulse'), true);   // (the pill is hidden from screen readers: they hear it here)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
