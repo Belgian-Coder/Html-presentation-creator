@@ -67,6 +67,7 @@
             (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
             '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
+            '<button class="presenter-devices" data-ui="devices.button" data-ui-title="devices.tooltip"></button>' +   // Stream Deck and Spotlight (section 12e)
             '<button class="presenter-open-audience" data-ui="presenter.openAudienceButton" data-ui-title="presenter.openAudienceTooltip"></button>' +   // opens the audience window even where the view is solo
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
             '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
@@ -202,7 +203,8 @@
     onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());   // (round 32A)
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
-    onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
+    onToolClick('.presenter-techcheck', () => techCheck.open());
+    onToolClick('.presenter-devices', () => hidDevices.openPanel());   // Settings › Devices (section 12e)   // the Tech check (round 27B)
     onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view

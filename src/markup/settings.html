@@ -117,6 +117,23 @@
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section id="devicesSection" data-group="present">
+        <h3 data-ui="devices.heading"></h3>
+        <p class="settings-note" data-ui="devices.note"></p>
+        <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
+        <div class="device-list" id="deviceList" aria-live="polite"></div>
+        <div class="settings-actions">
+          <button id="btnDeviceConnect" data-ui="devices.connect"></button>
+          <button id="btnDeviceDiagnostics" data-ui="devices.diagnostics" aria-expanded="false"></button>
+        </div>
+        <div class="device-diagnostics" id="deviceDiagnostics" hidden>
+          <p class="settings-note" data-ui="devices.diagnosticsNote"></p>
+          <pre class="device-log" id="deviceLogText" tabindex="0"></pre>
+          <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
       <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>

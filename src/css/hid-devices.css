@@ -1,0 +1,23 @@
+/*@ Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID) and the laser dot of a Spotlight. Whole file is PRESENTER-ONLY. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: presenter-only */
+/* PRESENTER-ONLY-START: Settings › Devices and the device laser dot (section 12e) */
+.device-list { display: grid; gap: 10px; margin: 0 0 8px; }
+.device-row { border: 1px solid color-mix(in srgb, var(--color-text) 18%, transparent); border-radius: 8px; padding: 8px 10px; display: grid; gap: 8px; }
+.device-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.device-head span { color: var(--color-text-muted); font-size: .85rem; flex: 1; }
+.device-keys { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 4px; max-width: 420px; }
+.device-keys.is-buttons { display: flex; align-items: center; }
+.device-keys i { font-style: normal; font-size: .72rem; text-align: center; padding: 6px 2px; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 10%, transparent); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: background .1s; }
+.device-keys i.is-lit { background: var(--color-accent); color: var(--color-bg); }
+.device-motion { color: var(--color-text-muted); font-size: .8rem; }
+.device-field { display: grid; gap: 4px; font-size: .85rem; }
+.device-slots, .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.device-check { display: flex; gap: 6px; align-items: center; font-size: .85rem; }
+.device-haptics { border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-radius: 6px; display: grid; gap: 6px; padding: 6px 10px 10px; }
+.device-haptics legend { font-size: .85rem; font-weight: 600; }
+.device-haptics button { justify-self: start; }
+.device-log { max-height: 220px; overflow: auto; font: .72rem/1.35 var(--font-mono, monospace); background: color-mix(in srgb, var(--color-text) 7%, transparent); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin: 0 0 8px; }
+.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity .12s; }
+.stage.is-device-laser .device-laser { opacity: 1; }
+/* PRESENTER-ONLY-END */
