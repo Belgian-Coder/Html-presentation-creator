@@ -1,0 +1,330 @@
+/*@ Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file). */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ---- fx-zoom-detail: a CSS-drawn dashboard with numbered spots; each click zooms into one (data-zoom-in) ---- */
+.fx-zoom-detail { display: flex; flex-direction: column; gap: 36px; }
+.fx-zoom-detail .zd-picture { position: relative; height: 440px; }
+.fx-zoom-detail .zd-screen { position: absolute; inset: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-surface) 70%, var(--color-background)); box-shadow: 0 18px 44px rgb(0 0 0 / .3); }
+.fx-zoom-detail .zd-top { position: absolute; top: 0; left: 0; right: 0; height: 11%; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.fx-zoom-detail .zd-top i { width: 14px; height: 14px; border-radius: 50%; background: var(--color-line); }
+.fx-zoom-detail .zd-top i:nth-child(1) { background: var(--color-rose); }
+.fx-zoom-detail .zd-top i:nth-child(2) { background: var(--color-accent); }
+.fx-zoom-detail .zd-top i:nth-child(3) { background: var(--color-teal); }
+.fx-zoom-detail .zd-top span { margin-left: 24px; width: 30%; height: 18px; border-radius: 9px; background: var(--color-line); }
+.fx-zoom-detail .zd-side { position: absolute; top: 11%; bottom: 0; left: 0; width: 15%; display: flex; flex-direction: column; gap: 14px; padding: 22px 18px; background: var(--color-surface); border-right: 1px solid var(--color-line); }
+.fx-zoom-detail .zd-side i { height: 16px; border-radius: 8px; background: var(--color-line); }
+.fx-zoom-detail .zd-side i:first-child { background: var(--color-accent); }
+.fx-zoom-detail .zd-tiles { position: absolute; top: 15%; left: 17.5%; right: 2.5%; height: 22%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5%; }
+.fx-zoom-detail .zd-tile { display: grid; align-content: center; gap: 4px; padding: 0 20px; border: 1px solid var(--color-line); border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); }
+.fx-zoom-detail .zd-tile span { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-zoom-detail .zd-tile b { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; color: var(--color-text); }
+.fx-zoom-detail .zd-tile:first-child b { color: var(--color-accent); }
+.fx-zoom-detail .zd-chart { position: absolute; top: 41%; left: 17.5%; width: 52.7%; height: 54%; display: flex; align-items: flex-end; gap: 3%; padding: 20px 22px 0; box-sizing: border-box; border: 1px solid var(--color-line); border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); }
+.fx-zoom-detail .zd-chart i { flex: 1; height: var(--h); border-radius: 6px 6px 0 0; background: linear-gradient(180deg, var(--color-teal), color-mix(in srgb, var(--color-teal) 30%, var(--color-surface))); }
+.fx-zoom-detail .zd-list { position: absolute; top: 41%; left: 72.2%; right: 2.5%; height: 54%; display: flex; flex-direction: column; gap: 5%; padding: 20px 18px; box-sizing: border-box; border: 1px solid var(--color-line); border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); }
+.fx-zoom-detail .zd-list i { flex: none; height: 17%; border-radius: 8px; background: color-mix(in srgb, var(--color-violet) 40%, var(--color-surface)); }
+/* a spot: a ring over the picture, the click item that zooms; its caption is a bubble beside it */
+.fx-zoom-detail .zd-spot[data-reveal-step][data-reveal-step] { position: absolute; opacity: 1; transform: none; transition: none; box-sizing: border-box; border: 3px solid var(--color-accent); border-radius: calc(16px * var(--radius-scale)); }
+.fx-zoom-detail .zd-spot::after { content: ""; position: absolute; inset: -3px; border: 3px solid var(--color-accent); border-radius: inherit; opacity: 0; pointer-events: none; }
+.fx-zoom-detail .zd-num { position: absolute; top: -17px; left: -17px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); color: var(--color-background); font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
+.fx-zoom-detail .zd-caption { position: absolute; z-index: 3; width: max-content; max-width: 360px; padding: 12px 20px; border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); font-family: var(--font-body); font-size: 1.5rem; font-weight: 700; line-height: 1.25; transition: opacity .4s var(--ease-out), scale .5s var(--ease-pop); }
+.fx-zoom-detail .zd-caption::before { content: ""; position: absolute; width: 14px; height: 14px; background: inherit; rotate: 45deg; }
+.fx-zoom-detail .zd-spot[data-side="below"] .zd-caption { top: calc(100% + 16px); left: 0; transform-origin: 30px 0; }
+.fx-zoom-detail .zd-spot[data-side="below"] .zd-caption::before { top: -7px; left: 30px; }
+.fx-zoom-detail .zd-spot[data-side="above"] .zd-caption { bottom: calc(100% + 16px); left: 0; transform-origin: 30px 100%; }
+.fx-zoom-detail .zd-spot[data-side="above"] .zd-caption::before { bottom: -7px; left: 30px; }
+.fx-zoom-detail .zd-spot[data-side="left-low"] .zd-caption { top: 56px; right: calc(100% + 16px); transform-origin: 100% 20px; }
+.fx-zoom-detail .zd-spot[data-side="left-low"] .zd-caption::before { top: 14px; right: -7px; }
+.fx-zoom-detail .zd-spot[data-side="left"] .zd-caption { top: 50%; right: calc(100% + 16px); translate: 0 -50%; transform-origin: 100% 50%; }
+.fx-zoom-detail .zd-spot[data-side="left"] .zd-caption::before { top: calc(50% - 7px); right: -7px; }
+.fx-zoom-detail .zd-summary { margin: 0; max-width: none; text-align: center; }
+/* while playing: a caption shows only for the spot just zoomed into (and all of them after the last click) */
+.fx-zoom-detail.fx-live .zd-caption { opacity: 0; scale: .85; pointer-events: none; }
+.fx-zoom-detail.fx-live .zd-spot.is-revealed:not(:has(~ .zd-spot.is-revealed)) .zd-caption,
+.fx-zoom-detail.fx-live:has(.zd-summary.is-revealed) .zd-spot.is-revealed .zd-caption { opacity: 1; scale: 1; }
+/* a spot waiting for its click pulses */
+.fx-zoom-detail.fx-live .zd-spot:not(.is-revealed)::after { animation: zd-pulse 1.8s ease-out infinite; }
+@keyframes zd-pulse { 0% { opacity: .9; scale: 1; } 100% { opacity: 0; scale: 1.12; } }
+.fx-zoom-detail.fx-paused .zd-spot::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-zoom-detail .zd-spot::after { animation: none; }
+}
+
+/* ---- fx-fireworks: fireworks over the whole slide behind a big glowing title ---- */
+.fx-fireworks { display: grid; justify-items: center; }
+.fx-fireworks .fx-fireworks-line { margin: 0; text-align: center; }
+.fx-fireworks .fx-fireworks-title { display: inline-block; font-family: var(--font-display); font-size: calc(12rem * var(--title-scale, 1)); font-weight: 800; line-height: 1.05; letter-spacing: var(--title-tracking); color: var(--color-text);
+  text-shadow: 0 0 .1em color-mix(in srgb, var(--color-accent) 75%, transparent), 0 0 .4em color-mix(in srgb, var(--color-accent) 45%, transparent); }
+/* markers for the three clicks: take no room */
+.fx-fireworks > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+/* the canvas covers the whole slide, behind every text (z-index -1) */
+.fx-fireworks .fx-fireworks-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.fx-fireworks:not(.fx-live) .fx-fireworks-canvas { display: none; }
+/* live: the glow breathes */
+.fx-fireworks.fx-live .fx-fireworks-title { position: relative; }
+.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (round 26B: once, then it rests) */
+@keyframes fx-fireworks-glow { from { opacity: .3; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title::before { animation: none; }
+  html:not(.force-motion) .fx-fireworks .fx-fireworks-canvas { display: none; }
+}
+/* ---- fx-first: the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click ---- */
+.fx-odometer.fx-first .fx-odometer-number { display: none; }
+.fx-odometer.fx-first .fx-od-roll { display: flex; }
+.fx-waffle.fx-first .fx-waffle-big { display: none; }
+.fx-waffle.fx-first .fx-waffle-count { display: block; }
+.fx-waffle.fx-first .fx-waffle-dot.is-fill { background: var(--color-line); }
+.fx-gauge.fx-first .fx-gauge-value { display: none; }
+.fx-gauge.fx-first .fx-gauge-readout { display: block; }
+.fx-donut.fx-first .fx-donut-seg { stroke-dasharray: 0 100; }
+.fx-scratch.fx-first .scratch-text { visibility: hidden; }   /* (the foil is a canvas, which a picture leaves out: a CSS foil of the same colours covers the answer) */
+.fx-scratch.fx-first::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, #b4bac4, #eef0f3 17%, #9fa6b1 33%, #e6e9ed 50%, #a8afba 67%, #f3f4f6 83%, #9aa1ac); }
+/* ---- fx-waterfall: start value, signed changes (teal up, rose down) and a total; a bar and a one-line explanation per click ---- */
+.fx-waterfall { position: relative; width: 1280px; display: grid; gap: 14px; padding-bottom: 88px; }
+.fx-waterfall .fx-waterfall-plot { grid-row: 1; position: relative; height: 340px; }
+.fx-waterfall ol { grid-row: 2; display: flex; list-style: none; margin: 0; padding: 0; }
+.fx-waterfall li { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; justify-items: center; text-align: center; align-content: start; }
+.fx-waterfall li b { font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.15; color: var(--color-text-muted); }
+.fx-waterfall li span { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fx-waterfall li em { position: absolute; left: 0; right: 0; bottom: 0; display: none; font-style: normal; text-align: center; font-size: 1.9rem; line-height: 1.3; text-wrap: balance; }
+.fx-waterfall li:last-child em { display: block; }
+.fx-waterfall .bar { position: absolute; left: var(--x); top: var(--t); height: var(--h); min-height: 5px; width: min(var(--w), 132px); translate: -50% 0; box-sizing: border-box;
+  border-radius: calc(8px * var(--radius-scale)); background: var(--color-accent); --glow: var(--color-accent); transform-origin: 50% 100%; }
+.fx-waterfall .bar { z-index: 1; }
+.fx-waterfall .bar.up { background: var(--color-teal); --glow: var(--color-teal); }
+.fx-waterfall .bar.down { background: var(--color-rose); --glow: var(--color-rose); transform-origin: 50% 0; }
+.fx-waterfall .link { position: absolute; left: var(--x); top: var(--y); width: var(--w2); height: 0; border-top: 2px dashed color-mix(in srgb, var(--color-text-muted) 70%, transparent); transform-origin: 0 50%; }
+.fx-waterfall .zero { position: absolute; left: 0; right: 0; top: var(--y); height: 0; border-top: 2px solid var(--color-line); }
+/* live: nothing stands until its click; the newest bar grows from its base and glows, its explanation fades in */
+.fx-waterfall.fx-live .bar { transform: scaleY(0); opacity: 0; transition: transform .8s var(--ease-out), opacity .2s var(--ease-out), box-shadow .6s var(--ease-out); }
+.fx-waterfall.fx-live .bar.is-on { transform: none; opacity: 1; }
+.fx-waterfall.fx-live .bar.is-now { box-shadow: 0 0 34px color-mix(in srgb, var(--glow) 55%, transparent); }
+.fx-waterfall.fx-live .link { transform: scaleX(0); transition: transform .5s var(--ease-out) .3s; }
+.fx-waterfall.fx-live .link.is-on { transform: none; }
+.scene .fx-waterfall.fx-live li[data-reveal-step] { transform: none; transition: opacity .4s var(--ease-out) .25s; }
+.fx-waterfall.fx-live li em { display: block; opacity: 0; transform: translateY(10px); transition: opacity .4s var(--ease-out), transform .5s var(--ease-out); }
+.fx-waterfall.fx-live li.is-now em { opacity: 1; transform: none; transition-delay: .35s; }
+.fx-waterfall.fx-live li.is-now b { color: var(--color-text); }
+.fx-waterfall.is-instant :is(.bar, .link, li, em) { transition: none !important; }
+.still-slide .fx-waterfall.fx-first li[data-reveal-step] { opacity: 0 !important; }
+
+/* ---- fx-multiples: 4 to 6 small line or bar charts on one shared scale; each click lights up one period in all of them ---- */
+.fx-multiples { width: 1280px; display: grid; gap: 16px; }
+.fx-multiples > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; }
+.fx-multiples.fx-mul-two > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (two or four panels: two columns; the script marks it, see fx-multiples in the script) */
+.fx-multiples > ul > li { min-width: 0; display: grid; gap: 4px; padding: 12px 20px 8px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
+.fx-multiples > ul > li b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1.15; }
+.fx-multiples > ul > li span { font-family: var(--font-mono); font-size: 1.15rem; color: var(--color-text-muted); }
+.fx-multiples .fx-mul-plot { position: relative; height: 100px; margin: 22px 0 6px 46px; }
+.fx-multiples .fx-mul-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fx-multiples .grid { stroke: var(--color-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.fx-multiples .line { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.fx-multiples .area { fill: color-mix(in srgb, var(--color-accent) 16%, transparent); stroke: none; }
+.fx-multiples .tick { position: absolute; left: -46px; width: 38px; text-align: right; font-style: normal; font-family: var(--font-mono); font-size: 1.05rem; line-height: 1; color: var(--color-text-muted); }
+.fx-multiples .tick.top { top: 0; transform: translateY(-50%); }
+.fx-multiples .tick.base { bottom: 0; transform: translateY(50%); }
+.fx-multiples .mbar { position: absolute; translate: -50% 0; background: var(--color-accent); border-radius: 4px 4px 0 0; transform-origin: 50% 100%; }
+.fx-multiples .mband { position: absolute; top: -8px; bottom: -4px; border-radius: 8px; background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.fx-multiples .mdot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--color-teal); box-shadow: 0 0 0 4px var(--color-surface); }
+.fx-multiples .mval { position: absolute; transform: translate(-50%, -150%); font-style: normal; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; white-space: nowrap; color: var(--color-text);
+  text-shadow: 0 0 6px var(--color-surface), 0 0 6px var(--color-surface), 0 0 3px var(--color-surface); }
+/* many periods (nine or more, .fx-mul-many): smaller number lines and labels, so the panels stay on the slide (still copies show the written numbers) */
+.fx-multiples.fx-mul-many > ul { gap: 14px 28px; }
+.fx-multiples.fx-mul-many > ul > li { padding: 10px 20px 6px; }
+.fx-multiples.fx-mul-many > ul > li span { font-size: .95rem; line-height: 1.3; }
+.fx-multiples.fx-mul-many .fx-mul-plot { height: 90px; margin-top: 18px; }
+.fx-multiples.fx-mul-many .mval { font-size: 1.05rem; }
+.fx-multiples.fx-mul-many > ol { gap: 8px; }
+.fx-multiples.fx-mul-many > ol > li { font-size: 1.2rem; padding: 4px 14px; }
+.fx-multiples > ol { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.fx-multiples > ol > li { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 20px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: background-color .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out); }
+.scene .fx-multiples > ol > li[data-reveal-step] { opacity: 1; transform: none; }   /* (the strip is the axis: always there; the click only lights one) */
+.fx-multiples > ol > li.is-now { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+/* live: the lit period shows its value at the dot; the written numbers stay for screen readers only (round 31B) */
+.fx-multiples.fx-live > ul > li > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a still copy and the canvas: finished charts, no period lit */
+.fx-multiples:not(.fx-live) :is(.mband, .mdot, .mval) { display: none; }
+/* live: the lines wipe in, the bars grow; a lit period shows its band, dots and values */
+.fx-multiples.fx-live:not(.is-drawing, .is-done) .curve { clip-path: inset(-20% 100% -20% 0); }
+.fx-multiples.fx-live.is-drawing .curve { animation: fx-mul-wipe 1.4s var(--ease-out) calc(var(--i, 0) * .12s) both; }
+.fx-multiples.fx-live:not(.is-drawing, .is-done) .mbar { transform: scaleY(0); }
+.fx-multiples.fx-live.is-drawing .mbar { animation: fx-mul-grow .7s var(--ease-out) calc(var(--i, 0) * .1s + var(--j, 0) * .06s) both; }
+.fx-multiples.fx-live :is(.mband, .mdot, .mval) { opacity: 0; transition: opacity .3s var(--ease-out), transform .45s var(--ease-pop); }
+.fx-multiples.fx-live .mdot { scale: .3; transition: opacity .3s var(--ease-out), scale .45s var(--ease-pop); }
+.fx-multiples.fx-live :is(.mband, .mdot, .mval).is-on { opacity: 1; }
+.fx-multiples.fx-live .mdot.is-on { scale: 1; }
+.fx-multiples.fx-live .mbar.is-on { background: var(--color-teal); }
+.fx-multiples.is-instant :is(.mband, .mdot, .mval, .mbar, .curve) { transition: none !important; animation: none !important; }
+.fx-multiples.is-instant.fx-live .mbar { transform: none; }
+@keyframes fx-mul-wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes fx-mul-grow { from { transform: scaleY(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-multiples :is(.mband, .mdot, .mval, .mbar, .curve) { transition: none !important; animation: none !important; } }
+
+/* ---- fx-sankey: proportional bands from sources through stages to outcomes; a click traces one source's share to the end ---- */
+.fx-sankey { position: relative; width: 1280px; }
+.fx-sankey .fx-sankey-heads { display: flex; justify-content: space-between; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
+.fx-sankey svg { display: block; width: 1280px; overflow: visible; }
+.fx-sankey .c0 { --c: var(--color-accent); } .fx-sankey .c1 { --c: var(--color-teal); } .fx-sankey .c2 { --c: var(--color-rose); }
+.fx-sankey .c3 { --c: var(--color-violet); } .fx-sankey .c4 { --c: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
+.fx-sankey .band { fill: var(--c); opacity: .3; transition: opacity .5s var(--ease-out); }
+.fx-sankey .nd { fill: var(--c); transition: opacity .5s var(--ease-out); }
+.fx-sankey .trace { fill: var(--c); opacity: 0; }
+.fx-sankey .lab { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }
+.fx-sankey .lab .v { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; }
+.fx-sankey .lab.halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }
+.fx-sankey .lab .amt { display: none; fill: var(--color-text); font-family: var(--font-mono); font-size: 20px; font-weight: 800; }
+.fx-sankey .lab .amt.is-on { display: inline; }
+.fx-sankey.fx-live:not(.is-drawing, .is-done) .bands { clip-path: inset(0 100% 0 0); }
+.fx-sankey.fx-live.is-drawing .bands { animation: fx-sankey-wipe 1.8s var(--ease-out) .1s both; }
+.fx-sankey.fx-live .trace { clip-path: inset(0 100% 0 0); transition: opacity .3s var(--ease-out), clip-path 0s linear .3s; }
+.fx-sankey.fx-live .trace.is-on { opacity: .9; clip-path: inset(0); transition: opacity .3s var(--ease-out), clip-path .9s var(--ease-out) calc(var(--hop, 0) * .55s); }
+.fx-sankey.is-tracing .band { opacity: .08; }
+.fx-sankey.is-tracing .nd:not(.is-hit) { opacity: .3; }
+.fx-sankey.is-instant :is(.band, .nd, .trace) { transition: none !important; }
+.fx-sankey.is-instant .bands { animation: none !important; }
+@keyframes fx-sankey-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.still-slide .fx-sankey.fx-first .trace { clip-path: inset(0 100% 0 0) !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-sankey .bands { animation: none !important; } }
+
+/* ---- fx-decision: a question, its alternatives one per click, the chosen branch opens; a breadcrumb shows the path ---- */
+.fx-decision { width: 1280px; }
+.fx-decision .fx-decision-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 30px; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 1.35rem; color: var(--color-text-muted); }
+.fx-decision .fx-decision-path li { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-decision .fx-decision-path li + li::before { content: "›"; margin-right: 10px; color: var(--color-diagram-line); font-size: 1.6rem; }
+.fx-decision .fx-decision-path li.is-last, .fx-decision:not(.fx-live) .fx-decision-path li:last-child { color: var(--color-text); font-weight: 700; }
+.fx-decision-tree, .fx-decision-tree ul { list-style: none; margin: 0; padding: 0; }
+.fx-decision-tree li { position: relative; display: flex; align-items: center; }
+.fx-decision-tree ul { position: relative; display: flex; flex-direction: column; margin-left: 64px; }
+.fx-decision-tree ul > li { padding: 10px 0; }
+.fx-decision-tree ul::before { content: ""; position: absolute; left: -64px; top: 50%; width: 32px; border-top: 2px solid var(--color-diagram-line); transition: opacity .3s var(--ease-out); }
+.fx-decision-tree ul > li::before { content: ""; position: absolute; left: -32px; top: 50%; width: 32px; border-top: 2px solid var(--color-diagram-line); }
+.fx-decision-tree ul > li::after { content: ""; position: absolute; left: -32px; top: 0; bottom: 0; border-left: 2px solid var(--color-diagram-line); }
+.fx-decision-tree ul > li:first-child::after { top: 50%; }
+.fx-decision-tree ul > li:last-child::after { bottom: 50%; }
+.fx-decision-tree ul > li:only-child::after { display: none; }
+.fx-decision-tree .node { position: relative; box-sizing: border-box; padding: 18px 26px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface);
+  font-size: 1.8rem; font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
+.fx-decision-tree > li > .node { width: 340px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; font-size: 2.1rem; }
+.fx-decision-tree > li > ul > li > .node { width: 300px; }
+.fx-decision-tree > li > ul > li > ul > li > .node { width: 420px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
+.fx-decision-tree > li > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
+.fx-decision-tree .node[data-goto] { cursor: pointer; }
+/* the chosen branch: lit, and its lines too; while presenting the others step back (a still copy and the editor show every branch in full) */
+.fx-decision-tree li.is-chosen > .node, .fx-decision:not(.fx-live) li[data-chosen] > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
+.fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before { border-color: var(--color-accent); }
+/* round 32A: the whole chosen path is lit and heavier: the line into the chosen alternative, the line out of the question, the lines on to its outcome, and an arrow at the outcome */
+.fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before,
+:is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul::before,
+:is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul > li::before,
+.fx-decision.fx-live .fx-decision-tree ul.fx-dec-path::before, .fx-decision:not(.fx-live) .fx-decision-tree ul.fx-dec-picked::before { border-top-width: 4px; margin-top: -1px; border-color: var(--color-accent); }
+:is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul > li > .node::before { content: ""; position: absolute; left: -17px; top: 50%; transform: translateY(-50%); border-style: solid; border-width: 9px 0 9px 12px; border-color: transparent transparent transparent var(--color-accent); }
+.fx-decision-tree li.is-passed > .node { color: var(--color-text-muted); border-color: color-mix(in srgb, var(--color-line) 55%, transparent); }   /* (only while presenting; colour, not opacity: the words stay readable) */
+.fx-decision.fx-live .fx-decision-tree ul.fx-dec-picked > li:not([data-chosen]) > ul { display: none; }   /* (what an alternative that was not taken leads to never shows while presenting, and takes no room) */
+/* four or five alternatives: tighter boxes and smaller words, so the tree (every outcome shows in a still copy and the editor) stays on the slide */
+/* (four or more: .fx-dec-tight on the effect, set by its script; the alternatives themselves by :first-child:nth-last-child(n+4), the first of at least four, and the ones after it) */
+.fx-decision.fx-dec-tight .fx-decision-path { margin-bottom: 20px; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li { padding: 6px 0; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li .node:not(.q) { padding: 12px 22px; font-size: 1.55rem; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li { padding: 4px 0; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li .node:not(.q) { padding: 9px 18px; font-size: 1.35rem; line-height: 1.2; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) > .node, .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li > .node { width: 340px; }
+.fx-decision.fx-live ul:not(.fx-dec-open)::before { opacity: 0; }   /* (.fx-dec-open: one of its alternatives has come; the script keeps it) */
+.scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step] { transform: translateX(-24px); transition: opacity .4s var(--ease-out), transform .6s var(--ease-out); }
+.scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
+.fx-decision.is-instant * { transition: none !important; }
+.still-slide .fx-decision.fx-first li[data-reveal-step] { opacity: 0 !important; }
+/* ---- fx-what-if: one slider (or the preset buttons) drives linked measures and a small chart together; the baseline stays in view ---- */
+.fx-what-if { position: relative; width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-areas: "inp ctl" "mea cht" "pre pre"; gap: 18px 44px; align-items: center; }
+.fx-what-if > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }   /* (the empty click markers: one per preset) */
+.fx-what-if .wi-input { grid-area: inp; margin: 0; display: flex; align-items: baseline; gap: 20px; min-width: 0; }
+.fx-what-if .wi-input b { font-family: var(--font-body); font-size: 1.9rem; font-weight: 600; color: var(--color-text-muted); }
+.fx-what-if .wi-input span { font-family: var(--font-numbers, var(--font-display)); font-size: 4.2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+.fx-what-if > ul { grid-area: mea; list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fx-what-if > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 16px; padding: 12px 22px 10px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
+.fx-what-if > ul > li b { font-family: var(--font-body); font-size: 1.6rem; font-weight: 600; line-height: 1.15; color: var(--color-text-muted); }
+.fx-what-if > ul > li span { font-family: var(--font-numbers, var(--font-display)); font-size: 2.6rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; text-align: right; }
+.fx-what-if .wi-delta { grid-column: 1 / -1; font-style: normal; font-family: var(--font-mono); font-size: 1.2rem; line-height: 1.3; color: var(--color-text-muted); }
+.fx-what-if .wi-delta.is-up b { color: color-mix(in srgb, var(--color-teal) 75%, var(--color-text)); }
+.fx-what-if .wi-delta.is-down b { color: color-mix(in srgb, var(--color-rose) 75%, var(--color-text)); }
+.fx-what-if .wi-delta b { font-family: inherit; font-size: inherit; font-weight: 700; color: inherit; }
+.fx-what-if .wi-live, .fx-what-if .wi-delta, .fx-what-if .wi-controls, .fx-what-if .wi-chips { display: none; }   /* (a still copy and the canvas: the written numbers and the chart at the baseline) */
+.fx-what-if.fx-live .wi-live { display: inline; }
+.fx-what-if.fx-live .wi-delta { display: block; }
+.fx-what-if.fx-live .wi-controls { display: flex; }
+.fx-what-if.fx-live .wi-chips { display: flex; }
+.fx-what-if.fx-live .has-live > span:not(.wi-live), .fx-what-if .is-fixed > span:not(.wi-live) { display: none; }   /* (live: the written number gives way to the one that follows the slider; a written number that is not what the model gives: the model's) */
+.fx-what-if .is-fixed > .wi-live { display: inline; }
+.fx-what-if .wi-controls { grid-area: ctl; align-items: center; gap: 12px; min-width: 0; }
+.fx-what-if .wi-controls input[type="range"] { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.fx-what-if .wi-controls button, .fx-what-if .wi-chips button { font-family: var(--font-body); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); cursor: pointer; transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), color .2s var(--ease-out); }
+.fx-what-if .wi-controls .wi-step { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 2rem; line-height: 1; }
+.fx-what-if .wi-controls .wi-reset { flex: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 1.4rem; font-weight: 600; }
+.fx-what-if .wi-controls .wi-reset:disabled { opacity: .45; cursor: default; }
+.fx-what-if .wi-controls button:not(:disabled):hover, .fx-what-if .wi-chips button:hover { border-color: var(--color-accent); }
+.fx-what-if :is(.wi-controls button, .wi-chips button, .wi-controls input):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.fx-what-if > ol, .fx-what-if .wi-chips { grid-area: pre; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; gap: 12px; }
+.fx-what-if > ol { display: flex; }
+.fx-what-if.fx-live > ol { display: none; }   /* (live: the same words are the buttons) */
+.fx-what-if > ol > li, .fx-what-if .wi-chips button { display: inline-flex; align-items: baseline; gap: 12px; padding: 8px 22px; min-height: 48px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: 1.5rem; line-height: 1.2; }
+.fx-what-if > ol > li b, .fx-what-if .wi-chips b { font-family: var(--font-body); font-weight: 600; }
+.fx-what-if > ol > li span, .fx-what-if .wi-chips span { font-family: var(--font-mono); font-size: 1.25rem; color: var(--color-text-muted); }
+.fx-what-if .wi-chips button.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
+.fx-what-if .wi-chips button.is-on span { color: inherit; }
+.fx-what-if .wi-chart { grid-area: cht; margin: 0; min-width: 0; }
+.fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }
+.fx-what-if .wi-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fx-what-if .wi-axis { stroke: var(--color-line); stroke-width: 2; }
+.fx-what-if .wi-curve { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.fx-what-if .wi-base-line { stroke: var(--color-text-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+.fx-what-if .wi-base-dot { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 3; }
+.fx-what-if .wi-now-line { stroke: var(--color-accent); stroke-width: 2; opacity: .55; }
+.fx-what-if .wi-now-dot { fill: var(--color-accent); stroke: var(--color-surface); stroke-width: 3; }
+.fx-what-if .wi-lab { font-family: var(--font-mono); font-size: 19px; fill: var(--color-text-muted); }
+.fx-what-if .wi-lab.is-strong { fill: var(--color-text); font-weight: 700; }
+.fx-what-if:not(.fx-live) :is(.wi-now-line, .wi-now-dot, .wi-now-lab) { display: none; }
+.fx-what-if.is-base :is(.wi-now-line, .wi-now-lab) { display: none; }   /* (at the baseline its own mark says it) */
+
+/* ---- fx-interval: dots with interval bars (estimate, low, high) on one scale, a reference line; one group of rows per click ---- */
+.fx-interval { width: 1280px; display: grid; gap: 6px; }
+.fx-interval > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(380px) minmax(340px, 1fr) max-content max-content max-content; }
+.fx-interval > ul > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 58px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+.fx-interval > ul > li b { grid-column: 1; grid-row: 1; padding-right: 26px; font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.fx-interval > ul > li > span { grid-row: 1; font-family: var(--font-mono); font-size: 1.35rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); text-align: right; }
+.fx-interval > ul > li > span:nth-of-type(1) { grid-column: 3; padding-left: 22px; font-size: 1.8rem; font-weight: 800; color: var(--color-text); }
+.fx-interval > ul > li > span:nth-of-type(2) { grid-column: 4; padding-left: 16px; }
+.fx-interval > ul > li > span:nth-of-type(3) { grid-column: 5; padding-left: 8px; }
+.fx-interval > ul > li > span:nth-of-type(n+2) { display: flex; justify-content: flex-end; gap: 5px; }   /* (the brackets and dots keep their places: the number sits at the right of its column) */
+.fx-interval > ul > li > span:nth-of-type(2)::before { content: "["; margin-right: auto; }
+.fx-interval > ul > li > span:nth-of-type(3)::before { content: "\2026"; margin-right: auto; }
+.fx-interval > ul > li > span:nth-of-type(3)::after { content: "]"; }
+.fx-interval > ul > li.group { min-height: 46px; border-bottom: 0; }
+.fx-interval > ul > li.group b { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.fx-interval.fx-iv-dense > ul > li { min-height: 48px; }
+.fx-interval.fx-iv-dense > ul > li.group { min-height: 38px; }
+.fx-interval.fx-iv-tight > ul > li { min-height: 40px; }
+.fx-interval.fx-iv-tight > ul > li.group { min-height: 32px; }
+.fx-interval.fx-iv-tight > ul > li b { font-size: 1.45rem; }
+.fx-interval .iv-track { grid-column: 2; grid-row: 1; position: relative; align-self: stretch; --pad: 24px; --iv-tone: var(--color-accent); }
+.fx-interval .iv-ref { position: absolute; top: 0; bottom: 0; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--r)); margin-left: -1.5px; border-left: 3px dashed color-mix(in srgb, var(--color-text-muted) 80%, transparent); }
+.fx-interval .iv-bar { position: absolute; top: 50%; height: 12px; margin-top: -6px; min-width: 6px; box-sizing: border-box; border-radius: 6px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--a)); width: calc((100% - 2 * var(--pad)) * var(--w));
+  background: color-mix(in srgb, var(--iv-tone) 50%, var(--color-surface)); }
+.fx-interval .iv-bar::before, .fx-interval .iv-bar::after { content: ""; position: absolute; top: -7px; bottom: -7px; width: 3px; border-radius: 2px; background: var(--iv-tone); }
+.fx-interval .iv-bar::before { left: 0; }
+.fx-interval .iv-bar::after { right: 0; }
+.fx-interval .iv-dot { position: absolute; top: 50%; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--e)); width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--iv-tone); box-shadow: 0 0 0 4px var(--color-background); }
+.fx-interval > ul > li.iv-axis { min-height: 64px; border-bottom: 0; align-items: start; }
+.fx-interval .iv-axis .iv-track { align-self: start; height: 64px; border-top: 2px solid var(--color-line); }
+.fx-interval .iv-axis .iv-ref { height: 12px; bottom: auto; top: -2px; }
+.fx-interval .iv-tick { position: absolute; top: 8px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--t)); transform: translateX(-50%); font-family: var(--font-mono); font-size: 1.2rem; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); }
+.fx-interval .iv-ref-name { position: absolute; top: 36px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--r)); translate: var(--shift, -50%) 0; font-family: var(--font-body); font-size: 1.25rem; font-style: normal; font-weight: 700; white-space: nowrap; color: var(--color-text); }
+.fx-interval.fx-live > ul > li.is-now:not(.group, .iv-axis) { background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.fx-interval.fx-live > ul > li[data-reveal-step] .iv-bar { transform: scaleX(0); transform-origin: var(--org, 50%) 50%; }
+.fx-interval.fx-live > ul > li[data-reveal-step] .iv-dot { scale: .2; }
+.fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-bar { transform: none; transition: transform .7s var(--ease-out) calc(.2s + var(--j, 0) * .08s); }
+.fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-dot { scale: 1; transition: scale .5s var(--ease-pop) calc(.1s + var(--j, 0) * .08s); }
+.fx-interval.is-instant :is(.iv-bar, .iv-dot) { transition: none !important; }
+.still-slide .fx-interval.fx-first > ul > li[data-reveal-step] { opacity: 0 !important; }
+.fx-what-if .wi-now-lab { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }   /* (a halo: lines behind it do not cross the number) */
+
+/* ==== EFFECTS CSS END ==== */
