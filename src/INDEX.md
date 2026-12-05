@@ -76,8 +76,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/fonts.html, 2.4 MB, 58 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 16 KB, 15 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
-- js/01-config.js, 171 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
-- js/02-state.js, 79 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
+- js/01-config.js, 174 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
+- js/02-state.js, 86 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 293 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 132 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 215 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys)
@@ -210,5 +210,5 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/21-audience-window.js, 112 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 80 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/22b-review.js, 329 lines: Section 22b: reviewMode, the comment bar of a review copy
-- js/23-startup.js, 148 lines: Section 23: init() and start-up
+- js/23-startup.js, 168 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

@@ -10,6 +10,7 @@
     stage: { width: 1600, height: 900 },              // design size of a slide, in px
     stepZoomLevel: 1.6, stepZoomMs: 900,             // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise); stepZoomMs: how long the glide takes (as in css/04)
     stepZoomMin: 1.1, stepZoomMax: 4,                // the least and most a data-zoom-in can magnify
+    printWaitMs: 600,                                 // a copy opened for printing prints this long after its fonts are in
     stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
@@ -28,7 +29,7 @@
       enterDelayMs: 300,                              // 🎉 with the slide: the wait before the first item when the CSS gives no --scene-enter-delay
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
-    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); qaMaxResults: matches the private search (Ctrl+F) lists
+    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
       notRespondingAfterMs: 4000,                     // no answer for this long: "not responding"
@@ -49,6 +50,8 @@
       undoSteps: 60,                                  // how many changes Undo can take back
       storageWaitMs: 3000,                            // a browser database that does not answer is given up on after this long (the editor opens without drafts)
       storageRetryMs: 30000,                          // ... and not asked again for this long
+      draftOfferAfterMs: 6000,                        // a draft from an earlier session is looked for this long after the first slide is shown
+      draftOfferIdleMs: 30000,                        // ... in a free moment, at the latest this long after that
       liveBeatMs: 10000,                              // a page that keeps a draft says "still here" this often (another page then leaves its draft alone)
       draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change (longer for a big file: 4 times what the last draft took, at most draftMaxMs)
       draftMaxMs: 3000,

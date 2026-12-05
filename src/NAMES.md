@@ -37,7 +37,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/text-styles.html: deckTextStyles
 - data/tables-blocks.html: deckTables, deckBlocks
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
-- js/02-state.js: byId, root, deckAssets, assetUrl, resolveAssets, deck, stage, chapterBar, slideCounter, SHOW_TEMPLATES, allScenes, scenes, mainSlideCount, DEFAULT_TITLE, +4 more
+- js/02-state.js: byId, root, deckAssets, assetUrl, resolveAssets, deck, stage, chapterBar, slideCounter, SHOW_TEMPLATES, allScenes, scenes, mainSlideCount, DEFAULT_TITLE, +5 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +27 more
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, showToast, fadeOut, playAgain, +4 more
@@ -169,4 +169,4 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/21-audience-window.js: fullscreenHint, hideFullscreenHint, showFullscreenHint, moveAudienceWindow, setUpAudienceWindow, waitForPresenter, showAudienceWaiting, wakeLock, keepScreenAwake, fitStageToWindow, isFullscreenWindow
 - js/21b-viewer-keys.js: viewerKeys
 - js/22b-review.js: reviewMode. Methods: reviewMode.isOn, reviewMode.storageKey, reviewMode.textOf, reviewMode.candidates, reviewMode.describe, reviewMode.findElement, reviewMode.start, reviewMode.slideName, reviewMode.onThisSlide, reviewMode.isOpen, reviewMode.toggle, reviewMode.placePanel, reviewMode.makeRoom, reviewMode.show, reviewMode.hide, reviewMode.slideChanged, reviewMode.pickable, reviewMode.startPicking, reviewMode.stopPicking, reviewMode.onPickKey, reviewMode.pinElement, reviewMode.onStagePointer, reviewMode.onPanelKey, reviewMode.onPanelClick, reviewMode.setName, reviewMode.add, reviewMode.remove, reviewMode.newId, reviewMode.save, reviewMode.refresh, +4 more
-- js/23-startup.js: init, reopenEditorAfterSave, restoreEditorPlace, savedPill, finishSaveAfterReload
+- js/23-startup.js: init, printFromAddress, resumeKeptPlace, reopenEditorAfterSave, offerEarlierDrafts, restoreEditorPlace, savedPill, finishSaveAfterReload

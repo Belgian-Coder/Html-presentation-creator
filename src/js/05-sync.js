@@ -367,7 +367,7 @@
      again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
      too), keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
   const talkResume = {
-    key() { return DECK_ID + '-deck.talkPlace'; },
+    key() { return SESSION_KEYS.talkPlace; },
     /** As the page goes: the slide, click, media places and running break timers. */
     save() {
       const scene = currentScene();
@@ -382,7 +382,7 @@
       let place = null;
       try { place = parseJsonOr(sessionStorage.getItem(this.key()), null); sessionStorage.removeItem(this.key()); } catch (e) { return null; }
       const scene = scenes[index];
-      if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < 1800000)) return null;
+      if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < CONFIG.presenter.placeMaxAgeMs)) return null;
       (Array.isArray(place.breaks) ? place.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from its end time)
       const gone = Math.max(0, (Date.now() - place.savedAt) / 1000);
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)

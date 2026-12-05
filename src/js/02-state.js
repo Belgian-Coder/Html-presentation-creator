@@ -62,6 +62,13 @@
   // presentations, or a saved copy and its original, never mix their settings.
   const DECK_ID = (deck.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck';
   Object.keys(CONFIG.storageKeys).forEach(name => { CONFIG.storageKeys[name] = DECK_ID + '-deck.' + CONFIG.storageKeys[name]; });
+  // keys in this tab's session storage (they survive a reload, only this tab sees them)
+  const SESSION_KEYS = {
+    talkPlace: DECK_ID + '-deck.talkPlace',          // the talk's place, for a reload of the presenting window (talkResume)
+    reopenEditor: DECK_ID + '-deck.reopenEditor',    // Save reloads the page: the editor opens again where you were
+    fileBound: DECK_ID + '-deck.fileBound',          // the save stamp of the file this tab's Save writes to
+    heldImports: DECK_ID + '-editor.heldImports',    // pictures that finished loading while a Save wrote (editorHeldImports)
+  };
 
   // classes that describe where a slide is in its life; all removed when a slide is reset
   const SCENE_STATE_CLASSES = ['is-visible', 'is-playing', 'is-finished', 'is-leaving', 'is-returning', 'is-fast-forward', 'has-focus'];

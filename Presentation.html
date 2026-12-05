@@ -15936,6 +15936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stage: { width: 1600, height: 900 },              // design size of a slide, in px
     stepZoomLevel: 1.6, stepZoomMs: 900,             // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise); stepZoomMs: how long the glide takes (as in css/04)
     stepZoomMin: 1.1, stepZoomMax: 4,                // the least and most a data-zoom-in can magnify
+    printWaitMs: 600,                                 // a copy opened for printing prints this long after its fonts are in
     stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
@@ -15954,7 +15955,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       enterDelayMs: 300,                              // 🎉 with the slide: the wait before the first item when the CSS gives no --scene-enter-delay
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
-    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); qaMaxResults: matches the private search (Ctrl+F) lists
+    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
       notRespondingAfterMs: 4000,                     // no answer for this long: "not responding"
@@ -15975,6 +15976,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       undoSteps: 60,                                  // how many changes Undo can take back
       storageWaitMs: 3000,                            // a browser database that does not answer is given up on after this long (the editor opens without drafts)
       storageRetryMs: 30000,                          // ... and not asked again for this long
+      draftOfferAfterMs: 6000,                        // a draft from an earlier session is looked for this long after the first slide is shown
+      draftOfferIdleMs: 30000,                        // ... in a free moment, at the latest this long after that
       liveBeatMs: 10000,                              // a page that keeps a draft says "still here" this often (another page then leaves its draft alone)
       draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change (longer for a big file: 4 times what the last draft took, at most draftMaxMs)
       draftMaxMs: 3000,
@@ -16156,6 +16159,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   // presentations, or a saved copy and its original, never mix their settings.
   const DECK_ID = (deck.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck';
   Object.keys(CONFIG.storageKeys).forEach(name => { CONFIG.storageKeys[name] = DECK_ID + '-deck.' + CONFIG.storageKeys[name]; });
+  // keys in this tab's session storage (they survive a reload, only this tab sees them)
+  const SESSION_KEYS = {
+    talkPlace: DECK_ID + '-deck.talkPlace',          // the talk's place, for a reload of the presenting window (talkResume)
+    reopenEditor: DECK_ID + '-deck.reopenEditor',    // Save reloads the page: the editor opens again where you were
+    fileBound: DECK_ID + '-deck.fileBound',          // the save stamp of the file this tab's Save writes to
+    heldImports: DECK_ID + '-editor.heldImports',    // pictures that finished loading while a Save wrote (editorHeldImports)
+  };
 
   // classes that describe where a slide is in its life; all removed when a slide is reset
   const SCENE_STATE_CLASSES = ['is-visible', 'is-playing', 'is-finished', 'is-leaving', 'is-returning', 'is-fast-forward', 'has-focus'];
@@ -17414,7 +17424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
      too), keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
   const talkResume = {
-    key() { return DECK_ID + '-deck.talkPlace'; },
+    key() { return SESSION_KEYS.talkPlace; },
     /** As the page goes: the slide, click, media places and running break timers. */
     save() {
       const scene = currentScene();
@@ -17429,7 +17439,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let place = null;
       try { place = parseJsonOr(sessionStorage.getItem(this.key()), null); sessionStorage.removeItem(this.key()); } catch (e) { return null; }
       const scene = scenes[index];
-      if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < 1800000)) return null;
+      if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < CONFIG.presenter.placeMaxAgeMs)) return null;
       (Array.isArray(place.breaks) ? place.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from its end time)
       const gone = Math.max(0, (Date.now() - place.savedAt) / 1000);
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
@@ -66150,11 +66160,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpErrorReporting();
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
-    const printAddress = location.hash;   // (read now: the first slide changes it)
-    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(printAddress)) || (deck.hasAttribute('data-show-pack') && printAddress === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(printAddress === '#print-handout')), 600));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
-    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(printAddress) && hasPresenterView()) {   // (the editor's cue sheet, round 17B)
-      document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(printAddress)), 600));
-    }
+    printFromAddress(location.hash);   // (read now: the first slide changes it)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     calmMotion.init();             // Settings › Calm motion (round 26B)
@@ -66202,9 +66208,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
-    if (keptPlace && keptPlace.hold) restoreAudienceHold(keptPlace.hold);   // (before the view: its message field starts with the words)
-    if (keptPlace && keptPlace.presenter) { presenterView.restore(); if (keptPlace.clock) presenterTimer.restoreClock(keptPlace.clock, keptPlace.clock.goneMs); }   // (the presenter view that was open; its audience window finds it again by itself)
-    if (keptPlace && keptPlace.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
+    if (keptPlace) resumeKeptPlace(keptPlace);
     boothMode.setUp();             // ?booth=20 starts it at once
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
@@ -66218,23 +66222,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
   }
 
+  /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
+  function printFromAddress(address) {
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address === '#print-handout')), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet, round 17B)
+      document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
+    }
+  }
+
+  /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */
+  function resumeKeptPlace(place) {
+    if (place.hold) restoreAudienceHold(place.hold);   // (before the view: its message field starts with the words)
+    if (place.presenter) { presenterView.restore(); if (place.clock) presenterTimer.restoreClock(place.clock, place.clock.goneMs); }   // (the presenter view that was open; its audience window finds it again by itself)
+    if (place.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
+  }
+
   /** After Save the page opens the saved file again; the editor then comes back on the same slide.
       A draft from an earlier session is mentioned once. */
   function reopenEditorAfterSave() {
     if (sync.isAudience) { root.classList.remove('is-reopening'); return; }
     let reopen = null;
     try {
-      reopen = parseJsonOr(sessionStorage.getItem(DECK_ID + '-deck.reopenEditor'), null);
-      sessionStorage.removeItem(DECK_ID + '-deck.reopenEditor');
+      reopen = parseJsonOr(sessionStorage.getItem(SESSION_KEYS.reopenEditor), null);
+      sessionStorage.removeItem(SESSION_KEYS.reopenEditor);
     } catch (e) { /* no session storage */ }
     if (reopen) {
-      finishSaveAfterReload(reopen).finally(() => root.classList.remove('is-reopening'));
+      if (hasEditor()) finishSaveAfterReload(reopen).finally(() => root.classList.remove('is-reopening'));
+      else root.classList.remove('is-reopening');
       return;
     }
     root.classList.remove('is-reopening');
-    try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
-    // (looked for 6 s after the first slide is shown, in free moments, and only when the browser holds a draft at all: finding which drafts are this file's means reading the whole file once)
-    if (hasEditor()) setTimeout(() => whenIdle(() => { editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); }))); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
+    try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
+    if (hasEditor()) offerEarlierDrafts();
+  }
+
+  /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
+      and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
+      editor is already open, and never this page's own draft (typed in the first seconds). */
+  function offerEarlierDrafts() {
+    setTimeout(() => whenIdle(() => {
+      editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
+        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
+      })));
+    }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
   }
 
   /** After Save and the reload: the element and the panel tab you were on come back. */
@@ -66267,7 +66297,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
       return;
     }
-    try { sessionStorage.setItem(DECK_ID + '-deck.fileBound', reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
+    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     editorLanguages.chosen = reopen.language || null;
