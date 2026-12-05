@@ -84,6 +84,7 @@
         event.stopPropagation();
         this.starterLang = chip.dataset.lang;
         langs.querySelectorAll('.starter-lang').forEach(other => { other.setAttribute('aria-checked', String(other === chip)); other.tabIndex = other === chip ? 0 : -1; });
+        redraw();
       });
       langs.addEventListener('keydown', event => {   // ← →: the next language (as radio buttons do)
         const chips = Array.from(langs.querySelectorAll('.starter-lang')), at = chips.indexOf(event.target), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -103,7 +104,7 @@
         chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
         if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
         strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === chosenTheme)); other.tabIndex = other === swatch ? 0 : -1; });
-        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : title); });
+        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : blank); });
         this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
       });
       strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
@@ -118,7 +119,17 @@
       });
       grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
-      if (title) add('', [title], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
+      let blank = title ? blankScene() : null;
+      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every picture again, in it
+        const id = tile.dataset.starter;
+        if (!id) { blank = blankScene(); show(tile, blank); return; }
+        const scenes = this.starterScenes(this.model, id);
+        if (!scenes.length) return;
+        if (scenes.length > 1) decks.set(id, scenes);
+        show(tile, scenes[0]);
+      }));
       Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
@@ -151,6 +162,7 @@
       const templates = doc.getElementById('slideTemplates');
       const used = new Set();
       const scenes = [];
+      const lang = this.starterLang;   // the language chosen in the New presentation window: its words from the SAMPLE WORDS block
       (this.starters()[id] || []).forEach(spec => runSafely('starter ' + id, () => {   // (a slide that cannot be made is reported and left out)
         const source = templates && templates.content.querySelector('section[data-name="template-' + spec.layout + '"]');
         if (!source) { console.error('Starter ' + id + ': no layout named ' + spec.layout); return; }
@@ -158,8 +170,8 @@
         let name = fileSlug(spec.title) || 'slide';
         for (let n = 2; used.has(name); n++) name = name.replace(/-\d+$/, '') + '-' + n;
         used.add(name);
-        scene.setAttribute('data-name', name);
-        scene.setAttribute('data-title', spec.title);
+        scene.setAttribute('data-name', name);   // (the name stays English: it is an id)
+        scene.setAttribute('data-title', this.sampleWord(spec.title, lang) || spec.title);
         scene.setAttribute('data-estimate', String(spec.secs));
         scene.removeAttribute('data-category');
         scene.removeAttribute('data-keywords');
@@ -169,7 +181,7 @@
         const notes = doc.createElement('aside');
         notes.className = 'speaker-notes';
         const tip = doc.createElement('p');
-        tip.textContent = spec.tip;
+        tip.textContent = this.sampleWord(spec.tip, lang) || spec.tip;
         notes.appendChild(tip);
         scene.appendChild(doc.createTextNode('  '));
         scene.appendChild(notes);
@@ -177,6 +189,7 @@
         const walker = doc.createTreeWalker(scene, NodeFilter.SHOW_TEXT);   // templates sit 2 spaces deeper in the file than slides
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
         this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
+        this.translateSamples(scene, lang);
         editorTools.markLayoutSamples(scene);   // (the layout's texts it kept: examples until typed over)
         scenes.push(scene);
       }));
@@ -206,6 +219,39 @@
       });
       return missing;
     },
+    /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
+    sampleWords() {
+      const block = this.model.getElementById('deckSampleWords');
+      if (!this.sampleWordsRead || this.sampleWordsRead.block !== block) {
+        const data = parseJsonOr(block && block.textContent, {}) || {};
+        this.sampleWordsRead = { block, languages: Array.isArray(data.languages) ? data.languages : [], words: data.words && typeof data.words === 'object' ? data.words : {} };
+      }
+      return this.sampleWordsRead;
+    },
+    /** The English sample text `text` in the slide language `code` (`before`: the text just before it in the same line, for a word that depends on it); null when there is none. */
+    sampleWord(text, code, before) {
+      const { languages, words } = this.sampleWords(), at = languages.indexOf(String(code || '').split('-')[0]);
+      if (at < 0) return null;
+      const key = String(text).replace(/\s+/g, ' ').trim();
+      const row = (before && words[before + '|' + key]) || words[key];
+      return Array.isArray(row) && typeof row[at] === 'string' ? row[at] : null;
+    },
+    /** Every text of `root` (a slide made from a layout or a starter) that is an English sample text is written in the slide language `code` (its spaces kept). */
+    translateSamples(root, code) {
+      if (!root || this.sampleWords().languages.indexOf(String(code || '').split('-')[0]) < 0) return;
+      const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walker.nextNode()) if (walker.currentNode.nodeValue.trim() && !walker.currentNode.parentElement.closest('style, script, svg, code, pre, .speaker-notes')) nodes.push(walker.currentNode);
+      const lineOf = node => node.parentElement.closest('h1, h2, h3, h4, p, li, figcaption, blockquote, td, th, div');
+      let previous = null;
+      nodes.forEach(node => {
+        const english = node.nodeValue.replace(/\s+/g, ' ').trim();
+        const word = this.sampleWord(english, code, previous && previous.line === lineOf(node) ? previous.english : '');
+        if (word !== null) node.nodeValue = (/^[?!.,:;]/.test(word) ? '' : node.nodeValue.match(/^\s*/)[0]) + word + node.nodeValue.match(/\s*$/)[0];   // ("?" right after the word before it)
+        previous = { english, line: lineOf(node) };
+      });
+    },
+    /** The title of a new presentation in the language chosen for its slides. */
+    newDeckTitle() { return this.sampleWord('New presentation', this.starterLang) || ui('editor.newTitle'); },
     /** The slides of a starter made in the document doc; Blank (or a starter that gives none) is one title slide. */
     startSlides(doc, starterId) {
       let slides = starterId ? this.starterScenes(doc, starterId) : [];
@@ -213,8 +259,9 @@
         const title = doc.getElementById('slideTemplates') && doc.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
         const first = title ? doc.importNode(title, true) : doc.createElement('section');
         first.setAttribute('data-name', 'title');
-        first.setAttribute('data-title', ui('editor.newTitle'));
+        first.setAttribute('data-title', this.newDeckTitle());
         first.classList.add('scene');
+        this.translateSamples(first, this.starterLang);
         editorTools.markLayoutSamples(first);
         slides = [first];
       }
@@ -278,7 +325,7 @@
         const slides = this.startSlides(copy, starterId);
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
-        copy.title = ui('editor.newTitle');
+        copy.title = this.newDeckTitle();
         this.useStarterLang(copy);
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
