@@ -113,7 +113,7 @@
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { landscapeWidthMm: 277, portraitWidthMm: 160, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
+    print: { slidePageWidthMm: 338, portraitWidthMm: 160, cueThumbnailMm: 30 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins)
     toastMs: 7000,
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)

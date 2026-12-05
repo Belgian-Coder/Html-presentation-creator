@@ -95,6 +95,14 @@
     if (hasEditor()) setTimeout(() => whenIdle(() => { editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); }))); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
+  /** After Save and the reload: the element and the panel tab you were on come back, and "Saved" shows for a moment. */
+  function restoreEditorPlace(reopen) {
+    if (Array.isArray(reopen.path) && reopen.path.length && editorCanvas.elementAtPath(reopen.path)) editorCanvas.selectedPath = reopen.path;
+    if (typeof reopen.tab === 'string' && reopen.tab) editor.panelTab = reopen.tab;
+    editor.renderAll();
+    editor.savedPulse();
+  }
+
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
       copies of the settings are cleared (they are in the file now) and so is the draft. Otherwise nothing is
       cleared and a message says where the save went wrong. */
@@ -105,6 +113,7 @@
       // as a draft of this page (it asks to bring it back), so nothing seems lost
       editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
       await editor.open(reopen.slide);
+      restoreEditorPlace(reopen);
       showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
       return;
     }
@@ -113,6 +122,7 @@
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     editorLanguages.chosen = reopen.language || null;
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
+    restoreEditorPlace(reopen);
     await imageSwaps.clearStore();
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
       // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)

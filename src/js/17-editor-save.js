@@ -21,7 +21,7 @@
       try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
       if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)
-      applyGlobalSettingsTo(copy);
+      applyGlobalSettingsTo(copy, options && options.theme);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
       const destinations = copyDestinations(options);
@@ -336,9 +336,23 @@
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
       } catch (e) { /* no session storage */ }
+      this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
+      await new Promise(resolve => setTimeout(resolve, 120));
       location.reload();
+    },
+    /** A short "Saved" pill at the bottom of the page (before the reload and after it); it fades by itself. */
+    savedPulse() {
+      deck.querySelectorAll('.editor-saved-pulse').forEach(old => old.remove());
+      const pulse = document.createElement('div');
+      pulse.className = 'editor-saved-pulse';
+      pulse.setAttribute('aria-hidden', 'true');
+      pulse.innerHTML = uiIcon('check');
+      pulse.append(ui('editor.savedPulse'));
+      markInterface(pulse);
+      deck.appendChild(pulse);
+      setTimeout(() => pulse.remove(), 1700);
     },
     /** Export without editor: a copy to share or send; only this file keeps the editor. */
     async exportWithoutEditor() {
@@ -383,6 +397,7 @@
         Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
     openNewDialog() {
       const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
+      this.starterTheme = '';
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
       grid.innerHTML = '';
@@ -403,9 +418,45 @@
         button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="starter-name"></span><span class="editor-starter-info"></span>';
         button.querySelector('.starter-name').textContent = label;
         button.querySelector('.editor-starter-info').textContent = info;
+        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: label, info }));
         grid.appendChild(button);
         show(button, scenes[0]);
       };
+      let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
+      const strip = document.createElement('div');
+      strip.className = 'starter-themes';
+      strip.setAttribute('role', 'group');
+      strip.setAttribute('aria-label', ui('editor.starterThemes'));
+      strip.innerHTML = '<span class="starter-themes-label"></span>';
+      strip.firstChild.textContent = ui('editor.starterThemes');
+      const names = themeLibrary.usableNames();
+      names.forEach(name => {
+        const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name));
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'starter-swatch';
+        swatch.dataset.theme = name;
+        swatch.title = name;
+        swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name }));
+        swatch.setAttribute('aria-pressed', 'false');
+        swatch.style.setProperty('--sw-back', isHexColor(colors['--color-background']) ? colors['--color-background'] : '#222');
+        swatch.style.setProperty('--sw-accent', isHexColor(colors['--color-accent']) ? colors['--color-accent'] : '#2bb');
+        swatch.style.setProperty('--sw-text', isHexColor(colors['--color-text']) ? colors['--color-text'] : '#eee');
+        strip.appendChild(swatch);
+      });
+      if (names.length > 1) grid.appendChild(strip);
+      strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
+        const swatch = event.target.closest('.starter-swatch');
+        if (!swatch) return;
+        event.stopPropagation();
+        if (undoTrial) { undoTrial(); undoTrial = null; }
+        chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
+        if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
+        strip.querySelectorAll('.starter-swatch').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.theme === chosenTheme)));
+        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : title); });
+        this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
+      });
+      grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
       if (title) add('', [title], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
       Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
@@ -493,8 +544,57 @@
       });
       return missing;
     },
-    /** New presentation, step 2: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
-    async newPresentation(starterId) {
+    /** The slides of a starter made in the document doc; Blank (or a starter that gives none) is one title slide. */
+    startSlides(doc, starterId) {
+      let slides = starterId ? this.starterScenes(doc, starterId) : [];
+      if (!slides.length) {
+        const title = doc.getElementById('slideTemplates') && doc.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
+        const first = title ? doc.importNode(title, true) : doc.createElement('section');
+        first.setAttribute('data-name', 'title');
+        first.setAttribute('data-title', ui('editor.newTitle'));
+        first.classList.add('scene');
+        editorTools.markLayoutSamples(first);
+        slides = [first];
+      }
+      return slides;
+    },
+    /** New presentation, step 2: how to start, in this file (the slides are replaced, one undo step) or in a new file. themeName: the theme chosen in step 1 ('' keeps the file's own). */
+    newPresentation(starterId, themeName) {
+      if (themeName === undefined) themeName = this.starterTheme || '';
+      const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      const count = this.modelScenes().length;
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="editor-buttons"><button type="button" class="is-primary new-here"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
+      grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
+      grid.querySelector('.new-here').textContent = ui('editor.newHere');
+      grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
+      grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
+      grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName));
+      grid.querySelector('.new-file').addEventListener('click', () => { this.closeDialog(); this.newPresentationFile(starterId, themeName); });
+      grid.querySelector('.new-here').focus();
+    },
+    /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
+    newHere(starterId, themeName) {
+      this.closeDialog();
+      editorCanvas.finishTyping();
+      const slides = this.startSlides(this.model, starterId);
+      const stageModel = this.model.getElementById('stage');
+      const end = Array.from(stageModel.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
+      this.nextLabel = ui('editor.historyNewHere');
+      this.nextThemeChange = !!(themeName && themeLibrary.colorsOf(themeName));   // (Undo takes the theme back with the slides)
+      try {
+        this.edit(() => {
+          this.modelScenes().forEach(scene => this.detachSlide(scene));
+          slides.forEach(slide => { placeSlide(stageModel, slide, end); });
+          ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
+        }, { render: false });
+      } finally { this.nextLabel = null; this.nextThemeChange = false; }
+      this.select(this.modelScenes()[0]);
+      showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => this.undo() });
+    },
+    /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
+    async newPresentationFile(starterId, themeName) {
       showToast(ui('editor.newInfo'));   // the save window opens straight from the click; this file stays as it is
       const reshape = copy => {
         const copyStage = copy.getElementById('stage');
@@ -503,27 +603,19 @@
         Array.from(copyStage.childNodes).forEach(node => {
           if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
         });
-        let slides = starterId ? this.starterScenes(copy, starterId) : [];
-        if (!slides.length) {   // Blank: one title slide
-          const title = copy.getElementById('slideTemplates') && copy.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
-          const first = title ? copy.importNode(title, true) : copy.createElement('section');
-          first.setAttribute('data-name', 'title');
-          first.setAttribute('data-title', ui('editor.newTitle'));
-          first.classList.add('scene');
-          editorTools.markLayoutSamples(first);
-          slides = [first];
-        }
+        const slides = this.startSlides(copy, starterId);
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = ui('editor.newTitle');
       };
-      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape }));   // this presentation and its edits stay as they are
+      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */
     playFromHere() {
       editorCanvas.finishTyping();
       const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + '#' + (this.selected ? this.selected.getAttribute('data-name') : ''), '_blank');
+      this.lastPreview = opened;   // (the preview may ask this tab for the presenter view: handlePeerMessage)
       // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
       const empty = this.selected ? editorTools.emptyTextsOf(this.selected).length : 0;
       if (!opened) showToast(ui('toast.popupBlockedTab'));

@@ -363,10 +363,29 @@
     return url.href;
   }
 
+  /** Preview tab: asks the presentation's own tab to close its editor and open the presenter view on this slide, then closes this tab. */
+  function presentFromPreviewTab() {
+    const name = scenes[state.currentIndex] ? scenes[state.currentIndex].getAttribute('data-name') : '';
+    try { window.opener.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview', slide: name }, '*'); window.opener.focus(); } catch (e) { return; }
+    setTimeout(() => window.close(), 150);
+  }
+  /** The presentation's own tab: closes the editor and opens the presenter view on the slide the preview was on. */
+  function presentFromPreviewMessage(name) {
+    if (editorIsOpen()) editor.close();
+    settingsPanel.close(true);
+    const at = scenes.findIndex(scene => scene.getAttribute('data-name') === name);
+    if (at >= 0) goToSlide(at);
+    showPresenterView();
+  }
+
   /** Opens (or re-syncs) the audience window, then shows the presenter view here. */
   function showPresenterView(forceAudience) {
     if (sync.isAudience) return;
     if (!/^(https?|file):$/.test(location.protocol)) {
+      if (deck.hasAttribute('data-preview-copy') && window.opener && !window.opener.closed) {   // the preview tab of Present from this slide: the presentation's own tab can do it
+        showToast(ui('toast.presenterInPreview'), null, { label: ui('toast.presenterInPreviewButton'), run: presentFromPreviewTab });
+        return;
+      }
       showToast(ui('toast.presenterNeedsFile'));
       return;
     }

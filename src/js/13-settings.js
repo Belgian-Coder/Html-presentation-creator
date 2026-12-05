@@ -514,14 +514,16 @@
 
   /** The settings of the whole presentation written into `copy`: all themes (the one on screen as "active"),
       the spotlight settings and the interface texts. */
-  function applyGlobalSettingsTo(copy) {
+  function applyGlobalSettingsTo(copy, themeName) {
     const themesBlock = copy.getElementById('deckThemes');
     const interfaceTextsBlock = copy.getElementById('deckUiTexts');
     const copyDeck = copy.getElementById('deck');
     if (!themesBlock || !copyDeck || !interfaceTextsBlock) throw new Error(ui('error.copyBlocksMissing'));
     const themes = themeLibrary.all();
     let active = colorSettings.activeThemeName();
-    if (colorSettings.hasOverrides() || !active) {
+    if (themeName && hasOwn(themes, themeName)) {   // New presentation: the theme chosen in the window starts the deck
+      active = themeName;
+    } else if (colorSettings.hasOverrides() || !active) {
       active = 'Custom';
       for (let n = 2; hasOwn(themes, active); n++) active = 'Custom ' + n;   // never replace an existing theme
       themes[active] = colorSettings.currentWithLook();
@@ -529,7 +531,8 @@
     const json = JSON.stringify({ active, themes }, null, 2).replace(/</g, '\\u003c');   // never closes the <script> by accident
     themesBlock.textContent = '\n' + json + '\n';
     copyDeck.setAttribute('data-spotlight', JSON.stringify(spotlightSettings.current()));
-    copyDeck.setAttribute('data-backdrop', colorSettings.current()['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
+    const startColors = themeName && hasOwn(themes, themeName) && isHexColor((themes[themeName] || {})['--color-background']) ? themes[themeName] : colorSettings.current();
+    copyDeck.setAttribute('data-backdrop', startColors['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
   }
 
