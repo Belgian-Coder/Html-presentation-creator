@@ -28,6 +28,7 @@
     settings: { beep: false },
     KEY: DECK_ID + '-deck.operator',
     STALE_MS: 5000,
+    LOG_MAX: 300,    // the log keeps its last 300 lines
 
     /** True when a slide of the talk has cues (looked up each time: the slides can change while the talk is open). */
     enabled() { return productionCues.any(); },
@@ -99,7 +100,7 @@
     /** One line of the log. */
     note(item, event) {
       this.log.push({ n: ++this.seq, at: Date.now(), event, id: item.id, kind: item.cue.kind, text: item.cue.text, where: titleOf(scenes[item.index]) });
-      if (this.log.length > 300) this.log.splice(0, this.log.length - 300);
+      if (this.log.length > this.LOG_MAX) this.log.splice(0, this.log.length - this.LOG_MAX);
     },
     /** The operator's acknowledgement: phase 'standby' (Ready) or 'go' (Done), once for each. */
     onAck(payload) {
@@ -166,11 +167,6 @@
     /** More › Operator window…: opens it, or brings the open one forward. */
 
     /* ---- The operator window (view 'operator') ---- */
-    /** "14:03:21" of a time in milliseconds (the computer's clock, 24 hours). */
-    clockText(ms) {
-      const date = new Date(ms), pad = number => String(number).padStart(2, '0');
-      return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
-    },
     /** Builds the screen and keeps it going. */
     setUp() {
       const saved = storage.read(this.KEY) || {};
@@ -190,7 +186,7 @@
       applyInterfaceTexts(box);
       const beep = box.querySelector('.op-beep-box');
       beep.checked = this.settings.beep;
-      beep.addEventListener('change', () => { this.settings.beep = beep.checked; storage.write(this.KEY, this.settings); beep.blur(); if (beep.checked) this.tone(660, .12); });
+      beep.addEventListener('change', () => { this.settings.beep = beep.checked; storage.write(this.KEY, this.settings); beep.blur(); if (beep.checked) playTone(660, .12, .15); });
       box.querySelector('.op-copy').addEventListener('click', event => { event.currentTarget.blur(); this.copyLog(); });
       box.addEventListener('click', event => {
         const button = event.target.closest('.op-ack');
@@ -221,24 +217,10 @@
       apply(value);
       return true;
     },
-    /** A short sound (the operator ticked Beep): stand by, go. */
-    tone(frequency, seconds) {
-      try {
-        const context = this.audio || (this.audio = new (window.AudioContext || window.webkitAudioContext)());
-        const oscillator = context.createOscillator(), gain = context.createGain();
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(.15, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + seconds);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start();
-        oscillator.stop(context.currentTime + seconds + .02);
-      } catch (e) { /* no sound here */ }
-    },
     /** The log as text, one line each: "14:03:21  GO  Sound: intro music". */
     logText() {
       const names = { standby: 'operator.eventStandby', go: 'operator.eventGo', 'ack-standby': 'operator.eventReady', 'ack-go': 'operator.eventDone', missed: 'operator.eventMissed' };
-      return ((this.data && this.data.log) || []).map(line => this.clockText(line.at) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
+      return ((this.data && this.data.log) || []).map(line => formatClockTime(new Date(line.at), true) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
     },
     copyLog() {
       const text = this.logText();
@@ -264,7 +246,7 @@
       const box = this.box;
       if (!box) return;
       const data = this.data, nowMs = Date.now();
-      this.put('clock', this.clockText(nowMs), text => { box.querySelector('.op-clock').textContent = text; });
+      this.put('clock', formatClockTime(new Date(nowMs), true), text => { box.querySelector('.op-clock').textContent = text; });
       const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
       this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
       if (!data) {
@@ -300,7 +282,7 @@
           const item = document.createElement('li');
           item.dataset.event = line.event;
           item.innerHTML = '<time></time><i></i><b></b><span></span>';
-          item.querySelector('time').textContent = this.clockText(line.at);
+          item.querySelector('time').textContent = formatClockTime(new Date(line.at), true);
           item.querySelector('i').textContent = ui(names[line.event] || 'operator.eventGo');
           item.querySelector('b').textContent = line.kind;
           item.querySelector('span').textContent = line.text;
@@ -310,7 +292,7 @@
         const newest = lines.length ? lines[lines.length - 1] : null;
         if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
         else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
-          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { this.tone(newest.event === 'go' ? 880 : 520, .22); if (newest.event === 'go') setTimeout(() => this.tone(880, .22), 300); }
+          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
           this.heard = newest.n;
         }
       });
@@ -329,8 +311,8 @@
       item.querySelector('.op-cue span').textContent = cue.text;
       item.querySelector('.op-place').textContent = cue.slide + ' · ' + cue.when;
       const answer = item.querySelector('.op-answer');
-      if (go && cue.ackStandby) { const note = document.createElement('small'); note.textContent = ui('operator.readyAt', { time: this.clockText(cue.ackStandby) }); answer.appendChild(note); }
-      if (ack) { const done = document.createElement('span'); done.className = 'op-acked'; done.textContent = ui(go ? 'operator.doneAt' : 'operator.readyAt', { time: this.clockText(ack) }); answer.appendChild(done); }
+      if (go && cue.ackStandby) { const note = document.createElement('small'); note.textContent = ui('operator.readyAt', { time: formatClockTime(new Date(cue.ackStandby), true) }); answer.appendChild(note); }
+      if (ack) { const done = document.createElement('span'); done.className = 'op-acked'; done.textContent = ui(go ? 'operator.doneAt' : 'operator.readyAt', { time: formatClockTime(new Date(ack), true) }); answer.appendChild(done); }
       else {
         const button = document.createElement('button');
         button.type = 'button';

@@ -28491,6 +28491,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const rehearsals = {
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
+    minimumSlideMs: 500,  // a shorter time on a slide is not kept or measured
     passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
     run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
@@ -28592,7 +28593,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = {};
       Object.keys(run.slides).forEach(name => {
         const slide = run.slides[name];
-        if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= 500).map(Math.round) };
+        if (slide.ms >= this.minimumSlideMs || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= this.minimumSlideMs).map(Math.round) };
       });
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
@@ -28675,7 +28676,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const seen = {};
       runs.forEach(run => Object.keys(run.slides).forEach(name => {
         const entry = run.slides[name], ms = Number(entry.ms) || 0;
-        if (ms < 500) return;
+        if (ms < this.minimumSlideMs) return;
         const visits = Array.isArray(entry.visits) && entry.visits.length ? entry.visits.map(Number) : [ms];
         (seen[name] = seen[name] || []).push({ ms, real: visits.filter(visit => visit >= this.passMs).reduce((sum, visit) => sum + visit, 0) });
       }));
@@ -28697,9 +28698,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     shortTime(ms) { return ms < 10000 ? (ms / 1000).toFixed(1) + ' s' : formatMinutesSeconds(ms / 1000); },
     /** "Today 14:32" or "2026-11-20 16:40". */
     whenText(at) {
-      const date = new Date(at), pad = number => String(number).padStart(2, '0');
+      const date = new Date(at);
       if (date.toDateString() === new Date().toDateString()) return ui('rehearse.today', { time: formatClockTime(date) });
-      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + formatClockTime(date);
+      return formatDay(date) + ' ' + formatClockTime(date);
     },
     /** How a run went against the plan: its time, the plan of the slides it reached, and 'ahead', 'ontime' or 'behind' ('' without a plan). */
     runStatus(run, slides) {
@@ -28735,84 +28736,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
-      const add = addNode;
-      if (runs.length) add(box, 'p', noteClass, ui('rehearse.note'));
-      this.renderSpeakers(box, slides, runs, add);   // (round 27B: the time per speaker)
-      const options = () => {   // the two switches: a record of each run, and the voice
-        const always = add(box, 'label', 'rehearsal-always');
-        const checkbox = add(always, 'input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = this.recordAlways() === 'yes';
-        checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
-        add(always, 'span', '', ui('rehearse.always'));
-        const voiceLabel = add(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
-        const voiceBox = add(voiceLabel, 'input');
-        voiceBox.type = 'checkbox';
-        voiceBox.checked = rehearsalAudio.wanted();
-        voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
-        add(voiceLabel, 'span', '', ui('rehearse.voice'));
-        add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
-      };
-      if (!runs.length) { this.renderEmpty(box); options(); return; }
-      this.drawPicked(add(box, 'div', 'rehearsal-picked'), runs, slides, box);
+      if (runs.length) addNode(box, 'p', noteClass, ui('rehearse.note'));
+      this.renderSpeakers(box, slides, runs);   // (round 27B: the time per speaker)
+      if (!runs.length) { this.renderEmpty(box); this.renderOptions(box); return; }
+      this.drawPicked(addNode(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
-      const grid = add(box, 'div', 'rehearsal-slides');
-      slides.forEach(slide => {
-        const card = add(grid, 'div', 'rehearsal-slide');
-        card.dataset.name = slide.name;
-        const head = add(card, 'div', 'rehearsal-head');
-        add(head, 'b', '', String(slide.number));
-        add(head, 'span', '', slide.title).title = slide.title;
-        if (slide.speaker) add(head, 'i', 'rehearsal-speaker', slide.speaker);   // (round 27B)
-        const plan = formatMinutesSeconds(slide.planSeconds);
-        add(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
-        if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
-          const seen = measured[slide.name];
-          add(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +
-            (hasOwn(averages, slide.name) ? ui('rehearse.proposed', { proposed: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.noProposal', { seconds: this.passMs / 1000 })));
-        }
-        const bar = (ms, classes, label, runAt) => {
-          const row = add(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
-          row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
-          if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
-          const track = add(row, 'span', 'rehearsal-track');
-          add(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
-          const time = add(row, 'em', '', formatMinutesSeconds(ms / 1000));
-          if (runAt !== undefined && slide.planSeconds) {
-            track.style.setProperty('--plan', clamp(slide.planSeconds * 1000 / longest * 100, 0, 100).toFixed(1) + '%');   // (a tick where the plan ends)
-            add(time, 'small', '', this.deltaText(ms - slide.planSeconds * 1000));
-          }
-        };
-        bar(slide.planSeconds * 1000, ['is-plan'], ui('rehearse.planLabel'));
-        const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
-        timed.forEach(({ run, slide: entry }) => {
-          const ms = Number(entry.ms) || 0, status = slide.planSeconds ? this.statusOf(ms - slide.planSeconds * 1000, CONFIG.pace.slideMarginMs) : '';
-          bar(ms, status && 'is-' + status, this.whenText(run.at), run.at);
-        });
-        const last = timed.length ? timed[timed.length - 1].slide : null;
-        if (last && Array.isArray(last.steps) && last.steps.length > 1) {
-          const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
-          add(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (round 33B: its click times press to hear)
-        }
-        // one line per slide: the click most often left before it finished, counted against the runs that reached that
-        // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)
-        let worst = null;
-        new Set(timed.flatMap(({ slide: entry }) => (Array.isArray(entry.early) ? entry.early : []).filter(click => click > 0))).forEach(click => {
-          const reached = timed.filter(({ slide: entry }) => Array.isArray(entry.steps) && entry.steps.length > click);
-          const count = reached.filter(({ slide: entry }) => Array.isArray(entry.early) && entry.early.includes(click)).length;
-          if (count && (!worst || count / reached.length > worst.count / worst.runs)) worst = { click, count, runs: reached.length };
-        });
-        if (worst) add(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
-      });
+      const grid = addNode(box, 'div', 'rehearsal-slides');
+      slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
       this.markPicked(box);
-      const actions = add(box, 'div', 'rehearsal-actions');
-      const usePlan = add(actions, 'button', '', ui('rehearse.usePlan'));
+      const actions = addNode(box, 'div', 'rehearsal-actions');
+      const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
       usePlan.type = 'button';
       usePlan.dataset.rehearsal = 'plan';
       usePlan.addEventListener('click', () => this.usePlan(box, inEditor));
-      const clear = add(actions, 'button', '', ui('rehearse.clear'));
+      const clear = addNode(actions, 'button', '', ui('rehearse.clear'));
       clear.type = 'button';
       clear.dataset.rehearsal = 'clear';
       clear.addEventListener('click', () => {
@@ -28820,8 +28759,74 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         storage.write(CONFIG.storageKeys.rehearsals, null);
         this.renderView(box, inEditor);
       });
-      add(box, 'div', 'rehearsal-numbers').hidden = true;
-      options();
+      addNode(box, 'div', 'rehearsal-numbers').hidden = true;
+      this.renderOptions(box);
+    },
+    /** The two switches under the Rehearsals view: a record of each run, and the voice. */
+    renderOptions(box) {
+      const always = addNode(box, 'label', 'rehearsal-always');
+      const checkbox = addNode(always, 'input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = this.recordAlways() === 'yes';
+      checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
+      addNode(always, 'span', '', ui('rehearse.always'));
+      const voiceLabel = addNode(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
+      const voiceBox = addNode(voiceLabel, 'input');
+      voiceBox.type = 'checkbox';
+      voiceBox.checked = rehearsalAudio.wanted();
+      voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
+      addNode(voiceLabel, 'span', '', ui('rehearse.voice'));
+      addNode(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
+    },
+    /** One slide's card in the Rehearsals view: its plan, what the runs measured, a bar per run, the last run's click times and
+        the click most often left before it finished. `numbers`: { averages, measured, longest } of all the runs. */
+    renderSlideRow(grid, slide, runs, numbers) {
+      const { averages, measured, longest } = numbers;
+      const card = addNode(grid, 'div', 'rehearsal-slide');
+      card.dataset.name = slide.name;
+      const head = addNode(card, 'div', 'rehearsal-head');
+      addNode(head, 'b', '', String(slide.number));
+      addNode(head, 'span', '', slide.title).title = slide.title;
+      if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);   // (round 27B)
+      const plan = formatMinutesSeconds(slide.planSeconds);
+      addNode(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
+      if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
+        const seen = measured[slide.name];
+        addNode(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +
+          (hasOwn(averages, slide.name) ? ui('rehearse.proposed', { proposed: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.noProposal', { seconds: this.passMs / 1000 })));
+      }
+      const bar = (ms, classes, label, runAt) => {
+        const row = addNode(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
+        row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
+        if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
+        const track = addNode(row, 'span', 'rehearsal-track');
+        addNode(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
+        const time = addNode(row, 'em', '', formatMinutesSeconds(ms / 1000));
+        if (runAt !== undefined && slide.planSeconds) {
+          track.style.setProperty('--plan', clamp(slide.planSeconds * 1000 / longest * 100, 0, 100).toFixed(1) + '%');   // (a tick where the plan ends)
+          addNode(time, 'small', '', this.deltaText(ms - slide.planSeconds * 1000));
+        }
+      };
+      bar(slide.planSeconds * 1000, ['is-plan'], ui('rehearse.planLabel'));
+      const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
+      timed.forEach(({ run, slide: entry }) => {
+        const ms = Number(entry.ms) || 0, status = slide.planSeconds ? this.statusOf(ms - slide.planSeconds * 1000, CONFIG.pace.slideMarginMs) : '';
+        bar(ms, status && 'is-' + status, this.whenText(run.at), run.at);
+      });
+      const last = timed.length ? timed[timed.length - 1].slide : null;
+      if (last && Array.isArray(last.steps) && last.steps.length > 1) {
+        const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
+        addNode(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (round 33B: its click times press to hear)
+      }
+      // one line per slide: the click most often left before it finished, counted against the runs that reached that
+      // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)
+      let worst = null;
+      new Set(timed.flatMap(({ slide: entry }) => (Array.isArray(entry.early) ? entry.early : []).filter(click => click > 0))).forEach(click => {
+        const reached = timed.filter(({ slide: entry }) => Array.isArray(entry.steps) && entry.steps.length > click);
+        const count = reached.filter(({ slide: entry }) => Array.isArray(entry.early) && entry.early.includes(click)).length;
+        if (count && (!worst || count / reached.length > worst.count / worst.runs)) worst = { click, count, runs: reached.length };
+      });
+      if (worst) addNode(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
     },
     /** The bars of the picked run stand out; the bars of the other runs are quieter. */
     markPicked(box) {
@@ -28893,15 +28898,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
-    renderSpeakers(box, slides, runs, add) {
+    renderSpeakers(box, slides, runs) {
       const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];
       if (!names.length) return;
-      const list = add(box, 'ul', 'rehearsal-speakers');
+      const list = addNode(box, 'ul', 'rehearsal-speakers');
       names.forEach(name => {
         const own = slides.filter(slide => slide.speaker === name);
         const times = runs.map(run => { const hit = own.filter(slide => hasOwn(run.slides, slide.name)); return hit.length ? hit.reduce((sum, slide) => sum + (Number(run.slides[slide.name].ms) || 0), 0) : null; }).filter(ms => ms !== null);
         const plan = formatMinutesSeconds(own.reduce((sum, slide) => sum + slide.planSeconds, 0));
-        const line = add(list, 'li', '', times.length
+        const line = addNode(list, 'li', '', times.length
           ? ui(times.length === 1 ? 'rehearse.speakerLineOne' : 'rehearse.speakerLine', { name, plan, last: formatMinutesSeconds(times[times.length - 1] / 1000), average: formatMinutesSeconds(times.reduce((sum, ms) => sum + ms, 0) / times.length / 1000), runs: times.length })
           : ui('rehearse.speakerPlan', { name, plan }));
         line.dataset.speaker = name;
@@ -29410,9 +29415,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + String(totalSeconds % 60).padStart(2, '0');
   }
 
-  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05". */
-  function formatClockTime(date) {
-    return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+  /** Time of day in 24-hour notation, whatever the computer's locale: "14:05", or "14:05:09" withSeconds. */
+  function formatClockTime(date, withSeconds) {
+    const two = number => String(number).padStart(2, '0');
+    return two(date.getHours()) + ':' + two(date.getMinutes()) + (withSeconds ? ':' + two(date.getSeconds()) : '');
+  }
+
+  /** The day in year-month-day order, whatever the computer's locale: "2026-11-30". */
+  function formatDay(date) {
+    const two = number => String(number).padStart(2, '0');
+    return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
   }
 
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
@@ -31747,6 +31759,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       markInterface(panel.querySelector('.presenter-checks')).innerHTML = html;
     },
   };
+  let toneContext = null;   // the one sound context of playTone
+  /** A short sine tone: it rises to `peak` in `attackSeconds` (0: at once) and fades out by `seconds`. False when this browser cannot play sound. */
+  function playTone(frequency, seconds, peak, attackSeconds = 0) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return false;
+    try {
+      const context = toneContext || (toneContext = new Context());
+      if (context.state === 'suspended') context.resume();
+      const oscillator = context.createOscillator(), gain = context.createGain(), now = context.currentTime;
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(attackSeconds ? 0.0001 : peak, now);
+      if (attackSeconds) gain.gain.exponentialRampToValueAtTime(peak, now + attackSeconds);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(now + seconds + .1);
+      return true;
+    } catch (error) { return false; }
+  }
+
   /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
      A short run before the talk, step by step, ending in a pass / fail list that says where it failed:
        Clicker      "press your clicker now": a press of Next or Back within 15 s (the press goes no further);
@@ -31768,7 +31802,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     waitingKey: null,     // stops the wait for a clicker press
     pendingAck: null,     // { token, resolve } while the cue is on its way
     audienceInfo: null,   // the audience window's size and screen, from the last confirmation
-    audio: null,
 
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
@@ -31968,7 +32001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The audience window got a cue: a short note on its screen and the confirmation with its size; or it plays the tone. */
     audienceReceives(payload) {
-      if (payload.phase === 'tone') { this.playTone(); return; }
+      if (payload.phase === 'tone') { this.testTone(); return; }
       const note = document.createElement('div');
       note.className = 'tech-cue';
       note.setAttribute('role', 'status');
@@ -31978,32 +32011,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       sendToPeer('techcheck-ack', { token: payload.token, width: window.innerWidth, height: window.innerHeight, screenWidth: window.screen.width, screenHeight: window.screen.height, fullscreen: isFullscreenWindow() });
     },
     /** A tone of 440 Hz for a second; false when this browser cannot play sound. */
-    playTone() {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) return false;
-      try {
-        if (!this.audio) this.audio = new Context();
-        const context = this.audio, oscillator = context.createOscillator(), gain = context.createGain();
-        if (context.state === 'suspended') context.resume();
-        oscillator.type = 'sine';
-        oscillator.frequency.value = 440;
-        gain.gain.setValueAtTime(0.0001, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.9);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start();
-        oscillator.stop(context.currentTime + 1);
-        return true;
-      } catch (error) { return false; }
-    },
+    testTone() { return playTone(440, .9, .2, .05); },
     /** Step 4: a tone, and "did you hear it?" (here; or in the audience window when it is there). */
     async soundStep() {
-      if (!this.playTone()) return { status: 'fail', detail: ui('tech.soundNone') };
+      if (!this.testTone()) return { status: 'fail', detail: ui('tech.soundNone') };
       for (;;) {
         const answer = await this.ask(ui('tech.soundAsk'), [{ label: ui('tech.soundYes'), value: 'yes' }, { label: ui('tech.soundNo'), value: 'no' }, { label: ui('tech.soundAgain'), value: 'again' },
           this.results.audience.status === 'pass' ? { label: ui('tech.soundInAudience'), value: 'audience' } : null]);
-        if (answer === 'again') { this.playTone(); continue; }
+        if (answer === 'again') { this.testTone(); continue; }
         if (answer === 'audience') { sendToPeer('techcheck', { phase: 'tone' }); continue; }
         if (answer === 'stop') return { status: 'skip', detail: '' };
         return answer === 'yes' ? { status: 'pass', detail: ui('tech.soundPass') } : { status: 'fail', detail: ui('tech.soundFail') };
@@ -32229,16 +32244,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.save();
       this.render();
     },
-    /** "14:32:05" */
-    clockOf(at) {
-      const date = new Date(at), two = number => String(number).padStart(2, '0');
-      return two(date.getHours()) + ':' + two(date.getMinutes()) + ':' + two(date.getSeconds());
-    },
-    /** "2026-11-30" */
-    dayOf(at) {
-      const date = new Date(at), two = number => String(number).padStart(2, '0');
-      return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
-    },
     /** The panel's buttons. */
     setUp(panel) {
       this.shown = -1;
@@ -32275,7 +32280,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       list.replaceChildren(...this.entries.map(entry => {
         const line = document.createElement('li'), time = document.createElement('time'), elapsed = document.createElement('span'), words = document.createElement('span');
-        time.textContent = this.clockOf(entry.at);
+        time.textContent = formatClockTime(new Date(entry.at), true);
         elapsed.className = 'presenter-log-elapsed';
         elapsed.textContent = formatDuration(entry.elapsed);
         words.textContent = ui('log.kind.' + entry.kind) + ': ' + entry.text;
@@ -32302,10 +32307,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (csv) {
         const cell = value => { let words = String(value); if (/^[=+\-@\t\r]/.test(words)) words = "'" + words; return '"' + words.replace(/"/g, '""') + '"'; };
         const head = [ui('log.colTime'), ui('log.colElapsed'), ui('log.colEvent'), ui('log.colDetails')].map(cell).join(',');
-        content = '\ufeff' + [head].concat(this.entries.map(entry => [this.dayOf(entry.at) + ' ' + this.clockOf(entry.at), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
+        content = '\ufeff' + [head].concat(this.entries.map(entry => [formatDay(new Date(entry.at)) + ' ' + formatClockTime(new Date(entry.at), true), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
       } else {
-        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: this.dayOf(this.entries[0].at) }) + '\r\n\r\n' +
-          this.entries.map(entry => this.clockOf(entry.at) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
+        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: formatDay(new Date(this.entries[0].at)) }) + '\r\n\r\n' +
+          this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
       }
       const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
       downloadFile(name, content, csv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');
@@ -33146,6 +33151,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     settings: { beep: false },
     KEY: DECK_ID + '-deck.operator',
     STALE_MS: 5000,
+    LOG_MAX: 300,    // the log keeps its last 300 lines
 
     /** True when a slide of the talk has cues (looked up each time: the slides can change while the talk is open). */
     enabled() { return productionCues.any(); },
@@ -33217,7 +33223,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One line of the log. */
     note(item, event) {
       this.log.push({ n: ++this.seq, at: Date.now(), event, id: item.id, kind: item.cue.kind, text: item.cue.text, where: titleOf(scenes[item.index]) });
-      if (this.log.length > 300) this.log.splice(0, this.log.length - 300);
+      if (this.log.length > this.LOG_MAX) this.log.splice(0, this.log.length - this.LOG_MAX);
     },
     /** The operator's acknowledgement: phase 'standby' (Ready) or 'go' (Done), once for each. */
     onAck(payload) {
@@ -33284,11 +33290,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** More › Operator window…: opens it, or brings the open one forward. */
 
     /* ---- The operator window (view 'operator') ---- */
-    /** "14:03:21" of a time in milliseconds (the computer's clock, 24 hours). */
-    clockText(ms) {
-      const date = new Date(ms), pad = number => String(number).padStart(2, '0');
-      return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
-    },
     /** Builds the screen and keeps it going. */
     setUp() {
       const saved = storage.read(this.KEY) || {};
@@ -33308,7 +33309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyInterfaceTexts(box);
       const beep = box.querySelector('.op-beep-box');
       beep.checked = this.settings.beep;
-      beep.addEventListener('change', () => { this.settings.beep = beep.checked; storage.write(this.KEY, this.settings); beep.blur(); if (beep.checked) this.tone(660, .12); });
+      beep.addEventListener('change', () => { this.settings.beep = beep.checked; storage.write(this.KEY, this.settings); beep.blur(); if (beep.checked) playTone(660, .12, .15); });
       box.querySelector('.op-copy').addEventListener('click', event => { event.currentTarget.blur(); this.copyLog(); });
       box.addEventListener('click', event => {
         const button = event.target.closest('.op-ack');
@@ -33339,24 +33340,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       apply(value);
       return true;
     },
-    /** A short sound (the operator ticked Beep): stand by, go. */
-    tone(frequency, seconds) {
-      try {
-        const context = this.audio || (this.audio = new (window.AudioContext || window.webkitAudioContext)());
-        const oscillator = context.createOscillator(), gain = context.createGain();
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(.15, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + seconds);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start();
-        oscillator.stop(context.currentTime + seconds + .02);
-      } catch (e) { /* no sound here */ }
-    },
     /** The log as text, one line each: "14:03:21  GO  Sound: intro music". */
     logText() {
       const names = { standby: 'operator.eventStandby', go: 'operator.eventGo', 'ack-standby': 'operator.eventReady', 'ack-go': 'operator.eventDone', missed: 'operator.eventMissed' };
-      return ((this.data && this.data.log) || []).map(line => this.clockText(line.at) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
+      return ((this.data && this.data.log) || []).map(line => formatClockTime(new Date(line.at), true) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
     },
     copyLog() {
       const text = this.logText();
@@ -33382,7 +33369,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = this.box;
       if (!box) return;
       const data = this.data, nowMs = Date.now();
-      this.put('clock', this.clockText(nowMs), text => { box.querySelector('.op-clock').textContent = text; });
+      this.put('clock', formatClockTime(new Date(nowMs), true), text => { box.querySelector('.op-clock').textContent = text; });
       const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
       this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
       if (!data) {
@@ -33418,7 +33405,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const item = document.createElement('li');
           item.dataset.event = line.event;
           item.innerHTML = '<time></time><i></i><b></b><span></span>';
-          item.querySelector('time').textContent = this.clockText(line.at);
+          item.querySelector('time').textContent = formatClockTime(new Date(line.at), true);
           item.querySelector('i').textContent = ui(names[line.event] || 'operator.eventGo');
           item.querySelector('b').textContent = line.kind;
           item.querySelector('span').textContent = line.text;
@@ -33428,7 +33415,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const newest = lines.length ? lines[lines.length - 1] : null;
         if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
         else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
-          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { this.tone(newest.event === 'go' ? 880 : 520, .22); if (newest.event === 'go') setTimeout(() => this.tone(880, .22), 300); }
+          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
           this.heard = newest.n;
         }
       });
@@ -33447,8 +33434,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       item.querySelector('.op-cue span').textContent = cue.text;
       item.querySelector('.op-place').textContent = cue.slide + ' · ' + cue.when;
       const answer = item.querySelector('.op-answer');
-      if (go && cue.ackStandby) { const note = document.createElement('small'); note.textContent = ui('operator.readyAt', { time: this.clockText(cue.ackStandby) }); answer.appendChild(note); }
-      if (ack) { const done = document.createElement('span'); done.className = 'op-acked'; done.textContent = ui(go ? 'operator.doneAt' : 'operator.readyAt', { time: this.clockText(ack) }); answer.appendChild(done); }
+      if (go && cue.ackStandby) { const note = document.createElement('small'); note.textContent = ui('operator.readyAt', { time: formatClockTime(new Date(cue.ackStandby), true) }); answer.appendChild(note); }
+      if (ack) { const done = document.createElement('span'); done.className = 'op-acked'; done.textContent = ui(go ? 'operator.doneAt' : 'operator.readyAt', { time: formatClockTime(new Date(ack), true) }); answer.appendChild(done); }
       else {
         const button = document.createElement('button');
         button.type = 'button';

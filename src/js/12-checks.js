@@ -172,6 +172,28 @@
       markInterface(panel.querySelector('.presenter-checks')).innerHTML = html;
     },
   };
+  let toneContext = null;   // the one sound context of playTone
+  /** A short sine tone: it rises to `peak` in `attackSeconds` (0: at once) and fades out by `seconds`. False when this browser cannot play sound. */
+  function playTone(frequency, seconds, peak, attackSeconds = 0) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return false;
+    try {
+      const context = toneContext || (toneContext = new Context());
+      if (context.state === 'suspended') context.resume();
+      const oscillator = context.createOscillator(), gain = context.createGain(), now = context.currentTime;
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(attackSeconds ? 0.0001 : peak, now);
+      if (attackSeconds) gain.gain.exponentialRampToValueAtTime(peak, now + attackSeconds);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(now + seconds + .1);
+      return true;
+    } catch (error) { return false; }
+  }
+
   /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
      A short run before the talk, step by step, ending in a pass / fail list that says where it failed:
        Clicker      "press your clicker now": a press of Next or Back within 15 s (the press goes no further);
@@ -193,7 +215,6 @@
     waitingKey: null,     // stops the wait for a clicker press
     pendingAck: null,     // { token, resolve } while the cue is on its way
     audienceInfo: null,   // the audience window's size and screen, from the last confirmation
-    audio: null,
 
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
@@ -393,7 +414,7 @@
     },
     /** The audience window got a cue: a short note on its screen and the confirmation with its size; or it plays the tone. */
     audienceReceives(payload) {
-      if (payload.phase === 'tone') { this.playTone(); return; }
+      if (payload.phase === 'tone') { this.testTone(); return; }
       const note = document.createElement('div');
       note.className = 'tech-cue';
       note.setAttribute('role', 'status');
@@ -403,32 +424,14 @@
       sendToPeer('techcheck-ack', { token: payload.token, width: window.innerWidth, height: window.innerHeight, screenWidth: window.screen.width, screenHeight: window.screen.height, fullscreen: isFullscreenWindow() });
     },
     /** A tone of 440 Hz for a second; false when this browser cannot play sound. */
-    playTone() {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) return false;
-      try {
-        if (!this.audio) this.audio = new Context();
-        const context = this.audio, oscillator = context.createOscillator(), gain = context.createGain();
-        if (context.state === 'suspended') context.resume();
-        oscillator.type = 'sine';
-        oscillator.frequency.value = 440;
-        gain.gain.setValueAtTime(0.0001, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.9);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start();
-        oscillator.stop(context.currentTime + 1);
-        return true;
-      } catch (error) { return false; }
-    },
+    testTone() { return playTone(440, .9, .2, .05); },
     /** Step 4: a tone, and "did you hear it?" (here; or in the audience window when it is there). */
     async soundStep() {
-      if (!this.playTone()) return { status: 'fail', detail: ui('tech.soundNone') };
+      if (!this.testTone()) return { status: 'fail', detail: ui('tech.soundNone') };
       for (;;) {
         const answer = await this.ask(ui('tech.soundAsk'), [{ label: ui('tech.soundYes'), value: 'yes' }, { label: ui('tech.soundNo'), value: 'no' }, { label: ui('tech.soundAgain'), value: 'again' },
           this.results.audience.status === 'pass' ? { label: ui('tech.soundInAudience'), value: 'audience' } : null]);
-        if (answer === 'again') { this.playTone(); continue; }
+        if (answer === 'again') { this.testTone(); continue; }
         if (answer === 'audience') { sendToPeer('techcheck', { phase: 'tone' }); continue; }
         if (answer === 'stop') return { status: 'skip', detail: '' };
         return answer === 'yes' ? { status: 'pass', detail: ui('tech.soundPass') } : { status: 'fail', detail: ui('tech.soundFail') };
