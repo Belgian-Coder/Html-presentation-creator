@@ -30,6 +30,13 @@
     };
   }
 
+  /** Esc: closes the drawer its key keeps open; true when one was open. */
+  function closeOpenDrawer() {
+    const open = presenter.panel && presenter.panel.querySelector('.presenter-drawer.is-open');
+    if (open) open.classList.remove('is-open');
+    return !!open;
+  }
+
   /* ---- Chapters (right, upper half): the list is built in buildPresenterPanel ---- */
   const chapterDrawer = makeDrawer('.chapters-drawer', () => scrollChapterListTo(state.currentIndex));
 

@@ -469,7 +469,7 @@
     const pages = document.createElement('div');
     pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
     pages.style.setProperty('--print-width', widthMm + 'mm');
-    pages.style.setProperty('--print-scale', widthMm * pixelsPerMm / CONFIG.stage.width);
+    pages.style.setProperty('--print-scale', (widthMm * pixelsPerMm + (withNotes ? 0 : 1)) / CONFIG.stage.width);   // (a slide page: 1 px wider, so rounding never leaves a strip of page at the right; the slide clips it)
     const logo = stage.querySelector('.logo');
     talkRoutes.printOrder().forEach(index => {   // (a route: its slides in its order, then the backup slides)
       const scene = scenes[index];
