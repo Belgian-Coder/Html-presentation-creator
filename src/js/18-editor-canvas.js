@@ -177,6 +177,7 @@
       this.stageElement = editorElement.querySelector('.editor-stage');
       const canvas = editorElement.querySelector('.editor-canvas');
       canvas.addEventListener('pointerdown', event => this.onPointerDown(event));
+      canvas.addEventListener('click', event => this.onPlaceholderClick(event));
       canvas.addEventListener('dblclick', event => this.onDoubleClick(event));
       canvas.addEventListener('input', event => this.onInput(event));
       canvas.addEventListener('focusout', event => {

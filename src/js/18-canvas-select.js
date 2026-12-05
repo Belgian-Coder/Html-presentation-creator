@@ -39,6 +39,7 @@
       }
     },
     onPointerDown(event) {
+      this.downAt = [event.clientX, event.clientY];   // (a click that moved is a drag, not a choice: onPlaceholderClick)
       if (this.stopBodyDrag) this.stopBodyDrag();   // a new press: an earlier one that never got its pointerup waits no longer
       this.touchFresh = false;   // (a finger on an element that was not selected: it selects, it does not move; 20f)
       if (!this.scene) return;
@@ -179,6 +180,13 @@
         runSafely('picture size', () => this.fitNewPicture(frame));   // (a tall photo would run off the slide)
       }, { rerender: true });
       editor.nextLabel = null;
+    },
+    /** One click on a picture placeholder opens the picture chooser (a press that moved, or with a key held, only selects). */
+    onPlaceholderClick(event) {
+      const placeholder = event.button === 0 && event.detail === 1 && !event.shiftKey && !event.ctrlKey && !event.metaKey && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
+      if (!placeholder || (this.downAt && Math.hypot(event.clientX - this.downAt[0], event.clientY - this.downAt[1]) > 4)) return;
+      if (placeholder !== this.selected) this.selectElement(placeholder);
+      this.fillPlaceholder(placeholder);
     },
     onDoubleClick(event) {
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');

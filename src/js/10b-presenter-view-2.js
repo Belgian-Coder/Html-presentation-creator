@@ -204,7 +204,7 @@
     checkRow.setUp(panel);
     imageSwaps.setUpDropping(panel);
     slidesDrawer.setUp(panel);
-    askToRecordRuns(panel);
+    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
     rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
 
     presenter.refreshTimer = setInterval(() => {

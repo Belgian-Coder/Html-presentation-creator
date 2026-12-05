@@ -303,6 +303,7 @@
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
+      this.dialogOpenedAt = performance.now();
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
       dialog.querySelector('.editor-template-grid').scrollTop = 0;

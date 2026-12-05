@@ -132,7 +132,7 @@
       }, { render: false });
       this.select(made);
       this.closeDialog();
-      showToast(ui(unplaced.length ? (pictured ? 'editor.layoutChangedNotesPictures' : 'editor.layoutChangedNotes') : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
+      showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
     },
     addSlide(source) {
       let added = null;
@@ -140,6 +140,22 @@
       this.select(added);
       this.closeDialog();
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
+      setTimeout(() => this.welcomeNewSlide(added), 80);   // (once the window has given the keyboard back)
+    },
+    /** After + Slide: the new slide's list line pulses once and the keyboard goes into its title, the words selected, so typing replaces them. */
+    welcomeNewSlide(scene) {
+      if (!this.isOpen() || this.selected !== scene) return;
+      const item = this.element.querySelector('.editor-slide-list > li.is-selected');
+      if (item) { item.classList.remove('is-new'); void item.offsetWidth; item.classList.add('is-new'); setTimeout(() => item.classList.remove('is-new'), 1600); }
+      const canvasScene = editorCanvas.scene;
+      const title = canvasScene && (canvasScene.querySelector('h1[contenteditable="true"], h2[contenteditable="true"], :is(h1, h2) [contenteditable="true"]') || canvasScene.querySelector('[contenteditable="true"]'));   // (the title, else the slide's first text)
+      if (!title || editorForm.on || this.element.querySelector('.editor-dialog:not([hidden])')) { if (!title) this.element.querySelector('.editor-slide-list > li.is-selected')?.focus({ preventScroll: true }); return; }
+      title.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
     },
     /** glide: ⧉ Duplicate to glide: first every block of the slide (its freely placed elements and the blocks of its layout
         column) gets a data-morph name of its own, so in the copy right after it they glide from where they were to where you
@@ -345,7 +361,8 @@
       element.addEventListener('click', event => {
         const button = event.target.closest('button[data-action]');
         // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
-        if (button && element.contains(button)) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
+        const tooSoon = button && button.dataset.action === 'add-template' && (event.detail > 1 || (event.detail && performance.now() - (this.dialogOpenedAt || 0) < 400));   // (the second click of a double-click on a card that opened this window is not a choice)
+        if (button && element.contains(button) && !tooSoon) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
         const tab = event.target.closest('.editor-tabs button[data-tab]');
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });

@@ -271,8 +271,7 @@
         'check-deck': () => {
           this.checkOpen = true;
           editor.renderPanel();
-          const heading = editor.element.querySelector('.editor-panel-body h4[data-ui="cmd.checkDeck"]');   // (the results in view, also from the menu or Ctrl+K)
-          if (heading) heading.scrollIntoView({ block: 'start' });
+          this.showCheckResult();   // (the results in view, also from the menu or Ctrl+K)
         }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
         'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),

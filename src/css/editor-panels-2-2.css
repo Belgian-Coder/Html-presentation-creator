@@ -76,7 +76,7 @@
 .editor .editor-add-property { margin: 6px 0 2px; font-size: .78rem; }
 /* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
    there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
-.editor-check-summary { margin: 10px 0 8px; font-size: .85rem; font-weight: 600; }
+.editor-check-summary { scroll-margin-top: 52px; margin: 10px 0 8px; font-size: .85rem; font-weight: 600; }
 .editor-check-heading { margin: 8px 0 0; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-check-list { display: grid; gap: 6px; }
 .editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-text) 5%, transparent); }

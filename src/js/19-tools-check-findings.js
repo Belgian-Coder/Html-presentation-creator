@@ -344,8 +344,23 @@
         if (done < pending.length) { if (note) note.textContent = ui('editor.checkProgress', { done, total: pending.length }); whenIdle(step); return; }
         this.checkReady = true;
         editor.renderPanel();
+        this.showCheckResult();
       };
       whenIdle(step);
+    },
+    /** Scrolls the check's heading and result into view and puts the keyboard on the summary (once the results are drawn; also after the panel opens). */
+    showCheckResult() {
+      const show = () => {
+        const body = editor.element && editor.element.querySelector('.editor-panel-body');
+        const target = body && (body.querySelector('.editor-check-summary') || body.querySelector('[data-check-progress]') || body.querySelector('[data-action="check-deck"]'));
+        if (!target) return;
+        editor.unfoldAround(target);   // (in a folded section: it opens)
+        target.scrollIntoView({ block: 'start' });
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      };
+      show();
+      requestAnimationFrame(show);   // (a panel that is just opening has its size a moment later)
     },
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';

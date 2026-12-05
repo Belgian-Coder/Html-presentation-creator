@@ -104,7 +104,7 @@
       const editable = element => { element.setAttribute('contenteditable', 'true'); element.setAttribute('spellcheck', 'true'); };
       scene.querySelectorAll('*').forEach(element => {
         // (a slide's own CSS is no text; a chart is drawn from its rows, but its caption is a text)
-        if (element.closest('svg, style, script, .speaker-notes, [hidden], [data-no-edit], .chart, .count-up, [data-edit-attr], .break-timer time, .qr-code') && !element.matches('.chart > figcaption')) return;
+        if (element.closest('svg, style, script, .speaker-notes, [hidden], [data-no-edit], .image-placeholder, .chart, .count-up, [data-edit-attr], .break-timer time, .qr-code') && !element.matches('.chart > figcaption')) return;
         if (element.parentElement && element.parentElement.closest('[contenteditable="true"]')) return;   // already inside an editable text
         const textNodes = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
         const onlyInline = Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]'));
