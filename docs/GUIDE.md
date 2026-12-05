@@ -506,7 +506,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 ## 12. Share, export and show pack
 
-**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). Tip: the Light theme saves ink.
+**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). *Print on white* (in the same place) prints a dark theme in light colours on white paper and saves ink: on by default for the handout, off for slides.
 
 | Button | Result |
 |---|---|
