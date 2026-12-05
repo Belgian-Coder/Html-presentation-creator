@@ -110,6 +110,7 @@ js/17-editor-routes.js
 js/17-editor-routes-2.js
 js/17-editor-core.js
 js/17-editor-save.js
+js/17-editor-new.js
 js/17-editor-slides.js
 js/17-editor-slides-2.js
 js/17-editor-panel.js
@@ -118,7 +119,8 @@ js/17-editor-layouts.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-export.js
-js/17-editor-export-2.js
+js/17-editor-reading-version.js
+js/17-editor-reading-version-2.js
 js/17-editor-captions.js
 js/17-editor-languages.js
 js/17-editor-languages-2.js

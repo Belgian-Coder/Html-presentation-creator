@@ -18,7 +18,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - **Cue visibility** (what the audience sees after each click): `cueAccess.hidden` and `applyCueState` (06-behaviours.js), `stepsOf` (03-helpers.js). The style sheet reads `data-cue-early` (set by `cueAccess.markEarly`) for items shown before their click; the effects are listed only in `SHOWN_BEFORE_CLICK` (03-helpers.js). Users: `readingText.read` (reading view), `productionCues.of` (cue sheets), the presenter view. Test: `python test.py --full` (cue_parity).
 - **Ctrl+S, Cancel and reload** (the save that must not overlap another): `editor.saveNow` (17-editor-save.js) runs its work in `saveTransaction` (17-editor-save-transaction.js): one save at a time in this tab, in the order asked, the file lock held until a cancelled write is over; `editor.reloadAfterSave` (17-editor-save.js) reopens the page. Test: `tests/save-transaction.test.mjs`.
 - **Cue sheet rows** (printout and show pack): `cueRowsOf` and `cueTableHtml` (10-timer-routes-stills.js); sources `cueSheet.rows` (live) and `editorShowPack.cueSheet` (model). Test: `tests/shared-helpers.test.mjs`.
-- **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-notebook.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-export.js).
+- **Reading text** (reading view and Save a reading version): `readingText.render` and `readingText.context` (16c-reading-notebook.js); the saved file adds pictures, effect tables and the page in `readingVersion.build` (17-editor-reading-version.js).
 - **Add an effect**: `effects.push({ name, selector, build, enter, step })` in a `07-fx-*.js` part (the list `effects` is in 07-components-motion.js); its look in `css/effects-*.css`; its words for the reading version in `readingVersion.effectHtml`; a layout for it (next line). Test: `python test.py`, `theme_check.mjs` when colours change.
 - **Add a layout**: one `<section class="scene" data-name="template-NAME" data-category="..." data-keywords="...">` in `templates/layouts.html`, its CSS in `css/slides.css`. The + Slide window (`layoutFinder`, 17-editor-layouts.js) finds it by itself. Test: `python test.py`.
 - **Add an interface text**: `ui('some.key')` in JS or `data-ui="some.key"` in markup; the English text goes into `data/ui-texts.html` (one JSON entry, next to related keys). `ui` is in 04-texts.js. Test: `python test.py --quick`.
@@ -136,7 +136,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-routes.js [editor], 377 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 263 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
 - js/17-editor-core.js [editor], 448 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts
-- js/17-editor-save.js [editor], 721 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, exports), new presentation, PDF, cue sheet
+- js/17-editor-save.js [editor], 427 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
+- js/17-editor-new.js [editor], 299 lines: Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 427 lines: Section 17: editor methods for slides (select, insert, change layout), the screen
 - js/17-editor-slides-2.js [editor], 332 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
 - js/17-editor-panel.js [editor], 437 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
@@ -144,13 +145,14 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-layouts.js [editor], 513 lines: Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide)
 - js/17-editor-outline-pictures.js [editor], 382 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-outline-pictures-2.js [editor], 316 lines: Section 17: slidePictures (File › Save slides as pictures: PNG files, zip)
-- js/17-editor-export.js [editor], 535 lines: Section 17: exportScope, editorShowPack, readingVersion (shared copies)
-- js/17-editor-export-2.js [editor], 30 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
+- js/17-editor-export.js [editor], 287 lines: Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack)
+- js/17-editor-reading-version.js [editor], 251 lines: Section 17: readingVersion, File › Save a reading version… (one long accessible page of the talk: texts, tables, pictures, notes)
+- js/17-editor-reading-version-2.js [editor], 30 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
 - js/17-editor-captions.js [editor], 412 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
 - js/17-editor-languages.js [editor], 380 lines: Section 17: editorLanguages (translations, the Slide tab's fields)
 - js/17-editor-languages-2.js [editor], 393 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
 - js/17-editor-links-media.js [editor], 565 lines: Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies)
-- js/17-editor-narration.js [editor], 551 lines: Section 17: editorNarration, editorLesson (narration and branching lessons)
+- js/17-editor-narration.js [editor], 549 lines: Section 17: editorNarration, editorLesson (narration and branching lessons)
 - js/17-editor-shrink.js [editor], 212 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
 - js/18-editor-canvas.js [editor], 331 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
 - js/18-editor-canvas-2.js [editor], 362 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas

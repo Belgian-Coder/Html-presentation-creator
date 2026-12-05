@@ -40287,29 +40287,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },
+    /** Opens a preview copy of the work as it is now in a new tab at `hash`; its address is freed after a minute. Returns the tab (null when blocked). */
+    openPreviewTab(hash) {
+      const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
+      const opened = window.open(url + hash, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return opened;
+    },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */
     playFromHere() {
       editorCanvas.finishTyping();
-      const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
-      const opened = window.open(url + '#' + (this.selected ? this.selected.getAttribute('data-name') : ''), '_blank');
+      const opened = this.openPreviewTab('#' + (this.selected ? this.selected.getAttribute('data-name') : ''));
       this.lastPreview = opened;   // (the preview may ask this tab for the presenter view: handlePeerMessage)
       // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
       const empty = this.selected ? editorTools.emptyTextsOf(this.selected).length : 0;
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else if (empty) showToast(ui(empty === 1 ? 'editor.playEmptyText' : 'editor.playEmptyTexts', { count: empty }));
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
 
     /** File › Export as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout)
       editorCanvas.finishTyping();
-      const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
-      const opened = window.open(url + (handout ? '#print-handout' : '#print-pdf'), '_blank');
+      const opened = this.openPreviewTab(handout ? '#print-handout' : '#print-pdf');
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
 
     /** File › Print a cue sheet… (round 17B): the talk version, an optional start time and the picture column; then the cue sheet of
@@ -40339,12 +40342,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       go.addEventListener('click', () => {
         const options = { start: start.value, thumbs: thumbs.checked };
         presenterView.saveCueOptions(options);
-        const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
         const address = '#print-cues?route=' + encodeURIComponent(version.value) + '&start=' + encodeURIComponent(options.start) + '&thumbs=' + (options.thumbs ? '1' : '0');
-        const opened = window.open(url + address, '_blank');
+        const opened = this.openPreviewTab(address);
         this.closeDialog();
         showToast(ui(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
       });
       version.focus();
     },
@@ -43327,9 +43328,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.save(picked, how.value);
       });
     },
-    /** "2026-12-01" and "14:05" of now. */
+    /** "2026-12-01" of now. */
     dateText(now) { const pad = number => String(number).padStart(2, '0'); return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()); },
-    timeText(now) { const pad = number => String(number).padStart(2, '0'); return pad(now.getHours()) + ':' + pad(now.getMinutes()); },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
       const deckName = currentFileName().replace(/\.html?$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'presentation';
@@ -43407,7 +43407,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }).join(''),
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
-      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + this.timeText(now)];
+      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + formatClockTime(now)];
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
@@ -43447,7 +43447,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mediaChecklist(picked, now) {
       const list = this.mediaOf(picked);
       const groups = [['video', 'editor.pack.mediaVideos'], ['audio', 'editor.pack.mediaSounds'], ['image', 'editor.pack.mediaPictures'], ['captions', 'editor.pack.mediaCaptions'], ['other', 'editor.pack.mediaOthers']];
-      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: this.dateText(now), time: this.timeText(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
+      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
       if (!list.length) lines.push(ui('editor.pack.mediaNone'));
       groups.forEach(([kind, key]) => {
         const some = list.filter(item => item.kind === kind);
@@ -43468,8 +43468,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
         ui('editor.pack.readmeTitle', { title: DEFAULT_TITLE }), '',
-        ui('editor.pack.readmeMade', { date: this.dateText(now), time: this.timeText(now), file: currentFileName() }),
-        saved ? ui('editor.pack.readmeSaved', { stamp: this.dateText(saved) + ' ' + this.timeText(saved) }) : ui('editor.pack.readmeNotSaved'),
+        ui('editor.pack.readmeMade', { date: this.dateText(now), time: formatClockTime(now), file: currentFileName() }),
+        saved ? ui('editor.pack.readmeSaved', { stamp: this.dateText(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
         ui('editor.pack.readmeTalk', { version: this.versionName(picked), count: talk, backups: backups ? ui('editor.pack.readmeBackups', { count: backups }) : '' }), '',
         ui('editor.pack.readmeFiles'), ...words.map((key, at) => files[at].name + '\r\n    ' + ui(key)), '',
@@ -43479,6 +43479,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** File › Save a reading version…: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
   const readingVersion = {
     PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
     // effects that only move or decorate their words: their words are read, no name in front
@@ -45994,10 +45995,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     playInTab() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
-      const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
-      const opened = window.open(url + '#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1', '_blank');
+      const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
       showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
   };
 
