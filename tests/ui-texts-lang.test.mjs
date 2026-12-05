@@ -32,3 +32,12 @@ test('every translated key is in the English table, with the same placeholders',
 test('the languages translate the same keys', () => {
   assert.deepEqual(Object.keys(languages.fr).sort(), Object.keys(languages.nl).sort());
 });
+
+test('no key is written twice in one language (JSON would keep only the last)', () => {
+  const text = readFileSync(join(DATA, 'ui-texts-lang.html'), 'utf8');
+  for (const part of text.split(/^\s*"(?:nl|fr)": \{\s*$/m).slice(1)) {
+    const keys = [...part.matchAll(/^\s*"([^"]+)":/gm)].map(match => match[1]);
+    const twice = keys.filter((key, index) => keys.indexOf(key) !== index);
+    assert.deepEqual(twice, []);
+  }
+});
