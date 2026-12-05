@@ -16930,7 +16930,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
     if (!match) return text;
     const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
-    if (mark && fraction.length === 3 && whole.length <= 3) return text;
+    if (mark && fraction.length === 3 && whole.length <= 3 && !/^0+$/.test(whole)) return text;   
     const decimal = documentDecimalMark(), group = decimal === ',' ? '.' : ',', kept = /^0{2,}$/.test(fraction) ? '' : fraction;
     return before + minus + (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (kept ? decimal + kept : '') + suffix + after;
   }
@@ -16961,16 +16961,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));
+    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value), ...reach), Math.max(...rows.map(row => row.value), ...reach));
     const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
     const scale = (right - left) / (high - low), zero = left - low * scale;
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
     const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
-    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
+    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight + (goal ? 36 : 0)), barHeight = Math.min(38, rowHeight - 14);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
     const anchors = [], avoid = [];
+    if (goal) { const x = (zero + goal.value * scale).toFixed(1), at = chartTargetSvg({ targetText: goal.text }, 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - 36) + '"', 'x="' + Math.min(+x, width - 120).toFixed(1) + '" y="' + (height - 8) + '" style="text-anchor:' + (+x > width - 120 ? 'end' : 'middle') + '"'); svg += at.line + at.label; }
     rows.forEach((row, i) => {
       const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
       const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
@@ -17012,11 +17014,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
   function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
+  /** The target of a one-series chart (data-target, data-target-label) as { value, text }, or null. */
+  function chartOneTarget(figure, unit) {
+    const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
+    if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
+    return { value, text: (label ? label + ' ' : '') + chartShown({ valueText: formatChartNumber(value) }, unit) };
+  }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = chartUnitOf(figure, rows);
     const series = chartSeriesOf(figure, rows);
-    if ((series.length > 1 || (figure.hasAttribute('data-target') && /^(bar|line|area|hbar|)$/.test(figure.getAttribute('data-chart') || ''))) && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
+    if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)
     const kind = { stacked: 'bar', hstacked: 'hbar', area: 'line' }[figure.getAttribute('data-chart')] || figure.getAttribute('data-chart');   // (one series: stacked is a bar chart, an area a line)
     if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }
@@ -17025,12 +17033,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const labelSet = chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
     const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const plotHeight = baseHeight - labelSpace - valueSpace;
-    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value), isLine), Math.max(...rows.map(row => row.value)));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
+    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
     const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(Math.max(0, low));   // (an axis that starts above 0: the area's base is its bottom)
-    const tickTexts = ticks.list.map(value => chartCompact(value) + (unit.length <= 2 ? unit : ''));
+    const tickTexts = ticks.list.map(value => chartCompact(value, ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0) + (unit.length <= 2 ? unit : ''));
     const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
     const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
@@ -17041,6 +17050,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       svg += '<path class="chart-area" d="M ' + columnWidth / 2 + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + columnWidth * (rows.length - .5) + ',' + zeroY + ' Z"/>';
       svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
+    if (goal) { const ty = yOf(goal.value), at = chartTargetSvg({ targetText: goal.text }, 'x1="0" x2="' + width + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', 'x="6" y="' + (ty - 12).toFixed(1) + '" style="text-anchor:start"'); svg += at.line + at.label; }
     const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
     const anchors = [], avoid = [];
     rows.forEach((row, i) => {
@@ -17105,7 +17115,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function chartAmount(value, token, unit, options = {}) {
     const units = chartUnits(token), size = Math.abs(value), scaled = /^(k|K|M|bn)$/.test(units.post);
     const post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
-    return (value < 0 ? '\u2212' : '') + units.pre + (scaled || options.compact ? chartCompact(size) : formatChartNumber(size)) + post;
+    return (value < 0 ? '\u2212' : '') + units.pre + (scaled || options.compact ? chartCompact(size, options.step) : formatChartNumber(size)) + post;
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
   function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
@@ -17215,7 +17225,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
-    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
+    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
     const slot0 = width / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));
@@ -17682,7 +17692,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
-    const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 }));
+    const tickText = value => (setup.percent ? value + '%' : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }));
     const textOf = (i, s) => (setup.percent ? Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from) + '%' : setup.text(i, s));
     const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.abs(setup.value(i, k)) : setup.value(i, k)), 0);
     const totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit);
@@ -22586,9 +22596,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A number as people write it, at most two decimals. */
   function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
-  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M). */
-  function chartCompact(value) {
+  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M); with an axis `step`, as many decimals as the step needs, so neighbouring marks differ (1.3M, 1.32M). */
+  function chartCompact(value, step) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (step > 0 && size >= 1e3) {
+      const div = size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : 1e3, decimals = Math.min(4, Math.max(1, Math.ceil(-Math.log10(step / div) - 1e-9)));
+      return sign + String(Number((size / div).toFixed(decimals))) + (div === 1e9 ? 'bn' : div === 1e6 ? 'M' : 'k');
+    }
     if (size >= 1e9) return sign + String(Math.round(size / 1e8) / 10) + 'bn';
     if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
     if (size >= 1e3) return sign + String(Math.round(size / 100) / 10) + 'k';
@@ -48316,6 +48330,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const unit = kept ? suffix || '' : '', moved = /^(ms|pts?|s|x)$/.test(suffix || '') ? suffix : '';   // (a short unit after the number goes to the chart's unit)
     return { moved, value, text: before + (negative ? '-' : '') + (kept ? shown : String(+Math.abs(value).toPrecision(12))) + unit + after };
   }
+  /** A unit moved out of a cell ("ms", "x") as the chart's unit text: a word gets a space before it ("ms" gives " ms"), a sign stays close. */
+  function dataUnitText(moved) { return (/^[a-z]{2,}$/i.test(moved) ? ' ' : '') + moved; }
   /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there. */
   function dataHasHeader(rows) {
     if (rows.length < 2 || rows[0].length < 2) return false;
@@ -48607,7 +48623,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const input = event.target;
         if (!input.matches('[data-c]') || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
         const number = input.value.trim() && dataNumber(input.value, documentDecimalMark() === ',');
-        if (number && number.text !== input.value) { input.value = number.text; state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state); }
+        if (number && number.text !== input.value) {
+          if (number.moved && this.unitOf(state) !== null) { this.snap(state); state.unit = dataUnitText(number.moved); state.dirtyUnit = true; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = state.unit; this.say(state, ui('grid.unitSet', { unit: number.moved })); }
+          input.value = number.text; state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state);
+        }
       });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
       if (spec.notes) this.noteEvents(state);
@@ -48731,13 +48750,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let matrix = parsed.rows.filter(row => row.some(Boolean));
       if (!matrix.length) { this.say(state, ui('data.pasteEmpty')); return; }
       this.snap(state);
+      const mine = state.undo[state.undo.length - 1];
       let { spec } = state;
       if (!state.dirtyUnit) state.unit = undefined;
       const width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
       const looksHeader = count > 1 && this.isHeader(state, matrix), header = force && force.header !== undefined ? force.header && count > 1 : looksHeader, kept = replace ? this.notesByName(state) : null;
       const figure = spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
       const oldNames = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => this.bare(cell)) : [], oldLead = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => /^\*/.test(cell)) : [];   // (the highlighted series and the one compared with stay in their columns)
-      const oldCompare = figure ? oldNames.indexOf((figure.getAttribute('data-compare') || '').trim()) : -1;
+      const compareBefore = force && 'compareBefore' in force ? force.compareBefore : (figure ? figure.getAttribute('data-compare') : null);
+      const oldCompare = figure ? oldNames.indexOf((compareBefore || '').trim()) : -1;
       let { row, column } = at;
       if (replace) {   // (a table of series takes as many series as the paste has; two columns are one series)
         state.rows = []; row = 0; column = 0;
@@ -48777,17 +48798,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
       }
       if (figure && units.size === 1) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
-        const unit = (/^[a-z]{2,}$/i.test([...units][0]) ? ' ' : '') + [...units][0];
+        const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
       }
       if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
       if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
-      const redo = (change) => { this.step(state, true); this.fill(state, parsed, at, replace, Object.assign({}, force, change)); };   // (the decision is taken back, the paste is read again the other way)
+      const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
       if (count > 1 && !header && matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
-      else if (count > 1 && force && force.header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
+      else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
     },
@@ -48947,6 +48968,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The grid's data as a copy that nothing else changes. */
     copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads })); },
+    /** The grid goes back to `snapshot` (the one a paste took), dropping the steps after it; when it is gone, one step back. */
+    restore(state, snapshot) {
+      const index = state.undo.indexOf(snapshot);
+      if (index < 0) { this.step(state, true); return; }
+      state.undo.length = index;
+      state.redo = [];
+      Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
+    },
     /** Ctrl+Z (`back`) or Ctrl+Y: the grid goes to the step before, or forward again. */
     step(state, back) {
       const from = back ? state.undo : state.redo;

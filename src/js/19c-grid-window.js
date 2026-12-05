@@ -1,5 +1,5 @@
 //@ Section 19c: the "Edit as a grid" window of editorGrid (cells, paste from Excel and CSV, import and export, row and column tools, ranges, checks, live preview).
-//@ uses: editorGrid, editorCanvas, scaleThumbnails, runSafely, editor, escapeHtml, ui, uiIcon, showToast, askToConfirm, downloadFile, clamp, dataParse, dataNumber, dataDecimalMark, dataHasHeader, dataTsv, dataCsv, dataFileName, multiplesCells, documentDecimalMark (from 19c-grid, 17-editor-core, 03-helpers, 13-settings, 19c-grid-data, 07-fx-analysis, 05-sync)
+//@ uses: editorGrid, editorCanvas, scaleThumbnails, runSafely, editor, escapeHtml, ui, uiIcon, showToast, askToConfirm, downloadFile, clamp, dataParse, dataNumber, dataUnitText, dataDecimalMark, dataHasHeader, dataTsv, dataCsv, dataFileName, multiplesCells, documentDecimalMark (from 19c-grid, 17-editor-core, 03-helpers, 13-settings, 19c-grid-data, 07-fx-analysis, 05-sync)
 //@ where: editor-only
   /* ===========================================================================
      19c. THE GRID WINDOW (round 150)
@@ -78,7 +78,10 @@
         const input = event.target;
         if (!input.matches('[data-c]') || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
         const number = input.value.trim() && dataNumber(input.value, documentDecimalMark() === ',');
-        if (number && number.text !== input.value) { input.value = number.text; state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state); }
+        if (number && number.text !== input.value) {
+          if (number.moved && this.unitOf(state) !== null) { this.snap(state); state.unit = dataUnitText(number.moved); state.dirtyUnit = true; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = state.unit; this.say(state, ui('grid.unitSet', { unit: number.moved })); }
+          input.value = number.text; state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state);
+        }
       });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
       if (spec.notes) this.noteEvents(state);
@@ -202,13 +205,15 @@
       let matrix = parsed.rows.filter(row => row.some(Boolean));
       if (!matrix.length) { this.say(state, ui('data.pasteEmpty')); return; }
       this.snap(state);
+      const mine = state.undo[state.undo.length - 1];
       let { spec } = state;
       if (!state.dirtyUnit) state.unit = undefined;
       const width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
       const looksHeader = count > 1 && this.isHeader(state, matrix), header = force && force.header !== undefined ? force.header && count > 1 : looksHeader, kept = replace ? this.notesByName(state) : null;
       const figure = spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
       const oldNames = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => this.bare(cell)) : [], oldLead = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => /^\*/.test(cell)) : [];   // (the highlighted series and the one compared with stay in their columns)
-      const oldCompare = figure ? oldNames.indexOf((figure.getAttribute('data-compare') || '').trim()) : -1;
+      const compareBefore = force && 'compareBefore' in force ? force.compareBefore : (figure ? figure.getAttribute('data-compare') : null);
+      const oldCompare = figure ? oldNames.indexOf((compareBefore || '').trim()) : -1;
       let { row, column } = at;
       if (replace) {   // (a table of series takes as many series as the paste has; two columns are one series)
         state.rows = []; row = 0; column = 0;
@@ -248,17 +253,17 @@
         if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
       }
       if (figure && units.size === 1) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
-        const unit = (/^[a-z]{2,}$/i.test([...units][0]) ? ' ' : '') + [...units][0];
+        const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
       }
       if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
       if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
-      const redo = (change) => { this.step(state, true); this.fill(state, parsed, at, replace, Object.assign({}, force, change)); };   // (the decision is taken back, the paste is read again the other way)
+      const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
       if (count > 1 && !header && matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
-      else if (count > 1 && force && force.header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
+      else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
     },
@@ -418,6 +423,14 @@
     },
     /** The grid's data as a copy that nothing else changes. */
     copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads })); },
+    /** The grid goes back to `snapshot` (the one a paste took), dropping the steps after it; when it is gone, one step back. */
+    restore(state, snapshot) {
+      const index = state.undo.indexOf(snapshot);
+      if (index < 0) { this.step(state, true); return; }
+      state.undo.length = index;
+      state.redo = [];
+      Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
+    },
     /** Ctrl+Z (`back`) or Ctrl+Y: the grid goes to the step before, or forward again. */
     step(state, back) {
       const from = back ? state.undo : state.redo;

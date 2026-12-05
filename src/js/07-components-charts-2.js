@@ -20,7 +20,7 @@
   function chartAmount(value, token, unit, options = {}) {
     const units = chartUnits(token), size = Math.abs(value), scaled = /^(k|K|M|bn)$/.test(units.post);
     const post = scaled ? '' : [units.post, unit].find(text => text && text.length <= (options.post || 99)) || '';
-    return (value < 0 ? '\u2212' : '') + units.pre + (scaled || options.compact ? chartCompact(size) : formatChartNumber(size)) + post;
+    return (value < 0 ? '\u2212' : '') + units.pre + (scaled || options.compact ? chartCompact(size, options.step) : formatChartNumber(size)) + post;
   }
   /** The seconds between two marks that follow each other: `per` each, but all `count` of them within `total`. */
   function chartStagger(count, per, total) { return Math.min(per, total / Math.max(1, count - 1)); }
@@ -130,7 +130,7 @@
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = setup.target === null ? [] : [setup.target];
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
-    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
+    const tickTexts = list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
     const slot0 = width / n, cluster0 = Math.min(count * 72 + (count - 1) * 6, slot0 * .8), tickRoom = tickWidth <= slot0 / 2 - (isLine ? 16 : cluster0 / 2) - 8 ? 0 : Math.ceil(tickWidth) + 12;   // (the numbers of the axis that would not fit before the first column get a margin of their own: the plot starts right of it)
     // lines are named at their end when the names fit beside the plot; otherwise (and for bars) a legend stands on top
     const endTexts = series.map((item, s) => item.name + (setup.labels === '' || setup.labels === 'last' ? ' ' + setup.text(n - 1, s) : ''));

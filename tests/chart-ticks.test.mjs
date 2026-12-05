@@ -33,3 +33,18 @@ test('only negative values still keep 0 on the axis', () => {
   assert.equal(ticks.high, 0);
   assert.ok(ticks.low <= -30 && ticks.list.includes(0));
 });
+
+test('compact tick labels get the decimals their step needs', () => {
+  const { chartCompact, formatChartNumber } = load(['chartCompact', 'formatChartNumber']);
+  const labels = [1300000, 1320000, 1340000].map(value => chartCompact(value, 20000));
+  assert.deepEqual(labels, ['1.3M', '1.32M', '1.34M']);
+  assert.equal(new Set(labels).size, 3);
+  assert.equal(chartCompact(2500000), '2.5M');
+  assert.equal(chartCompact(40000, 20000), '40k');
+});
+
+test('a value below one keeps its decimals in the deck mark', () => {
+  const { chartNiceText } = load(['chartNiceText'], { documentDecimalMark: () => ',' });
+  assert.equal(chartNiceText('0.125'), '0,125');
+  assert.equal(chartNiceText('1.200'), '1.200');
+});

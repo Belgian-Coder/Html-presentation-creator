@@ -76,6 +76,8 @@
     const unit = kept ? suffix || '' : '', moved = /^(ms|pts?|s|x)$/.test(suffix || '') ? suffix : '';   // (a short unit after the number goes to the chart's unit)
     return { moved, value, text: before + (negative ? '-' : '') + (kept ? shown : String(+Math.abs(value).toPrecision(12))) + unit + after };
   }
+  /** A unit moved out of a cell ("ms", "x") as the chart's unit text: a word gets a space before it ("ms" gives " ms"), a sign stays close. */
+  function dataUnitText(moved) { return (/^[a-z]{2,}$/i.test(moved) ? ' ' : '') + moved; }
   /** True when the first of `rows` names the columns: the columns after the first are mostly numbers below it, and the first row has words there. */
   function dataHasHeader(rows) {
     if (rows.length < 2 || rows[0].length < 2) return false;
