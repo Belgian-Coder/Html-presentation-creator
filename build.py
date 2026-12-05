@@ -21,6 +21,7 @@ holds, what it uses, where it sits. The build drops them, so Presentation.html d
 import os
 import re
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
@@ -38,10 +39,17 @@ def read(path):
 
 
 def write(path, data):
-    """Write bytes to a file, making its folder when needed."""
+    """Write bytes to a file, making its folder when needed (a few tries: on Windows another program may hold it for a moment)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'wb') as handle:
-        handle.write(data)
+    for attempt in range(5):
+        try:
+            with open(path, 'wb') as handle:
+                handle.write(data)
+            return
+        except OSError:
+            if attempt == 4:
+                raise
+            time.sleep(0.3 * (attempt + 1))
 
 
 def split_header(data):
