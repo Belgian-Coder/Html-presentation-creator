@@ -78,7 +78,7 @@
 @keyframes ui-out { to { opacity: 0; translate: 0 var(--ui-shift, -6px); scale: var(--ui-scale, .97); } }
 @keyframes ui-fade { from { opacity: 0; } }
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
-.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
+.is-leaving:not(.scene) { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 /* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
    shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
 @keyframes boot-in { from { opacity: 0; } }
