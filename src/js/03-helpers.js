@@ -232,10 +232,6 @@
   /* ---- The microphone and the sound recorder (rehearsal voice and narration share them) ---- */
   /** Whether this browser can record sound. */
   function canRecordSound() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined'; }
-  /** Asks for the microphone: the stream, or null when it is refused. */
-  async function askMicrophone() {
-    try { return await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (error) { return null; }
-  }
   /** Frees the microphone. */
   function releaseMicrophone(stream) { if (stream) stream.getTracks().forEach(track => track.stop()); }
   /** A recorder for the stream in the best format this browser has (webm, ogg, mp4); null, with the microphone freed, when it cannot make one. */

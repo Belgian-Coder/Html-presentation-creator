@@ -22,7 +22,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter, Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
 - css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL, Clicker set-up
-- css/settings-rehearsals.css: Rehearsals, Rehearsal voice, Projector check
+- css/settings-rehearsals.css: Rehearsals, Rehearsal voice, Projector check, Microphone picker
 - css/settings-theme-editor.css: Theme editor
 - css/print.css: 11. REDUCED MOTION, Accessibility baseline, 12. PRINT
 - css/editor-core.css: 13. EDITOR, Speed
@@ -45,7 +45,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/tables-blocks.html: deckTables, deckBlocks
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/02-state.js: byId, root, deckAssets, assetUrl, resolveAssets, deck, stage, chapterBar, slideCounter, SHOW_TEMPLATES, allScenes, scenes, mainSlideCount, DEFAULT_TITLE, +5 more
-- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +35 more
+- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +34 more
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, showToast, toastPlace, +9 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, ui, shownTitle, applyInterfaceTexts
@@ -94,7 +94,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, chapterDrawer, keysDrawer, KEY_HELP, showLastKey, keyListHtml, textsDrawer, slidesDrawer
 - js/11b-private-preview.js: foldForSearch, qaPreview
-- js/12-checks.js: audienceConnection, reloadAudienceWindow, resyncAudienceWindow, checkRow, toneContext, playTone, TECH_CHECK_ICONS, techCheck. Methods: audienceConnection.onOpened, audienceConnection.onHello, audienceConnection.ping, audienceConnection.onAnswer, audienceConnection.resync, audienceConnection.status, checkRow.setUp, checkRow.items, checkRow.render, techCheck.isOpen, techCheck.open, techCheck.resetStartButton, techCheck.close, techCheck.stop, techCheck.reset, techCheck.build, techCheck.onKey, techCheck.setResult, techCheck.draw, techCheck.ask, techCheck.start, techCheck.clickerStep, techCheck.waitForPress, techCheck.audienceStep, techCheck.cueStep, techCheck.receiveAck, techCheck.audienceReceives, techCheck.testTone, techCheck.soundStep, techCheck.captionsStep, +3 more
+- js/12-checks.js: audienceConnection, reloadAudienceWindow, resyncAudienceWindow, checkRow, toneContext, playTone, TECH_CHECK_ICONS, techCheck. Methods: audienceConnection.onOpened, audienceConnection.onHello, audienceConnection.ping, audienceConnection.onAnswer, audienceConnection.resync, audienceConnection.status, checkRow.setUp, checkRow.items, checkRow.render, techCheck.isOpen, techCheck.open, techCheck.resetStartButton, techCheck.close, techCheck.stop, techCheck.reset, techCheck.build, techCheck.onKey, techCheck.setResult, techCheck.draw, techCheck.ask, techCheck.start, techCheck.clickerStep, techCheck.waitForPress, techCheck.audienceStep, techCheck.cueStep, techCheck.receiveAck, techCheck.audienceReceives, techCheck.testTone, techCheck.soundStep, techCheck.microphoneStep, +4 more
 - js/12b-hold-log.js: audienceHold, presenterLog
 - js/12c-extra-windows.js: extraWindows, splitHost. Methods: extraWindows.alive, extraWindows.find, extraWindows.of, extraWindows.languageName, extraWindows.send, extraWindows.onMessage, extraWindows.answerState, extraWindows.pingAll, extraWindows.onAnswer, extraWindows.status, extraWindows.describe, extraWindows.isAudienceOutput, extraWindows.trouble, extraWindows.resyncAll, extraWindows.greet, extraWindows.payload, extraWindows.sendState, extraWindows.startTimer, extraWindows.open, extraWindows.openSingle, extraWindows.pausePrompter, extraWindows.renderPrompterRow, extraWindows.closeWindow, extraWindows.setUpPanel, extraWindows.renderRow, extraWindows.openDialog, extraWindows.closeDialog, extraWindows.buildDialog, extraWindows.renderDialog, extraWindows.setUp, +8 more
 - js/12c-confidence-prompter.js: confidenceMonitor, prompter
@@ -111,7 +111,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/16-booth-captions.js: boothMode, narratedPlay. Methods: boothMode.settings, boothMode.saveSeconds, boothMode.start, boothMode.stop, boothMode.planNext, boothMode.advance, boothMode.setUp, narratedPlay.hasAny, narratedPlay.toggle, narratedPlay.start, narratedPlay.stop, narratedPlay.dropSlide, narratedPlay.onSlide, narratedPlay.afterStep, narratedPlay.restartSlide, narratedPlay.planOf, narratedPlay.cuesOf, narratedPlay.position, narratedPlay.tick, narratedPlay.clipsOf, narratedPlay.policyOf, narratedPlay.shareSound, narratedPlay.restoreClips, narratedPlay.mixAudience, narratedPlay.pressStep, narratedPlay.advance, narratedPlay.blocked, narratedPlay.togglePause, narratedPlay.showCaptions, narratedPlay.display, +5 more
 - js/16-lesson-paths.js: lessonPaths, narratedLesson. Methods: lessonPaths.nameOf, lessonPaths.titleOf, lessonPaths.rawTargetOf, lessonPaths.targetOf, lessonPaths.targetsIn, lessonPaths.runOf, lessonPaths.infoOf, lessonPaths.rejoinOf, narratedLesson.setUp, narratedLesson.load, narratedLesson.save, narratedLesson.storageKey, narratedLesson.printOf, narratedLesson.quizOf, narratedLesson.answerStep, narratedLesson.answerFor, narratedLesson.wasSkipped, narratedLesson.holdsAnswer, narratedLesson.holdsAdvance, narratedLesson.blocksNext, narratedLesson.branchFrom, narratedLesson.branchAt, narratedLesson.rejoinOf, narratedLesson.routeNext, narratedLesson.routePrevious, narratedLesson.onSlide, narratedLesson.begin, narratedLesson.record, narratedLesson.resumePoint, narratedLesson.resume, +17 more
 - js/16-transcript-captions.js: narratedTranscript
-- js/16-caption-helpers.js: captionBase, captionLocales, bestCaptionLocale, captionTargetChoices, captionTargets, mergeCaptionWords, captionLines, captionMode, captionStatusKey
+- js/16-caption-helpers.js: captionBase, captionLocales, bestCaptionLocale, captionTargetChoices, captionTargets, mergeCaptionWords, captionLines, captionMode, captionStatusKey, micLabelKey, micInputs, pickMicrophone, microphoneNote, microphoneConstraints, +1 more
+- js/16-microphone.js: MICROPHONE_KEY, microphone
 - js/16-live-captions.js: paintCaption, liveCaptions
 - js/16-caption-translation.js: captionTranslation, captionControls
 - js/16b-custom-code.js: customCode

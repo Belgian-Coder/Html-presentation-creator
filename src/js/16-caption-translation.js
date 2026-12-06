@@ -1,5 +1,5 @@
 //@ Section 16: captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view).
-//@ uses: CONFIG, byId, ui, escapeHtml, showToast, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, mergeCaptionWords, captionStatusKey (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions)
+//@ uses: CONFIG, byId, ui, escapeHtml, showToast, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, mergeCaptionWords, captionStatusKey, microphone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions, 16-microphone)
 //@ where: shared
   /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
      The presenting window translates each finished caption line (and, at most every CONFIG.captions.translateInterimMs, the words
@@ -124,6 +124,7 @@
     },
     /** Wires the Settings parts once (the language boxes are drawn again on every render). */
     wireSettings() {
+      byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
       byId('captionsTargets').addEventListener('change', event => {
         const box = event.target.closest('input[data-target]');
@@ -173,7 +174,9 @@
     /** The presenter view's captions row (shown while captions are on): the state, a download button, translated languages, Stop. */
     setUpPanel(panel) {
       panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.install(); });
-      panel.querySelector('.presenter-captions-stop').addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
+      const stop = panel.querySelector('.presenter-captions-stop');
+      stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
+      stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       this.renderPresenter();
     },
     renderPresenter() {
