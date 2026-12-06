@@ -5,7 +5,7 @@
     /* ---- Buttons ---- */
     /** A button of the panel was pressed: its action runs (true), or it is not one of these (false). */
     runAction(action, button) {
-      const actions = Object.assign({}, this.elementActions(editorCanvas.selected, button), this.slideActions(editor.selected, button), this.groupActions(button));
+      const actions = Object.assign({}, this.elementActions(editorCanvas.selected, button), pictureTools.actions(editorCanvas.selected), this.slideActions(editor.selected, button), this.groupActions(button));
       if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
       return false;
     },

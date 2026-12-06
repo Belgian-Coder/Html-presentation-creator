@@ -17,7 +17,7 @@
         .map(item => (['fontSize', 'lineHeight'].includes(field) ? editorCanvas.sizeHolderOf(item) : item));   // (a shape's text: its size is the shape's, so the text scales from it)
       if (targets.length > 1 && editorLayers.refuses(targets)) { editor.renderPanel(); return true; }
       if (this.changeTextStyle(field, input, element, targets) || this.changeShape(field, input, element, targets) || this.changeImageFrame(field, input, element) ||
-        this.changeImageLook(field, input, element) || this.changeBoxStyle(field, input, targets)) return true;
+        this.changeImageLook(field, input, element) || pictureTools.changeField(field, input, element) || this.changeBoxStyle(field, input, targets)) return true;
       if (field === 'rotate' && input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
       editorCanvas.change(() => targets.forEach(item => {
         if (field === 'rotate') { editorCanvas.unlinkConnector(item); item.style.rotate = Number(input.value) ? Number(input.value) + 'deg' : ''; }

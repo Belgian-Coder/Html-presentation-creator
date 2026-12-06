@@ -42,6 +42,7 @@
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
       body.querySelectorAll('.editor-adjust input[type="range"]').forEach(range => range.addEventListener('input', () => { range.nextElementSibling.textContent = range.value + '%'; }));   // (the value beside the slider)
       body.querySelectorAll('.focus-pad').forEach(pad => this.focusPad(pad));
+      pictureTools.upgrade(body);   // (Make a colour transparent: the picture to click; js 19d)
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       editorEffects.upgrade(body);   // (the Effect section: the Preview, lists as rows; js 18 editorEffects)
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));

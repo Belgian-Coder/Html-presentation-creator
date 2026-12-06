@@ -10,8 +10,9 @@
       const kind = this.kindOf(element);
       if (kind === 'image') {
         const image = element.matches('img') ? element : element.querySelector('img');
-        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button><button data-action="image-circle" data-ui="editor.imageCircle"></button></div>' +
+        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
           field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
+          pictureTools.sectionHtml(element, image) +   // Shape, Make a colour transparent (js 19d)
           editorTools.imageFitHtml(image);
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
