@@ -190,12 +190,9 @@
 .presenter-recover { border-color: var(--color-accent); }
 /* a full side column: the speaker and recovery boxes keep their whole text and buttons; the next-slide preview gives way first, so the notes keep their room */
 .presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: none; min-height: min-content; }
-.presenter-view.is-crowded .presenter-next-row { flex: 0 1 calc(22vh + 3.5em); min-height: min-content; grid-template-rows: auto minmax(10vh, 1fr); }   /* (the next-slide preview row shrinks first: from 22vh down to 10vh) */
-.presenter-view.is-crowded .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: 22vh; min-height: 0; max-width: 100%; justify-self: center; }   /* (16:9 from its height; scaleNextSlidePreview follows the width) */
-@media (max-height: 760px) {   /* (a short window, as 1280 x 720: the same, so the notes keep their room without a scroll bar) */
-  .presenter-view .presenter-next-row { flex: 0 1 calc(22vh + 3.5em); min-height: min-content; grid-template-rows: auto minmax(10vh, 1fr); }
-  .presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: 22vh; min-height: 0; max-width: 100%; justify-self: center; }
-}
+/* the next-slide preview row gives way at any window height: it starts at the column's width (16:9) and shrinks, keeping 16:9 from its height, so the side column never scrolls */
+.presenter-view .presenter-next-row { flex: 0 1 calc(var(--presenter-side-width) * 9 / 16 + 5em); min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+.presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: calc(var(--presenter-side-width) * 9 / 16); min-height: 0; max-width: 100%; justify-self: center; }   /* (scaleNextSlidePreview follows the width) */
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
 .presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }

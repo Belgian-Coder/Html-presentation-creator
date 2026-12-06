@@ -82,7 +82,7 @@
     },
     /** Where the grid is scaled up so that `tile` fills the stage: the transform and its origin (none when the tile is the stage's size). */
     zoomOn(tile) {
-      const zoom = CONFIG.stage.width / this.built.layout.tileWidth;
+      const zoom = CONFIG.stage.width / parseFloat(tile.style.width);
       const left = parseFloat(tile.style.left), top = parseFloat(tile.style.top);
       return zoom > 1 ? { origin: zoom * left / (zoom - 1) + 'px ' + zoom * top / (zoom - 1) + 'px', transform: 'scale(' + zoom + ')' } : null;
     },
@@ -122,9 +122,9 @@
       announce(ui('stage.talkEndLabel'), true);
       sendToPeer('talkend', { on: true });
     },
-    /** Leaves the grid, zooming back into `tile` (or fading out), then `done()`. */
-    leave(tile, done) {
-      const view = this.element, grid = view.querySelector('.talk-end-grid');
+    /** Leaves the grid `view`, zooming back into `tile` (or fading out), then removes it. */
+    leave(view, tile) {
+      const grid = view.querySelector('.talk-end-grid');
       sendToPeer('talkend', { on: false });
       view.querySelectorAll('.talk-end-tile').forEach(other => other.classList.toggle('is-current', other === tile));
       const zoom = view.classList.contains('is-zooming') && this.zoomOn(tile);
@@ -135,31 +135,35 @@
         grid.style.transform = zoom.transform;
       }
       let finished = false;
-      const finish = () => { if (!finished) { finished = true; done(); } };
+      const finish = () => { if (!finished) { finished = true; this.remove(view); } };
       view.addEventListener('transitionend', event => { if (event.target === view || event.target === grid) finish(); });
       setTimeout(finish, 1200);   // (no transition ran: a hidden window, or nothing to zoom)
     },
-    /** A press on a tile: zooms into that slide and goes there (the Q&A navigator). */
+    /** Takes the grid `view` away and lets the talk go on (the presenter's clock runs again). */
+    remove(view) {
+      view.remove();
+      if (this.element === view) this.element = null;
+      if (this.element) return;
+      deck.classList.remove('is-talk-end');
+      if (this.paused && presenterTimer.paused) presenterTimer.togglePause();
+      this.paused = false;
+      updatePresenterView();
+    },
+    /** A press on a tile: goes to that slide at once, under the grid (the old last slide never shows), and zooms into it (the Q&A navigator). */
     goTo(tile) {
-      if (this.element.classList.contains('is-closing')) return;
-      this.leave(tile, () => goToSlide(Number(tile.dataset.index)));
+      const view = this.element;
+      if (!view || view.classList.contains('is-closing')) return;
+      this.element = null;   // (the grid is leaving: goToSlide finds none to close, the presenter view shows the new slide)
+      goToSlide(Number(tile.dataset.index));
+      this.leave(view, tile);
     },
     /** Back to the last slide: true when the end was open. Back and Esc zoom back into the lit slide; `instant` (another slide chosen) removes it at once. */
     close(instant) {
       const view = this.element;
       if (!view) return false;
-      const remove = () => {
-        if (this.element !== view) return;
-        view.remove();
-        this.element = null;
-        deck.classList.remove('is-talk-end');
-        if (this.paused && presenterTimer.paused) presenterTimer.togglePause();
-        this.paused = false;
-        updatePresenterView();
-      };
-      if (view.classList.contains('is-closing')) remove();
-      else if (instant) { sendToPeer('talkend', { on: false }); remove(); }
-      else this.leave(view.querySelector('.talk-end-tile.is-current') || view.querySelector('.talk-end-tile'), remove);
+      if (view.classList.contains('is-closing')) this.remove(view);
+      else if (instant) { sendToPeer('talkend', { on: false }); this.remove(view); }
+      else this.leave(view, view.querySelector('.talk-end-tile.is-current') || view.querySelector('.talk-end-tile'));
       return true;
     },
   };

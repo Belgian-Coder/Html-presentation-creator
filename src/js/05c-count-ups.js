@@ -22,11 +22,16 @@
     const from = parseFloat(element.dataset.from);
     return { from: Number.isFinite(from) ? from : 0, target: parseFloat(element.dataset.to) };
   }
-  /** Keeps the room of the end number `text` while a count-up counts (a digit 1ch, a mark or space less), so the number never jiggles; '' gives it back. */
+  /** Keeps the room of the end number `text` while a count-up counts (its real width, measured once), so the number never jiggles or jumps at the end; '' gives it back. */
   function holdCountUpRoom(element, text) {
-    const digits = text.replace(/\D/g, '').length;
-    if (text) element.style.minWidth = digits + (text.length - digits) * .4 + 'ch';
-    else element.style.removeProperty('min-width');
+    element.style.removeProperty('min-width');
+    if (text) {
+      const shown = element.textContent;
+      element.textContent = text;
+      const width = parseFloat(getComputedStyle(element).width);   // (the laid-out width, not scaled with the stage)
+      element.textContent = shown;
+      if (width > 0) element.style.minWidth = width + 'px';
+    }
     if (!element.getAttribute('style')) element.removeAttribute('style');   // (nothing of it stays in the slide)
   }
   /** Starts a new run of a count-up, which stops a count that may still run; returns the run's number. */
