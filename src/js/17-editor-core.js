@@ -283,6 +283,8 @@
           const scene = this.modelScenes().find(candidate => candidate.getAttribute('data-name') === name);
           if (scene && Number.isFinite(times[name])) scene.setAttribute('data-estimate', times[name]);
         });
+        const talk = storage.read(CONFIG.storageKeys.talkMinutes);   // (the talk length of Settings › Time)
+        if (Number.isFinite(talk) && applied.talk !== talk) { applied.talk = talk; this.setTalkAttribute(talk); }
         const texts = slideTexts.saved();
         const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
         if (newTexts.length) slideTexts.writeInto(this.model, newTexts);
@@ -292,6 +294,35 @@
         newSwaps.forEach(key => { applied.swaps[key] = imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName; });
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
+    },
+    /** Times set in Settings into the slides ({ name: seconds }): ONE undo step (none when nothing changes). */
+    writeEstimates(secondsByName, label) {
+      const applied = this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} });
+      Object.assign(applied.estimates, secondsByName);   // (takeBrowserSettings takes them only once)
+      const changing = this.modelScenes().filter(scene => hasOwn(secondsByName, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(secondsByName[scene.getAttribute('data-name')]));
+      if (changing.length) this.settingsEdit(label || ui('editor.historyTimes'), () => changing.forEach(scene => {
+        scene.setAttribute('data-estimate', String(secondsByName[scene.getAttribute('data-name')]));
+        this.changedNodes.add(scene);
+      }));
+    },
+    /** The talk length set in Settings into the file (data-talk-minutes): ONE undo step. */
+    writeTalkMinutes(minutes) {
+      (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
+      this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
+    },
+    setTalkAttribute(minutes) {
+      const deckElement = this.model.getElementById('deck');
+      if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes');
+    },
+    /** A change made in Settings as ONE undo step named `label`; an open theme step (openThemeStep) takes it into its "before", so undoing the colours keeps it. */
+    settingsEdit(label, change) {
+      this.nextLabel = label;
+      try {
+        this.edit(change);
+      } finally {
+        this.nextLabel = null;
+      }
+      if (this.themeStep) this.themeStep = Object.assign(this.snapshot(), { themeState: this.themeStep.themeState });
     },
 
     /* ---- Changes, undo and redo ---- */

@@ -94,15 +94,29 @@
         return Number.isFinite(value) ? value : this.defaultSeconds[index];
       });
     },
-    set(index, seconds) {
-      const saved = storage.read(CONFIG.storageKeys.estimates) || {};
-      saved[scenes[index].dataset.name] = seconds;
-      storage.write(CONFIG.storageKeys.estimates, saved);
+    set(index, seconds) { this.setMany({ [scenes[index].dataset.name]: seconds }); },
+    /** Plans slides by name ({ name: seconds }) in this browser; with the editor open also in its slides (ONE undo step: Save writes them). */
+    setMany(secondsByName, label) {
+      storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, secondsByName));
+      if (editorIsOpen()) editor.writeEstimates(secondsByName, label);
       this.load();
     },
+    /** The times of the file again (with the editor open: in its slides too). */
     reset() {
+      if (editorIsOpen()) editor.writeEstimates(Object.fromEntries(scenes.map((scene, index) => [scene.dataset.name, this.defaultSeconds[index]])));
       storage.write(CONFIG.storageKeys.estimates, null);
       this.load();
+    },
+    /** The length of the whole talk in minutes (0: none): the editor's file, else this browser's, else data-talk-minutes. */
+    talkMinutes() {
+      if (editorIsOpen()) return parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
+      const saved = storage.read(CONFIG.storageKeys.talkMinutes);
+      return Number.isFinite(saved) ? saved : parseInt(deck.dataset.talkMinutes, 10) || 0;
+    },
+    /** Sets the talk length in this browser; with the editor open also in its file (ONE undo step). */
+    setTalkMinutes(minutes) {
+      storage.write(CONFIG.storageKeys.talkMinutes, minutes);
+      if (editorIsOpen()) editor.writeTalkMinutes(minutes);
     },
     durationMs(index) { return this.seconds[index] * 1000; },
     /** Planned time from the start of the deck until slide `index` begins. */
@@ -112,6 +126,13 @@
     },
     totalMs() { return this.startMs(mainSlideCount); },   // backup slides are not part of the plan
   };
+
+  /** The total line of the time plan: "Total 23:55", or against the talk length "Total 23:55 of 20:00 · 3:55 over" (as [key, values] for ui). */
+  function planTotalText(totalSeconds, talkMinutes) {
+    const time = formatMinutesSeconds(totalSeconds), talk = formatMinutesSeconds(talkMinutes * 60), diff = formatMinutesSeconds(Math.abs(totalSeconds - talkMinutes * 60));
+    if (!talkMinutes) return ['settings.total', { time }];
+    return [totalSeconds > talkMinutes * 60 ? 'settings.totalOver' : totalSeconds < talkMinutes * 60 ? 'settings.totalLeft' : 'settings.totalOf', { time, talk, diff }];
+  }
 
   /* ---- Pace tracker: compares the presenter timer with the time plan ----
      The plan counts from the slide where the timer (re)started. Going Back to

@@ -520,7 +520,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 ## 8. Talk versions, timing, rehearsals and speakers
 
-**Planned time.** Every slide has a planned time. Set it in the Slide tab (*Planned time*) or in *Settings › Time per slide* (type `1:30` or `90`; the total shows under the list). The presenter view uses it for the countdown and pace line. **Reset times** in the same list undoes your time changes.
+**Planned time.** Every slide has a planned time. Set it in the Slide tab (*Planned time*) or in *Settings › Time per slide* (type `1:30` or `90`). **Talk length** at the top sets the length of the whole talk; the total says how far over or under the plan is ("Total 23:55 of 20:00 · 3:55 over"). The presenter view uses the plan for the countdown and pace line. **Reset times** undoes your time changes. With the editor open, these times and the talk length go into the file (Save writes them, Ctrl+Z takes them back).
 
 **Talk versions.** One file can hold several routes through the talk, such as a *10-minute version*, the *Full talk* and a *Workshop*. Make them in *All slides › Talk versions…*: tick the slides of each version, drag them into an order of their own and give it a length to see its planned time. The Slide tab shows *In versions:* with a tick per version. Present one with *Settings › Talk version*, the version list in the presenter view, or `?route=` and the version's name (`?route=10-minute-version`) after the file's address. Next, Back, the counter, chapter bar, time plan, presenter lists and print follow it. Slides it leaves out stay in the editor's lists, marked *Not in this version*. Each version has an id that stays when you rename it, so *Team Update* and *Team-Update* are two versions. A slide marked *Skip this slide* is not played in a version either.
 
@@ -528,16 +528,16 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Compare versions.** In the Talk versions window press **Compare…** and pick two versions (the *Full talk* too). You see each version's slides and time, and how much longer or shorter B is than A, in groups: in both with the same order, in both with a different order, only in A, only in B. Comparing changes nothing.
 
-**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser. *Settings › Rehearsals* (or *Slide › Rehearsals…* in the editor) shows each slide's plan next to them as small bars, the time measured and the plan it proposes, and how often *you moved on before a click finished*. **Use my average times as the plan** lists the proposed plan (old → new per slide), then writes it into the file in the editor (Undo takes it back) or uses it in this browser in Settings. A copy without the presenter view has no Rehearsals section. The Rehearsals window shows each run as a timeline against the plan (ahead, on time or behind), a bar per slide, and a comparison with an earlier run; the Voice dot swells with your voice.
+**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser. *Settings › Rehearsals* (or *Slide › Rehearsals…* in the editor) shows each slide's plan next to them as small bars, the time measured and the plan it proposes, and how often *you moved on before a click finished*. **Use my average times as the plan** lists the proposed plan (old → new per slide), then writes it into the file in the editor (Undo takes it back). In Settings, use **Plan from** in the Time card. A copy without the presenter view has no Rehearsals section. The Rehearsals window shows each run as a timeline against the plan (ahead, on time or behind), a bar per slide, and a comparison with an earlier run; the Voice dot swells with your voice.
 
 **Hear what you said.** Tick **Record my voice while I rehearse** (Settings › Rehearsals, or **Voice** in the presenter More list). The next rehearsal also records your voice with a mark at every slide and click. The browser asks for the microphone only then. While it records, a red **REC 0:12** pill sits next to the presenter timer; press it to stop the rehearsal. In the Rehearsals report a press on a slide card, a run's bar or a click time plays what you said there. The report ends with a list of recordings to play or delete. Recordings stay in this browser. In the editor, **Keep in the file** stores one in the presentation like a narration. The file grows and anyone who has it can hear it. Audience and review copies never carry it.
 
-**Realized times.** The presenter view measures real times, so rehearse with **P** first. Export them before you close the window: they live only there. *Settings › Export realized times* gives an Excel CSV or a JSON file. **Use realized times as plan** makes them the plan.
+**Realized times.** The presenter view measures real times, so rehearse with **P** first. Export them before you close the window: they live only there. *Settings › Time* exports them as an Excel CSV or a JSON file. **Plan from** › *This talk*, an average of your rehearsals or one rehearsal, then **Use as the plan**, makes those times the plan.
 
 **A good routine.**
 
 1. Rehearse with the presenter view.
-2. Click **Use realized times as plan**.
+2. In *Settings › Time*, pick a run under **Plan from** and click **Use as the plan**.
 3. Pick a theme for the room.
 4. Click **Save a copy with these settings** and present from that copy.
 
@@ -664,7 +664,6 @@ A later option: drawing the frames with WebCodecs, faster than real time. It is 
 | Export realized times | Planned and real time per slide (Excel CSV or JSON) |
 | Export theme / Export texts | Your colours / every text |
 | Import a file… | Reads any of these files back |
-| Use realized times as plan | Your rehearsal times become the plan |
 
 ![Export and import](settings-export.png)
 
@@ -789,9 +788,9 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 
 | Setting | What it does |
 |---|---|
-| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours** |
+| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours**; a line "2 colours are hard to read" with **Fix** moves them to the nearest readable colour. The panel itself always stays readable |
 | Talk version | The version of the talk to present |
-| Time per slide | Type `1:30` or `90`. **Reset times**, **Use realized times as plan** |
+| Time per slide | **Talk length**; type `1:30` or `90` per slide. **Reset times**, **Plan from** (this talk, rehearsals) › **Use as the plan**; export the plan and the realized times |
 | Rehearsals | Record every run, record my voice, show the report |
 | Export and import | Time plan, realized times, theme, texts, import any of them |
 | Texts | **Export texts**, **Undo all text changes** |

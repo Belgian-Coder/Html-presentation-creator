@@ -126,7 +126,7 @@
       return;
     }
     try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
-    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
+    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.talkMinutes, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     editorLanguages.chosen = reopen.language || null;
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)

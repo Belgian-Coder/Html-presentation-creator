@@ -34,6 +34,14 @@
    Colour pickers and the estimated time per slide. Saved in this browser.
    =========================================================================== */
 .settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(4px); user-select: text; -webkit-user-select: text; }
+/* the panel reads in any colours: its text and accent are the theme's, moved until they read on the card (js panelColors sets --panel-*);
+   the previews of the theme (mini slide, font tiles) keep the theme's own (--theme-*, taken on the page root) */
+:root { --panel-text: var(--color-text); --panel-text-muted: var(--color-text-muted); --panel-accent: var(--color-accent); --panel-accent-text: var(--color-accent-text, var(--color-accent));
+  --theme-text: var(--color-text); --theme-text-muted: var(--color-text-muted); --theme-accent: var(--color-accent); --theme-accent-text: var(--color-accent-text, var(--color-accent)); }
+.settings-card { --color-text: var(--panel-text); --color-text-muted: var(--panel-text-muted); --color-accent: var(--panel-accent); --color-accent-text: var(--panel-accent-text); color: var(--color-text); }
+.settings-card :is(.theme-mini, .gallery-demo) { --color-text: var(--theme-text); --color-text-muted: var(--theme-text-muted); --color-accent: var(--theme-accent); --color-accent-text: var(--theme-accent-text); }
+.colour-fix { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; margin: 0; color: var(--color-text); }
+.colour-fix[hidden] { display: none; }
 .settings-panel[hidden] { display: none; opacity: 0; pointer-events: none; }
 .settings-panel, .settings-card { transition: var(--exit-transition); }
 .settings-panel[hidden] .settings-card { translate: 0 10px; scale: .98; }
@@ -139,6 +147,9 @@
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
 .settings-source { margin: -6px 0 14px; }   /* (in line with the title above it: no box, no indent) */
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+.estimate-total.is-over-time { color: var(--color-rose); font-weight: 600; }
+.talk-length { margin-top: 0; margin-bottom: 12px; }
+#realizedNote { margin-top: 10px; }
 /* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
    Shared by the editor's gallery panes and the theme tiles of the settings. */
 :is(.editor-gallery-menu, .settings-card) .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }

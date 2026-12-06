@@ -157,18 +157,33 @@
       onClick('btnResetColors', () => colorSettings.reset());
     },
 
-    /** Wires the time plan buttons: reset the plan, or use the realized times as the plan. */
+    /** Wires the Time card: the talk length, reset the plan, and Plan from (this talk's realized times or rehearsals). */
     wireTimePlan() {
       const onClick = (id, action) => this.onClick(id, action);
-      onClick('btnResetEstimates', () => timePlan.reset());
-      onClick('btnUseRealizedTimes', () => {
-        const secondsByName = realizedSecondsByName(buildRunReport());
-        const count = Object.keys(secondsByName).length;
-        const minimum = CONFIG.pace.minimumRealizedSeconds;
-        if (!count) { showToast(ui('toast.noRealizedTimes', { seconds: minimum })); return; }
-        if (!askToConfirm(ui('confirm.useRealizedTimes', { count, seconds: minimum }))) return;
-        showToast(ui('import.runReport', { count: applyPlanSeconds(secondsByName) }) + '.');
+      byId('talkMinutes').addEventListener('change', event => {
+        timePlan.setTalkMinutes(clamp(Math.round(Number(event.target.value)) || 0, 0, 600));
+        this.render();
+        updatePresenterView();
       });
+      onClick('btnResetEstimates', () => timePlan.reset());
+      onClick('btnUsePlanFrom', () => {
+        const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
+        if (!count) { showToast(source === 'talk' ? ui('toast.noRealizedTimes', { seconds: CONFIG.pace.minimumRealizedSeconds }) : ui('rehearse.noTimes')); return; }
+        if (!editorIsOpen() && !askToConfirm(ui('settings.confirmPlanFrom', { count }))) return;   // (in the editor Ctrl+Z takes it back)
+        showToast(ui('settings.planUsed', { count: applyPlanSeconds(seconds) }));
+      });
+    },
+    /** The choices of Plan from: this talk's realized times, the average of the kept rehearsals, each rehearsal (newest first). */
+    planSources() {
+      const runs = rehearsals.saved();
+      return [['talk', ui('settings.planFromTalk')]].concat(runs.length > 1 ? [['average', ui('settings.planFromAverage')]] : [],
+        runs.slice().reverse().map(run => ['run:' + run.at, ui('settings.planFromRun', { when: rehearsals.whenText(run.at) })]));
+    },
+    /** The seconds per slide name of a choice of planSources. */
+    planSecondsOf(source) {
+      if (source === 'talk') return realizedSecondsByName(buildRunReport());
+      const runs = rehearsals.saved();
+      return rehearsals.averages(source === 'average' ? runs : runs.filter(run => 'run:' + run.at === source));
     },
 
     /** Wires the file cards: export and import, print, the cue sheet, Save a copy and the layouts button. */
@@ -310,11 +325,27 @@
         pickers.appendChild(row);
         this.colorRows.push({ token, labelKey, chip, hex, badge, against, min });
       });
+      const fix = document.createElement('p');   // "2 colours are hard to read [Fix]", beside Save as theme
+      fix.className = 'settings-note colour-fix';
+      fix.id = 'colourFix';
+      fix.innerHTML = '<span></span> <button type="button" id="btnFixColours" data-ui="settings.fixColours"></button>';
+      byId('btnSaveTheme').parentElement.prepend(fix);
+      byId('btnFixColours').addEventListener('click', () => this.fixColours());
+    },
+    /** Fix: each colour that is hard to read becomes the nearest readable one (in the editor ONE undo step). */
+    fixColours() {
+      const fix = () => colorSettings.set(readableFixes(colorSettings.current()));
+      if (editorIsOpen()) editor.ownThemeStep(fix, ui('editor.historyFixColours')); else fix();
+      this.renderLook();
+      byId('btnSaveTheme').focus();   // (the Fix button hides)
     },
 
     /** The chips, hex codes and contrast badges in the colours on screen. */
     paintColors() {
       const colors = colorSettings.current(), grades = ['theme.gradeAAA', 'theme.gradeAA', 'theme.gradeLarge', 'theme.gradeLow'];
+      const hard = this.colorRows.filter(({ token, against, min }) => against && hexContrast(colors[token], colors[against]) < min).length;
+      byId('colourFix').hidden = !hard;
+      byId('colourFix').firstChild.textContent = ui(hard === 1 ? 'settings.coloursHardOne' : 'settings.coloursHard', { count: hard });
       this.colorRows.forEach(({ token, labelKey, chip, hex, badge, against, min }) => {
         chip.style.background = hex.textContent = colors[token];
         chip.setAttribute('aria-label', ui('theme.chipLabel', { name: ui(labelKey), hex: colors[token] }));
@@ -401,7 +432,7 @@
     /** The realized times: refreshed every presenter tick while the panel is open. */
     renderRealized() {
       const hasRun = presenterTimer.initialized;
-      ['btnExportReportCsv', 'btnExportReportJson', 'btnUseRealizedTimes'].forEach(id => { byId(id).disabled = !hasRun; });
+      ['btnExportReportCsv', 'btnExportReportJson'].forEach(id => { byId(id).disabled = !hasRun; });
       const report = buildRunReport();
       report.slides.forEach((slide, index) => {
         const label = this.realizedLabels[index];
@@ -425,7 +456,9 @@
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
-      byId('settingsThemeNote').textContent = ui(editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote');
+      const themeNote = byId('settingsThemeNote');
+      themeNote.dataset.ui = editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote';   // (data-ui: a later applyInterfaceTexts keeps it)
+      themeNote.textContent = ui(themeNote.dataset.ui);
       byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
         : ui('source.file');
@@ -444,7 +477,12 @@
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
         input.classList.remove('is-invalid');
       });
-      byId('estimateTotal').textContent = ui('settings.total', { time: formatMinutesSeconds(timePlan.totalMs() / 1000) });
+      const [totalKey, totalValues] = planTotalText(timePlan.totalMs() / 1000, timePlan.talkMinutes());
+      byId('estimateTotal').textContent = ui(totalKey, totalValues);
+      byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
+      if (byId('talkMinutes') !== document.activeElement) byId('talkMinutes').value = timePlan.talkMinutes() || '';
+      const planSource = byId('planSource'), chosen = planSource.value;
+      planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
       this.renderRealized();
       this.renderSource();
       this.renderNav();

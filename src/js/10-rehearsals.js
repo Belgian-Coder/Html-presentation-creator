@@ -7,8 +7,8 @@
      Rehearsals changes it). The time is the presenter timer's, so a pause does not count. The last 5 runs per deck stay
      in this browser (localStorage, by slide name). A Next pressed in the first half of the animation a click started
      (not the slide's own entrance) is noted on that click: "you moved on before it finished"; the view shows one line per slide. Settings › Rehearsals and the editor's Rehearsals… show
-     the runs next to the plan; "Use my average times as the plan" writes data-estimate in the editor (one undo step),
-     elsewhere it shows the numbers. The navigation (section 8) calls beforeNext and follow. */
+     the runs next to the plan; "Use my average times as the plan" writes data-estimate in the editor (one undo step;
+     Settings has it under Plan from). The navigation (section 8) calls beforeNext and follow. */
   const rehearsals = {
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
@@ -281,10 +281,12 @@
       slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
       this.markPicked(box);
       const actions = addNode(box, 'div', 'rehearsal-actions');
-      const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
-      usePlan.type = 'button';
-      usePlan.dataset.rehearsal = 'plan';
-      usePlan.addEventListener('click', () => this.usePlan(box, inEditor));
+      if (inEditor) {   // (Settings has it in the Time card: Plan from, round 172)
+        const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
+        usePlan.type = 'button';
+        usePlan.dataset.rehearsal = 'plan';
+        usePlan.addEventListener('click', () => this.usePlan(box));
+      }
       const clear = addNode(actions, 'button', '', ui('rehearse.clear'));
       clear.type = 'button';
       clear.dataset.rehearsal = 'clear';
@@ -446,51 +448,31 @@
         line.dataset.speaker = name;
       });
     },
-    /** "Use my average times as the plan": in the editor data-estimate of each slide (ONE undo step); elsewhere the
-        numbers, with a button that uses them in this browser (the time plan of Settings). */
-    usePlan(box, inEditor) {
+    /** "Use my average times as the plan" (the editor's Rehearsals…): the proposed plan, old → new per slide, with a button that writes it. */
+    usePlan(box) {
       const averages = this.averages(this.saved());
-      const slides = this.slideList(inEditor).filter(slide => hasOwn(averages, slide.name));
+      const slides = this.slideList(true).filter(slide => hasOwn(averages, slide.name));
       if (!slides.length) { showToast(authorUi('rehearse.noTimes')); return; }
       const changes = slides.filter(slide => slide.planSeconds !== averages[slide.name]);
       if (!changes.length) { showToast(authorUi('rehearse.planSame')); return; }
-      const inFile = inEditor && editorIsOpen();
-      const numbers = box.querySelector('.rehearsal-numbers');   // the proposed plan, old → new per slide, before anything changes
+      const numbers = box.querySelector('.rehearsal-numbers');
       numbers.innerHTML = '<p></p><ul></ul><button type="button"></button>';
-      numbers.querySelector('p').textContent = ui(inFile ? 'rehearse.planPreview' : 'rehearse.planNumbers', { seconds: this.passMs / 1000 });
+      numbers.querySelector('p').textContent = ui('rehearse.planPreview', { seconds: this.passMs / 1000 });
       changes.forEach(slide => {
         const item = document.createElement('li');
         item.textContent = ui('rehearse.planChange', { slide: slide.number + '. ' + slide.title, from: formatMinutesSeconds(slide.planSeconds), to: formatMinutesSeconds(averages[slide.name]) });
         numbers.querySelector('ul').appendChild(item);
       });
       const button = numbers.querySelector('button');
-      button.dataset.rehearsal = inFile ? 'write' : 'here';
-      button.textContent = ui(inFile ? (changes.length === 1 ? 'rehearse.writePlan1' : 'rehearse.writePlan') : 'rehearse.useHere', { count: changes.length });
-      button.addEventListener('click', () => (inFile ? this.writePlan(box, averages) : this.usePlanHere(averages)));
+      button.dataset.rehearsal = 'write';
+      button.textContent = ui(changes.length === 1 ? 'rehearse.writePlan1' : 'rehearse.writePlan', { count: changes.length });
+      button.addEventListener('click', () => {
+        if (!editorIsOpen()) return;
+        timePlan.setMany(averages, ui('rehearse.historyPlan'));   // (the file and this browser's plan, ONE undo step)
+        showToast(authorUi('rehearse.planWritten', { count: changes.length }));
+        this.renderView(box, true);
+      });
       numbers.hidden = false;
       button.focus();
-    },
-    /** The proposed plan into the editor's slides (data-estimate), ONE undo step. */
-    writePlan(box, averages) {
-      if (!editorIsOpen()) return;
-      const changing = editor.modelScenes().filter(scene => hasOwn(averages, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(averages[scene.getAttribute('data-name')]));
-      if (!changing.length) { showToast(authorUi('rehearse.planSame')); return; }
-      editor.nextLabel = ui('rehearse.historyPlan');
-      try {
-        editor.edit(() => changing.forEach(scene => {
-          scene.setAttribute('data-estimate', String(averages[scene.getAttribute('data-name')]));
-          editor.changedNodes.add(scene);
-        }));
-      } finally {
-        editor.nextLabel = null;
-      }
-      showToast(authorUi('rehearse.planWritten', { count: changing.length }));
-      this.renderView(box, true);
-    },
-    /** The proposed plan as this browser's time plan (Settings), outside the editor. */
-    usePlanHere(averages) {
-      showToast(authorUi('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
-      if (settingsPanel.isOpen()) settingsPanel.render();
-      updatePresenterView();
     },
   };

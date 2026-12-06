@@ -124,17 +124,15 @@
     return secondsByName;
   }
 
-  /** Sets the plan from { slide name -> seconds }; returns how many slides matched. */
+  /** Sets the plan from { slide name -> seconds } (in the editor ONE undo step); returns how many slides matched. */
   function applyPlanSeconds(secondsByName) {
-    let matched = 0;
-    scenes.forEach((scene, index) => {
-      if (!hasOwn(secondsByName, scene.dataset.name)) return;
+    const plan = {};
+    scenes.forEach(scene => {
       const seconds = Number(secondsByName[scene.dataset.name]);
-      if (Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) {
-        timePlan.set(index, Math.round(seconds));
-        matched++;
-      }
+      if (hasOwn(secondsByName, scene.dataset.name) && Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) plan[scene.dataset.name] = Math.round(seconds);
     });
+    const matched = Object.keys(plan).length;
+    if (matched) timePlan.setMany(plan);
     return matched;
   }
 
