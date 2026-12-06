@@ -17,6 +17,7 @@
       if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, ''));
       try { work(); } finally { if (command) this.nextLabel = null; }
     },
+    /** Runs a button's action by its name: the editor's own actions here, the rest by the part that knows it. */
     runActionNamed(action, button) {
       const actions = {
         undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true),
@@ -84,6 +85,7 @@
       if (parts.has('list')) this.renderSlideList();
       if (parts.has('panel')) this.renderPanel();
     },
+    /** The status bar: the file name, saved or not, and the open slide. */
     renderStatus() {
       if (!this.element) return;
       setPlainText(this.element.querySelector('.editor-file > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
@@ -210,6 +212,7 @@
       });
       list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
     },
+    /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {
       this.redrawParts.delete('list');
       const list = this.element.querySelector('.editor-slide-list');
@@ -354,6 +357,7 @@
         if (this.focusRegion(region)) return;
       }
     },
+    /** Puts the keyboard in a part of the editor (F6): 0 the slide, 1 the slide list, 2 the panel, 3 the menu bar, 4 the What's new card; false when that part is not on screen. */
     focusRegion(region, quiet) {
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')

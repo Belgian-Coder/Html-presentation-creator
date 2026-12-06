@@ -42,6 +42,7 @@
       });
       return { scenes, assets, animations };
     },
+    /** Import slides: the window that lists the slides of another file to add. */
     openImportDialog(html, fileName) {
       const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
       const { scenes, assets, animations } = this.foreignSlidesOf(other);
@@ -158,6 +159,7 @@
       this.select(first);
       showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },
+    /** The + Slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
     openTemplateDialog(changing) {
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
       const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true, icon: 'layoutTemplate' });   // the same window also shows the editor keys and the overview
@@ -324,6 +326,7 @@
       }, 0);
       return dialog;
     },
+    /** Closes the editor's window and gives the keyboard back. */
     closeDialog() {
       if (!this.element) return;
       layoutPreview.stop();
@@ -450,11 +453,13 @@
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
+    /** Folds or opens a section of the panel. */
     setFolded(head, folded) {
       head.querySelector(':scope > button').setAttribute('aria-expanded', String(!folded));
       head.toggleAttribute('data-folded', folded);
       if (head.nextElementSibling && head.nextElementSibling.matches('.editor-section')) head.nextElementSibling.hidden = folded;
     },
+    /** The sections folded in this browser, by name. */
     foldedSections() {
       try { return JSON.parse(localStorage.getItem('presentation-editor.folded') || '{}') || {}; } catch (e) { return {}; }
     },

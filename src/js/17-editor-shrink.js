@@ -25,6 +25,7 @@
       return Object.keys(assets).filter(name => /^data:image\/(png|jpeg|jpg|webp)[;,]/i.test(assets[name]) && String(assets[name]).length > this.MIN_SIZE && uses.has(name) && !mediaInventory.isUnused(uses.get(name)))
         .map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
     },
+    /** The picture type of a data: URL ("image/jpeg"). */
     mimeOf(dataUrl) { return ((/^data:(image\/[a-z0-9.+-]+)/i.exec(dataUrl) || [])[1] || '').toLowerCase().replace('image/jpg', 'image/jpeg'); },
     /** True for an animated PNG (an acTL chunk before the first IDAT, found by walking the whole file's chunks) or an animated WebP (an ANIM or ANMF chunk, or the animation flag). */
     isAnimated(bytes, mime) {
@@ -90,6 +91,7 @@
       this.drawView();
       this.calculate();
     },
+    /** Draws the Make pictures smaller view: the options and the list of pictures. */
     drawView() {
       const list = this.list, choice = this.options;
       const widthOption = (value, key) => '<option value="' + value + '"' + (choice.width === value ? ' selected' : '') + '>' + escapeHtml(ui(key)) + '</option>';
@@ -189,7 +191,9 @@
      this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
      (editorCanvas.replayImport), one undo step. A file too big for the storage is only named: the person chooses it again. */
   const editorHeldImports = {
+    /** The session storage key of the files held for after a reload. */
     key() { return SESSION_KEYS.heldImports; },
+    /** The files held for after a reload. */
     list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
     /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
     hold(replay, fileName, dataUrl) {

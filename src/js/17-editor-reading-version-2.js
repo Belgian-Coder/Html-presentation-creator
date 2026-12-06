@@ -3,19 +3,23 @@
 //@ where: editor-only
   /* ---- The comparison charts as tables: every item with its numbers as written, plus the change or gap where there is one ---- */
   Object.assign(readingVersion.EFFECT_READERS, {
+    /** A radar chart as a table. */
     radar(element, name) {   // (an item per row, a column per quality)
       const qualities = Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item));
       const rows = chartRows(element, qualities.length).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(qualities.map((quality, at) => row.tokens[at] || '')));
       return this.dataTableHtml(name, [ui('reading.colItem')].concat(qualities), rows);
     },
+    /** A slope chart as a table. */
     slope(element, name) {   // (from, to and the change)
       const rows = chartRows(element, 2).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.tokens[0], row.tokens[1], chartChange(row)]);
       return this.dataTableHtml(name, [ui('reading.colItem'), element.getAttribute('data-from') || ui('reading.colFrom'), element.getAttribute('data-to') || ui('reading.colTo'), ui('reading.colChange')], rows);
     },
+    /** A dumbbell chart as a table. */
     dumbbell(element, name) {   // (the two dots of each row and the gap between them)
       const rows = chartRows(element, 2).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.tokens[0], row.tokens[1], chartChange(row, true)]);
       return this.dataTableHtml(name, [ui('reading.colItem'), element.getAttribute('data-a') || ui('reading.colFirst'), element.getAttribute('data-b') || ui('reading.colSecond'), ui('reading.colGap')], rows);
     },
+    /** A bubble chart as a table. */
     bubble(element, name) {   // (x, y and size of each bubble; the quadrant lines in words)
       const rows = chartRows(element, 3).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(row.tokens.slice(0, 3)));
       const quadrant = (element.getAttribute('data-quadrant') || '').split(/[,;]\s*/);

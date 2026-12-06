@@ -61,6 +61,7 @@
      When the editor opens, every draft of this version is offered, newest first (loadModel). (Older editors kept
      'draft-<fingerprint>', or one 'draft' per deck id: offered the same way, the shared one only for this version.) ---- */
   const EDITOR_PAGE = Math.random().toString(36).slice(2, 10);   // this page load (after a reload its draft is another page's: offered)
+  /** The browser database key of this page's draft. */
   function draftKey() { return 'draft-' + fileFingerprint() + '~' + EDITOR_PAGE; }
   /** Pages that keep a draft say so every few seconds (a time in localStorage, until when this page counts as open; removed when the
       page is left): another page only offers or removes the drafts of pages that are gone. A hidden page may wake only once a minute. */
@@ -102,6 +103,7 @@
   };
   /** A draft's HTML text: drafts are kept as a Blob (a big file is not one huge string for the database); older ones are a string. */
   function draftText(draft) { return typeof draft.html === 'string' ? Promise.resolve(draft.html) : draft.html.text(); }
+  /** True for a stored draft. */
   function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {

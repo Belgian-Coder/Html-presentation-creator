@@ -66,7 +66,9 @@
       if (noPresenter) html = html.replace(markedPart('PRESENTER'), '');
       return html;
     },
+    /** True when this browser can write into a file on disk (and the page is not in a frame). */
     canWriteFiles() { return window.top === window && typeof window.showSaveFilePicker === 'function'; },
+    /** Asks where to save a file; null when cancelled. */
     async pickFile(suggestedName) {
       try {
         return await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
@@ -122,6 +124,7 @@
       }
       return pageText(new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML) === pageText(clone.outerHTML);
     },
+    /** True when the browser lets the editor write into `handle` (it may ask). */
     async allowWriting(handle) {
       try {
         if (await handle.queryPermission({ mode: 'readwrite' }) === 'granted') return true;
@@ -148,6 +151,7 @@
       deck.appendChild(notice);
       button.focus();
     },
+    /** Removes the notice that a save is taking long. */
     hideSaveStalled() { deck.querySelectorAll('.save-stalled').forEach(notice => notice.remove()); },
     /** Save (Ctrl+S): one at a time (runSave), into this file (Chrome / Edge), or as a download where the browser cannot write files. */
     save() { return this.runSave(() => this.saveNow()); },
@@ -197,6 +201,7 @@
       }
       this.renderStatus();
     },
+    /** The work of Save: into this file, or as a download where the browser cannot write files. */
     async saveNow() {
       editorCanvas.finishTyping();
       this.takeBrowserSettings();   // also what changed in Settings while the editor was open

@@ -26,6 +26,7 @@
       const described = /aria-describedby/.test(inputHtml) ? inputHtml : inputHtml.replace(/<(input|select|textarea)\b/, match => match + ' aria-describedby="' + id + '"');
       return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '">' + name + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
     },
+    /** The name of a transition as people read it. */
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */
     transitionGalleryHtml() {
@@ -73,6 +74,7 @@
       };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(mount, { timeout: 250 }); else setTimeout(mount, 0);
     },
+    /** The Slide tab: title, name, time, transition, notes and the slide's other settings. */
     slidePanelHtml() {
       const scene = this.selected;
       if (!scene) return '';
@@ -108,6 +110,7 @@
       if (!this.slidePicks || this.slidePicks.size < 2) return null;
       return this.modelScenes().filter(scene => this.slidePicks.has(scene.getAttribute('data-name')));
     },
+    /** The label of a button that copies a setting to other slides: the picked slides, else every slide. */
     everySlideLabel(everyKey) {   // (everyKey: what it copies, "Same transition on every slide"; else "Use on every slide")
       const picked = this.pickedSlides();
       return picked ? ui('editor.useOnPicked', { count: picked.length }) : ui(everyKey || 'editor.useOnEverySlide');
@@ -169,6 +172,7 @@
       if (again) again.focus({ preventScroll: true });
       showToast(ui('editor.themeUsed', { name }) + (before && before !== name ? ' ' + ui('editor.themeBack', { name: before }) : ''));
     },
+    /** The All slides tab: title, timings, fonts, footer, number format and the deck's other settings. */
     deckPanelHtml() {
       const deckElement = this.model.getElementById('deck');
       const style = deckElement.getAttribute('style') || '';
@@ -208,6 +212,7 @@
       if (inLanguage) return inLanguage.join('\n');
       return Array.from(notes.querySelectorAll('p, li')).map(line => (line.hasAttribute('data-note-step') ? line.getAttribute('data-note-step') + ': ' : '') + line.textContent.trim()).join('\n');
     },
+    /** Writes the speaker notes from the Notes field ("2: text" lights up on click 2). */
     textToNotes(scene, text) {
       if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
       let notes = scene.querySelector(':scope > .speaker-notes');
@@ -228,6 +233,7 @@
         notes.appendChild(paragraph);
       });
     },
+    /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {
       const input = event.target;
       this.leftField = input;   // (Tab out of a field: the change comes after the keyboard left it; focusSignature)
@@ -238,6 +244,7 @@
       this.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
       try { this.onPanelChangeNamed(event); } finally { this.nextLabel = null; }
     },
+    /** Sends a panel change to the part it belongs to: the Code tab, the Slide tab, All slides, Copy to, or the element. */
     onPanelChangeNamed(event) {
       const input = event.target;
       if (editorTools.playStep >= 0) editorTools.stopPlaying();   // see runAction

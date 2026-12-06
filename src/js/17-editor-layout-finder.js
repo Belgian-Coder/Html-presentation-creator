@@ -42,6 +42,7 @@
     read(kind) {
       try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
     },
+    /** Remembers a list (favourites or recent) in this browser. */
     write(kind, names) {
       try { localStorage.setItem('presentation-editor.layout-' + kind, JSON.stringify(names)); } catch (e) { /* not remembered */ }
     },

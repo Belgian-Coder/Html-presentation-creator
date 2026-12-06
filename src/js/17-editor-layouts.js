@@ -21,6 +21,7 @@
      A list or grid that changes width, a drawer opening, a tab shown, a phone turned, scales its pictures again) */
   const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => { if (entry.target.matches('.editor-slide-list')) scaleSlideList(entry.target, [], true); else scaleThumbnailsNow(entry.target); })) : null;
   const watchedThumbnailLists = new WeakSet();
+  /** Scales every small slide picture in `container` to its box, now. */
   function scaleThumbnailsNow(container) {
     const boxes = [];
     (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass)
@@ -38,6 +39,7 @@
     boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
     boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
   }
+  /** Scales the small slide pictures in `container`, and again whenever it changes size. */
   function scaleThumbnails(container) {
     if (!container) return;
     scaleThumbnailsNow(container);
@@ -90,6 +92,7 @@
     return label;
   }
 
+  /** Writes the numbers of the slide banner comments again, in slide order. */
   function renumberSlideBanners(documentNode) {
     const stageElement = documentNode.getElementById('stage');
     if (!stageElement) return;

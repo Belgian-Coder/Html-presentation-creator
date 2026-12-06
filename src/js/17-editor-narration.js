@@ -211,6 +211,7 @@
       const focused = document.activeElement;
       if (focused.disabled) this.box.querySelector('[data-narr="' + (step > 0 ? 'prev-slide' : 'next-slide') + '"]').focus();   // (the button at the end of the row: the keyboard stays in the window)
     },
+    /** A button in the Narration window. */
     onClick(what) {
       if (what === 'prev-slide') this.goToSlide(-1);
       else if (what === 'next-slide') this.goToSlide(1);

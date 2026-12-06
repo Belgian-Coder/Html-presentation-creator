@@ -71,6 +71,7 @@
       this.note = ui('editor.narrationClickMarked', { number: this.steps.length, total, time: this.secondsText(time) });
       this.draw();
     },
+    /** Stops recording: the take is kept (recorded). */
     stop() {
       if (this.state !== 'recording' || !this.recorder) return;
       this.stoppedAt = performance.now();
@@ -99,6 +100,7 @@
       const latest = Math.max(0, Math.round((length - 0.5) * 10) / 10);   // (a step marked at the very end still shows before the sound ends)
       this.keep(dataUrl, length, marked.map(time => Math.min(time, latest)), 'editor.narrationHistory');
     },
+    /** A file's data as a data: URL. */
     readAsDataUrl(blob) {
       return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
     },
@@ -201,6 +203,7 @@
         }).catch(() => showToast(ui('editor.narrationCaptionsBad')));
       });
     },
+    /** Removes the captions file of this slide's narration (one undo step). */
     removeCaptions() {
       const slide = this.sceneNow();
       if (!slide || !slide.hasAttribute(this.at('data-narration-captions'))) return;
@@ -220,6 +223,7 @@
       }
       return this.player;
     },
+    /** Plays or pauses the preview of this slide's narration. */
     togglePlay() {
       if (this.player && !this.player.paused) { this.player.pause(); return; }
       if (!this.readyPlayer()) return;
@@ -229,6 +233,7 @@
       const follow = () => { if (this.player && !this.player.paused && this.box && this.box.isConnected) { this.paintWave(); requestAnimationFrame(follow); } };   // (the playhead moves smoothly)
       requestAnimationFrame(follow);
     },
+    /** Stops the preview and lets its sound go. */
     stopPlayer() {
       if (!this.player) return;
       this.player.pause();

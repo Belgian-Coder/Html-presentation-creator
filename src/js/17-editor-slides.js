@@ -15,6 +15,7 @@
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
       }
     },
+    /** The place of the open slide in the list. */
     selectedIndex() { return this.modelScenes().indexOf(this.selected); },
     /** Whether a heading of a slide just made from a layout still holds the layout's example words (each text in it is one, in English or the slide language). */
     isSampleHeading(heading) {
@@ -24,6 +25,7 @@
       while (walker.nextNode()) { const text = walker.currentNode.nodeValue.replace(/\s+/g, ' ').trim(); if (text) texts.push(text); }
       return texts.length > 0 && texts.every(text => known.has(text) || editorTools.isSampleText(text));
     },
+    /** Puts a copy of `source` (a layout or a slide) after `after` in the model; returns the new slide. */
     insertSlide(source, after) {
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
@@ -56,6 +58,7 @@
       placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
+    /** The END OF THE SLIDES comment: new slides go above it. */
     endOfSlidesMarker() {
       return Array.from(this.modelStage().childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
     },
@@ -151,6 +154,7 @@
         editorLanguages.addToNotes(notes, unplaced);
       }
     },
+    /** Adds a slide made from `source` after the open one (one undo step) and opens it. */
     addSlide(source) {
       let added = null;
       this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
@@ -204,6 +208,7 @@
       this.select(added);
       showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy', { label: ui('editor.undo'), run: () => editor.undo() });   // (the copy is the slide you see now)
     },
+    /** Deletes the open slide, or the picked slides (one undo step); one slide always stays. */
     deleteSlide() {
       if (!this.selected) return;
       const scenesBefore = this.modelScenes();
@@ -269,6 +274,7 @@
         return [item, from === undefined || (!seen(from) && !seen(to)) ? 0 : from - to];
       }).forEach(([item, shift]) => { if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' }); });
     },
+    /** Moves the open slide `steps` places up or down. */
     moveSelectedBy(steps) {
       const list = this.modelScenes();
       const index = list.indexOf(this.selected);

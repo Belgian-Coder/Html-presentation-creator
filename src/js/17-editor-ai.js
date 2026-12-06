@@ -116,6 +116,7 @@
     },
     /** The options a state is asked with for `api` (the Translator: from the language to French, or English). */
     wantFor(api, language = this.language()) { return api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {}; },
+    /** The key of a known state: the API and the options it was asked with. */
     keyOf(api, language, want) { return api + ' ' + JSON.stringify(aiOptionsFor(api, language, want)); },
     /** The state already known (from `check`): a state, 'missing', or '' when not asked yet. */
     known(api, language = this.language(), want = {}) { return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing'; },
@@ -292,6 +293,7 @@
      needs an instruction first). The result streams into a text field the person may still change; Cancel or Esc stops it. */
   const aiPreview = {
     controller: null,
+    /** Opens the window of one AI task: its fields, the result and its buttons. */
     open(task) {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(task.title, { icon: 'star' });

@@ -134,7 +134,9 @@
     cleanWords(value) {
       return String(value).split('\n').map(line => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n').replace(/-->/g, '->').slice(0, mediaCaptions.MAX_CHARS);
     },
+    /** The rows of the captions list in the open window. */
     rows() { return this.box ? Array.from(this.box.querySelectorAll('.capedit-list > li')) : []; },
+    /** The field `name` (start, end, text) of a captions row. */
     field(row, name) { return row.querySelector('[data-field="' + name + '"]'); },
 
     /** The window for the captions of `media`. */
@@ -237,6 +239,7 @@
       const warned = this.box ? this.box.querySelectorAll('.capedit-row.has-warn').length : 0;
       return ui('capEdit.count', { count: this.rows().length }) + (warned ? ' ' + ui('capEdit.warnings', { count: warned }) : '');
     },
+    /** The status line under the list: `words`, marked as a problem when `bad`. */
     setStatus(words, bad) {
       const line = this.box && this.box.querySelector('.capedit-status');
       if (!line) return;
@@ -313,6 +316,7 @@
       this.setStatus(this.countText(), false);
       this.showCaption();
     },
+    /** A button in the captions window: add a caption, save, play or delete a row. */
     onClick(event) {
       const button = event.target.closest('[data-cap]');
       if (!button || !this.box || !this.box.contains(button)) return;

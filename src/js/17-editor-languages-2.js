@@ -26,6 +26,7 @@
       const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
       return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
     },
+    /** Adds a language to the deck (one undo step); false when the code is wrong or already there. */
     addLanguage(codeText, nameText) {
       const code = this.codeOf(codeText);
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
@@ -40,6 +41,7 @@
       if (!this.isOpen()) showToast(ui('editor.langAdded', { name }));   // (the Translations window shows the new language itself)
       return true;
     },
+    /** Removes a language and all its translations, after asking (one undo step). */
     removeLanguage(code) {
       const entry = this.list().find(item => item.code === code);
       if (!entry || !askToConfirm(ui('editor.transRemoveAsk', { name: entry.name }))) return;
@@ -251,7 +253,9 @@
         list.appendChild(item);
       });
     },
+    /** The status line of the Translations window. */
     say(words) { const line = this.box && this.box.querySelector('.trans-status'); if (line) line.textContent = words; },
+    /** A button in the Translations window. */
     onClick(event) {
       const button = event.target.closest && event.target.closest('[data-trans]');
       if (!button || button.type === 'checkbox') return;
@@ -272,6 +276,7 @@
       else if (name === 'xliff') this.exportFile('xliff');
       else if (name === 'import') editorCanvas.pickFile('.csv,.xlf,.xliff,.txt,text/csv,application/xml,text/xml', file => file.text().then(text => this.importText(text, file.name)).catch(() => showToast(ui('editor.transImportBad'))));
     },
+    /** A field in the Translations window changed: the "only missing" filter, or a translation. */
     onChange(event) {
       const target = event.target;
       if (target.matches('[data-trans="missing"]')) { this.onlyMissing = target.checked; this.filterRows(); return; }
@@ -302,8 +307,11 @@
       return this.rowList.map(row => ({ slide: row.scene.getAttribute('data-name'), id: row.id, kind: row.kind, original: this.toText(row.kind, deckLanguages.readUnit(row.element)),
         translation: (value => value === null ? '' : this.toText(row.kind, value))(deckLanguages.translationOf(row.element, this.target)) }));
     },
+    /** One CSV cell: the text in double quotes. */
     csvCell(text) { return '"' + String(text).replace(/"/g, '""') + '"'; },
+    /** Text safe inside XML. */
     xmlText(text) { return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
+    /** Downloads the translations of the chosen language as CSV or XLIFF. */
     exportFile(format) {
       if (!this.target) return;
       const rows = this.fileRows(), base = currentFileName().replace(/\.html?$/i, '') + '-' + this.target;

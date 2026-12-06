@@ -32,6 +32,7 @@
         onlyB: listB.filter(scene => !namesA.has(nameOf(scene))),
       };
     },
+    /** The planned seconds of a list of slides. */
     compareSeconds(list) { return list.reduce((sum, scene) => sum + this.secondsOf(scene), 0); },
     /** The comparison block under the versions: two pickers, the times, then the slides in groups. */
     compareHtml() {
@@ -94,6 +95,7 @@
 
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
+    /** Opens the Talk versions window. */
     open() {
       editor.openDialog(ui('route.title'), { done: true, icon: 'route' });
       this.render();
@@ -160,6 +162,7 @@
       const routes = this.routes();
       return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
+    /** A click in the Talk versions window. */
     onClick(event) {
       if (this.onFitClick(event) || this.onCompareClick(event)) return;
       const pick = event.target.closest('[data-route-pick]');
@@ -206,6 +209,7 @@
       route.order = true;
       this.save(routes, 'route.historyOrder');
     },
+    /** A field in the Talk versions window changed. */
     onChange(event) {
       if (this.onFitChange(event) || this.onCompareChange(event)) return;
       const input = event.target;

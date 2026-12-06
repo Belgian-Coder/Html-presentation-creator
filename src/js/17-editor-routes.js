@@ -96,6 +96,7 @@
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
     fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot: the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
+    /** The deck element of the editor's file. */
     deckElement() { return editor.model.getElementById('deck'); },
     /** The versions of the editor's file. */
     routes() { return talkRoutes.parse(this.deckElement()); },
@@ -154,6 +155,7 @@
     },
     /** A version's slides that are played (a slide marked Skip is in the list but not presented). */
     playedOf(route) { return this.scenesOf(route).filter(scene => !scene.hasAttribute('data-skip')); },
+    /** The planned seconds of a slide. */
     secondsOf(scene) { return plannedSeconds(scene); },
     /** "9:30 of 10:00 · 0:30 to spare" (or "too long"), and whether it is over. */
     timeText(seconds, minutes) {

@@ -47148,6 +47148,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      When the editor opens, every draft of this version is offered, newest first (loadModel). (Older editors kept
      'draft-<fingerprint>', or one 'draft' per deck id: offered the same way, the shared one only for this version.) ---- */
   const EDITOR_PAGE = Math.random().toString(36).slice(2, 10);   // this page load (after a reload its draft is another page's: offered)
+  /** The browser database key of this page's draft. */
   function draftKey() { return 'draft-' + fileFingerprint() + '~' + EDITOR_PAGE; }
   /** Pages that keep a draft say so every few seconds (a time in localStorage, until when this page counts as open; removed when the
       page is left): another page only offers or removes the drafts of pages that are gone. A hidden page may wake only once a minute. */
@@ -47189,6 +47190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /** A draft's HTML text: drafts are kept as a Blob (a big file is not one huge string for the database); older ones are a string. */
   function draftText(draft) { return typeof draft.html === 'string' ? Promise.resolve(draft.html) : draft.html.text(); }
+  /** True for a stored draft. */
   function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
@@ -47883,6 +47885,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
     fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot: the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
+    /** The deck element of the editor's file. */
     deckElement() { return editor.model.getElementById('deck'); },
     /** The versions of the editor's file. */
     routes() { return talkRoutes.parse(this.deckElement()); },
@@ -47941,6 +47944,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A version's slides that are played (a slide marked Skip is in the list but not presented). */
     playedOf(route) { return this.scenesOf(route).filter(scene => !scene.hasAttribute('data-skip')); },
+    /** The planned seconds of a slide. */
     secondsOf(scene) { return plannedSeconds(scene); },
     /** "9:30 of 10:00 · 0:30 to spare" (or "too long"), and whether it is over. */
     timeText(seconds, minutes) {
@@ -48192,6 +48196,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         onlyB: listB.filter(scene => !namesA.has(nameOf(scene))),
       };
     },
+    /** The planned seconds of a list of slides. */
     compareSeconds(list) { return list.reduce((sum, scene) => sum + this.secondsOf(scene), 0); },
     /** The comparison block under the versions: two pickers, the times, then the slides in groups. */
     compareHtml() {
@@ -48254,6 +48259,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
+    /** Opens the Talk versions window. */
     open() {
       editor.openDialog(ui('route.title'), { done: true, icon: 'route' });
       this.render();
@@ -48320,6 +48326,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const routes = this.routes();
       return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
+    /** A click in the Talk versions window. */
     onClick(event) {
       if (this.onFitClick(event) || this.onCompareClick(event)) return;
       const pick = event.target.closest('[data-route-pick]');
@@ -48366,6 +48373,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       route.order = true;
       this.save(routes, 'route.historyOrder');
     },
+    /** A field in the Talk versions window changed. */
     onChange(event) {
       if (this.onFitChange(event) || this.onCompareChange(event)) return;
       const input = event.target;
@@ -48730,6 +48738,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
       this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
     },
+    /** Writes the planned length of the talk on the model's deck (no minutes: removes it). */
     setTalkAttribute(minutes) {
       const deckElement = this.model.getElementById('deck');
       if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes');
@@ -49009,7 +49018,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (noPresenter) html = html.replace(markedPart('PRESENTER'), '');
       return html;
     },
+    /** True when this browser can write into a file on disk (and the page is not in a frame). */
     canWriteFiles() { return window.top === window && typeof window.showSaveFilePicker === 'function'; },
+    /** Asks where to save a file; null when cancelled. */
     async pickFile(suggestedName) {
       try {
         return await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
@@ -49065,6 +49076,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return pageText(new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML) === pageText(clone.outerHTML);
     },
+    /** True when the browser lets the editor write into `handle` (it may ask). */
     async allowWriting(handle) {
       try {
         if (await handle.queryPermission({ mode: 'readwrite' }) === 'granted') return true;
@@ -49091,6 +49103,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.appendChild(notice);
       button.focus();
     },
+    /** Removes the notice that a save is taking long. */
     hideSaveStalled() { deck.querySelectorAll('.save-stalled').forEach(notice => notice.remove()); },
     /** Save (Ctrl+S): one at a time (runSave), into this file (Chrome / Edge), or as a download where the browser cannot write files. */
     save() { return this.runSave(() => this.saveNow()); },
@@ -49140,6 +49153,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.renderStatus();
     },
+    /** The work of Save: into this file, or as a download where the browser cannot write files. */
     async saveNow() {
       editorCanvas.finishTyping();
       this.takeBrowserSettings();   // also what changed in Settings while the editor was open
@@ -49797,6 +49811,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
       }
     },
+    /** The place of the open slide in the list. */
     selectedIndex() { return this.modelScenes().indexOf(this.selected); },
     /** Whether a heading of a slide just made from a layout still holds the layout's example words (each text in it is one, in English or the slide language). */
     isSampleHeading(heading) {
@@ -49806,6 +49821,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       while (walker.nextNode()) { const text = walker.currentNode.nodeValue.replace(/\s+/g, ' ').trim(); if (text) texts.push(text); }
       return texts.length > 0 && texts.every(text => known.has(text) || editorTools.isSampleText(text));
     },
+    /** Puts a copy of `source` (a layout or a slide) after `after` in the model; returns the new slide. */
     insertSlide(source, after) {
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
@@ -49838,6 +49854,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
+    /** The END OF THE SLIDES comment: new slides go above it. */
     endOfSlidesMarker() {
       return Array.from(this.modelStage().childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
     },
@@ -49933,6 +49950,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorLanguages.addToNotes(notes, unplaced);
       }
     },
+    /** Adds a slide made from `source` after the open one (one undo step) and opens it. */
     addSlide(source) {
       let added = null;
       this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
@@ -49986,6 +50004,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.select(added);
       showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy', { label: ui('editor.undo'), run: () => editor.undo() });   // (the copy is the slide you see now)
     },
+    /** Deletes the open slide, or the picked slides (one undo step); one slide always stays. */
     deleteSlide() {
       if (!this.selected) return;
       const scenesBefore = this.modelScenes();
@@ -50051,6 +50070,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return [item, from === undefined || (!seen(from) && !seen(to)) ? 0 : from - to];
       }).forEach(([item, shift]) => { if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' }); });
     },
+    /** Moves the open slide `steps` places up or down. */
     moveSelectedBy(steps) {
       const list = this.modelScenes();
       const index = list.indexOf(this.selected);
@@ -50264,6 +50284,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, ''));
       try { work(); } finally { if (command) this.nextLabel = null; }
     },
+    /** Runs a button's action by its name: the editor's own actions here, the rest by the part that knows it. */
     runActionNamed(action, button) {
       const actions = {
         undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true),
@@ -50331,6 +50352,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (parts.has('list')) this.renderSlideList();
       if (parts.has('panel')) this.renderPanel();
     },
+    /** The status bar: the file name, saved or not, and the open slide. */
     renderStatus() {
       if (!this.element) return;
       setPlainText(this.element.querySelector('.editor-file > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
@@ -50457,6 +50479,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
     },
+    /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {
       this.redrawParts.delete('list');
       const list = this.element.querySelector('.editor-slide-list');
@@ -50601,6 +50624,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.focusRegion(region)) return;
       }
     },
+    /** Puts the keyboard in a part of the editor (F6): 0 the slide, 1 the slide list, 2 the panel, 3 the menu bar, 4 the What's new card; false when that part is not on screen. */
     focusRegion(region, quiet) {
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')
@@ -50687,6 +50711,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return { scenes, assets, animations };
     },
+    /** Import slides: the window that lists the slides of another file to add. */
     openImportDialog(html, fileName) {
       const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
       const { scenes, assets, animations } = this.foreignSlidesOf(other);
@@ -50803,6 +50828,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.select(first);
       showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },
+    /** The + Slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
     openTemplateDialog(changing) {
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
       const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true, icon: 'layoutTemplate' });   // the same window also shows the editor keys and the overview
@@ -50969,6 +50995,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, 0);
       return dialog;
     },
+    /** Closes the editor's window and gives the keyboard back. */
     closeDialog() {
       if (!this.element) return;
       layoutPreview.stop();
@@ -51095,11 +51122,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
+    /** Folds or opens a section of the panel. */
     setFolded(head, folded) {
       head.querySelector(':scope > button').setAttribute('aria-expanded', String(!folded));
       head.toggleAttribute('data-folded', folded);
       if (head.nextElementSibling && head.nextElementSibling.matches('.editor-section')) head.nextElementSibling.hidden = folded;
     },
+    /** The sections folded in this browser, by name. */
     foldedSections() {
       try { return JSON.parse(localStorage.getItem('presentation-editor.folded') || '{}') || {}; } catch (e) { return {}; }
     },
@@ -51127,6 +51156,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const described = /aria-describedby/.test(inputHtml) ? inputHtml : inputHtml.replace(/<(input|select|textarea)\b/, match => match + ' aria-describedby="' + id + '"');
       return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '">' + name + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
     },
+    /** The name of a transition as people read it. */
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */
     transitionGalleryHtml() {
@@ -51174,6 +51204,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(mount, { timeout: 250 }); else setTimeout(mount, 0);
     },
+    /** The Slide tab: title, name, time, transition, notes and the slide's other settings. */
     slidePanelHtml() {
       const scene = this.selected;
       if (!scene) return '';
@@ -51209,6 +51240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.slidePicks || this.slidePicks.size < 2) return null;
       return this.modelScenes().filter(scene => this.slidePicks.has(scene.getAttribute('data-name')));
     },
+    /** The label of a button that copies a setting to other slides: the picked slides, else every slide. */
     everySlideLabel(everyKey) {   // (everyKey: what it copies, "Same transition on every slide"; else "Use on every slide")
       const picked = this.pickedSlides();
       return picked ? ui('editor.useOnPicked', { count: picked.length }) : ui(everyKey || 'editor.useOnEverySlide');
@@ -51270,6 +51302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (again) again.focus({ preventScroll: true });
       showToast(ui('editor.themeUsed', { name }) + (before && before !== name ? ' ' + ui('editor.themeBack', { name: before }) : ''));
     },
+    /** The All slides tab: title, timings, fonts, footer, number format and the deck's other settings. */
     deckPanelHtml() {
       const deckElement = this.model.getElementById('deck');
       const style = deckElement.getAttribute('style') || '';
@@ -51309,6 +51342,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (inLanguage) return inLanguage.join('\n');
       return Array.from(notes.querySelectorAll('p, li')).map(line => (line.hasAttribute('data-note-step') ? line.getAttribute('data-note-step') + ': ' : '') + line.textContent.trim()).join('\n');
     },
+    /** Writes the speaker notes from the Notes field ("2: text" lights up on click 2). */
     textToNotes(scene, text) {
       if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
       let notes = scene.querySelector(':scope > .speaker-notes');
@@ -51329,6 +51363,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         notes.appendChild(paragraph);
       });
     },
+    /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {
       const input = event.target;
       this.leftField = input;   // (Tab out of a field: the change comes after the keyboard left it; focusSignature)
@@ -51339,6 +51374,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
       try { this.onPanelChangeNamed(event); } finally { this.nextLabel = null; }
     },
+    /** Sends a panel change to the part it belongs to: the Code tab, the Slide tab, All slides, Copy to, or the element. */
     onPanelChangeNamed(event) {
       const input = event.target;
       if (editorTools.playStep >= 0) editorTools.stopPlaying();   // see runAction
@@ -51610,6 +51646,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A list or grid that changes width, a drawer opening, a tab shown, a phone turned, scales its pictures again) */
   const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => { if (entry.target.matches('.editor-slide-list')) scaleSlideList(entry.target, [], true); else scaleThumbnailsNow(entry.target); })) : null;
   const watchedThumbnailLists = new WeakSet();
+  /** Scales every small slide picture in `container` to its box, now. */
   function scaleThumbnailsNow(container) {
     const boxes = [];
     (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass)
@@ -51627,6 +51664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
     boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
   }
+  /** Scales the small slide pictures in `container`, and again whenever it changes size. */
   function scaleThumbnails(container) {
     if (!container) return;
     scaleThumbnailsNow(container);
@@ -51679,6 +51717,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return label;
   }
 
+  /** Writes the numbers of the slide banner comments again, in slide order. */
   function renumberSlideBanners(documentNode) {
     const stageElement = documentNode.getElementById('stage');
     if (!stageElement) return;
@@ -51865,6 +51904,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     read(kind) {
       try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
     },
+    /** Remembers a list (favourites or recent) in this browser. */
     write(kind, names) {
       try { localStorage.setItem('presentation-editor.layout-' + kind, JSON.stringify(names)); } catch (e) { /* not remembered */ }
     },
@@ -53405,19 +53445,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The comparison charts as tables: every item with its numbers as written, plus the change or gap where there is one ---- */
   Object.assign(readingVersion.EFFECT_READERS, {
+    /** A radar chart as a table. */
     radar(element, name) {   // (an item per row, a column per quality)
       const qualities = Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item));
       const rows = chartRows(element, qualities.length).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(qualities.map((quality, at) => row.tokens[at] || '')));
       return this.dataTableHtml(name, [ui('reading.colItem')].concat(qualities), rows);
     },
+    /** A slope chart as a table. */
     slope(element, name) {   // (from, to and the change)
       const rows = chartRows(element, 2).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.tokens[0], row.tokens[1], chartChange(row)]);
       return this.dataTableHtml(name, [ui('reading.colItem'), element.getAttribute('data-from') || ui('reading.colFrom'), element.getAttribute('data-to') || ui('reading.colTo'), ui('reading.colChange')], rows);
     },
+    /** A dumbbell chart as a table. */
     dumbbell(element, name) {   // (the two dots of each row and the gap between them)
       const rows = chartRows(element, 2).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.tokens[0], row.tokens[1], chartChange(row, true)]);
       return this.dataTableHtml(name, [ui('reading.colItem'), element.getAttribute('data-a') || ui('reading.colFirst'), element.getAttribute('data-b') || ui('reading.colSecond'), ui('reading.colGap')], rows);
     },
+    /** A bubble chart as a table. */
     bubble(element, name) {   // (x, y and size of each bubble; the quadrant lines in words)
       const rows = chartRows(element, 3).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(row.tokens.slice(0, 3)));
       const quadrant = (element.getAttribute('data-quadrant') || '').split(/[,;]\s*/);
@@ -53563,7 +53607,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cleanWords(value) {
       return String(value).split('\n').map(line => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n').replace(/-->/g, '->').slice(0, mediaCaptions.MAX_CHARS);
     },
+    /** The rows of the captions list in the open window. */
     rows() { return this.box ? Array.from(this.box.querySelectorAll('.capedit-list > li')) : []; },
+    /** The field `name` (start, end, text) of a captions row. */
     field(row, name) { return row.querySelector('[data-field="' + name + '"]'); },
 
     /** The window for the captions of `media`. */
@@ -53666,6 +53712,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const warned = this.box ? this.box.querySelectorAll('.capedit-row.has-warn').length : 0;
       return ui('capEdit.count', { count: this.rows().length }) + (warned ? ' ' + ui('capEdit.warnings', { count: warned }) : '');
     },
+    /** The status line under the list: `words`, marked as a problem when `bad`. */
     setStatus(words, bad) {
       const line = this.box && this.box.querySelector('.capedit-status');
       if (!line) return;
@@ -53742,6 +53789,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.setStatus(this.countText(), false);
       this.showCaption();
     },
+    /** A button in the captions window: add a caption, save, play or delete a row. */
     onClick(event) {
       const button = event.target.closest('[data-cap]');
       if (!button || !this.box || !this.box.contains(button)) return;
@@ -53863,9 +53911,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The model's languages ---- */
     /** The language of the slides as written. */
     originalCode() { return (editor.model.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase(); },
+    /** The name of the original language. */
     originalName() { return LANGUAGE_NAMES[this.originalCode()] || this.originalCode(); },
     /** The languages of the deck besides the original: [{ code, name }]. */
     list() { return deckLanguages.parse(editor.model.getElementById('deck')).filter(entry => entry.code !== this.originalCode()); },
+    /** The name of a language of the deck ('' : the original). */
     nameOf(code) { const entry = this.list().find(item => item.code === code); return entry ? entry.name : code ? (LANGUAGE_NAMES[code] || code) : this.originalName(); },
     /** Writes the list into the model (not an undo step by itself: the caller makes one). */
     writeList(list) {
@@ -53877,6 +53927,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.chosen === null) this.chosen = deckLanguages.code || '';
       return this.chosen;
     },
+    /** True while the Translations window is open. */
     isOpen() { return !!this.box && !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && this.box.isConnected; },
 
     /* ---- What can be translated ---- */
@@ -54243,6 +54294,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
       return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
     },
+    /** Adds a language to the deck (one undo step); false when the code is wrong or already there. */
     addLanguage(codeText, nameText) {
       const code = this.codeOf(codeText);
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
@@ -54257,6 +54309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.isOpen()) showToast(ui('editor.langAdded', { name }));   // (the Translations window shows the new language itself)
       return true;
     },
+    /** Removes a language and all its translations, after asking (one undo step). */
     removeLanguage(code) {
       const entry = this.list().find(item => item.code === code);
       if (!entry || !askToConfirm(ui('editor.transRemoveAsk', { name: entry.name }))) return;
@@ -54468,7 +54521,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         list.appendChild(item);
       });
     },
+    /** The status line of the Translations window. */
     say(words) { const line = this.box && this.box.querySelector('.trans-status'); if (line) line.textContent = words; },
+    /** A button in the Translations window. */
     onClick(event) {
       const button = event.target.closest && event.target.closest('[data-trans]');
       if (!button || button.type === 'checkbox') return;
@@ -54489,6 +54544,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (name === 'xliff') this.exportFile('xliff');
       else if (name === 'import') editorCanvas.pickFile('.csv,.xlf,.xliff,.txt,text/csv,application/xml,text/xml', file => file.text().then(text => this.importText(text, file.name)).catch(() => showToast(ui('editor.transImportBad'))));
     },
+    /** A field in the Translations window changed: the "only missing" filter, or a translation. */
     onChange(event) {
       const target = event.target;
       if (target.matches('[data-trans="missing"]')) { this.onlyMissing = target.checked; this.filterRows(); return; }
@@ -54519,8 +54575,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.rowList.map(row => ({ slide: row.scene.getAttribute('data-name'), id: row.id, kind: row.kind, original: this.toText(row.kind, deckLanguages.readUnit(row.element)),
         translation: (value => value === null ? '' : this.toText(row.kind, value))(deckLanguages.translationOf(row.element, this.target)) }));
     },
+    /** One CSV cell: the text in double quotes. */
     csvCell(text) { return '"' + String(text).replace(/"/g, '""') + '"'; },
+    /** Text safe inside XML. */
     xmlText(text) { return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
+    /** Downloads the translations of the chosen language as CSV or XLIFF. */
     exportFile(format) {
       if (!this.target) return;
       const rows = this.fileRows(), base = currentFileName().replace(/\.html?$/i, '') + '-' + this.target;
@@ -55439,6 +55498,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const focused = document.activeElement;
       if (focused.disabled) this.box.querySelector('[data-narr="' + (step > 0 ? 'prev-slide' : 'next-slide') + '"]').focus();   // (the button at the end of the row: the keyboard stays in the window)
     },
+    /** A button in the Narration window. */
     onClick(what) {
       if (what === 'prev-slide') this.goToSlide(-1);
       else if (what === 'next-slide') this.goToSlide(1);
@@ -55681,6 +55741,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.note = ui('editor.narrationClickMarked', { number: this.steps.length, total, time: this.secondsText(time) });
       this.draw();
     },
+    /** Stops recording: the take is kept (recorded). */
     stop() {
       if (this.state !== 'recording' || !this.recorder) return;
       this.stoppedAt = performance.now();
@@ -55709,6 +55770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const latest = Math.max(0, Math.round((length - 0.5) * 10) / 10);   // (a step marked at the very end still shows before the sound ends)
       this.keep(dataUrl, length, marked.map(time => Math.min(time, latest)), 'editor.narrationHistory');
     },
+    /** A file's data as a data: URL. */
     readAsDataUrl(blob) {
       return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
     },
@@ -55811,6 +55873,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }).catch(() => showToast(ui('editor.narrationCaptionsBad')));
       });
     },
+    /** Removes the captions file of this slide's narration (one undo step). */
     removeCaptions() {
       const slide = this.sceneNow();
       if (!slide || !slide.hasAttribute(this.at('data-narration-captions'))) return;
@@ -55830,6 +55893,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return this.player;
     },
+    /** Plays or pauses the preview of this slide's narration. */
     togglePlay() {
       if (this.player && !this.player.paused) { this.player.pause(); return; }
       if (!this.readyPlayer()) return;
@@ -55839,6 +55903,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const follow = () => { if (this.player && !this.player.paused && this.box && this.box.isConnected) { this.paintWave(); requestAnimationFrame(follow); } };   // (the playhead moves smoothly)
       requestAnimationFrame(follow);
     },
+    /** Stops the preview and lets its sound go. */
     stopPlayer() {
       if (!this.player) return;
       this.player.pause();
@@ -55963,6 +56028,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return Object.keys(assets).filter(name => /^data:image\/(png|jpeg|jpg|webp)[;,]/i.test(assets[name]) && String(assets[name]).length > this.MIN_SIZE && uses.has(name) && !mediaInventory.isUnused(uses.get(name)))
         .map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
     },
+    /** The picture type of a data: URL ("image/jpeg"). */
     mimeOf(dataUrl) { return ((/^data:(image\/[a-z0-9.+-]+)/i.exec(dataUrl) || [])[1] || '').toLowerCase().replace('image/jpg', 'image/jpeg'); },
     /** True for an animated PNG (an acTL chunk before the first IDAT, found by walking the whole file's chunks) or an animated WebP (an ANIM or ANMF chunk, or the animation flag). */
     isAnimated(bytes, mime) {
@@ -56028,6 +56094,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.drawView();
       this.calculate();
     },
+    /** Draws the Make pictures smaller view: the options and the list of pictures. */
     drawView() {
       const list = this.list, choice = this.options;
       const widthOption = (value, key) => '<option value="' + value + '"' + (choice.width === value ? ' selected' : '') + '>' + escapeHtml(ui(key)) + '</option>';
@@ -56127,7 +56194,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
      (editorCanvas.replayImport), one undo step. A file too big for the storage is only named: the person chooses it again. */
   const editorHeldImports = {
+    /** The session storage key of the files held for after a reload. */
     key() { return SESSION_KEYS.heldImports; },
+    /** The files held for after a reload. */
     list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
     /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
     hold(replay, fileName, dataUrl) {
@@ -56263,6 +56332,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The options a state is asked with for `api` (the Translator: from the language to French, or English). */
     wantFor(api, language = this.language()) { return api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {}; },
+    /** The key of a known state: the API and the options it was asked with. */
     keyOf(api, language, want) { return api + ' ' + JSON.stringify(aiOptionsFor(api, language, want)); },
     /** The state already known (from `check`): a state, 'missing', or '' when not asked yet. */
     known(api, language = this.language(), want = {}) { return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing'; },
@@ -56439,6 +56509,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      needs an instruction first). The result streams into a text field the person may still change; Cancel or Esc stops it. */
   const aiPreview = {
     controller: null,
+    /** Opens the window of one AI task: its fields, the result and its buttons. */
     open(task) {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(task.title, { icon: 'star' });
@@ -57849,6 +57920,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.querySelector('[data-ai="ask"]').disabled = true;
       });
     },
+    /** Stops the question on its way to the model. */
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
     /** Asks the model, checks its answer, hands problems back (at most twice), then lists the actions. */
     async ask(box, request) {
@@ -57913,6 +57985,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (action.type === 'suggestChart') return ui('ai.actChart', { title: short(action.title), count: action.data.length });
       return ui('ai.actTranslate', { language: LANGUAGE_NAMES[action.language] || action.language });
     },
+    /** Lists the model's proposed actions, each with a tick box, and the buttons to apply them. */
     drawActions(box) {
       const result = this.result, list = box.querySelector('.ai-actions');
       if (!result) return;

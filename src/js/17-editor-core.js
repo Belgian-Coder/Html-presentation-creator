@@ -310,6 +310,7 @@
       (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
       this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
     },
+    /** Writes the planned length of the talk on the model's deck (no minutes: removes it). */
     setTalkAttribute(minutes) {
       const deckElement = this.model.getElementById('deck');
       if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes');

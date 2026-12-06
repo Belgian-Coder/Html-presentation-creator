@@ -273,6 +273,7 @@
         box.querySelector('[data-ai="ask"]').disabled = true;
       });
     },
+    /** Stops the question on its way to the model. */
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
     /** Asks the model, checks its answer, hands problems back (at most twice), then lists the actions. */
     async ask(box, request) {
@@ -337,6 +338,7 @@
       if (action.type === 'suggestChart') return ui('ai.actChart', { title: short(action.title), count: action.data.length });
       return ui('ai.actTranslate', { language: LANGUAGE_NAMES[action.language] || action.language });
     },
+    /** Lists the model's proposed actions, each with a tick box, and the buttons to apply them. */
     drawActions(box) {
       const result = this.result, list = box.querySelector('.ai-actions');
       if (!result) return;

@@ -25,9 +25,11 @@
     /* ---- The model's languages ---- */
     /** The language of the slides as written. */
     originalCode() { return (editor.model.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase(); },
+    /** The name of the original language. */
     originalName() { return LANGUAGE_NAMES[this.originalCode()] || this.originalCode(); },
     /** The languages of the deck besides the original: [{ code, name }]. */
     list() { return deckLanguages.parse(editor.model.getElementById('deck')).filter(entry => entry.code !== this.originalCode()); },
+    /** The name of a language of the deck ('' : the original). */
     nameOf(code) { const entry = this.list().find(item => item.code === code); return entry ? entry.name : code ? (LANGUAGE_NAMES[code] || code) : this.originalName(); },
     /** Writes the list into the model (not an undo step by itself: the caller makes one). */
     writeList(list) {
@@ -39,6 +41,7 @@
       if (this.chosen === null) this.chosen = deckLanguages.code || '';
       return this.chosen;
     },
+    /** True while the Translations window is open. */
     isOpen() { return !!this.box && !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && this.box.isConnected; },
 
     /* ---- What can be translated ---- */
