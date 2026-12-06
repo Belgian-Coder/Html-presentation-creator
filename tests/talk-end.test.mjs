@@ -56,4 +56,5 @@ test('talkTimeText: the talk time against the plan, ahead or behind', () => {
   assert.deepEqual(text(1200000)(1300000), ['presenter.talkTimeOfPlan 21:40 20:00', 'pace.behind 1:40']);
   assert.deepEqual(text(1200000)(1210000), ['presenter.talkTimeOfPlan 20:10 20:00', 'pace.onSchedule ']);
   assert.deepEqual(text(0)(1122000), ['presenter.talkTime 18:42']);
+  assert.deepEqual(text(0)(1122900), ['presenter.talkTime 18:42']);   // (whole seconds, as the stopped clock: never a second ahead)
 });

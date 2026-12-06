@@ -239,8 +239,8 @@
 .presenter-preview { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background); box-shadow: 0 10px 26px rgb(0 0 0 / .32), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); flex: none; }
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
-.presenter-preview-end b { font-weight: inherit; }
-.presenter-preview-end span { font-family: var(--font-mono); color: var(--color-text); }
+.presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
+.presenter-preview-end span { font-size: .9rem; }   /* (the pace line under it, muted) */
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
 @media (max-height: 640px) and (max-width: 1180px) { .presenter-preview { width: min(100%, calc(20vh * 16 / 9)); } }
 @media (max-height: 780px) {

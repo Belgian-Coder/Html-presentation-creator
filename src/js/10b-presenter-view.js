@@ -203,7 +203,7 @@
 
   /** The talk's total time `ms` against the plan: ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
   function talkTimeText(ms) {
-    const plan = paceTracker.plannedTotalMs(), time = formatMinutesSeconds(ms / 1000);
+    const plan = paceTracker.plannedTotalMs(), time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
     return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('pace.onSchedule') : ui(off > 0 ? 'pace.behind' : 'pace.ahead', { amount: formatMinutesSeconds(Math.abs(off) / 1000) })];
@@ -369,7 +369,6 @@
     speakerPanel.render(panel);   // (round 27B)
     operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
-    panel.classList.toggle('is-crowded', Array.from(panel.querySelectorAll('.presenter-speaker, .presenter-recover, .presenter-cue-light')).some(box => !box.hidden));   // (extra boxes: the hold message and the next-slide preview give way, css/presenter-2)
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();

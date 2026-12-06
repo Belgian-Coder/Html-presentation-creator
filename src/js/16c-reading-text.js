@@ -165,7 +165,8 @@
     /** A short first part over the words it names (a stat's number and its label, a quiz letter and its answer): one line, the first part bold; '' for any other container. */
     pairHtml(element) {
       if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return '';
-      const parts = Array.from(element.children).filter(part => !this.skipped(part));
+      const badge = part => getComputedStyle(part).position === 'absolute';   // (a stamp or ribbon laid over the card: read last, never the bold lead)
+      const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder')).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
       if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
       const lines = parts.map(part => this.inlineHtml(part));
       if (lines.some(line => !line) || this.text(parts[0]).length > 12) return '';
