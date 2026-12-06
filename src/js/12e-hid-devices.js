@@ -86,7 +86,7 @@
       }
       entry.onReport = event => {
         if (this.diagnosticsOpen && !(entry.kind === 'streamdeck' && event.reportId === 1 && !Array.from(new Uint8Array(event.data.buffer)).some(Boolean))) deviceLog.add(entry, 'in', event.reportId.toString(16).padStart(2, '0') + ' ' + deviceLog.hex(new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength)));
-        try { (entry.kind === 'streamdeck' ? streamDeck : spotlightRemote).onReport(entry, event); } catch (error) { deviceLog.add(entry, 'error', String(error && error.message || error)); }
+        try { if (entry.kind === 'streamdeck') streamDeck.onReport(entry, event); else spotlightRemote.onReport(entry, event); } catch (error) { deviceLog.add(entry, 'error', String(error && error.message || error)); }
       };
       device.addEventListener('inputreport', entry.onReport);
       if (entry.kind === 'streamdeck') {
