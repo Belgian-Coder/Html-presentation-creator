@@ -28,6 +28,7 @@
 
     /** True when the voice is asked for in the next rehearsal. */
     wanted() { return storage.read(CONFIG.storageKeys.rehearseVoice) === 'yes'; },
+    /** Turns recording the voice in the next rehearsal on or off, and says so. */
     setWanted(on) {
       storage.write(CONFIG.storageKeys.rehearseVoice, on ? 'yes' : 'no');
       rehearsals.renderButton();

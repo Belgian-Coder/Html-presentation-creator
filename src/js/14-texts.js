@@ -151,6 +151,7 @@
       return change && change.original === item.original && typeof change.text === 'string' ? change.text : null;
     },
     hasChanges() { return this.changeCount() > 0; },
+    /** How many slide texts were changed in this browser. */
     changeCount() {
       const saved = this.saved();
       return this.items.filter(item => this.changeOf(item, saved) !== null).length;
@@ -187,6 +188,7 @@
       writeTextItem(item, value);
       afterTextsChanged([item.slideName]);
     },
+    /** Puts every slide text back to its original. */
     resetAll() {
       storage.write(CONFIG.storageKeys.slideTexts, null);
       this.items.forEach(item => writeTextItem(item, originalValueOf(item)));
@@ -335,6 +337,7 @@
         if (askToConfirm(ui('confirm.resetTexts'))) this.resetAll();
       }
     },
+    /** Puts every slide text and interface text back to its original. */
     resetAll() {
       slideTexts.resetAll();
       interfaceTexts.resetAll();
@@ -360,6 +363,7 @@
     refreshIfNeeded() {
       if (this.container && this.isShown() && this.isOutOfDate()) this.render();
     },
+    /** True when the list shows another tab, slide or search than now. */
     isOutOfDate() {
       const search = this.container.querySelector('.texts-search').value.trim().toLowerCase();
       return this.renderedFor !== this.tab + '|' + (this.tab === 'slide' ? state.currentIndex : '') + '|' + search;
@@ -415,6 +419,7 @@
       fields.forEach((field, index) => { field.style.height = heights[index] + 2 + 'px'; });
     },
 
+    /** One row of the Texts drawer: where the text is, a reset button and its field. */
     rowHtml(id, where, text, isChanged) {
       return '<div class="text-row' + (isChanged ? ' is-changed' : '') + '" data-id="' + escapeHtml(id) + '">' +
         '<div class="text-row-head"><span class="text-row-where">' + escapeHtml(where) + '</span>' +
@@ -437,11 +442,13 @@
       return element.tagName.toLowerCase() + (firstClass ? ' · ' + firstClass : '');
     },
 
+    /** The text a row of the drawer edits: an interface key or a slide text item. */
     itemOfRow(row) {
       const [type, id] = row.dataset.id.split(/:(.*)/s);
       return type === 'ui' ? { interfaceKey: id } : { slideItem: slideTexts.items[Number(id)] };
     },
 
+    /** Makes a text field as high as its text. */
     fitHeight(field) {
       field.style.height = 'auto';
       field.style.height = field.scrollHeight + 2 + 'px';

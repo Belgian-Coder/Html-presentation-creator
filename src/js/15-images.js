@@ -17,6 +17,7 @@
   /* ---- The ASSETS block of a saved file: { "img/logo.png": "data:image/png;base64,..." } ----
      Used by "Save a copy" and the editor (section 17) to put new images in the copy. */
   const assetsParsed = { text: null, assets: null };   // the block's text last read and what it holds: megabytes are parsed once, not on every redraw
+  /** The pictures of the ASSETS block of a document: { path: data URL } ({} when there is none). */
   function readAssetsOf(documentNode) {
     const block = documentNode.getElementById('deckAssets');
     const text = block && block.textContent;
@@ -28,6 +29,7 @@
   /** The block's text for these files: one file per line, so the rest of the file stays easy to read. A file that did not
       change since the last time keeps its line (a video is not written out again on every draft). */
   const assetLines = new Map();   // file name -> { value, line }
+  /** The ASSETS block's text for `assets`, one line per picture (unchanged lines kept as they were). */
   function assetsBlockText(assets) {
     const lines = Object.keys(assets).map(path => {
       let kept = assetLines.get(path);

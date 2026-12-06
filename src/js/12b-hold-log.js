@@ -145,6 +145,7 @@
         if (Array.isArray(saved)) this.entries = saved.filter(item => item && typeof item.at === 'number' && typeof item.kind === 'string' && typeof item.text === 'string').slice(-this.MAX);
       } catch (e) { /* no session storage: the log stays in memory */ }
     },
+    /** Keeps the event log for this tab (sessionStorage). */
     save() {
       try { sessionStorage.setItem(this.key(), JSON.stringify(this.entries)); } catch (e) { /* no session storage */ }
     },

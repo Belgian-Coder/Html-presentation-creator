@@ -74,6 +74,7 @@
       if (wanted && !this.find(wanted)) showToast(ui(this.find(wanted, all) ? 'route.empty' : 'route.unknown', { name: wanted }));
       this.use(this.find(wanted));
     },
+    /** Presents talk version `route` (null: all slides) and works out its order of slides. */
     use(route) {
       const sequence = route ? this.sequenceOf(route) : [];
       this.active = route && sequence.length ? route : null;   // (a route without slides of the talk: the full talk)

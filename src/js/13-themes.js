@@ -163,15 +163,18 @@
     /** A theme's name as shown: a built-in name in the interface language (Dark: Donker, Sombre), any other as written. */
     labelOf(name) { return hasOwn(this.NAME_KEYS, name) && this.isBuiltIn(name) ? ui(this.NAME_KEYS[name]) : name; },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
+    /** The colours of theme `name`, or null when there is no such theme. */
     colorsOf(name) {
       const themes = this.all();
       return name && hasOwn(themes, name) && themes[name] && typeof themes[name] === 'object' ? themes[name] : null;
     },
+    /** Keeps theme `name` with `colors` in this browser. */
     save(name, colors) {
       const themes = storage.read(CONFIG.storageKeys.themes) || {};
       themes[name] = colors;
       storage.write(CONFIG.storageKeys.themes, themes);
     },
+    /** Deletes theme `name` from this browser. */
     remove(name) {
       const themes = storage.read(CONFIG.storageKeys.themes) || {};
       delete themes[name];
@@ -191,6 +194,7 @@
       if (digits.length === 3) digits = digits.split('').map(digit => digit + digit).join('');
       return [0, 2, 4].map(start => (parseInt(digits.slice(start, start + 2), 16) || 0) / 255);
     },
+    /** Writes the duotone picture filters in the colours on screen. */
     update(colors) {
       let svg = document.getElementById('duotoneFilters');
       if (!svg) {
@@ -219,6 +223,7 @@
   const colorSettings = {
     cssDefaults: {},      // token -> colour from CSS section 2, read at start-up
 
+    /** Reads the CSS's own colours once, then applies the saved theme and colours. */
     init() {
       root.style.removeProperty('--color-background');   // (the first paint's colour, shell/stage-start: the defaults are the CSS's own)
       COLOR_SETTINGS.forEach(({ token }) => {
@@ -296,6 +301,7 @@
       this.trial = false;
       return () => { keys.forEach((key, at) => storage.write(key, before[at])); this.apply(); };
     },
+    /** Uses theme `name` without single colour changes. */
     useTheme(name) {
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
@@ -363,6 +369,7 @@
     },
   };
 
+  /** True for a dark #rrggbb colour (relative brightness below one half). */
   function isDarkColor(hex) {
     const value = parseInt(String(hex).replace('#', ''), 16);
     const brightness = (0.299 * ((value >> 16) & 255) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255)) / 255;

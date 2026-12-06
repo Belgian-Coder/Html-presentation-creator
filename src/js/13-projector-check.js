@@ -26,6 +26,7 @@
       modalWindow.show(this.element, this.element.querySelector('.projector-check-close'));
       this.show(Math.max(0, index));
     },
+    /** Closes the projector check and drops its still copies. */
     close() {
       if (!this.isOpen()) return;
       modalWindow.hide(this.element);

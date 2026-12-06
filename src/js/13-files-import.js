@@ -138,11 +138,13 @@
 
   /* ---- Import: one button, the file's "type" decides what happens ---- */
 
+  /** The usable slide entries of an imported file; an error when it has none. */
   function slidesOf(data) {
     if (!Array.isArray(data.slides)) throw new Error('the file has no list of slides');
     return data.slides.filter(slide => slide && typeof slide === 'object' && typeof slide.name === 'string');
   }
 
+  /** Import of a time-plan file: its seconds become the plan; returns what the toast says. */
   function importTimePlan(data) {
     const secondsByName = {};
     slidesOf(data).forEach(slide => { secondsByName[slide.name] = slide.seconds; });

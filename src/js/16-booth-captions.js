@@ -32,6 +32,7 @@
     startedAt: 0,
     kiosk: false,   // opened with ?booth=
 
+    /** The booth-mode settings of this browser: seconds per slide, kept within limits. */
     settings() {
       const saved = storage.read(CONFIG.storageKeys.booth) || {};
       const seconds = Number.isFinite(saved.slideSeconds) ? saved.slideSeconds : CONFIG.booth.slideSeconds;
@@ -389,6 +390,7 @@
       if (!this.cues.length || this.captionsHidden) { this.display(''); return; }
       this.display(this.cues.filter(cue => position >= cue.start && position < cue.end).map(cue => cue.text).join('\n'));
     },
+    /** Shows a caption here and in the audience window (nothing when it is already shown). */
     display(text) {
       if (text === this.shown) return;
       this.shown = text;
@@ -441,6 +443,7 @@
       deck.appendChild(box);
       button.focus();
     },
+    /** Removes the Start screen of a narrated copy. */
     closeStart() {
       if (this.startBox) { this.startBox.remove(); this.startBox = null; }
     },

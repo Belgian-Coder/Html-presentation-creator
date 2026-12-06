@@ -396,6 +396,7 @@
       if (narratedPlay.on) narratedPlay.advance(); else goNext();
     },
 
+    /** Builds the box that shows the feedback of a chosen answer. */
     buildBox() {
       const box = this.box = document.createElement('div');
       box.className = 'lesson-feedback';
@@ -408,6 +409,7 @@
       box.querySelector('button').addEventListener('click', () => this.proceed());
       deck.appendChild(box);
     },
+    /** Builds the lesson's progress bar. */
     buildBar() {
       const bar = this.bar = document.createElement('div');
       bar.className = 'lesson-progress';

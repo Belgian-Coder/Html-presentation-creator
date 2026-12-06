@@ -83,6 +83,7 @@
       });
     },
 
+    /** One time field per main slide (backup slides are not planned), with its title and the realized time. */
     buildEstimateFields() {
       const list = byId('estimateInputs');
       scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides are not in the time plan
@@ -231,6 +232,7 @@
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
     },
+    /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */
     renderBoothAndCaptions() {
       byId('boothSeconds').value = boothMode.settings().slideSeconds;
       byId('narratedSection').hidden = !narratedPlay.hasAny();   // (Play narrated: only when a slide has a narration)
@@ -249,6 +251,7 @@
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();
     },
+    /** Shows the spotlight settings (size, dim, follow) and its little preview. */
     renderSpotlight() {
       const settings = spotlightSettings.current();
       byId('spotlightSize').value = settings.sizePercent;

@@ -21,12 +21,14 @@
     answer: null,        // its last answer: { slideIndex, step, isFullscreen }
     otherSlideCount: 0,  // answers in a row from another slide than this window's
 
+    /** The audience window was just opened: nothing heard from it yet. */
     onOpened() {
       this.openedAt = performance.now();
       this.lastAnswerAt = 0;
       this.answer = null;
       this.otherSlideCount = 0;
     },
+    /** The audience window said hello: it is alive and on its first slide. */
     onHello() {
       this.lastAnswerAt = performance.now();
       this.otherSlideCount = 0;
@@ -40,6 +42,7 @@
       this.lastPingAt = now;
       sendToPeer('ping');
     },
+    /** The audience window answered: keeps its state for the checks and the hold screen. */
     onAnswer(payload) {
       this.lastAnswerAt = performance.now();
       this.answer = payload;
@@ -95,6 +98,7 @@
     battery: null,          // the browser's battery object, where the browser has one
     lastHtml: '',
 
+    /** Wires the checks row of the presenter view (a press on a warning fixes it). */
     setUp(panel) {
       this.lastHtml = '';
       const row = panel.querySelector('.presenter-checks');
@@ -252,6 +256,7 @@
       if (this.asking) this.asking.resolve('stop');
       if (this.pendingAck) this.pendingAck.resolve(null);
     },
+    /** Every step of the Tech check back to waiting. */
     reset() {
       this.results = {};
       this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });

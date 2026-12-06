@@ -24,6 +24,7 @@
     initialized: false,
     waitingForFirstAdvance: false,
 
+    /** Starts the timer once (reopening the view keeps the running time). */
     init() {
       if (this.initialized) return;       // reopening the view keeps the running time
       this.startedAt = Date.now();
@@ -44,6 +45,7 @@
       this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
+    /** Starts or pauses the timer by hand. */
     togglePause() {
       this.waitingForFirstAdvance = false;   // a manual start or pause wins over the wait for slide 2
       if (this.paused) {
@@ -56,6 +58,7 @@
       logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log)
       this.render();
     },
+    /** Sets the timer back to zero and starts a new run. */
     reset() {
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
@@ -64,6 +67,7 @@
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
       this.render();
     },
+    /** The first move past the first slide starts a timer that waits for it. */
     onSlideChange(index) {
       if (!this.waitingForFirstAdvance || index === firstSlideOfTalk() || isBackupSlide(index)) return;   // a look at a backup slide does not start the talk
       this.waitingForFirstAdvance = false;
@@ -145,6 +149,7 @@
     startIndex: 0,        // slide where the timer started
     furthestIndex: 0,     // furthest slide reached with Next since then
 
+    /** Starts counting the time per slide again from slide `atIndex`. */
     reset(atIndex) {
       this.spentMs = scenes.map(() => 0);
       this.enteredAtMs = presenterTimer.elapsedMs();
@@ -161,6 +166,7 @@
     },
     /** Planned time from the timer start to the end of the deck. */
     plannedTotalMs() { return timePlan.totalMs() - timePlan.startMs(this.startIndex); },
+    /** The milliseconds spent on slide `index` so far, the running visit included. */
     spentOn(index) {
       const current = index === state.currentIndex ? presenterTimer.elapsedMs() - this.enteredAtMs : 0;
       return this.spentMs[index] + current;

@@ -136,6 +136,7 @@
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
+    /** Stops the live captions and lets the microphone go. */
     stop() {
       this.on = false;
       this.feed({ type: 'stop' });

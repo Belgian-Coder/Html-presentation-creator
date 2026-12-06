@@ -123,6 +123,7 @@
     },
     save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme, captionOnly: this.captionOnly }); },
     resize(direction) { this.scaleAt = clamp(this.scaleAt + direction, 0, this.SCALES.length - 1); this.apply(); this.save(); },
+    /** Goes to the next colour scheme of the reading view. */
     cycleTheme() {
       this.theme = this.THEMES[(this.THEMES.indexOf(this.theme) + 1) % this.THEMES.length];
       this.box.querySelector('.rv-theme').value = this.theme;

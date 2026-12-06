@@ -50,6 +50,7 @@
       this.deckHooks = this.compile(block ? block.textContent : '', ui('code.wherePresentation'), null);
       this.ready = true;
     },
+    /** True when `root` holds custom JavaScript (the block or a slide's own script). */
     hasCode(root) {
       const block = root.getElementById ? root.getElementById('deckCustomJs') : null;
       return !!(block && block.textContent.trim()) || Array.from(root.querySelectorAll('script[data-slide-js]')).some(script => script.textContent.trim());
@@ -61,6 +62,7 @@
       try { const api = this.api(hooks, slide); new Function('show', String(text))(api); } catch (error) { this.report(where, error); }
       return hooks;
     },
+    /** The `show` object the custom code gets: hooks, the slide, and clean-ups run when the slide is left. */
     api(hooks, slide) {
       const self = this;
       const track = cleanup => { if (self.current) self.current.cleanups.push(cleanup); };
@@ -80,9 +82,11 @@
       };
     },
     windowKind() { return this.editorWindow ? 'editor' : sync.isAudience ? 'audience' : presenter.panel ? 'presenter' : 'single'; },
+    /** Runs a hook of the custom code; an error is reported, never thrown. */
     safely(fn, args, where) {
       try { return fn(...args); } catch (error) { this.report(where, error); return undefined; }
     },
+    /** Keeps the error of a hook (the last 20) and writes it to the console. */
     report(where, error) {
       const message = (error && (error.message || String(error))) || 'error';
       this.errors.push({ where, message });
@@ -109,12 +113,14 @@
       for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], ui('code.wherePresentation')); }
       for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], where); }
     },
+    /** Runs the custom code's step hooks of the slide on screen. */
     step(scene, step, restored) {
       const run = this.current;
       if (!run || run.scene !== scene) return;
       for (const fn of run.deckHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.wherePresentation')); }
       for (const fn of run.slideHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.whereSlide', { name: scene.dataset.name })); }
     },
+    /** Runs the leave hooks and the clean-ups of the slide that is left. */
     leave() {
       const run = this.current;
       if (!run) return;

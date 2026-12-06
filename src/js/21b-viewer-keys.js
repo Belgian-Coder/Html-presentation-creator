@@ -14,6 +14,7 @@
     hintElement: null,
 
     isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens or closes the key list (not in the audience window). */
     toggle() {
       if (sync.isAudience) return;   // (the audience window shows the slides only)
       if (this.isOpen()) this.close(); else this.open();
@@ -23,6 +24,7 @@
       if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
       return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
     },
+    /** Opens the key list (built once). */
     open() {
       this.dismissHint();
       if (!this.element) {
@@ -39,6 +41,7 @@
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
     },
+    /** Closes the key list; the focus goes back unless it moved on. */
     close(focusMoved) {
       if (!this.isOpen()) return;
       this.element.hidden = true;
@@ -56,6 +59,7 @@
       if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       setTimeout(() => this.showHint(), CONFIG.viewerHint.delayMs);
     },
+    /** Shows a short key hint to a viewer that fades by itself. */
     showHint() {
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
       const touch = matchMedia('(pointer: coarse)').matches;

@@ -121,6 +121,7 @@
     },
     /** The state from the other window. */
     apply(payload) { this.on = !!(payload && payload.on); this.render(); },
+    /** Shows the device laser dot while it is on. */
     render() {
       if (this.on) laserDot();
       stage.classList.toggle('is-device-laser', this.on);
@@ -139,11 +140,13 @@
       entry.timer = setInterval(() => this.tick(entry), 50);
       this.discover(entry).catch(error => deviceLog.add(entry, 'error', 'discovery: ' + (error && error.message || error)));
     },
+    /** Lets a Spotlight go: stops its timer and a held button, gives its buttons back to the system. */
     detach(entry) {
       clearInterval(entry.timer);
       this.endHold(entry);
       if (entry.hidpp && entry.hidpp.diverted) this.divert(entry, false).catch(() => {});
     },
+    /** The button decoder's options from the device settings (hold and double-press times, what a hold does). */
     decoderOptions() {
       const s = hidDevices.settings();
       const has = value => !!value && value !== 'none';
@@ -292,6 +295,7 @@
       if (action === 'pointer') devicePointer.set(true);
       else if (!pointerTools[action]) hidDevices.run(action);
     },
+    /** Ends the action of a held button (the pointer goes away, a held tool is turned off). */
     endHold(entry) {
       const action = entry.hidpp && entry.hidpp.hold;
       if (!action) return;

@@ -103,6 +103,7 @@
       else streamDeck.blank(entry);
       if (entry.onReport) entry.device.removeEventListener('inputreport', entry.onReport);
     },
+    /** Forgets a device that left (`unplugged`) or was closed, and draws the list again. */
     drop(device, unplugged) {
       const entry = this.entries.find(item => item.device === device);
       if (!entry) return;
@@ -156,12 +157,14 @@
     pressed(entry, what) {
       if (this.lastPress) this.lastPress(entry.name + ': ' + what);
     },
+    /** Lights a device's row while one of its buttons is held. */
     showPressed(entry, lit) {
       entry.lit = lit;
       const row = byId('deviceList').querySelector('[data-device="' + this.entries.indexOf(entry) + '"]');
       if (!row) return;
       row.querySelectorAll('[data-key]').forEach(key => key.classList.toggle('is-lit', lit.includes(isNaN(key.dataset.key) ? key.dataset.key : Number(key.dataset.key))));
     },
+    /** Shows a device's last pointer motion in its row. */
     showMotion(entry, move) {
       const row = byId('deviceList').querySelector('[data-device="' + this.entries.indexOf(entry) + '"] .device-motion');
       if (row) row.textContent = ui('devices.motion', { dx: move.dx, dy: move.dy });
@@ -242,12 +245,14 @@
         this.entries.filter(item => item.kind === 'spotlight').forEach(item => { item.gestures = makeGestureDecoder(spotlightRemote.decoderOptions()); });
       }
     },
+    /** A button in a device row: forget the device, or buzz it. */
     onClick(event) {
       const button = event.target.closest('[data-do]'), row = button && button.closest('[data-device]'), entry = row && this.entries[Number(row.dataset.device)];
       if (!entry) return;
       if (button.dataset.do === 'forget') this.forget(entry);
       else if (button.dataset.do === 'buzz') { const pattern = this.settings().haptics.pattern || 'double'; spotlightRemote.vibrate(entry, pattern); }
     },
+    /** Shows or hides the device diagnostics and their log. */
     toggleDiagnostics() {
       this.diagnosticsOpen = !this.diagnosticsOpen;
       byId('deviceDiagnostics').hidden = !this.diagnosticsOpen;
@@ -258,12 +263,14 @@
       }
       this.renderLog();
     },
+    /** Writes the device log into the diagnostics box. */
     renderLog() {
       const box = byId('deviceLogText');
       if (!box) return;
       box.textContent = deviceLog.text() || ui('devices.logEmpty');
       box.scrollTop = box.scrollHeight;
     },
+    /** Copies the device log to the clipboard. */
     copyLog() {
       const done = () => showToast(ui('devices.logCopied'));
       try { navigator.clipboard.writeText(deviceLog.text()).then(done, () => showToast(ui('devices.logCopyFailed'))); } catch (error) { showToast(ui('devices.logCopyFailed')); }

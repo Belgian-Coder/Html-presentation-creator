@@ -147,6 +147,7 @@
       if (Array.isArray(saved)) return saved.slice(0, Math.max(0, count - 1));
       return (STREAM_DECK_DEFAULT_KEYS[count] || STREAM_DECK_DEFAULT_KEYS[15]).slice();
     },
+    /** Which key shows what on a Stream Deck: the fixed actions, then slide keys of the page that follows the talk. */
     layout(entry) {
       const slides = streamDeckSlides(), keys = this.keyCount(entry);
       const plan = streamDeckLayout(keys, this.actions(entry), slides.length, entry.page);
@@ -158,6 +159,7 @@
       entry.page = plan.page;
       return Object.assign(plan, { slides });
     },
+    /** Sets the brightness of a Stream Deck's keys (in percent). */
     async brightness(entry, percent) {
       if (!entry.model || !entry.model.protocol) return;
       const report = streamDeckBrightnessReport(entry.model, percent);

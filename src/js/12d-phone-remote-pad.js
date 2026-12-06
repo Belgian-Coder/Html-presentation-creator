@@ -244,6 +244,7 @@
 
   /** At start-up: the Settings buttons, and the phone's remote page when the address asks for it (?view=remote). */
   const phoneRemote = {
+    /** Wires the phone-remote buttons of Settings, and starts the remote page when this page is one. */
     init() {
       const pair = document.getElementById('btnPhoneRemote'), be = document.getElementById('btnBePhoneRemote');
       if (pair) pair.addEventListener('click', () => { settingsPanel.close(); phoneRemoteHost.open(); });

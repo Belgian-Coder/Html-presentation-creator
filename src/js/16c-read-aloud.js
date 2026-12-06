@@ -214,6 +214,7 @@
       showToast(ui('speech.unsupported'));
       return false;
     },
+    /** Reads `sentences` aloud (on the slide or the page `where`), each one marked while it is read. */
     start(where, sentences) {
       this.stop();
       if (!sentences.length) { showToast(ui('speech.nothing')); return; }
@@ -248,6 +249,7 @@
       this.sentences = [];
       this.paint();
     },
+    /** Stops reading aloud. */
     stop() {
       if (!this.where) return;
       speech.stop();

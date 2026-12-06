@@ -112,6 +112,7 @@
       }
       this.render();
     },
+    /** Draws the caption translation state in Settings (when open) and the presenter view. */
     render() {
       if (settingsPanel.isOpen()) this.renderSettings();
       this.renderPresenter();
@@ -133,6 +134,7 @@
         if (box) captionTranslation.choose(box.dataset.target, box.checked);
       });
     },
+    /** Shows the live-caption state and the translation choices in Settings. */
     renderSettings() {
       const state = byId('captionsState');
       if (!state) return;
@@ -185,6 +187,7 @@
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       this.renderPresenter();
     },
+    /** Shows the live-caption row of the presenter view while captions are on. */
     renderPresenter() {
       const panel = presenter.panel, row = panel && panel.querySelector('.presenter-captions-row');
       if (!row) return;

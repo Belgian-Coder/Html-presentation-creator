@@ -93,6 +93,7 @@
       const label = ui(this.shown ? 'overlay.hide' : 'overlay.show'), show = panel.querySelector('.presenter-overlay-show');
       if (show.textContent !== label) show.textContent = label;
     },
+    /** Wires the overlay row of the presenter view: when lower thirds show, for how long, captions, Show and Close. */
     setUpPanel(panel) {
       this.loadOptions();
       const auto = panel.querySelector('.presenter-overlay-auto'), seconds = panel.querySelector('.presenter-overlay-seconds'), captions = panel.querySelector('.presenter-overlay-captions');
@@ -170,6 +171,7 @@
       setTimeout(() => sendToPeer('overlay-ack', { shown: true }), 0);   // (after the message that asked has been handled)
       if (lines.seconds > 0) this.hideTimer = setTimeout(() => this.hideThird(), lines.seconds * 1000);
     },
+    /** Hides the lower third on screen (and tells the presenter whether one was up). */
     hideThird() {
       clearTimeout(this.hideTimer);
       if (!this.visible) { setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0); return; }   // (nothing was up: the presenter's button still hears so, e.g. after this window was reloaded)

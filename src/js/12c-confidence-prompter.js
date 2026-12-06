@@ -89,6 +89,7 @@
     STALE_MS: 90000,   // no message of the presenter for this long (it answers every ~2 s, even when hidden): "Connection lost"
     /** True when the presenter's window is closed, or has said nothing for a long while. */
     stale() { return !!this.data && (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS); },
+    /** Draws the confidence monitor from the latest state: slide, next slide, notes, time and message. */
     refresh() {
       const box = this.box, scene = currentScene();
       if (!box || !scene) return;
@@ -178,6 +179,7 @@
       box.appendChild(previewStage);
       previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
     },
+    /** Shows the notes of `scene` in the confidence monitor, or hides them. */
     drawNotes(show, scene) {
       const part = this.box.querySelector('.conf-notes');
       part.hidden = !show;
@@ -265,6 +267,7 @@
       else if (what === 'restart') this.restart();
     },
     toggle() { this.setPaused(!this.paused); },
+    /** Pauses or resumes the teleprompter and tells the presenter. */
     setPaused(paused) {
       this.paused = !!paused;
       setTimeout(() => sendToPeer('prompter-ack', { paused: this.paused }), 0);   // (the presenter's button follows this answer; after the message that asked has been handled)

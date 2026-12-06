@@ -93,11 +93,13 @@
       this.render();
       modalWindow.show(this.dialog, this.dialog.querySelector(focusNote && this.spotOpen ? '.notebook-text' : '.notebook-card'));
     },
+    /** Closes the notebook after keeping the note being typed. */
     close() {
       if (!this.isOpen()) return;
       this.flushNote();
       modalWindow.hide(this.dialog);
     },
+    /** Builds the notebook dialog once. */
     build() {
       const element = this.dialog = document.createElement('div');
       element.className = 'notebook';

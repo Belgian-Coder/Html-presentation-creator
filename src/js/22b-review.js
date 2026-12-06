@@ -130,6 +130,7 @@
       if (want) deck.style.setProperty('--review-room', this.ROOM + 'px'); else deck.style.removeProperty('--review-room');
       fitStageToWindow();
     },
+    /** Opens the comment panel and puts the focus in its field. */
     show() {
       this.panel.hidden = false;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
@@ -138,6 +139,7 @@
       const field = this.panel.querySelector('textarea, input');
       if (field) field.focus();
     },
+    /** Closes the comment panel. */
     hide() {
       this.stopPicking();
       this.panel.hidden = true;
@@ -160,6 +162,7 @@
         return rect.width >= 2 && rect.height >= 2 && style.visibility !== 'hidden' && Number(style.opacity) > 0;
       });
     },
+    /** Lets the reviewer pick the element a comment is about. */
     startPicking() {
       const scene = currentScene(), list = scene ? this.pickable(scene) : [];
       if (!list.length) { showToast(ui('review.pickEmpty')); return; }
@@ -169,6 +172,7 @@
       showToast(ui('review.pickHint'));
       list[0].focus();
     },
+    /** Ends picking an element. */
     stopPicking() {
       if (!this.picking) return;
       this.picking.forEach(([element, before]) => { element.removeAttribute('data-review-pick'); if (before === null) element.removeAttribute('tabindex'); else element.setAttribute('tabindex', before); });
@@ -210,6 +214,7 @@
       }, { capture: true, once: true });
       this.refresh();
     },
+    /** Keys inside the comment panel: Esc closes it, Enter in the name field goes on. */
     onPanelKey(event) {
       event.stopPropagation();
       if (event.key === 'Escape') { event.preventDefault(); this.hide(); return; }
@@ -252,6 +257,7 @@
       const field = this.panel.querySelector('textarea');
       if (field) field.focus();
     },
+    /** Deletes comment `id`. */
     remove(id) {
       this.comments = this.comments.filter(item => item.id !== id);
       this.save();

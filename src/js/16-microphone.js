@@ -167,6 +167,7 @@
       this.list();
       return box;
     },
+    /** Draws every microphone picker again (a picker whose window is gone is dropped). */
     renderPickers() {
       this.pickers.forEach(box => {
         if (box.isConnected) box.dataset.seen = '1';
@@ -174,6 +175,7 @@
         this.renderPicker(box);
       });
     },
+    /** Draws one microphone picker: the inputs of this computer with the chosen one selected. */
     renderPicker(box) {
       if (box.inEnglish && !interfaceTexts.english) { inEnglish(() => this.renderPicker(box)); return; }
       const picked = this.pick(), saved = this.saved();
@@ -227,6 +229,7 @@
       try { if (track) recognition.start(track); else recognition.start(); } catch (error) { /* the meter still works */ }
       return recognition;
     },
+    /** Ends the microphone test and its level meter. */
     stopTest() {
       const test = this.test;
       if (!test) return;

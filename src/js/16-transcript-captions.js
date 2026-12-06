@@ -237,6 +237,7 @@
     },
 
     toggle() { if (this.opened) this.close(); else this.open(); },
+    /** Opens the transcript panel and puts the focus in it. */
     open() {
       if (!this.panel || this.opened) return;
       this.returnTo = document.activeElement;
@@ -249,6 +250,7 @@
       this.onSlide();
       this.input.focus();
     },
+    /** Closes the transcript panel; the focus goes back where it was. */
     close() {
       if (!this.opened) return;
       const hadFocus = this.panel.contains(document.activeElement);

@@ -215,6 +215,7 @@
       const names = { standby: 'operator.eventStandby', go: 'operator.eventGo', 'ack-standby': 'operator.eventReady', 'ack-go': 'operator.eventDone', missed: 'operator.eventMissed' };
       return ((this.data && this.data.log) || []).map(line => formatClockTime(new Date(line.at), true) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
     },
+    /** Copies the operator's cue log to the clipboard. */
     copyLog() {
       const text = this.logText();
       const done = () => showToast(ui('operator.copied'));
@@ -235,6 +236,7 @@
       if (((event.key === ' ' || event.key === 'Enter') && !onControl) || event.key === 'a' || event.key === 'A') { event.preventDefault(); this.ackUrgent(); return true; }
       return false;
     },
+    /** Draws the operator window from the latest cue state: the cue that needs an answer, the list and the log. */
     refresh() {
       const box = this.box;
       if (!box) return;

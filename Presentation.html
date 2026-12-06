@@ -33469,6 +33469,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     initialized: false,
     waitingForFirstAdvance: false,
 
+    /** Starts the timer once (reopening the view keeps the running time). */
     init() {
       if (this.initialized) return;       // reopening the view keeps the running time
       this.startedAt = Date.now();
@@ -33489,6 +33490,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
+    /** Starts or pauses the timer by hand. */
     togglePause() {
       this.waitingForFirstAdvance = false;   // a manual start or pause wins over the wait for slide 2
       if (this.paused) {
@@ -33501,6 +33503,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log)
       this.render();
     },
+    /** Sets the timer back to zero and starts a new run. */
     reset() {
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
@@ -33509,6 +33512,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
       this.render();
     },
+    /** The first move past the first slide starts a timer that waits for it. */
     onSlideChange(index) {
       if (!this.waitingForFirstAdvance || index === firstSlideOfTalk() || isBackupSlide(index)) return;   // a look at a backup slide does not start the talk
       this.waitingForFirstAdvance = false;
@@ -33590,6 +33594,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     startIndex: 0,        // slide where the timer started
     furthestIndex: 0,     // furthest slide reached with Next since then
 
+    /** Starts counting the time per slide again from slide `atIndex`. */
     reset(atIndex) {
       this.spentMs = scenes.map(() => 0);
       this.enteredAtMs = presenterTimer.elapsedMs();
@@ -33606,6 +33611,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Planned time from the timer start to the end of the deck. */
     plannedTotalMs() { return timePlan.totalMs() - timePlan.startMs(this.startIndex); },
+    /** The milliseconds spent on slide `index` so far, the running visit included. */
     spentOn(index) {
       const current = index === state.currentIndex ? presenterTimer.elapsedMs() - this.enteredAtMs : 0;
       return this.spentMs[index] + current;
@@ -34145,6 +34151,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** True when the voice is asked for in the next rehearsal. */
     wanted() { return storage.read(CONFIG.storageKeys.rehearseVoice) === 'yes'; },
+    /** Turns recording the voice in the next rehearsal on or off, and says so. */
     setWanted(on) {
       storage.write(CONFIG.storageKeys.rehearseVoice, on ? 'yes' : 'no');
       rehearsals.renderButton();
@@ -34648,6 +34655,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (wanted && !this.find(wanted)) showToast(ui(this.find(wanted, all) ? 'route.empty' : 'route.unknown', { name: wanted }));
       this.use(this.find(wanted));
     },
+    /** Presents talk version `route` (null: all slides) and works out its order of slides. */
     use(route) {
       const sequence = route ? this.sequenceOf(route) : [];
       this.active = route && sequence.length ? route : null;   // (a route without slides of the talk: the full talk)
@@ -35015,6 +35023,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         fx: effectsIn(scene).map(([effect, element]) => effect.name + ' ' + classesOf(element)),   // (the click items an effect makes are in `items`)
       };
     },
+    /** The live slide's state now: its name, click step and what shows (to compare with a still copy). */
     live() {
       const scene = currentScene();
       return scene ? Object.assign({ name: scene.dataset.name, step: state.step }, this.snapshot(scene)) : null;
@@ -36884,12 +36893,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     answer: null,        // its last answer: { slideIndex, step, isFullscreen }
     otherSlideCount: 0,  // answers in a row from another slide than this window's
 
+    /** The audience window was just opened: nothing heard from it yet. */
     onOpened() {
       this.openedAt = performance.now();
       this.lastAnswerAt = 0;
       this.answer = null;
       this.otherSlideCount = 0;
     },
+    /** The audience window said hello: it is alive and on its first slide. */
     onHello() {
       this.lastAnswerAt = performance.now();
       this.otherSlideCount = 0;
@@ -36903,6 +36914,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.lastPingAt = now;
       sendToPeer('ping');
     },
+    /** The audience window answered: keeps its state for the checks and the hold screen. */
     onAnswer(payload) {
       this.lastAnswerAt = performance.now();
       this.answer = payload;
@@ -36958,6 +36970,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     battery: null,          // the browser's battery object, where the browser has one
     lastHtml: '',
 
+    /** Wires the checks row of the presenter view (a press on a warning fixes it). */
     setUp(panel) {
       this.lastHtml = '';
       const row = panel.querySelector('.presenter-checks');
@@ -37115,6 +37128,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.asking) this.asking.resolve('stop');
       if (this.pendingAck) this.pendingAck.resolve(null);
     },
+    /** Every step of the Tech check back to waiting. */
     reset() {
       this.results = {};
       this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });
@@ -37541,6 +37555,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (Array.isArray(saved)) this.entries = saved.filter(item => item && typeof item.at === 'number' && typeof item.kind === 'string' && typeof item.text === 'string').slice(-this.MAX);
       } catch (e) { /* no session storage: the log stays in memory */ }
     },
+    /** Keeps the event log for this tab (sessionStorage). */
     save() {
       try { sessionStorage.setItem(this.key(), JSON.stringify(this.entries)); } catch (e) { /* no session storage */ }
     },
@@ -38153,6 +38168,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     STALE_MS: 90000,   // no message of the presenter for this long (it answers every ~2 s, even when hidden): "Connection lost"
     /** True when the presenter's window is closed, or has said nothing for a long while. */
     stale() { return !!this.data && (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS); },
+    /** Draws the confidence monitor from the latest state: slide, next slide, notes, time and message. */
     refresh() {
       const box = this.box, scene = currentScene();
       if (!box || !scene) return;
@@ -38242,6 +38258,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.appendChild(previewStage);
       previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
     },
+    /** Shows the notes of `scene` in the confidence monitor, or hides them. */
     drawNotes(show, scene) {
       const part = this.box.querySelector('.conf-notes');
       part.hidden = !show;
@@ -38329,6 +38346,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'restart') this.restart();
     },
     toggle() { this.setPaused(!this.paused); },
+    /** Pauses or resumes the teleprompter and tells the presenter. */
     setPaused(paused) {
       this.paused = !!paused;
       setTimeout(() => sendToPeer('prompter-ack', { paused: this.paused }), 0);   // (the presenter's button follows this answer; after the message that asked has been handled)
@@ -38678,6 +38696,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const names = { standby: 'operator.eventStandby', go: 'operator.eventGo', 'ack-standby': 'operator.eventReady', 'ack-go': 'operator.eventDone', missed: 'operator.eventMissed' };
       return ((this.data && this.data.log) || []).map(line => formatClockTime(new Date(line.at), true) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
     },
+    /** Copies the operator's cue log to the clipboard. */
     copyLog() {
       const text = this.logText();
       const done = () => showToast(ui('operator.copied'));
@@ -38698,6 +38717,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (((event.key === ' ' || event.key === 'Enter') && !onControl) || event.key === 'a' || event.key === 'A') { event.preventDefault(); this.ackUrgent(); return true; }
       return false;
     },
+    /** Draws the operator window from the latest cue state: the cue that needs an answer, the list and the log. */
     refresh() {
       const box = this.box;
       if (!box) return;
@@ -39267,6 +39287,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const label = ui(this.shown ? 'overlay.hide' : 'overlay.show'), show = panel.querySelector('.presenter-overlay-show');
       if (show.textContent !== label) show.textContent = label;
     },
+    /** Wires the overlay row of the presenter view: when lower thirds show, for how long, captions, Show and Close. */
     setUpPanel(panel) {
       this.loadOptions();
       const auto = panel.querySelector('.presenter-overlay-auto'), seconds = panel.querySelector('.presenter-overlay-seconds'), captions = panel.querySelector('.presenter-overlay-captions');
@@ -39344,6 +39365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       setTimeout(() => sendToPeer('overlay-ack', { shown: true }), 0);   // (after the message that asked has been handled)
       if (lines.seconds > 0) this.hideTimer = setTimeout(() => this.hideThird(), lines.seconds * 1000);
     },
+    /** Hides the lower third on screen (and tells the presenter whether one was up). */
     hideThird() {
       clearTimeout(this.hideTimer);
       if (!this.visible) { setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0); return; }   // (nothing was up: the presenter's button still hears so, e.g. after this window was reloaded)
@@ -40160,6 +40182,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** At start-up: the Settings buttons, and the phone's remote page when the address asks for it (?view=remote). */
   const phoneRemote = {
+    /** Wires the phone-remote buttons of Settings, and starts the remote page when this page is one. */
     init() {
       const pair = document.getElementById('btnPhoneRemote'), be = document.getElementById('btnBePhoneRemote');
       if (pair) pair.addEventListener('click', () => { settingsPanel.close(); phoneRemoteHost.open(); });
@@ -40313,6 +40336,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (Array.isArray(saved)) return saved.slice(0, Math.max(0, count - 1));
       return (STREAM_DECK_DEFAULT_KEYS[count] || STREAM_DECK_DEFAULT_KEYS[15]).slice();
     },
+    /** Which key shows what on a Stream Deck: the fixed actions, then slide keys of the page that follows the talk. */
     layout(entry) {
       const slides = streamDeckSlides(), keys = this.keyCount(entry);
       const plan = streamDeckLayout(keys, this.actions(entry), slides.length, entry.page);
@@ -40324,6 +40348,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       entry.page = plan.page;
       return Object.assign(plan, { slides });
     },
+    /** Sets the brightness of a Stream Deck's keys (in percent). */
     async brightness(entry, percent) {
       if (!entry.model || !entry.model.protocol) return;
       const report = streamDeckBrightnessReport(entry.model, percent);
@@ -40651,6 +40676,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The state from the other window. */
     apply(payload) { this.on = !!(payload && payload.on); this.render(); },
+    /** Shows the device laser dot while it is on. */
     render() {
       if (this.on) laserDot();
       stage.classList.toggle('is-device-laser', this.on);
@@ -40669,11 +40695,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       entry.timer = setInterval(() => this.tick(entry), 50);
       this.discover(entry).catch(error => deviceLog.add(entry, 'error', 'discovery: ' + (error && error.message || error)));
     },
+    /** Lets a Spotlight go: stops its timer and a held button, gives its buttons back to the system. */
     detach(entry) {
       clearInterval(entry.timer);
       this.endHold(entry);
       if (entry.hidpp && entry.hidpp.diverted) this.divert(entry, false).catch(() => {});
     },
+    /** The button decoder's options from the device settings (hold and double-press times, what a hold does). */
     decoderOptions() {
       const s = hidDevices.settings();
       const has = value => !!value && value !== 'none';
@@ -40822,6 +40850,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (action === 'pointer') devicePointer.set(true);
       else if (!pointerTools[action]) hidDevices.run(action);
     },
+    /** Ends the action of a held button (the pointer goes away, a held tool is turned off). */
     endHold(entry) {
       const action = entry.hidpp && entry.hidpp.hold;
       if (!action) return;
@@ -41096,6 +41125,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else streamDeck.blank(entry);
       if (entry.onReport) entry.device.removeEventListener('inputreport', entry.onReport);
     },
+    /** Forgets a device that left (`unplugged`) or was closed, and draws the list again. */
     drop(device, unplugged) {
       const entry = this.entries.find(item => item.device === device);
       if (!entry) return;
@@ -41149,12 +41179,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pressed(entry, what) {
       if (this.lastPress) this.lastPress(entry.name + ': ' + what);
     },
+    /** Lights a device's row while one of its buttons is held. */
     showPressed(entry, lit) {
       entry.lit = lit;
       const row = byId('deviceList').querySelector('[data-device="' + this.entries.indexOf(entry) + '"]');
       if (!row) return;
       row.querySelectorAll('[data-key]').forEach(key => key.classList.toggle('is-lit', lit.includes(isNaN(key.dataset.key) ? key.dataset.key : Number(key.dataset.key))));
     },
+    /** Shows a device's last pointer motion in its row. */
     showMotion(entry, move) {
       const row = byId('deviceList').querySelector('[data-device="' + this.entries.indexOf(entry) + '"] .device-motion');
       if (row) row.textContent = ui('devices.motion', { dx: move.dx, dy: move.dy });
@@ -41235,12 +41267,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.entries.filter(item => item.kind === 'spotlight').forEach(item => { item.gestures = makeGestureDecoder(spotlightRemote.decoderOptions()); });
       }
     },
+    /** A button in a device row: forget the device, or buzz it. */
     onClick(event) {
       const button = event.target.closest('[data-do]'), row = button && button.closest('[data-device]'), entry = row && this.entries[Number(row.dataset.device)];
       if (!entry) return;
       if (button.dataset.do === 'forget') this.forget(entry);
       else if (button.dataset.do === 'buzz') { const pattern = this.settings().haptics.pattern || 'double'; spotlightRemote.vibrate(entry, pattern); }
     },
+    /** Shows or hides the device diagnostics and their log. */
     toggleDiagnostics() {
       this.diagnosticsOpen = !this.diagnosticsOpen;
       byId('deviceDiagnostics').hidden = !this.diagnosticsOpen;
@@ -41251,12 +41285,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.renderLog();
     },
+    /** Writes the device log into the diagnostics box. */
     renderLog() {
       const box = byId('deviceLogText');
       if (!box) return;
       box.textContent = deviceLog.text() || ui('devices.logEmpty');
       box.scrollTop = box.scrollHeight;
     },
+    /** Copies the device log to the clipboard. */
     copyLog() {
       const done = () => showToast(ui('devices.logCopied'));
       try { navigator.clipboard.writeText(deviceLog.text()).then(done, () => showToast(ui('devices.logCopyFailed'))); } catch (error) { showToast(ui('devices.logCopyFailed')); }
@@ -41444,15 +41480,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A theme's name as shown: a built-in name in the interface language (Dark: Donker, Sombre), any other as written. */
     labelOf(name) { return hasOwn(this.NAME_KEYS, name) && this.isBuiltIn(name) ? ui(this.NAME_KEYS[name]) : name; },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
+    /** The colours of theme `name`, or null when there is no such theme. */
     colorsOf(name) {
       const themes = this.all();
       return name && hasOwn(themes, name) && themes[name] && typeof themes[name] === 'object' ? themes[name] : null;
     },
+    /** Keeps theme `name` with `colors` in this browser. */
     save(name, colors) {
       const themes = storage.read(CONFIG.storageKeys.themes) || {};
       themes[name] = colors;
       storage.write(CONFIG.storageKeys.themes, themes);
     },
+    /** Deletes theme `name` from this browser. */
     remove(name) {
       const themes = storage.read(CONFIG.storageKeys.themes) || {};
       delete themes[name];
@@ -41472,6 +41511,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (digits.length === 3) digits = digits.split('').map(digit => digit + digit).join('');
       return [0, 2, 4].map(start => (parseInt(digits.slice(start, start + 2), 16) || 0) / 255);
     },
+    /** Writes the duotone picture filters in the colours on screen. */
     update(colors) {
       let svg = document.getElementById('duotoneFilters');
       if (!svg) {
@@ -41500,6 +41540,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const colorSettings = {
     cssDefaults: {},      // token -> colour from CSS section 2, read at start-up
 
+    /** Reads the CSS's own colours once, then applies the saved theme and colours. */
     init() {
       root.style.removeProperty('--color-background');   // (the first paint's colour, shell/stage-start: the defaults are the CSS's own)
       COLOR_SETTINGS.forEach(({ token }) => {
@@ -41577,6 +41618,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.trial = false;
       return () => { keys.forEach((key, at) => storage.write(key, before[at])); this.apply(); };
     },
+    /** Uses theme `name` without single colour changes. */
     useTheme(name) {
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
@@ -41644,6 +41686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** True for a dark #rrggbb colour (relative brightness below one half). */
   function isDarkColor(hex) {
     const value = parseInt(String(hex).replace('#', ''), 16);
     const brightness = (0.299 * ((value >> 16) & 255) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255)) / 255;
@@ -41787,11 +41830,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Import: one button, the file's "type" decides what happens ---- */
 
+  /** The usable slide entries of an imported file; an error when it has none. */
   function slidesOf(data) {
     if (!Array.isArray(data.slides)) throw new Error('the file has no list of slides');
     return data.slides.filter(slide => slide && typeof slide === 'object' && typeof slide.name === 'string');
   }
 
+  /** Import of a time-plan file: its seconds become the plan; returns what the toast says. */
   function importTimePlan(data) {
     const secondsByName = {};
     slidesOf(data).forEach(slide => { secondsByName[slide.name] = slide.seconds; });
@@ -42435,6 +42480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** One time field per main slide (backup slides are not planned), with its title and the realized time. */
     buildEstimateFields() {
       const list = byId('estimateInputs');
       scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides are not in the time plan
@@ -42583,6 +42629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
     },
+    /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */
     renderBoothAndCaptions() {
       byId('boothSeconds').value = boothMode.settings().slideSeconds;
       byId('narratedSection').hidden = !narratedPlay.hasAny();   // (Play narrated: only when a slide has a narration)
@@ -42601,6 +42648,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();
     },
+    /** Shows the spotlight settings (size, dim, follow) and its little preview. */
     renderSpotlight() {
       const settings = spotlightSettings.current();
       byId('spotlightSize').value = settings.sizePercent;
@@ -42639,6 +42687,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.show(this.element, this.element.querySelector('.projector-check-close'));
       this.show(Math.max(0, index));
     },
+    /** Closes the projector check and drops its still copies. */
     close() {
       if (!this.isOpen()) return;
       modalWindow.hide(this.element);
@@ -43046,6 +43095,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return change && change.original === item.original && typeof change.text === 'string' ? change.text : null;
     },
     hasChanges() { return this.changeCount() > 0; },
+    /** How many slide texts were changed in this browser. */
     changeCount() {
       const saved = this.saved();
       return this.items.filter(item => this.changeOf(item, saved) !== null).length;
@@ -43082,6 +43132,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       writeTextItem(item, value);
       afterTextsChanged([item.slideName]);
     },
+    /** Puts every slide text back to its original. */
     resetAll() {
       storage.write(CONFIG.storageKeys.slideTexts, null);
       this.items.forEach(item => writeTextItem(item, originalValueOf(item)));
@@ -43230,6 +43281,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (askToConfirm(ui('confirm.resetTexts'))) this.resetAll();
       }
     },
+    /** Puts every slide text and interface text back to its original. */
     resetAll() {
       slideTexts.resetAll();
       interfaceTexts.resetAll();
@@ -43255,6 +43307,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     refreshIfNeeded() {
       if (this.container && this.isShown() && this.isOutOfDate()) this.render();
     },
+    /** True when the list shows another tab, slide or search than now. */
     isOutOfDate() {
       const search = this.container.querySelector('.texts-search').value.trim().toLowerCase();
       return this.renderedFor !== this.tab + '|' + (this.tab === 'slide' ? state.currentIndex : '') + '|' + search;
@@ -43310,6 +43363,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fields.forEach((field, index) => { field.style.height = heights[index] + 2 + 'px'; });
     },
 
+    /** One row of the Texts drawer: where the text is, a reset button and its field. */
     rowHtml(id, where, text, isChanged) {
       return '<div class="text-row' + (isChanged ? ' is-changed' : '') + '" data-id="' + escapeHtml(id) + '">' +
         '<div class="text-row-head"><span class="text-row-where">' + escapeHtml(where) + '</span>' +
@@ -43332,11 +43386,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return element.tagName.toLowerCase() + (firstClass ? ' · ' + firstClass : '');
     },
 
+    /** The text a row of the drawer edits: an interface key or a slide text item. */
     itemOfRow(row) {
       const [type, id] = row.dataset.id.split(/:(.*)/s);
       return type === 'ui' ? { interfaceKey: id } : { slideItem: slideTexts.items[Number(id)] };
     },
 
+    /** Makes a text field as high as its text. */
     fitHeight(field) {
       field.style.height = 'auto';
       field.style.height = field.scrollHeight + 2 + 'px';
@@ -43421,6 +43477,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- The ASSETS block of a saved file: { "img/logo.png": "data:image/png;base64,..." } ----
      Used by "Save a copy" and the editor (section 17) to put new images in the copy. */
   const assetsParsed = { text: null, assets: null };   // the block's text last read and what it holds: megabytes are parsed once, not on every redraw
+  /** The pictures of the ASSETS block of a document: { path: data URL } ({} when there is none). */
   function readAssetsOf(documentNode) {
     const block = documentNode.getElementById('deckAssets');
     const text = block && block.textContent;
@@ -43432,6 +43489,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The block's text for these files: one file per line, so the rest of the file stays easy to read. A file that did not
       change since the last time keeps its line (a video is not written out again on every draft). */
   const assetLines = new Map();   // file name -> { value, line }
+  /** The ASSETS block's text for `assets`, one line per picture (unchanged lines kept as they were). */
   function assetsBlockText(assets) {
     const lines = Object.keys(assets).map(path => {
       let kept = assetLines.get(path);
@@ -43747,6 +43805,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     startedAt: 0,
     kiosk: false,   // opened with ?booth=
 
+    /** The booth-mode settings of this browser: seconds per slide, kept within limits. */
     settings() {
       const saved = storage.read(CONFIG.storageKeys.booth) || {};
       const seconds = Number.isFinite(saved.slideSeconds) ? saved.slideSeconds : CONFIG.booth.slideSeconds;
@@ -44104,6 +44163,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.cues.length || this.captionsHidden) { this.display(''); return; }
       this.display(this.cues.filter(cue => position >= cue.start && position < cue.end).map(cue => cue.text).join('\n'));
     },
+    /** Shows a caption here and in the audience window (nothing when it is already shown). */
     display(text) {
       if (text === this.shown) return;
       this.shown = text;
@@ -44156,6 +44216,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.appendChild(box);
       button.focus();
     },
+    /** Removes the Start screen of a narrated copy. */
     closeStart() {
       if (this.startBox) { this.startBox.remove(); this.startBox = null; }
     },
@@ -44577,6 +44638,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (narratedPlay.on) narratedPlay.advance(); else goNext();
     },
 
+    /** Builds the box that shows the feedback of a chosen answer. */
     buildBox() {
       const box = this.box = document.createElement('div');
       box.className = 'lesson-feedback';
@@ -44589,6 +44651,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('button').addEventListener('click', () => this.proceed());
       deck.appendChild(box);
     },
+    /** Builds the lesson's progress bar. */
     buildBar() {
       const bar = this.bar = document.createElement('div');
       bar.className = 'lesson-progress';
@@ -44889,6 +44952,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     toggle() { if (this.opened) this.close(); else this.open(); },
+    /** Opens the transcript panel and puts the focus in it. */
     open() {
       if (!this.panel || this.opened) return;
       this.returnTo = document.activeElement;
@@ -44901,6 +44965,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.onSlide();
       this.input.focus();
     },
+    /** Closes the transcript panel; the focus goes back where it was. */
     close() {
       if (!this.opened) return;
       const hadFocus = this.panel.contains(document.activeElement);
@@ -45268,6 +45333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.list();
       return box;
     },
+    /** Draws every microphone picker again (a picker whose window is gone is dropped). */
     renderPickers() {
       this.pickers.forEach(box => {
         if (box.isConnected) box.dataset.seen = '1';
@@ -45275,6 +45341,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.renderPicker(box);
       });
     },
+    /** Draws one microphone picker: the inputs of this computer with the chosen one selected. */
     renderPicker(box) {
       if (box.inEnglish && !interfaceTexts.english) { inEnglish(() => this.renderPicker(box)); return; }
       const picked = this.pick(), saved = this.saved();
@@ -45328,6 +45395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { if (track) recognition.start(track); else recognition.start(); } catch (error) { /* the meter still works */ }
       return recognition;
     },
+    /** Ends the microphone test and its level meter. */
     stopTest() {
       const test = this.test;
       if (!test) return;
@@ -45479,6 +45547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
+    /** Stops the live captions and lets the microphone go. */
     stop() {
       this.on = false;
       this.feed({ type: 'stop' });
@@ -45693,6 +45762,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.render();
     },
+    /** Draws the caption translation state in Settings (when open) and the presenter view. */
     render() {
       if (settingsPanel.isOpen()) this.renderSettings();
       this.renderPresenter();
@@ -45714,6 +45784,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (box) captionTranslation.choose(box.dataset.target, box.checked);
       });
     },
+    /** Shows the live-caption state and the translation choices in Settings. */
     renderSettings() {
       const state = byId('captionsState');
       if (!state) return;
@@ -45766,6 +45837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       this.renderPresenter();
     },
+    /** Shows the live-caption row of the presenter view while captions are on. */
     renderPresenter() {
       const panel = presenter.panel, row = panel && panel.querySelector('.presenter-captions-row');
       if (!row) return;
@@ -45831,6 +45903,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.deckHooks = this.compile(block ? block.textContent : '', ui('code.wherePresentation'), null);
       this.ready = true;
     },
+    /** True when `root` holds custom JavaScript (the block or a slide's own script). */
     hasCode(root) {
       const block = root.getElementById ? root.getElementById('deckCustomJs') : null;
       return !!(block && block.textContent.trim()) || Array.from(root.querySelectorAll('script[data-slide-js]')).some(script => script.textContent.trim());
@@ -45842,6 +45915,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { const api = this.api(hooks, slide); new Function('show', String(text))(api); } catch (error) { this.report(where, error); }
       return hooks;
     },
+    /** The `show` object the custom code gets: hooks, the slide, and clean-ups run when the slide is left. */
     api(hooks, slide) {
       const self = this;
       const track = cleanup => { if (self.current) self.current.cleanups.push(cleanup); };
@@ -45861,9 +45935,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
     },
     windowKind() { return this.editorWindow ? 'editor' : sync.isAudience ? 'audience' : presenter.panel ? 'presenter' : 'single'; },
+    /** Runs a hook of the custom code; an error is reported, never thrown. */
     safely(fn, args, where) {
       try { return fn(...args); } catch (error) { this.report(where, error); return undefined; }
     },
+    /** Keeps the error of a hook (the last 20) and writes it to the console. */
     report(where, error) {
       const message = (error && (error.message || String(error))) || 'error';
       this.errors.push({ where, message });
@@ -45890,12 +45966,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], ui('code.wherePresentation')); }
       for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], where); }
     },
+    /** Runs the custom code's step hooks of the slide on screen. */
     step(scene, step, restored) {
       const run = this.current;
       if (!run || run.scene !== scene) return;
       for (const fn of run.deckHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.wherePresentation')); }
       for (const fn of run.slideHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.whereSlide', { name: scene.dataset.name })); }
     },
+    /** Runs the leave hooks and the clean-ups of the slide that is left. */
     leave() {
       const run = this.current;
       if (!run) return;
@@ -46386,6 +46464,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme, captionOnly: this.captionOnly }); },
     resize(direction) { this.scaleAt = clamp(this.scaleAt + direction, 0, this.SCALES.length - 1); this.apply(); this.save(); },
+    /** Goes to the next colour scheme of the reading view. */
     cycleTheme() {
       this.theme = this.THEMES[(this.THEMES.indexOf(this.theme) + 1) % this.THEMES.length];
       this.box.querySelector('.rv-theme').value = this.theme;
@@ -46773,6 +46852,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('speech.unsupported'));
       return false;
     },
+    /** Reads `sentences` aloud (on the slide or the page `where`), each one marked while it is read. */
     start(where, sentences) {
       this.stop();
       if (!sentences.length) { showToast(ui('speech.nothing')); return; }
@@ -46807,6 +46887,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.sentences = [];
       this.paint();
     },
+    /** Stops reading aloud. */
     stop() {
       if (!this.where) return;
       speech.stop();
@@ -46915,11 +46996,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       modalWindow.show(this.dialog, this.dialog.querySelector(focusNote && this.spotOpen ? '.notebook-text' : '.notebook-card'));
     },
+    /** Closes the notebook after keeping the note being typed. */
     close() {
       if (!this.isOpen()) return;
       this.flushNote();
       modalWindow.hide(this.dialog);
     },
+    /** Builds the notebook dialog once. */
     build() {
       const element = this.dialog = document.createElement('div');
       element.className = 'notebook';
@@ -78308,10 +78391,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      =========================================================================== */
   let fullscreenHint = null;
 
+  /** Removes the Full screen hint of the audience window. */
   function hideFullscreenHint() {
     if (fullscreenHint && fullscreenHint.parentNode) fullscreenHint.remove();
   }
 
+  /** Shows the Full screen hint for a few seconds (not in full screen). */
   function showFullscreenHint() {
     if (!fullscreenHint || fullscreenHint.parentNode || document.fullscreenElement) return;
     deck.appendChild(fullscreenHint);
@@ -78373,6 +78458,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     document.title = DEFAULT_TITLE + ' · ' + ui('audience.windowTitle');
   }
 
+  /** Sets up this window as the audience window: its title, look, the Full screen hint and the wait for the presenter. */
   function setUpAudienceWindow() {
     document.title = DEFAULT_TITLE + ' · ' + ui('audience.windowTitle');
     deck.classList.add('is-audience');
@@ -78436,6 +78522,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* Keeps the screen awake (no dimming, screensaver or lock) while the deck is open. */
   let wakeLock = null;
+  /** Keeps the screen on while presenting (a wake lock, asked again when the page is shown). */
   function keepScreenAwake() {
     try {
       if (!navigator.wakeLock || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
@@ -78473,6 +78560,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hintElement: null,
 
     isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens or closes the key list (not in the audience window). */
     toggle() {
       if (sync.isAudience) return;   // (the audience window shows the slides only)
       if (this.isOpen()) this.close(); else this.open();
@@ -78482,6 +78570,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
       return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
     },
+    /** Opens the key list (built once). */
     open() {
       this.dismissHint();
       if (!this.element) {
@@ -78498,6 +78587,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
     },
+    /** Closes the key list; the focus goes back unless it moved on. */
     close(focusMoved) {
       if (!this.isOpen()) return;
       this.element.hidden = true;
@@ -78515,6 +78605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       setTimeout(() => this.showHint(), CONFIG.viewerHint.delayMs);
     },
+    /** Shows a short key hint to a viewer that fades by itself. */
     showHint() {
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
       const touch = matchMedia('(pointer: coarse)').matches;
@@ -78670,6 +78761,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (want) deck.style.setProperty('--review-room', this.ROOM + 'px'); else deck.style.removeProperty('--review-room');
       fitStageToWindow();
     },
+    /** Opens the comment panel and puts the focus in its field. */
     show() {
       this.panel.hidden = false;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
@@ -78678,6 +78770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const field = this.panel.querySelector('textarea, input');
       if (field) field.focus();
     },
+    /** Closes the comment panel. */
     hide() {
       this.stopPicking();
       this.panel.hidden = true;
@@ -78700,6 +78793,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return rect.width >= 2 && rect.height >= 2 && style.visibility !== 'hidden' && Number(style.opacity) > 0;
       });
     },
+    /** Lets the reviewer pick the element a comment is about. */
     startPicking() {
       const scene = currentScene(), list = scene ? this.pickable(scene) : [];
       if (!list.length) { showToast(ui('review.pickEmpty')); return; }
@@ -78709,6 +78803,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('review.pickHint'));
       list[0].focus();
     },
+    /** Ends picking an element. */
     stopPicking() {
       if (!this.picking) return;
       this.picking.forEach(([element, before]) => { element.removeAttribute('data-review-pick'); if (before === null) element.removeAttribute('tabindex'); else element.setAttribute('tabindex', before); });
@@ -78750,6 +78845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, { capture: true, once: true });
       this.refresh();
     },
+    /** Keys inside the comment panel: Esc closes it, Enter in the name field goes on. */
     onPanelKey(event) {
       event.stopPropagation();
       if (event.key === 'Escape') { event.preventDefault(); this.hide(); return; }
@@ -78792,6 +78888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const field = this.panel.querySelector('textarea');
       if (field) field.focus();
     },
+    /** Deletes comment `id`. */
     remove(id) {
       this.comments = this.comments.filter(item => item.id !== id);
       this.save();

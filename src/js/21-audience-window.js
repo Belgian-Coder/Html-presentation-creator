@@ -7,10 +7,12 @@
      =========================================================================== */
   let fullscreenHint = null;
 
+  /** Removes the Full screen hint of the audience window. */
   function hideFullscreenHint() {
     if (fullscreenHint && fullscreenHint.parentNode) fullscreenHint.remove();
   }
 
+  /** Shows the Full screen hint for a few seconds (not in full screen). */
   function showFullscreenHint() {
     if (!fullscreenHint || fullscreenHint.parentNode || document.fullscreenElement) return;
     deck.appendChild(fullscreenHint);
@@ -72,6 +74,7 @@
     document.title = DEFAULT_TITLE + ' · ' + ui('audience.windowTitle');
   }
 
+  /** Sets up this window as the audience window: its title, look, the Full screen hint and the wait for the presenter. */
   function setUpAudienceWindow() {
     document.title = DEFAULT_TITLE + ' · ' + ui('audience.windowTitle');
     deck.classList.add('is-audience');
@@ -135,6 +138,7 @@
 
   /* Keeps the screen awake (no dimming, screensaver or lock) while the deck is open. */
   let wakeLock = null;
+  /** Keeps the screen on while presenting (a wake lock, asked again when the page is shown). */
   function keepScreenAwake() {
     try {
       if (!navigator.wakeLock || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;

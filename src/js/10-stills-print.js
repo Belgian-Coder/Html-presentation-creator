@@ -60,6 +60,7 @@
         fx: effectsIn(scene).map(([effect, element]) => effect.name + ' ' + classesOf(element)),   // (the click items an effect makes are in `items`)
       };
     },
+    /** The live slide's state now: its name, click step and what shows (to compare with a still copy). */
     live() {
       const scene = currentScene();
       return scene ? Object.assign({ name: scene.dataset.name, step: state.step }, this.snapshot(scene)) : null;
