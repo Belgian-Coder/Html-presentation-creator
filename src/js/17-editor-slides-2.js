@@ -87,6 +87,16 @@
       ['pointerdown', 'focusin'].forEach(type => this.element.addEventListener(type, event => { if (!list.contains(event.target)) this.picksInHand = false; }, true));
       // with the keyboard in the list (F6): ↑ ↓ Home End choose a slide, Enter goes to that slide
       list.addEventListener('keydown', event => {
+        if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it (round 169)
+          event.preventDefault();
+          event.stopPropagation();
+          const before = this.modelScenes().indexOf(this.selected);
+          this.moveSelectedBy(event.key === 'ArrowUp' ? -1 : 1);
+          const at = this.modelScenes().indexOf(this.selected), item = list.querySelector('li[tabindex="0"]');
+          if (item) item.focus();
+          if (at !== before) announce(ui('editor.touchMovedTo', { number: at + 1 }), true);
+          return;
+        }
         if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
         const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
         const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];

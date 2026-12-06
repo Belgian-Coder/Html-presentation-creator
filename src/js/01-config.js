@@ -152,6 +152,7 @@
       captions: 'captions',
       language: 'language',                           // the language of the slides chosen in Settings (round 25A)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
+      letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing (round 169)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
       readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
       notebook: 'notebook',

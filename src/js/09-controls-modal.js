@@ -24,6 +24,11 @@
     restore(target) {
       if (target && target.isConnected && target.getClientRects().length && !target.closest('[hidden], [inert]') && !target.disabled) {
         target.focus({ preventScroll: true });
+        if (document.activeElement !== target) {   // (focusable only while it had the keyboard, like the editor's slide area after F6)
+          target.tabIndex = -1;
+          target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+          target.focus({ preventScroll: true });
+        }
         return;
       }
       if (editorIsOpen()) { if (document.activeElement) document.activeElement.blur(); return; }   // (the editor's keys need no focus)

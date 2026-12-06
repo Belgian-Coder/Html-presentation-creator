@@ -49,6 +49,18 @@
       else focusReturn.restore(target);
     },
 
+    /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect, round 169). */
+    openBesides(run, id) {
+      const back = this.returnFocus, after = this.afterClose;
+      this.close(true);
+      modalWindow.thenReturn(() => {
+        this.open();
+        this.returnFocus = back;   // (Close still goes back to what opened Settings)
+        this.afterClose = after;
+        byId(id).focus();
+      });
+      run();
+    },
     /** Creates the pickers, the time fields and the button actions once. */
     build() {
       this.buildNav();
@@ -66,7 +78,7 @@
       this.wireFiles();
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
-      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check (round 27B)
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
@@ -114,6 +126,7 @@
       byId('captionsPause').addEventListener('input', event => { liveCaptions.save({ pauseMs: Number(event.target.value) * 1000 }); this.renderBoothAndCaptions(); });
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
+      byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));   // (round 169)
     },
 
     /** Wires the theme buttons: delete, save under a name, reset the colours (the tiles: buildThemePane). */
@@ -453,6 +466,7 @@
       byId('captionsPauseValue').textContent = ui('settings.captionsPauseValue', { seconds: pause.toLocaleString(document.documentElement.lang || undefined) });
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
+      byId('letterKeys').checked = letterKeys.isOn();
       byId('calmMotion').disabled = systemCalm;
       byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
       byId('captionsOn').disabled = !liveCaptions.isSupported();

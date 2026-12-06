@@ -120,6 +120,7 @@
         button.querySelector('.chapter-tip b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
       });
       updateChapterBarTitles();
+      markDenseChapterBar();   // (fewer or more segments)
     },
     /** The slides in the order the lists show them: the route's, then the ones it leaves out, then the backup slides. */
     listOrder() {

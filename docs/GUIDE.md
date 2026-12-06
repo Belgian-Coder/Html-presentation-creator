@@ -79,6 +79,8 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Calm motion.** *Settings › Calm motion* stops the endless floating and glowing in the whole presentation. Slides still appear one after the other. The choice stays in this browser and the audience window follows.
 
+**Letter keys.** Switch off *Settings › Letter keys* when you use speech input. Keys of one letter or number then do nothing; arrows, Page Up/Down, Space, Enter, Esc, Home, End and your clicker still work.
+
 **Projector check.** *Settings › Open projector check* shows your slides as a washed-out projector does: lower contrast, greyer blacks, a little blur and the edges a projector may cut off (texts there get a red outline). Step through with the arrow keys. Each slide gets a size and contrast score. It is only a preview and saves nothing.
 
 **Screen readers.** When a slide comes on, a polite live region says its title and place once (*Chapter 1. Slide 4 of 16. 3 clicks.*). Each click says only the words it brings in. Click items hidden before their click are hidden from screen readers and skipped by Tab until they show. It works the same with reduced motion.

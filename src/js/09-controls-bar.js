@@ -18,7 +18,6 @@
       const button = document.createElement('button');
       const tip = document.createElement('span');
       const number = document.createElement('b');
-      button.setAttribute('role', 'tab');
       button.tabIndex = -1;   // one Tab stop for the whole bar (the current slide's segment); the arrow keys move along it
       tip.className = 'chapter-tip';
       number.textContent = index + 1;
@@ -26,19 +25,44 @@
       tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
       button.addEventListener('click', event => { if (event.detail) button.blur(); goToSlide(index); });
-      chapterBar.appendChild(button);
+      const item = document.createElement('li');   // (a list of plain buttons, the current one aria-current="step": round 169)
+      item.appendChild(button);
+      chapterBar.appendChild(item);
     });
     paceMarker.className = 'pace-marker';
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
-      const hit = event.pointerType === 'touch' && document.elementFromPoint(event.clientX, event.clientY);
-      const segment = hit && hit.closest('.chapter-bar button');
-      if (segment && !segment.classList.contains('is-current')) segment.click();
+      const segment = segmentAt(event.clientX);
+      if (chapterBar.classList.contains('is-dense')) pointSegment(segment);
+      if (event.pointerType === 'touch' && segment && !segment.classList.contains('is-current')) segment.click();
     });
+    chapterBar.addEventListener('pointerleave', () => pointSegment(null));
+    chapterBar.addEventListener('click', event => { if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target)
+    new ResizeObserver(markDenseChapterBar).observe(chapterBar);
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
+  }
+
+  /** The segment under x (the nearest shown one; a talk version may show them in another order). */
+  function segmentAt(x) {
+    let nearest = null, distance = Infinity;
+    chapterBarButtons().filter(button => button.getClientRects().length).forEach(button => {
+      const box = button.getBoundingClientRect(), away = Math.max(box.left - x, x - box.right, 0);
+      if (away < distance) { distance = away; nearest = button; }
+    });
+    return nearest;
+  }
+  /** Segments closer than 24 px (WCAG 2.5.8): the whole bar is one target for the pointer (class is-dense), the segment under it shows its card. */
+  function markDenseChapterBar() {
+    const shown = chapterBarButtons().filter(button => button.getClientRects().length).length;
+    chapterBar.classList.toggle('is-dense', shown > 0 && chapterBar.clientWidth / shown < 24);
+  }
+  /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
+  function pointSegment(segment) {
+    chapterBarButtons().forEach(button => button.classList.toggle('is-pointed', button === segment));
+    if (segment) drawChapterThumb({ target: segment });
   }
 
   /** The card over a segment shows its slide: the picture is made the first time the pointer or the keyboard comes to the segment (not on a touch screen: there is no card). */
@@ -86,7 +110,7 @@
     chapterBarButtons().forEach((button, index) => {
       button.classList.toggle('is-current', index === state.currentIndex);
       button.classList.toggle('is-past', talkPosition(index) < talkPosition(state.currentIndex));   // (along the route when one is chosen)
-      button.setAttribute('aria-selected', index === state.currentIndex ? 'true' : 'false');
+      if (index === state.currentIndex) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
     });
     // the Tab stop follows the slide (a backup slide has no segment: the last one), unless the keyboard is on the bar
     const buttons = chapterBarButtons();
