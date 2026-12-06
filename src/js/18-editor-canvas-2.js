@@ -206,7 +206,7 @@
       if (this.duplicateFrom) this.lastDuplicate = Object.assign({ slide: editor.selected && editor.selected.getAttribute('data-name'), path: String(this.selectedPath) }, this.duplicateFrom);
       else if (!this.lastDuplicate || this.lastDuplicate.path !== String(this.selectedPath)) this.lastDuplicate = null;
       if (options && options.rerender) editor.renderAll();
-      else { this.drawSelection(); editor.renderSlideList(); editor.renderPanel(); }
+      else { this.drawSelection(); editor.redrawSoon(['list', 'panel']); }
       if (options && options.appear) this.appear(editorTools.group.length > 1 ? editorTools.group : [this.selected]);
     },
     /** A new element (Duplicate) pops in instead of jumping into place. */

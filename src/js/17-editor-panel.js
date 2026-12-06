@@ -343,7 +343,7 @@
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
-    renderPanel() { inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
+    renderPanel() { this.redrawParts.delete('panel'); inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
     /** Draws the open tab of the panel (renderPanel calls it in English). */
     drawPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)

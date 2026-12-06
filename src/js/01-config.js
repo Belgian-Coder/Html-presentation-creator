@@ -68,6 +68,7 @@
       rotateSnapDegrees: 4,                           // turning: this close to 0°, 45°, 90° … it snaps there (Alt: not)
       detachPx: 24,                                   // dragging a block this far out of its box places it freely
       keyRunMs: 1200,                                 // arrow presses this close together are one undo step
+      keyRedrawMs: 300,                               // the panel and slide list are drawn again this long after the last arrow press
       previewLoopRestMs: 600,                         // the pointer over a quick animation: it repeats, resting this long at its end each time
       previewMaxMs: 4000,                             // a preview (▶ Preview, the pointer over a quick animation) plays at most this long
       timelineLabelPx: 200,                           // the timeline panel: width of the names column

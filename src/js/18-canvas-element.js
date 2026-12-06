@@ -118,14 +118,24 @@
       const sameRun = last && last.label === ui(label) && Date.now() - (this.lastKeyChangeAt || 0) < CONFIG.editor.keyRunMs && !editor.future.length && this.lastKeyTarget === target;
       this.lastKeyChangeAt = Date.now();
       this.lastKeyTarget = target;
-      if (!sameRun) { editor.nextLabel = ui(label); this.change(changeFunction); editor.nextLabel = null; return; }
-      this.finishTyping();
-      changeFunction();
-      this.writeBack();
-      this.selectedPath = this.selected ? this.pathOf(this.selected) : null;
-      this.drawSelection();
-      editor.renderSlideList();
-      editor.renderPanel();
+      if (!sameRun) { editor.nextLabel = ui(label); this.change(changeFunction); editor.nextLabel = null; }
+      else {
+        this.finishTyping();
+        changeFunction();
+        this.writeBack();
+        this.selectedPath = this.selected ? this.pathOf(this.selected) : null;
+        this.drawSelection();
+      }
+      this.showPlaceFields();
+      editor.redrawSoon(['list', 'panel'], CONFIG.editor.keyRedrawMs);   // (the rest when the run of presses ends)
+    },
+    /** The Element tab's X and Y fields follow a move at once (while the rest of the panel waits). */
+    showPlaceFields() {
+      if (!this.selected) return;
+      ['--x', '--y'].forEach(name => {
+        const input = editor.element.querySelector('.editor-panel-body input[data-element-field="' + name + '"]');
+        if (input && input !== document.activeElement) input.value = Math.round(this.freeValue(this.selected, name));
+      });
     },
 
     /* ---- The Element tab ---- */

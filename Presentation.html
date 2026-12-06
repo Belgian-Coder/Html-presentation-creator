@@ -18911,6 +18911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rotateSnapDegrees: 4,                           // turning: this close to 0°, 45°, 90° … it snaps there (Alt: not)
       detachPx: 24,                                   // dragging a block this far out of its box places it freely
       keyRunMs: 1200,                                 // arrow presses this close together are one undo step
+      keyRedrawMs: 300,                               // the panel and slide list are drawn again this long after the last arrow press
       previewLoopRestMs: 600,                         // the pointer over a quick animation: it repeats, resting this long at its end each time
       previewMaxMs: 4000,                             // a preview (▶ Preview, the pointer over a quick animation) plays at most this long
       timelineLabelPx: 200,                           // the timeline panel: width of the names column
@@ -47648,6 +47649,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     draftWrites: 0,           // draft writes still running (see flushDraft)
     fileHandle: null,         // the file Save writes into (Chrome / Edge)
     panelTab: 'slide',
+    redrawParts: new Set(),   // the panel and/or slide list to draw soon (redrawSoon)
 
     /** True while the editor is shown. */
     isOpen() { return !!this.element && !this.element.hidden; },
@@ -47855,7 +47857,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
       if (['animations', 'layers', 'code', 'deck', 'comments'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();
-      this.renderAll();
+      this.renderAll(undefined, true);   // (the slide at once; the list and the panel just after it shows)
     },
     /** Remembers the state before a change (for undo). */
     record() {
@@ -49308,15 +49310,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     /** `opened`: the slide that was open until now, when only another slide was opened (the slide list then moves two marks, nothing more). */
-    renderAll(opened) {
+    /** `soon`: the slide list and the panel are drawn after the slide shows (redrawSoon). */
+    renderAll(opened, soon) {
       if (!this.element || !this.model) return;
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
-      if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
+      if (soon) this.redrawSoon(['list', 'panel']);
+      else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
-      this.renderPanel();
+      if (!soon) this.renderPanel();
       editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
       editorCommands.showHint();   // an empty slide says how to start (section 20c)
       if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
@@ -49325,9 +49329,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window (round 19B)
       if (editorBlocks.isOpen()) editorBlocks.render();
     },
+    /** Draws the panel and/or the slide list ('panel', 'list') soon instead of now: just after the next paint, so what was clicked,
+        moved or undone shows first; once however often it is asked in a frame, with the state of then. `wait`: not before that
+        many ms after the last request (a run of arrow presses: one redraw when it ends). renderPanel and renderSlideList draw
+        at once and drop their request; code that reads the panel right after a change calls flushRedraw. */
+    redrawSoon(parts, wait = 0) {
+      parts.forEach(part => this.redrawParts.add(part));
+      if (!wait && this.redrawQueued) return;   // (the one already asked for draws the latest state)
+      const ticket = this.redrawTicket = (this.redrawTicket || 0) + 1;   // (a later request with a wait takes over)
+      this.redrawQueued = !wait;
+      setTimeout(() => requestAnimationFrame(() => setTimeout(() => { if (ticket === this.redrawTicket) this.flushRedraw(); })), wait);
+    },
+    /** Draws now what redrawSoon was asked for. */
+    flushRedraw() {
+      this.redrawTicket = (this.redrawTicket || 0) + 1;
+      this.redrawQueued = false;
+      const parts = this.redrawParts;
+      this.redrawParts = new Set();
+      if (!this.isOpen() || !this.model) return;
+      if (parts.has('list')) this.renderSlideList();
+      if (parts.has('panel')) this.renderPanel();
+    },
     renderStatus() {
       if (!this.element) return;
-      this.element.querySelector('.editor-file > span').textContent = currentFileName();
+      setPlainText(this.element.querySelector('.editor-file > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
@@ -49434,6 +49459,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
     },
     renderSlideList() {
+      this.redrawParts.delete('list');
       const list = this.element.querySelector('.editor-slide-list');
       const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
       const assets = this.modelAssets();
@@ -49935,7 +49961,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
-    renderPanel() { inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
+    renderPanel() { this.redrawParts.delete('panel'); inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
     /** Draws the open tab of the panel (renderPanel calls it in English). */
     drawPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
@@ -57334,7 +57360,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.duplicateFrom) this.lastDuplicate = Object.assign({ slide: editor.selected && editor.selected.getAttribute('data-name'), path: String(this.selectedPath) }, this.duplicateFrom);
       else if (!this.lastDuplicate || this.lastDuplicate.path !== String(this.selectedPath)) this.lastDuplicate = null;
       if (options && options.rerender) editor.renderAll();
-      else { this.drawSelection(); editor.renderSlideList(); editor.renderPanel(); }
+      else { this.drawSelection(); editor.redrawSoon(['list', 'panel']); }
       if (options && options.appear) this.appear(editorTools.group.length > 1 ? editorTools.group : [this.selected]);
     },
     /** A new element (Duplicate) pops in instead of jumping into place. */
@@ -57531,7 +57557,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
-        if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.renderPanel(); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
+        if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.redrawSoon(['panel']); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
       }
     },
     onPointerDown(event) {
@@ -58392,8 +58418,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (mode === 'resize') editorTools.refit(element);   // Keep fitting: its text fills the new size
       if (mode === 'resize' && members) members.forEach(({ child }) => editorTools.refit(child));   // (and the texts of a group that was resized)
       this.writeBack();
-      editor.renderSlideList();
-      editor.renderPanel();
+      editor.redrawSoon(['list', 'panel']);
     },
     /** Snaps to the grid, to the middle of the slide and to the edges and middles of other free elements and of the
         slide's own blocks (`anchors`); equal gaps only between free elements. */
@@ -58556,14 +58581,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const sameRun = last && last.label === ui(label) && Date.now() - (this.lastKeyChangeAt || 0) < CONFIG.editor.keyRunMs && !editor.future.length && this.lastKeyTarget === target;
       this.lastKeyChangeAt = Date.now();
       this.lastKeyTarget = target;
-      if (!sameRun) { editor.nextLabel = ui(label); this.change(changeFunction); editor.nextLabel = null; return; }
-      this.finishTyping();
-      changeFunction();
-      this.writeBack();
-      this.selectedPath = this.selected ? this.pathOf(this.selected) : null;
-      this.drawSelection();
-      editor.renderSlideList();
-      editor.renderPanel();
+      if (!sameRun) { editor.nextLabel = ui(label); this.change(changeFunction); editor.nextLabel = null; }
+      else {
+        this.finishTyping();
+        changeFunction();
+        this.writeBack();
+        this.selectedPath = this.selected ? this.pathOf(this.selected) : null;
+        this.drawSelection();
+      }
+      this.showPlaceFields();
+      editor.redrawSoon(['list', 'panel'], CONFIG.editor.keyRedrawMs);   // (the rest when the run of presses ends)
+    },
+    /** The Element tab's X and Y fields follow a move at once (while the rest of the panel waits). */
+    showPlaceFields() {
+      if (!this.selected) return;
+      ['--x', '--y'].forEach(name => {
+        const input = editor.element.querySelector('.editor-panel-body input[data-element-field="' + name + '"]');
+        if (input && input !== document.activeElement) input.value = Math.round(this.freeValue(this.selected, name));
+      });
     },
 
     /* ---- The Element tab ---- */
@@ -67912,6 +67947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The row's name button gets the keyboard back after a redraw. */
     focusRow(element) {
+      editor.flushRedraw();   // (the row as it is now: a move just asked for a redraw)
       const label = editor.element.querySelector('.editor-panel-body .layer-label[data-path="' + editorCanvas.pathOf(element).join('/') + '"]');
       if (label) label.focus();
     },
@@ -72177,7 +72213,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const status = element.querySelector('.status-selection');
       const selected = editorCanvas.selected;
       if (!status) return;
-      const show = text => { if (status.textContent !== text) status.textContent = text; };
+      const show = text => setPlainText(status, text);   // (in place: X and Y change at every arrow press, and a replaced text restyles the whole editor)
       if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { show(''); return; }
       const name = editorTools.labelOf(selected);
       if (editorCanvas.isFree(selected)) {

@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-slides)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -44,15 +44,17 @@
       else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     /** `opened`: the slide that was open until now, when only another slide was opened (the slide list then moves two marks, nothing more). */
-    renderAll(opened) {
+    /** `soon`: the slide list and the panel are drawn after the slide shows (redrawSoon). */
+    renderAll(opened, soon) {
       if (!this.element || !this.model) return;
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
-      if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
+      if (soon) this.redrawSoon(['list', 'panel']);
+      else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
-      this.renderPanel();
+      if (!soon) this.renderPanel();
       editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
       editorCommands.showHint();   // an empty slide says how to start (section 20c)
       if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
@@ -61,9 +63,30 @@
       if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window (round 19B)
       if (editorBlocks.isOpen()) editorBlocks.render();
     },
+    /** Draws the panel and/or the slide list ('panel', 'list') soon instead of now: just after the next paint, so what was clicked,
+        moved or undone shows first; once however often it is asked in a frame, with the state of then. `wait`: not before that
+        many ms after the last request (a run of arrow presses: one redraw when it ends). renderPanel and renderSlideList draw
+        at once and drop their request; code that reads the panel right after a change calls flushRedraw. */
+    redrawSoon(parts, wait = 0) {
+      parts.forEach(part => this.redrawParts.add(part));
+      if (!wait && this.redrawQueued) return;   // (the one already asked for draws the latest state)
+      const ticket = this.redrawTicket = (this.redrawTicket || 0) + 1;   // (a later request with a wait takes over)
+      this.redrawQueued = !wait;
+      setTimeout(() => requestAnimationFrame(() => setTimeout(() => { if (ticket === this.redrawTicket) this.flushRedraw(); })), wait);
+    },
+    /** Draws now what redrawSoon was asked for. */
+    flushRedraw() {
+      this.redrawTicket = (this.redrawTicket || 0) + 1;
+      this.redrawQueued = false;
+      const parts = this.redrawParts;
+      this.redrawParts = new Set();
+      if (!this.isOpen() || !this.model) return;
+      if (parts.has('list')) this.renderSlideList();
+      if (parts.has('panel')) this.renderPanel();
+    },
     renderStatus() {
       if (!this.element) return;
-      this.element.querySelector('.editor-file > span').textContent = currentFileName();
+      setPlainText(this.element.querySelector('.editor-file > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
@@ -170,6 +193,7 @@
       list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
     },
     renderSlideList() {
+      this.redrawParts.delete('list');
       const list = this.element.querySelector('.editor-slide-list');
       const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
       const assets = this.modelAssets();
