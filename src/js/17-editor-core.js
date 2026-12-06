@@ -23,6 +23,12 @@
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
+  /** Start-up of a copy with the editor: some seconds after the first slide, in a free moment, the file is read for the editor
+      (editor.prepare). Not in a window that cannot edit (audience or extra window, preview copy) and not while presenting. */
+  function prepareEditorSoon() {
+    if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
+    setTimeout(() => whenIdle(() => { if (!peerWindow() && !boothMode.on && !narratedPlay.on) runSafely('editor: prepare', () => editor.prepare()); }), CONFIG.editor.prepareAfterMs);
+  }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
       The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
@@ -229,7 +235,8 @@
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
         for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
     async loadModel() {
-      this.model = new DOMParser().parseFromString(originalHtml(), 'text/html');
+      this.model = this.preparedModel || new DOMParser().parseFromString(originalHtml(), 'text/html');
+      this.preparedModel = null;
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
@@ -254,6 +261,12 @@
       this.wroteDraft = true;
       livePages.start();
       this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
+    },
+    /** The file read for the editor ahead, in a free moment after start-up (prepareEditorSoon): E then opens without that wait. */
+    prepare() {
+      if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
+      this.preparedModel = new DOMParser().parseFromString(originalHtml(), 'text/html');
+      [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id));   // (unpacked once, in the background: the editor finds them ready)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
@@ -421,7 +434,11 @@
     flushDraftWhenIdle() {
       if (typeof requestIdleCallback !== 'function') { this.flushDraft(); return; }
       cancelIdleCallback(this.draftIdle);
-      this.draftIdle = requestIdleCallback(() => { this.draftIdle = 0; this.flushDraft(); }, { timeout: CONFIG.editor.draftIdleMs });
+      this.draftIdle = requestIdleCallback(() => {
+        this.draftIdle = 0;
+        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends, round 169)
+        this.flushDraft();
+      }, { timeout: CONFIG.editor.draftIdleMs });
     },
 
     /** Writes the draft now (instead of after the short wait). */

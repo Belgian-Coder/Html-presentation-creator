@@ -30,7 +30,7 @@
 /* running text: a calm size under a heading, a line of 60 characters at most, no lone last word */
 .subtitle { font-size: 2rem; line-height: 1.4; max-width: var(--measure); text-wrap: pretty; }
 h1, h2 { line-height: 1.04; }
-.fx-zoom-detail .zd-summary, .content:has(> .cards.cols-5.draw-icons) > .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
+.fx-zoom-detail .zd-summary, .content > .subtitle:has(~ .cards.cols-5.draw-icons), .content > .cards.cols-5.draw-icons ~ .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
 .fx-zoom-detail .zd-picture { height: 420px; }
 h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
 .card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
@@ -59,7 +59,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .scene.product .gallery { gap: 40px; }
 /* a short list reads larger and a little more open (five points and more keep the smaller size) */
 .big-list { gap: 24px; }
-.big-list > li:first-child:nth-last-child(-n+4), .big-list > :first-child:nth-last-child(-n+4) ~ li { font-size: 3.2rem; }   /* (four points or fewer: the first line when the list has at most 4 lines, and the lines after it) */
+.big-list > li:first-child:nth-last-child(-n+4), .big-list > :first-child:nth-last-child(-n+4) ~ li { font-size: var(--pic-list-size, 3.2rem); }   /* (four points or fewer: the first line when the list has at most 4 lines, and the lines after it) */
 /* a decision's path above the tree: the chosen answer in full, never cut off with an ellipsis */
 .fx-decision .fx-decision-path { font-size: 1.5rem; }
 .fx-decision .fx-decision-path li { max-width: 560px; }

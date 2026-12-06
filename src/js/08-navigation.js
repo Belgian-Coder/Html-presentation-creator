@@ -229,6 +229,7 @@
     warm(scene) {
       if (!scene || this.scene || this.warmed.has(scene) || scene.matches('.is-active, .is-leaving') || deck.classList.contains('is-editing') || document.hidden || !stage.getClientRects().length) return;
       this.warmed.add(scene);
+      slideComponents.settle(scene);   // (measured for the fonts first)
       scene.querySelectorAll('img[src]').forEach(picture => { if (picture.decode) picture.decode().catch(() => {}); });
       this.scene = scene;
       scene.classList.add('is-warming', 'is-warm-show');

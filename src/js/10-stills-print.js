@@ -18,6 +18,7 @@
   }
   /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   function makeStillCopy(index, step) {
+    slideComponents.settle(scenes[index]);   // (measured for the fonts first)
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
     copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());

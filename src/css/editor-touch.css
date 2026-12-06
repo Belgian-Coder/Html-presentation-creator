@@ -65,7 +65,7 @@
 .editor.is-compact .editor-lang-group, .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (the language, and on a phone Redo, are under the Menu sheet) */
 /* Save is the one filled button of the bar, with a dot while there is something to save */
 .editor.is-compact .editor-bar [data-action="save"] { position: relative; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
-.editor.is-compact:has(.editor-status.is-unsaved) .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
+.editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
 .editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: var(--fs-md); }
 .editor .editor-more-lang select { max-width: 55%; }
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
@@ -122,7 +122,7 @@
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) button { flex: none; }
 /* messages and the spelling bar: in the middle, never wider than the screen */
-.deck.is-editing:has(> .editor.is-compact:not([hidden])) .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 64px; box-sizing: border-box; }
+.deck.is-editing > .editor.is-compact:not([hidden]) ~ .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 64px; box-sizing: border-box; }
 .editor.is-compact .editor-spellbar { left: 50%; max-width: calc(100vw - 16px); }
 /* dialogs on a phone: the whole screen; the layouts in two columns (three on a tablet upright) */
 .editor.is-phone .editor-dialog-card, .editor.is-phone .editor-dialog-card.is-fixed-size { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; align-content: start; }
@@ -207,9 +207,9 @@
 .editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
 .editor-statusbar .editor-quickbar { order: -1; overflow-x: auto; }   /* (a phone lying down: the selection's bar replaces the status words) */
-.editor-statusbar:has(.editor-quickbar:not([hidden])) :is(.editor-status, .status-slide) { display: none; }
+.editor-statusbar > :is(.editor-status, .status-slide):has(~ .editor-quickbar:not([hidden])) { display: none; }
 .editor-bottom-hint { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
-.editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
+.editor-bottom-bar > .editor-bottom-hint:has(~ .editor-quickbar:not([hidden])) { display: none; }
 :is(.editor-bottom-bar, .editor-statusbar) .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */

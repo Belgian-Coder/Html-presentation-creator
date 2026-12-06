@@ -63,11 +63,28 @@
       runEffects(stage, 'build');
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       fitHeroTitles(stage);   // (the still copies take the size along)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitHeroTitles(stage); stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure))); });   // (the fonts came: other widths, so the charts measure their texts again)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.afterFonts());   // (the fonts came: other widths, so the charts measure their texts again)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
+    fontsPending: null,   // the slides still to measure again for the fonts that came in (settle)
+    /** The fonts came in: the slide on screen fits its cover title and draws its charts again at once, the others in free
+        moments, or when they come on or are copied first (start-up stays short, round 169). */
+    afterFonts() {
+      this.fontsPending = new Set(scenes);
+      this.settle(currentScene());
+      const next = () => { const scene = this.fontsPending.values().next().value; if (scene) { this.settle(scene); whenIdle(next); } };
+      whenIdle(next);
+      window.addEventListener('beforeprint', () => this.fontsPending.forEach(scene => this.settle(scene)), { once: true });   // (printing shows every slide: all measured first)
+    },
+    /** A slide measured again for the fonts (its cover title and charts), once. */
+    settle(scene) {
+      if (!scene || !this.fontsPending || !this.fontsPending.delete(scene)) return;
+      fitHeroTitles(scene);
+      scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+    },
     enter(scene, showEndState) {
+      this.settle(scene);   // (the fonts' new widths, before it shows)
       runSafely('progress line', () => progressLine.show(scene));
       this.enterEffects(scene, showEndState);   // (normally already done by the first step)
       scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));

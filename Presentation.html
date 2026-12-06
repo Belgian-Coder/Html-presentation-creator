@@ -182,6 +182,9 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 .stage[data-direction="forward"] .scene.is-leaving { transform: translateX(-28px); }
 .stage[data-direction="backward"] .scene.is-leaving { transform: translateX(28px); }
 .scene.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity var(--scene-in-fade, .4s) cubic-bezier(.16, 1, .3, 1) .06s, transform var(--scene-in-move, .5s) cubic-bezier(.16, 1, .3, 1) .06s, scale .35s var(--ease-out), transform-origin .12s linear; }
+/* the first slide at start-up (the stage still has .no-transitions, js/23) is there at once, its parts rise in as usual: a slide that
+   fades in from 0 is not painted for the browser's first-paint measure (LCP), which then waited for the next slide's warm-up, round 169 */
+.stage.no-transitions .scene.is-active { transition: none; }
 /* zoom (Z key): the slide on screen is magnified around the mouse; the script sets these variables on the stage.
    (The scale and transform-origin transitions in .scene.is-active above are for this zoom.) */
 .stage .scene.is-active { scale: calc(var(--zoom-level, 1) * var(--step-zoom, 1)); translate: var(--step-zoom-shift, 0px 0px); transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); }
@@ -326,14 +329,16 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    little above the middle, never far from its title. A lead line (.subtitle) right under the heading stays with it.
    (order only moves the first empty item to its place after the heading; the elements keep their own order.)
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
-.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content { display: flex; flex-direction: column; }
-.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: -2; }
-.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content::before { content: ""; order: -1; flex: 1 1 0; max-height: 120px; margin-top: -40px; }
-.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content::after { content: ""; flex: 1.6 1 0; }
+/* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its
+   children made the browser style the whole page again after every change, round 169) */
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))) { display: flex; flex-direction: column; --lead-order: -2; }
+.scene > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: var(--lead-order, 0); }   /* (-2 in an anchored column: --lead-order above) */
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 120px; margin-top: -40px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.6 1 0; }
 /* what reads as the heading's own text (a list, a table, a picture with its caption, a QR code, the answers of a quiz:
    cards of which one lights up) stays close under the heading: its empty item is at most 16 px (so 56 px in all) */
-.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content:has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + :is(.big-list, .data-table, .two-columns, .qr-block))::before,
-.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content:has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + .cards > .card[data-reveal-effect="highlight"])::before { max-height: 16px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + :is(.big-list, .data-table, .two-columns, .qr-block))::before,
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + .cards > .card[data-reveal-effect="highlight"])::before { max-height: 16px; }
 
 /* elements with class "reveal" rise in one after another (order set with --order).
    "is-visible" stays on while a slide fades out, so nothing snaps back during the fade */
@@ -369,7 +374,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* big list: large lines with an amber square in front (slides 8, 11, 15) */
 .big-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
-.big-list li { font-family: var(--font-display); font-weight: 700; font-size: 2.9rem; line-height: 1.1; display: flex; gap: 18px; align-items: baseline; }
+.big-list li { font-family: var(--font-display); font-weight: 700; font-size: var(--pic-list-size, 2.9rem); line-height: var(--pic-list-line, 1.1); display: flex; gap: 18px; align-items: baseline; }
 .big-list li::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--color-accent); transform: translateY(-4px); }
 /* other bullets (editor, Element tab: Bullets): data-bullets on the list */
 .big-list[data-bullets] li::before { width: auto; min-width: 1.1em; height: auto; border-radius: 0; background: none; transform: none; color: var(--color-accent); text-align: center; }
@@ -388,7 +393,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
 .big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
 /* a sub-point (editor: Tab in a point; data-level="2"): smaller, indented, its own round marker */
-.big-list li[data-level="2"]:not([style*="font-size"]) { font-size: 2.2rem !important; }
+.big-list li[data-level="2"]:not([style*="font-size"]) { font-size: var(--pic-list-sub, 2.2rem) !important; }
 .big-list li[data-level="2"] { margin-left: 56px; font-weight: 600; }   /* (!important: the size rules for the count of points and for the picture layout are more specific) */
 .big-list li[data-level="2"]::before, .big-list[data-bullets] li[data-level="2"]::before { content: ""; width: 9px; min-width: 0; height: 9px; border-radius: 50%; background: none; border: 2px solid var(--color-accent); transform: translateY(-2px); }
 .big-list[data-bullets="number"] li[data-level="2"] { counter-increment: none; }
@@ -423,8 +428,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
 .two-columns:has(> :is(.subtitle, .big-list):first-child + :is(.image-placeholder, .image-frame)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .two-columns > :is(.subtitle, .big-list):first-child:has(+ :is(.image-placeholder, .image-frame)) { font-size: 2.2rem; line-height: 1.4; }
-.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li { font-size: 2.2rem; line-height: 1.25; }
-.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li[data-level="2"]:not([style*="font-size"]) { font-size: 1.8rem !important; }   /* (the points themselves: .big-list li sets its own size) */
+/* (the points themselves: the list hands its sizes down, the .big-list li rules take them; a :has() rule that styled the li
+   itself made the browser style the whole page again after every change, round 169) */
+.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) { --pic-list-size: 2.2rem; --pic-list-line: 1.25; --pic-list-sub: 1.8rem; }
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
 .image-frame img { display: block; width: 100%; }
@@ -2583,7 +2589,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-checklist .cl-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-teal), var(--color-accent)); transition: width .7s var(--ease-out); }
 .fx-checklist .cl-count { min-width: 4.5em; text-align: right; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .fx-checklist .cl-meter[data-complete] .cl-count { color: var(--color-accent); }
-.fx-checklist .big-list > li { position: relative; font-size: 2.6rem; }
+.fx-checklist .big-list > li { position: relative; font-size: var(--pic-list-size, 2.6rem); }
 /* the little sparkle: six dots fly out from the box */
 .fx-checklist .big-list > li::after { content: ""; position: absolute; top: 50%; left: .31em; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; opacity: 0; pointer-events: none;
   box-shadow: 0 -30px var(--color-accent), 26px -15px var(--color-teal), 26px 15px var(--color-violet), 0 30px var(--color-accent), -26px 15px var(--color-teal), -26px -15px var(--color-rose); }
@@ -3499,7 +3505,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* running text: a calm size under a heading, a line of 60 characters at most, no lone last word */
 .subtitle { font-size: 2rem; line-height: 1.4; max-width: var(--measure); text-wrap: pretty; }
 h1, h2 { line-height: 1.04; }
-.fx-zoom-detail .zd-summary, .content:has(> .cards.cols-5.draw-icons) > .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
+.fx-zoom-detail .zd-summary, .content > .subtitle:has(~ .cards.cols-5.draw-icons), .content > .cards.cols-5.draw-icons ~ .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
 .fx-zoom-detail .zd-picture { height: 420px; }
 h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
 .card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
@@ -3528,7 +3534,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .scene.product .gallery { gap: 40px; }
 /* a short list reads larger and a little more open (five points and more keep the smaller size) */
 .big-list { gap: 24px; }
-.big-list > li:first-child:nth-last-child(-n+4), .big-list > :first-child:nth-last-child(-n+4) ~ li { font-size: 3.2rem; }   /* (four points or fewer: the first line when the list has at most 4 lines, and the lines after it) */
+.big-list > li:first-child:nth-last-child(-n+4), .big-list > :first-child:nth-last-child(-n+4) ~ li { font-size: var(--pic-list-size, 3.2rem); }   /* (four points or fewer: the first line when the list has at most 4 lines, and the lines after it) */
 /* a decision's path above the tree: the chosen answer in full, never cut off with an ellipsis */
 .fx-decision .fx-decision-path { font-size: 1.5rem; }
 .fx-decision .fx-decision-path li { max-width: 560px; }
@@ -3597,7 +3603,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
-.deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle:has(> .slide-jump:not([hidden])) .controls { opacity: 1; translate: 0; pointer-events: auto; }
+.deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle > .controls:has(~ .slide-jump:not([hidden])) { opacity: 1; translate: 0; pointer-events: auto; }
 .controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
 .controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
 /* a finger: every button 44 px; the chapter bar is one 44 px strip a finger can also drag along (js 9 buildChapterBar), as the segments of a long talk are narrower than a finger */
@@ -5656,7 +5662,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-row > * { flex: 1; min-width: 0; }
 .editor-row > .editor-field.has-stepper { min-width: max-content; }   /* (a −/+ number never squeezed off the panel: the row wraps) */
 .editor-row:not(:has(> :not(.editor-field))) { flex-wrap: wrap; }   /* (rows of settings only; a row with buttons stays as it is) */
-.editor-row:not(:has(> :not(.editor-field))) > .editor-field { flex: 1 1 150px; }   /* (in a 300 px panel: one per line, nothing cut short) */
+.editor-row > .editor-field:not(:has(~ :not(.editor-field))):not(:not(.editor-field) ~ .editor-field) { flex: 1 1 150px; }   /* (in a 300 px panel: one per line, nothing cut short) */
 .editor-path { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .editor-keyframes { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
 .editor-keyframe-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--fs-xs); }
@@ -7462,7 +7468,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-lang-group, .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (the language, and on a phone Redo, are under the Menu sheet) */
 /* Save is the one filled button of the bar, with a dot while there is something to save */
 .editor.is-compact .editor-bar [data-action="save"] { position: relative; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
-.editor.is-compact:has(.editor-status.is-unsaved) .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
+.editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
 .editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: var(--fs-md); }
 .editor .editor-more-lang select { max-width: 55%; }
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
@@ -7519,7 +7525,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) button { flex: none; }
 /* messages and the spelling bar: in the middle, never wider than the screen */
-.deck.is-editing:has(> .editor.is-compact:not([hidden])) .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 64px; box-sizing: border-box; }
+.deck.is-editing > .editor.is-compact:not([hidden]) ~ .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 64px; box-sizing: border-box; }
 .editor.is-compact .editor-spellbar { left: 50%; max-width: calc(100vw - 16px); }
 /* dialogs on a phone: the whole screen; the layouts in two columns (three on a tablet upright) */
 .editor.is-phone .editor-dialog-card, .editor.is-phone .editor-dialog-card.is-fixed-size { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; align-content: start; }
@@ -7604,9 +7610,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
 .editor-statusbar .editor-quickbar { order: -1; overflow-x: auto; }   /* (a phone lying down: the selection's bar replaces the status words) */
-.editor-statusbar:has(.editor-quickbar:not([hidden])) :is(.editor-status, .status-slide) { display: none; }
+.editor-statusbar > :is(.editor-status, .status-slide):has(~ .editor-quickbar:not([hidden])) { display: none; }
 .editor-bottom-hint { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
-.editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
+.editor-bottom-bar > .editor-bottom-hint:has(~ .editor-quickbar:not([hidden])) { display: none; }
 :is(.editor-bottom-bar, .editor-statusbar) .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
@@ -18966,6 +18972,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       draftMaxMs: 3000,
       draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
+      prepareAfterMs: 4000,                           // the editor's copy of the file is made in a free moment this long after start-up, so E opens it at once (round 169)
+      listPicturesFirst: 12,                          // the slide list builds the pictures of this many lines before and after the open slide at once, the rest in free moments
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
@@ -20121,11 +20129,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A keyboard shortcut in brackets, such as " (Esc)", " (Ctrl+Z)" or the French " (Échap)", " (Maj+H)": dropped on a screen without keys. */
   const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Échap|Suppr|Maj|Entrée|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
+  const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse)');   // (asked once: ui() runs hundreds of times for one panel, round 169)
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {
     let text = interfaceTexts.adapt ? interfaceTexts.adapt(key) : interfaceTexts.template(key);   // (adapt: the wording for this device, e.g. a touch screen)
-    if (!interfaceTexts.adapt && matchMedia('(hover: none) and (pointer: coarse)').matches) text = text.replace(SHORTCUT_HINT, '');   // ("Close (Esc)" → "Close" on a phone)
+    if (!interfaceTexts.adapt && KEYLESS_SCREEN.matches) text = text.replace(SHORTCUT_HINT, '');   // ("Close (Esc)" → "Close" on a phone)
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
@@ -30992,11 +31001,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runEffects(stage, 'build');
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       fitHeroTitles(stage);   // (the still copies take the size along)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitHeroTitles(stage); stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure))); });   // (the fonts came: other widths, so the charts measure their texts again)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.afterFonts());   // (the fonts came: other widths, so the charts measure their texts again)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
+    fontsPending: null,   // the slides still to measure again for the fonts that came in (settle)
+    /** The fonts came in: the slide on screen fits its cover title and draws its charts again at once, the others in free
+        moments, or when they come on or are copied first (start-up stays short, round 169). */
+    afterFonts() {
+      this.fontsPending = new Set(scenes);
+      this.settle(currentScene());
+      const next = () => { const scene = this.fontsPending.values().next().value; if (scene) { this.settle(scene); whenIdle(next); } };
+      whenIdle(next);
+      window.addEventListener('beforeprint', () => this.fontsPending.forEach(scene => this.settle(scene)), { once: true });   // (printing shows every slide: all measured first)
+    },
+    /** A slide measured again for the fonts (its cover title and charts), once. */
+    settle(scene) {
+      if (!scene || !this.fontsPending || !this.fontsPending.delete(scene)) return;
+      fitHeroTitles(scene);
+      scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+    },
     enter(scene, showEndState) {
+      this.settle(scene);   // (the fonts' new widths, before it shows)
       runSafely('progress line', () => progressLine.show(scene));
       this.enterEffects(scene, showEndState);   // (normally already done by the first step)
       scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
@@ -31286,6 +31312,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     warm(scene) {
       if (!scene || this.scene || this.warmed.has(scene) || scene.matches('.is-active, .is-leaving') || deck.classList.contains('is-editing') || document.hidden || !stage.getClientRects().length) return;
       this.warmed.add(scene);
+      slideComponents.settle(scene);   // (measured for the fonts first)
       scene.querySelectorAll('img[src]').forEach(picture => { if (picture.decode) picture.decode().catch(() => {}); });
       this.scene = scene;
       scene.classList.add('is-warming', 'is-warm-show');
@@ -34556,6 +34583,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   function makeStillCopy(index, step) {
+    slideComponents.settle(scenes[index]);   // (measured for the fonts first)
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
     copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());
@@ -46554,9 +46582,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
+    const keys = (await editorDrafts.keys()) || [];
+    if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out, round 169)
     const own = 'draft-' + fileFingerprint();
     const found = [];
-    for (const key of (await editorDrafts.keys()) || []) {
+    for (const key of keys) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
       const draft = await editorDrafts.get(key);
       if (!isDraft(draft)) continue;
@@ -47803,6 +47833,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
+  /** Start-up of a copy with the editor: some seconds after the first slide, in a free moment, the file is read for the editor
+      (editor.prepare). Not in a window that cannot edit (audience or extra window, preview copy) and not while presenting. */
+  function prepareEditorSoon() {
+    if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
+    setTimeout(() => whenIdle(() => { if (!peerWindow() && !boothMode.on && !narratedPlay.on) runSafely('editor: prepare', () => editor.prepare()); }), CONFIG.editor.prepareAfterMs);
+  }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
       The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
@@ -48009,7 +48045,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
         for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
     async loadModel() {
-      this.model = new DOMParser().parseFromString(originalHtml(), 'text/html');
+      this.model = this.preparedModel || new DOMParser().parseFromString(originalHtml(), 'text/html');
+      this.preparedModel = null;
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
@@ -48034,6 +48071,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.wroteDraft = true;
       livePages.start();
       this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
+    },
+    /** The file read for the editor ahead, in a free moment after start-up (prepareEditorSoon): E then opens without that wait. */
+    prepare() {
+      if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
+      this.preparedModel = new DOMParser().parseFromString(originalHtml(), 'text/html');
+      [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id));   // (unpacked once, in the background: the editor finds them ready)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
@@ -48201,7 +48244,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     flushDraftWhenIdle() {
       if (typeof requestIdleCallback !== 'function') { this.flushDraft(); return; }
       cancelIdleCallback(this.draftIdle);
-      this.draftIdle = requestIdleCallback(() => { this.draftIdle = 0; this.flushDraft(); }, { timeout: CONFIG.editor.draftIdleMs });
+      this.draftIdle = requestIdleCallback(() => {
+        this.draftIdle = 0;
+        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends, round 169)
+        this.flushDraft();
+      }, { timeout: CONFIG.editor.draftIdleMs });
     },
 
     /** Writes the draft now (instead of after the short wait). */
@@ -49609,6 +49656,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
       if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
       status.classList.toggle('is-unsaved', this.dirty);
+      this.element.classList.toggle('is-unsaved', this.dirty);   // (the dot on Save of a phone's bar: css/13, a class instead of a :has() rule)
       status.classList.toggle('is-saving', !!this.saving);   // (the dot before the words: css/13)
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
@@ -49729,10 +49777,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; }
       if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
         list.hasFitWatch = true;
-        list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) fitListPicture(event.target); }, true);
+        list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) { this.buildListPicture(event.target.listPicture); fitListPicture(event.target); } }, true);
       }
-      const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns();
-      this.modelScenes().forEach((scene, index) => {
+      const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
+      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them (round 169)
+      const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
+      let waiting = false;
+      scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
         // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
         const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
@@ -49748,7 +49799,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           return;
         }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
-        if (newCopy) { picture = { markup, copy: editorCanvas.stillCopyOf(scene, assets) }; if (!repeated) this.listPictures.set(pictureKey, picture); }
+        if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
         const item = document.createElement('li');
         item.dataset.index = index;
         item.draggable = true;
@@ -49765,10 +49816,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
         item.setAttribute('aria-label', [(index + 1) + '. ' + (editorLanguages.titleOf(scene) || scene.getAttribute('data-name'))].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
-        const pictureStage = item.querySelector('.editor-thumb-stage');
-        pictureStage.appendChild(picture.copy);
-        freshStages.push(pictureStage);
         Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
+        item.listPicture = picture;
+        if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
         items.push(item);
       });
       // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
@@ -49778,6 +49828,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyEditorTexts(list);
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
+      if (waiting) this.fillListPictures(list);
+    },
+    /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already
+        had it. `fresh`: the line was just made (its picture is scaled with the others; else at once, at the list's width). */
+    buildListPicture(picture, assets, fresh) {
+      if (!picture || !picture.item) return null;
+      const stage = picture.item.querySelector('.editor-thumb-stage');
+      if (picture.copy && stage.firstChild === picture.copy) return null;
+      if (!picture.copy) picture.copy = editorCanvas.stillCopyOf(picture.node, assets || this.modelAssets());
+      stage.appendChild(picture.copy);
+      if (!fresh) scaleSlideList(picture.item.parentElement, [stage]);
+      return stage;
+    },
+    /** Builds the slide-list pictures still waiting, a few at a time in free moments. */
+    fillListPictures(list) {
+      if (this.listFilling) return;
+      this.listFilling = true;
+      whenIdle(deadline => {
+        this.listFilling = false;
+        const until = performance.now() + Math.max(4, deadline ? deadline.timeRemaining() - 2 : 8), assets = this.modelAssets();
+        for (const item of list.children) {
+          if (!item.listPicture || item.listPicture.copy) continue;
+          this.buildListPicture(item.listPicture, assets);
+          if (performance.now() > until) { this.fillListPictures(list); return; }
+        }
+      });
     },
     /** The open slide's line glides into view and keeps the keyboard (Find or the form view went to another slide). */
     showOpenLine(list, hadKeyboard) {
@@ -50262,10 +50338,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
       runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)
     },
-    /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again. */
-    placeTabLine() {
-      const tabs = this.element.querySelector('.editor-tabs'), tab = tabs.querySelector('.is-selected');
-      if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine()); tabs.lineWatch.observe(tabs); }
+    /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again.
+        Measured in the next frame, when the page is laid out anyway (a panel just drawn is not laid out twice, round 169). */
+    placeTabLine(laidOut) {
+      const tabs = this.element.querySelector('.editor-tabs');
+      if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine(true)); tabs.lineWatch.observe(tabs); }
+      if (!laidOut) {
+        if (!tabs.lineFrame) tabs.lineFrame = requestAnimationFrame(() => { tabs.lineFrame = 0; this.placeTabLine(true); });
+        return;
+      }
+      const tab = tabs.querySelector('.is-selected');
       if (!tab || !tab.offsetWidth) return;   // (the tabs are not on screen now: the observer comes back when they are)
       tabs.style.setProperty('--line-x', tab.offsetLeft + 'px');
       tabs.style.setProperty('--line-y', tab.offsetTop + tab.offsetHeight - 2 + 'px');
@@ -50844,6 +50926,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function scaleSlideList(list, freshStages, measure) {
     if (!list) return;
     let width = slideListWidths.get(list) || 0;
+    if (!width && !measure) {   // (not measured yet, e.g. the editor opening: in the next frame, when the page is laid out anyway, round 169)
+      if (!list.scaleFrame) list.scaleFrame = requestAnimationFrame(() => { list.scaleFrame = 0; scaleSlideList(list, [], true); });
+      return;
+    }
     if (measure || !width) {
       const box = list.querySelector('li.is-selected .editor-thumb') || list.querySelector('.editor-thumb');
       const measured = box ? box.clientWidth : 0;   // (hidden: 0 wide; scaled once it shows)
@@ -78146,6 +78232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     root.classList.remove('is-reopening');
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
+    if (hasEditor()) prepareEditorSoon();   // the editor's copy of the file, made ahead in a free moment (17)
   }
 
   init();

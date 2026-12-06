@@ -92,11 +92,12 @@
 
   /** A keyboard shortcut in brackets, such as " (Esc)", " (Ctrl+Z)" or the French " (Échap)", " (Maj+H)": dropped on a screen without keys. */
   const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Échap|Suppr|Maj|Entrée|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
+  const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse)');   // (asked once: ui() runs hundreds of times for one panel, round 169)
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {
     let text = interfaceTexts.adapt ? interfaceTexts.adapt(key) : interfaceTexts.template(key);   // (adapt: the wording for this device, e.g. a touch screen)
-    if (!interfaceTexts.adapt && matchMedia('(hover: none) and (pointer: coarse)').matches) text = text.replace(SHORTCUT_HINT, '');   // ("Close (Esc)" → "Close" on a phone)
+    if (!interfaceTexts.adapt && KEYLESS_SCREEN.matches) text = text.replace(SHORTCUT_HINT, '');   // ("Close (Esc)" → "Close" on a phone)
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
