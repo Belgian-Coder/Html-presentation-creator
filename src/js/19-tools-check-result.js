@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
-//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink (from 17-editor-core, 02-state, 04-texts, 03-helpers, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-components-media, 07-qr-code)
+//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink, editorLanguages, onlyLittleWords (from 17-editor-core, 02-state, 04-texts, 03-helpers, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-components-media, 07-qr-code)
 //@ where: editor-only
     CHECK_MAX_WORDS: 70,
     CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig' },
@@ -211,8 +211,8 @@
         only in a translation loses them there; the link written beside a QR code that has its address shows that address.
         One change; { removed, emptied }, or null when refused. */
     removeSampleTexts(targets, label) {
-      // (examples left only in a translation; a short heading among them is the lead-in of an example heading, "Voici": it is emptied)
-      const translated = targets.filter(target => !this.isSampleElement(target) && !(target.matches('h1, h2, h3') && target.textContent.trim().split(/\s+/).length <= 3));
+      // (examples left only in a translation; a heading among them with only little words is the lead-in of an example heading, "Voici": it is emptied)
+      const translated = targets.filter(target => !this.isSampleElement(target) && !(target.matches('h1, h2, h3') && this.onlyLittleWords(target.textContent)));
       const linked = targets.filter(target => !translated.includes(target) && this.qrCodeOfLink(target));
       targets = Array.from(new Set(targets.filter(target => !translated.includes(target) && !linked.includes(target)).map(target => this.soleLineOf(target) || this.exampleHeadingOf(target) || target)));
       const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
@@ -261,13 +261,15 @@
       }
       return '';
     },
-    /** The heading an example phrase finishes ("Voici <l'équipe>", "Scannez pour les <diapos>"): with three words or fewer of
-        its own, the heading is one example and goes as a whole (the phrase alone would leave "Voici"); else null. */
+    /** The heading an example phrase finishes ("Voici <l'équipe>", "Scannez pour les <diapos>"): when the rest of it is only
+        little words, the heading is one example and goes as a whole (the phrase alone would leave "Voici"); else null. */
     exampleHeadingOf(element) {
       const line = element.parentElement;
       if (!this.isPhraseInLine(element) || !line.matches('h1, h2, h3')) return null;
-      return line.textContent.replace(element.textContent, '').trim().split(/\s+/).length <= 3 ? line : null;
+      return this.onlyLittleWords(line.textContent.replace(element.textContent, '')) ? line : null;
     },
+    /** True when `text` has only little words of the language shown (articles, prepositions, conjunctions, a lead-in like "Here is"). */
+    onlyLittleWords(text) { return onlyLittleWords(text, editorLanguages.code() || editorLanguages.originalCode()); },
     /** True for an example text that keeps its place when it goes: a table cell, the slide's heading or quote, or a text
         inside a part of the layout (a card's title, a list's point); not an optional line (an eyebrow, a note) or a
         freely placed box. */

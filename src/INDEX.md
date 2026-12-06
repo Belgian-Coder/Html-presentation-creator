@@ -208,7 +208,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-reading-version.js [editor], 251 lines: Section 17: readingVersion, File › Save a reading version… (one long accessible page of the talk: texts, tables, pictures, notes)
 - js/17-editor-reading-version-2.js [editor], 34 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
 - js/17-editor-captions.js [editor], 416 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
-- js/17-editor-languages.js [editor], 396 lines: Section 17: editorLanguages (translations, the Slide tab's fields)
+- js/17-editor-languages.js [editor], 408 lines: Section 17: editorLanguages (translations, the Slide tab's fields)
 - js/17-editor-languages-2.js [editor], 445 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
 - js/17-editor-links-media.js [editor], 473 lines: Section 17: linkMap, mediaInventory (links between slides, pictures and media)
 - js/17-editor-review.js [editor], 110 lines: Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments
@@ -234,7 +234,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-canvas-buttons-2.js [editor], 274 lines: Section 18: editorCanvas methods for tables, count-up, items that appear and inserting blocks. Closes `editorCanvas`
 - js/18-canvas-effects.js [editor], 213 lines: Section 18: editorEffects, the Effect fields of the Element tab (an effect's declared settings)
 - js/18-canvas-controls.js [editor], 208 lines: Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups
-- js/19c-tables.js [editor], 475 lines: Section 19c: data table helpers, DATA_KINDS and editorTables (read, write, the Element tab, changes that follow every use)
+- js/19c-tables.js [editor], 504 lines: Section 19c: data table helpers, DATA_KINDS and editorTables (read, write, the Element tab, changes that follow every use)
 - js/19c-tables-window.js [editor], 208 lines: Section 19c: editorTables methods for the Data tables window (draw, click, change, paste)
 - js/19c-grid-data.js [editor], 205 lines: Section 19c: the text side of the data grid (read pasted cells from Excel, CSV and TSV, numbers with local marks and units, a header row, text back out as TSV and CSV)
 - js/19c-grid.js [editor], 211 lines: Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table)
@@ -249,7 +249,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-style-picture.js [editor], 162 lines: Section 19: editorTools methods for a picture's fit, focus, adjustments, frame and zoom, and marking example texts
 - js/19-tools-check-fit.js [editor], 365 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
 - js/19-tools-check-findings.js [editor], 292 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings
-- js/19-tools-check-result.js [editor], 362 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts
+- js/19-tools-check-result.js [editor], 364 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts
 - js/19-tools-panel.js [editor], 309 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 343 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 239 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks

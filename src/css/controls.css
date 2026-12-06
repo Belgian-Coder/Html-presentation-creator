@@ -130,7 +130,7 @@
 .talk-end.is-fading.is-open { background-color: var(--color-background); transition: background-color .5s; }
 .talk-end.is-fading.is-open .talk-end-grid { opacity: 1; transition: opacity .8s .5s; }
 .talk-end.is-fading .talk-end-tile:not(.is-current) { opacity: .45; transition: none; }
-.talk-end.is-closing .talk-end-tile { transition: opacity .4s, box-shadow .4s, scale .4s, border-color .4s, border-radius .4s, background-color .4s; }
+.talk-end.is-closing .talk-end-tile { transition: opacity .2s, box-shadow .4s, scale .4s, border-color .4s, border-radius .4s, background-color .4s; }
 .talk-end.is-zooming.is-closing .talk-end-grid { transition: transform .9s var(--ease-in-out); }
 .talk-end.is-fading.is-closing { opacity: 0; transition: opacity .25s; }
 

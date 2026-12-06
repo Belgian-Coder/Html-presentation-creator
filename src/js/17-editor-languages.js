@@ -9,6 +9,18 @@
      changes only the language shown: cleanCopy (restoreFromCanvas) turns what was typed into data-tr-<code> again and puts
      the original back, so writeBack and the undo steps only ever see the stored form. Translations… is the table of all
      texts (original | translation) with progress, CSV / XLIFF export and import (one undo step) and Copy original. */
+  /** The little words of a language (articles, prepositions, conjunctions, pronouns and the lead-ins of an example heading). */
+  const LITTLE_WORDS = {
+    en: 'a an the this that these those here there is are was it its s our your my their we you i to of for in on at by with and or but from about into as all meet welcome scan see view',
+    nl: 'de het een t dit dat deze die hier daar is zijn was ons onze uw je jouw mijn hun wij we jij ik van voor in op aan met en of maar uit naar om bij over tot door als alle maak kennis welkom scan scannen zie bekijk',
+    fr: 'le la les l un une des du de d ce cet cette ces c ça voici voilà il y a est sont et ou mais pour par avec en dans sur au aux à notre nos votre vos mon ma mes leur leurs qui que qu nous vous je j tout tous découvrez rencontrez bienvenue scannez scanner voir',
+  };
+  /** True when every word of `text` is a little word of the language `code` (any of them for another language): "Voici", "Here is", "Scannez pour les". */
+  function onlyLittleWords(text, code) {
+    const words = new Set((LITTLE_WORDS[String(code).slice(0, 2)] || Object.values(LITTLE_WORDS).join(' ')).split(' '));
+    return String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(word => words.has(word));
+  }
+
   const editorLanguages = {
     chosen: null,     // the language shown on the canvas: '' (the original) or a code; null until it is first needed
     box: null,        // the content of the Translations window while it is open

@@ -131,13 +131,13 @@
       if (zoom) grid.style.transformOrigin = zoom.origin;
       view.classList.add('is-closing');
       if (zoom) {   // (a fade keeps is-open: the whole grid fades out at once)
-        view.classList.remove('is-open');
-        grid.style.transform = zoom.transform;
+        view.classList.remove('is-open');   // the other tiles fade out first, then the zoom starts: a tile still on show when it starts is drawn at its full scale (one long frame)
+        setTimeout(() => { grid.style.transform = zoom.transform; }, 250);
       }
       let finished = false;
       const finish = () => { if (!finished) { finished = true; this.remove(view); } };
       view.addEventListener('transitionend', event => { if (event.target === view || event.target === grid) finish(); });
-      setTimeout(finish, 1200);   // (no transition ran: a hidden window, or nothing to zoom)
+      setTimeout(finish, 1400);   // (no transition ran: a hidden window, or nothing to zoom)
     },
     /** Takes the grid `view` away and lets the talk go on (the presenter's clock runs again). */
     remove(view) {

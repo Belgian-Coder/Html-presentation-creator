@@ -1,5 +1,5 @@
 //@ Section 19c: data table helpers, DATA_KINDS and editorTables (read, write, the Element tab, changes that follow every use).
-//@ uses: deck, editor, state, parseWrittenNumber, fxWriteItems, fxSetText, fxFirstStep, writeTextItem, fxNumberSteps, parseJsonOr, ui, runSafely, escapeHtml, editorBlocks, editorCanvas, editorLayers, showToast, hasOwn, dataParse (from 02-state, 17-editor-core, 05b-numbers, 07-effect-settings, 14-texts, 03-helpers, 04-texts, 19c-blocks, 18-editor-canvas, 20-editor-extras, 03c-interface, 19c-grid-data)
+//@ uses: deck, editor, state, parseWrittenNumber, fxWriteItems, fxSetText, chartText, fxFirstStep, writeTextItem, fxNumberSteps, parseJsonOr, ui, runSafely, escapeHtml, editorBlocks, editorCanvas, editorLayers, showToast, hasOwn, dataParse (from 02-state, 07-chart-helpers, 17-editor-core, 05b-numbers, 07-effect-settings, 14-texts, 03-helpers, 04-texts, 19c-blocks, 18-editor-canvas, 20-editor-extras, 03c-interface, 19c-grid-data)
 //@ where: editor-only
   /* ===========================================================================
      19c. DATA TABLES AND REUSABLE BLOCKS
@@ -25,6 +25,31 @@
   function dataIsNumber(text) { return !/\p{L}/u.test(String(text)) && parseWrittenNumber(text).ok; }
   /** JSON for a data block: a "<" is written <, so a block can never end its script early. */
   function dataJson(value) { return JSON.stringify(value).replace(/</g, '\\u003c'); }
+  /** For each new row name of `labels`, the old row (its index in `oldTexts`) whose translations it keeps: the one with the same
+      words, else the one at its place when those words are gone (a renamed row); -1: none. */
+  function dataLabelSources(oldTexts, labels) {
+    const used = new Set(), take = at => { used.add(at); return at; };
+    const same = labels.map(label => { const at = oldTexts.findIndex((text, k) => text === label && !used.has(k)); return at < 0 ? -1 : take(at); });
+    return same.map((at, index) => (at >= 0 || index >= oldTexts.length || used.has(index) || labels.includes(oldTexts[index]) ? at : take(index)));
+  }
+  /** The row names of a linked element, written again from its table with their translations (data-tr-<code>) kept by dataLabelSources.
+      `nodes`: the name nodes before the rows change; gives write(node, index) for the rows after. */
+  function dataLabelWriter(nodes, labels) {
+    const isTranslation = attribute => /^data-tr-(?!orig$|marked$)/.test(attribute.name);
+    const old = nodes.map(node => ({ text: node ? node.getAttribute('data-tr-orig') ?? chartText(node) : '', translations: node ? Array.from(node.attributes).filter(isTranslation).map(attribute => [attribute.name, attribute.value]) : [] }));
+    const sources = dataLabelSources(old.map(entry => entry.text), labels);
+    return (node, index) => {
+      if (!node) return;
+      fxSetText(node, labels[index]);
+      if (node.hasAttribute('data-tr-orig')) {   // (on a canvas showing a translation: the stored form, the canvas shows the language again when drawn)
+        node.removeAttribute('data-tr-orig');
+        node.classList.remove('is-untranslated');
+        if (node.hasAttribute('data-tr-marked')) { node.removeAttribute('data-tr-marked'); node.removeAttribute('lang'); }
+      }
+      Array.from(node.attributes).filter(isTranslation).forEach(attribute => node.removeAttribute(attribute.name));
+      (sources[index] >= 0 ? old[sources[index]].translations : []).forEach(([name, value]) => node.setAttribute(name, value));
+    };
+  }
   /** Writes the text of a deck-level data block of the model (made right after the TEXT STYLES block when it is not there yet). */
   function writeDataBlock(id, text) {
     let block = editor.model.getElementById(id);
@@ -49,10 +74,10 @@
         if (!table) { table = host.ownerDocument.createElement('table'); host.appendChild(table); }
         let rows = Array.from(table.querySelectorAll('tr'));
         if (!rows.length) { const row = host.ownerDocument.createElement('tr'); row.innerHTML = '<th></th><td></td>'; table.appendChild(row); rows = [row]; }
-        const before = rows.length;
+        const before = rows.length, label = dataLabelWriter(rows.map(row => row.querySelector('th')), data.rows.map(entry => entry.label));
         fxWriteItems(rows, data.rows, (row, entry, index) => {
           if (index >= before) row.classList.remove('is-highlight');   // (a new row is not the highlighted one)
-          fxSetText(row.querySelector('th'), entry.label);
+          label(row.querySelector('th'), index);
           fxSetText(row.querySelector('td'), entry.cells[0] || '0');
         });
       } },
@@ -63,10 +88,11 @@
         const order = old[0].style.getPropertyValue('--order') === '' ? null : parseFloat(old[0].style.getPropertyValue('--order'));
         const step = old[0].hasAttribute('data-reveal-step') ? fxFirstStep(old) : 0;
         const lines = data.rows.filter((entry, index) => !entry.bad || index < old.length);   // (a card that has none yet is not made for a row with no number)
+        const label = dataLabelWriter(old.map(card => card.querySelector('.stat-label')), lines.map(entry => entry.label));
         const kept = fxWriteItems(old, lines, (card, entry, index) => {
           if (entry.bad) return;   // (no number: the card keeps its label, number and unit)
           if (index >= old.length) card.classList.remove('key-figure');
-          fxSetText(card.querySelector('.stat-label'), entry.label);
+          label(card.querySelector('.stat-label'), index);
           const number = card.querySelector('.count-up');
           if (number) writeTextItem({ kind: 'number', element: number }, dataNumberText(entry.cells[0]));
         });
@@ -95,30 +121,33 @@
       } },
     { id: 'donut', selector: '.fx-donut', label: 'data.kindDonut', owned: '.fx-donut-data > li b, .fx-donut-data > li span', max: 6,
       write(host, data) {
-        fxWriteItems(Array.from(host.querySelectorAll('.fx-donut-data > li')), data.rows, (item, entry) => {
-          fxSetText(item.querySelector('b'), entry.label);
+        const items = Array.from(host.querySelectorAll('.fx-donut-data > li')), label = dataLabelWriter(items.map(item => item.querySelector('b')), data.rows.map(entry => entry.label));
+        fxWriteItems(items, data.rows, (item, entry, index) => {
+          label(item.querySelector('b'), index);
           fxSetText(item.querySelector('span'), entry.cells[0] || '0');
         });
       } },
     { id: 'funnel', selector: '.fx-funnel', label: 'data.kindFunnel', owned: ':scope > ol > li b, :scope > ol > li span', max: 6,
       write(host, data) {
-        const old = Array.from(host.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
-        fxNumberSteps(fxWriteItems(old, data.rows, (item, entry) => {
-          fxSetText(item.querySelector('b'), entry.label);
+        const old = Array.from(host.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old), label = dataLabelWriter(old.map(item => item.querySelector('b')), data.rows.map(entry => entry.label));
+        fxNumberSteps(fxWriteItems(old, data.rows, (item, entry, index) => {
+          label(item.querySelector('b'), index);
           fxSetText(item.querySelector('span'), entry.cells[0] || '0');
         }), first);
       } },
     { id: 'poll', selector: '.fx-poll-list', label: 'data.kindPoll', owned: '.fx-poll .poll-label, .fx-poll .poll-votes', max: 5,
       write(host, data) {
-        fxWriteItems(Array.from(host.querySelectorAll(':scope > .fx-poll')), data.rows, (row, entry) => {
-          fxSetText(row.querySelector('.poll-label'), entry.label);
+        const rows = Array.from(host.querySelectorAll(':scope > .fx-poll')), label = dataLabelWriter(rows.map(row => row.querySelector('.poll-label')), data.rows.map(entry => entry.label));
+        fxWriteItems(rows, data.rows, (row, entry, index) => {
+          label(row.querySelector('.poll-label'), index);
           fxSetText(row.querySelector('.poll-votes'), String(Math.max(0, Math.round(parseWrittenNumber(entry.cells[0]).value))));
         });
       } },
     { id: 'line-draw', selector: '.fx-line-draw', label: 'data.kindLineDraw', owned: ':scope > ul > li span, :scope > ul > li b', max: 16,
       write(host, data) {
-        fxWriteItems(Array.from(host.querySelectorAll(':scope > ul > li')), data.rows, (item, entry) => {
-          fxSetText(item.querySelector('span'), entry.label);
+        const items = Array.from(host.querySelectorAll(':scope > ul > li')), label = dataLabelWriter(items.map(item => item.querySelector('span')), data.rows.map(entry => entry.label));
+        fxWriteItems(items, data.rows, (item, entry, index) => {
+          label(item.querySelector('span'), index);
           fxSetText(item.querySelector('b'), entry.cells[0] || '0');
         });
       } },

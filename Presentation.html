@@ -3731,7 +3731,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .talk-end.is-fading.is-open { background-color: var(--color-background); transition: background-color .5s; }
 .talk-end.is-fading.is-open .talk-end-grid { opacity: 1; transition: opacity .8s .5s; }
 .talk-end.is-fading .talk-end-tile:not(.is-current) { opacity: .45; transition: none; }
-.talk-end.is-closing .talk-end-tile { transition: opacity .4s, box-shadow .4s, scale .4s, border-color .4s, border-radius .4s, background-color .4s; }
+.talk-end.is-closing .talk-end-tile { transition: opacity .2s, box-shadow .4s, scale .4s, border-color .4s, border-radius .4s, background-color .4s; }
 .talk-end.is-zooming.is-closing .talk-end-grid { transition: transform .9s var(--ease-in-out); }
 .talk-end.is-fading.is-closing { opacity: 0; transition: opacity .25s; }
 
@@ -32372,13 +32372,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (zoom) grid.style.transformOrigin = zoom.origin;
       view.classList.add('is-closing');
       if (zoom) {   // (a fade keeps is-open: the whole grid fades out at once)
-        view.classList.remove('is-open');
-        grid.style.transform = zoom.transform;
+        view.classList.remove('is-open');   // the other tiles fade out first, then the zoom starts: a tile still on show when it starts is drawn at its full scale (one long frame)
+        setTimeout(() => { grid.style.transform = zoom.transform; }, 250);
       }
       let finished = false;
       const finish = () => { if (!finished) { finished = true; this.remove(view); } };
       view.addEventListener('transitionend', event => { if (event.target === view || event.target === grid) finish(); });
-      setTimeout(finish, 1200);   // (no transition ran: a hidden window, or nothing to zoom)
+      setTimeout(finish, 1400);   // (no transition ran: a hidden window, or nothing to zoom)
     },
     /** Takes the grid `view` away and lets the talk go on (the presenter's clock runs again). */
     remove(view) {
@@ -54415,6 +54415,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      changes only the language shown: cleanCopy (restoreFromCanvas) turns what was typed into data-tr-<code> again and puts
      the original back, so writeBack and the undo steps only ever see the stored form. Translations… is the table of all
      texts (original | translation) with progress, CSV / XLIFF export and import (one undo step) and Copy original. */
+  /** The little words of a language (articles, prepositions, conjunctions, pronouns and the lead-ins of an example heading). */
+  const LITTLE_WORDS = {
+    en: 'a an the this that these those here there is are was it its s our your my their we you i to of for in on at by with and or but from about into as all meet welcome scan see view',
+    nl: 'de het een t dit dat deze die hier daar is zijn was ons onze uw je jouw mijn hun wij we jij ik van voor in op aan met en of maar uit naar om bij over tot door als alle maak kennis welkom scan scannen zie bekijk',
+    fr: 'le la les l un une des du de d ce cet cette ces c ça voici voilà il y a est sont et ou mais pour par avec en dans sur au aux à notre nos votre vos mon ma mes leur leurs qui que qu nous vous je j tout tous découvrez rencontrez bienvenue scannez scanner voir',
+  };
+  /** True when every word of `text` is a little word of the language `code` (any of them for another language): "Voici", "Here is", "Scannez pour les". */
+  function onlyLittleWords(text, code) {
+    const words = new Set((LITTLE_WORDS[String(code).slice(0, 2)] || Object.values(LITTLE_WORDS).join(' ')).split(' '));
+    return String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(word => words.has(word));
+  }
+
   const editorLanguages = {
     chosen: null,     // the language shown on the canvas: '' (the original) or a code; null until it is first needed
     box: null,        // the content of the Translations window while it is open
@@ -62475,6 +62487,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function dataIsNumber(text) { return !/\p{L}/u.test(String(text)) && parseWrittenNumber(text).ok; }
   /** JSON for a data block: a "<" is written <, so a block can never end its script early. */
   function dataJson(value) { return JSON.stringify(value).replace(/</g, '\\u003c'); }
+  /** For each new row name of `labels`, the old row (its index in `oldTexts`) whose translations it keeps: the one with the same
+      words, else the one at its place when those words are gone (a renamed row); -1: none. */
+  function dataLabelSources(oldTexts, labels) {
+    const used = new Set(), take = at => { used.add(at); return at; };
+    const same = labels.map(label => { const at = oldTexts.findIndex((text, k) => text === label && !used.has(k)); return at < 0 ? -1 : take(at); });
+    return same.map((at, index) => (at >= 0 || index >= oldTexts.length || used.has(index) || labels.includes(oldTexts[index]) ? at : take(index)));
+  }
+  /** The row names of a linked element, written again from its table with their translations (data-tr-<code>) kept by dataLabelSources.
+      `nodes`: the name nodes before the rows change; gives write(node, index) for the rows after. */
+  function dataLabelWriter(nodes, labels) {
+    const isTranslation = attribute => /^data-tr-(?!orig$|marked$)/.test(attribute.name);
+    const old = nodes.map(node => ({ text: node ? node.getAttribute('data-tr-orig') ?? chartText(node) : '', translations: node ? Array.from(node.attributes).filter(isTranslation).map(attribute => [attribute.name, attribute.value]) : [] }));
+    const sources = dataLabelSources(old.map(entry => entry.text), labels);
+    return (node, index) => {
+      if (!node) return;
+      fxSetText(node, labels[index]);
+      if (node.hasAttribute('data-tr-orig')) {   // (on a canvas showing a translation: the stored form, the canvas shows the language again when drawn)
+        node.removeAttribute('data-tr-orig');
+        node.classList.remove('is-untranslated');
+        if (node.hasAttribute('data-tr-marked')) { node.removeAttribute('data-tr-marked'); node.removeAttribute('lang'); }
+      }
+      Array.from(node.attributes).filter(isTranslation).forEach(attribute => node.removeAttribute(attribute.name));
+      (sources[index] >= 0 ? old[sources[index]].translations : []).forEach(([name, value]) => node.setAttribute(name, value));
+    };
+  }
   /** Writes the text of a deck-level data block of the model (made right after the TEXT STYLES block when it is not there yet). */
   function writeDataBlock(id, text) {
     let block = editor.model.getElementById(id);
@@ -62499,10 +62536,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!table) { table = host.ownerDocument.createElement('table'); host.appendChild(table); }
         let rows = Array.from(table.querySelectorAll('tr'));
         if (!rows.length) { const row = host.ownerDocument.createElement('tr'); row.innerHTML = '<th></th><td></td>'; table.appendChild(row); rows = [row]; }
-        const before = rows.length;
+        const before = rows.length, label = dataLabelWriter(rows.map(row => row.querySelector('th')), data.rows.map(entry => entry.label));
         fxWriteItems(rows, data.rows, (row, entry, index) => {
           if (index >= before) row.classList.remove('is-highlight');   // (a new row is not the highlighted one)
-          fxSetText(row.querySelector('th'), entry.label);
+          label(row.querySelector('th'), index);
           fxSetText(row.querySelector('td'), entry.cells[0] || '0');
         });
       } },
@@ -62513,10 +62550,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const order = old[0].style.getPropertyValue('--order') === '' ? null : parseFloat(old[0].style.getPropertyValue('--order'));
         const step = old[0].hasAttribute('data-reveal-step') ? fxFirstStep(old) : 0;
         const lines = data.rows.filter((entry, index) => !entry.bad || index < old.length);   // (a card that has none yet is not made for a row with no number)
+        const label = dataLabelWriter(old.map(card => card.querySelector('.stat-label')), lines.map(entry => entry.label));
         const kept = fxWriteItems(old, lines, (card, entry, index) => {
           if (entry.bad) return;   // (no number: the card keeps its label, number and unit)
           if (index >= old.length) card.classList.remove('key-figure');
-          fxSetText(card.querySelector('.stat-label'), entry.label);
+          label(card.querySelector('.stat-label'), index);
           const number = card.querySelector('.count-up');
           if (number) writeTextItem({ kind: 'number', element: number }, dataNumberText(entry.cells[0]));
         });
@@ -62545,30 +62583,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } },
     { id: 'donut', selector: '.fx-donut', label: 'data.kindDonut', owned: '.fx-donut-data > li b, .fx-donut-data > li span', max: 6,
       write(host, data) {
-        fxWriteItems(Array.from(host.querySelectorAll('.fx-donut-data > li')), data.rows, (item, entry) => {
-          fxSetText(item.querySelector('b'), entry.label);
+        const items = Array.from(host.querySelectorAll('.fx-donut-data > li')), label = dataLabelWriter(items.map(item => item.querySelector('b')), data.rows.map(entry => entry.label));
+        fxWriteItems(items, data.rows, (item, entry, index) => {
+          label(item.querySelector('b'), index);
           fxSetText(item.querySelector('span'), entry.cells[0] || '0');
         });
       } },
     { id: 'funnel', selector: '.fx-funnel', label: 'data.kindFunnel', owned: ':scope > ol > li b, :scope > ol > li span', max: 6,
       write(host, data) {
-        const old = Array.from(host.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
-        fxNumberSteps(fxWriteItems(old, data.rows, (item, entry) => {
-          fxSetText(item.querySelector('b'), entry.label);
+        const old = Array.from(host.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old), label = dataLabelWriter(old.map(item => item.querySelector('b')), data.rows.map(entry => entry.label));
+        fxNumberSteps(fxWriteItems(old, data.rows, (item, entry, index) => {
+          label(item.querySelector('b'), index);
           fxSetText(item.querySelector('span'), entry.cells[0] || '0');
         }), first);
       } },
     { id: 'poll', selector: '.fx-poll-list', label: 'data.kindPoll', owned: '.fx-poll .poll-label, .fx-poll .poll-votes', max: 5,
       write(host, data) {
-        fxWriteItems(Array.from(host.querySelectorAll(':scope > .fx-poll')), data.rows, (row, entry) => {
-          fxSetText(row.querySelector('.poll-label'), entry.label);
+        const rows = Array.from(host.querySelectorAll(':scope > .fx-poll')), label = dataLabelWriter(rows.map(row => row.querySelector('.poll-label')), data.rows.map(entry => entry.label));
+        fxWriteItems(rows, data.rows, (row, entry, index) => {
+          label(row.querySelector('.poll-label'), index);
           fxSetText(row.querySelector('.poll-votes'), String(Math.max(0, Math.round(parseWrittenNumber(entry.cells[0]).value))));
         });
       } },
     { id: 'line-draw', selector: '.fx-line-draw', label: 'data.kindLineDraw', owned: ':scope > ul > li span, :scope > ul > li b', max: 16,
       write(host, data) {
-        fxWriteItems(Array.from(host.querySelectorAll(':scope > ul > li')), data.rows, (item, entry) => {
-          fxSetText(item.querySelector('span'), entry.label);
+        const items = Array.from(host.querySelectorAll(':scope > ul > li')), label = dataLabelWriter(items.map(item => item.querySelector('span')), data.rows.map(entry => entry.label));
+        fxWriteItems(items, data.rows, (item, entry, index) => {
+          label(item.querySelector('span'), index);
           fxSetText(item.querySelector('b'), entry.cells[0] || '0');
         });
       } },
@@ -67201,8 +67242,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         only in a translation loses them there; the link written beside a QR code that has its address shows that address.
         One change; { removed, emptied }, or null when refused. */
     removeSampleTexts(targets, label) {
-      // (examples left only in a translation; a short heading among them is the lead-in of an example heading, "Voici": it is emptied)
-      const translated = targets.filter(target => !this.isSampleElement(target) && !(target.matches('h1, h2, h3') && target.textContent.trim().split(/\s+/).length <= 3));
+      // (examples left only in a translation; a heading among them with only little words is the lead-in of an example heading, "Voici": it is emptied)
+      const translated = targets.filter(target => !this.isSampleElement(target) && !(target.matches('h1, h2, h3') && this.onlyLittleWords(target.textContent)));
       const linked = targets.filter(target => !translated.includes(target) && this.qrCodeOfLink(target));
       targets = Array.from(new Set(targets.filter(target => !translated.includes(target) && !linked.includes(target)).map(target => this.soleLineOf(target) || this.exampleHeadingOf(target) || target)));
       const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
@@ -67251,13 +67292,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return '';
     },
-    /** The heading an example phrase finishes ("Voici <l'équipe>", "Scannez pour les <diapos>"): with three words or fewer of
-        its own, the heading is one example and goes as a whole (the phrase alone would leave "Voici"); else null. */
+    /** The heading an example phrase finishes ("Voici <l'équipe>", "Scannez pour les <diapos>"): when the rest of it is only
+        little words, the heading is one example and goes as a whole (the phrase alone would leave "Voici"); else null. */
     exampleHeadingOf(element) {
       const line = element.parentElement;
       if (!this.isPhraseInLine(element) || !line.matches('h1, h2, h3')) return null;
-      return line.textContent.replace(element.textContent, '').trim().split(/\s+/).length <= 3 ? line : null;
+      return this.onlyLittleWords(line.textContent.replace(element.textContent, '')) ? line : null;
     },
+    /** True when `text` has only little words of the language shown (articles, prepositions, conjunctions, a lead-in like "Here is"). */
+    onlyLittleWords(text) { return onlyLittleWords(text, editorLanguages.code() || editorLanguages.originalCode()); },
     /** True for an example text that keeps its place when it goes: a table cell, the slide's heading or quote, or a text
         inside a part of the layout (a card's title, a list's point); not an optional line (an eyebrow, a note) or a
         freely placed box. */
