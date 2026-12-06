@@ -3,18 +3,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'COACH_FILLERS', 'coachWords', 'coachFillers', 'coachWpm', 'coachPace', 'coachOverlap', 'coachFillerList']);
+const h = load(['captionBase', 'COACH_HESITATION', 'COACH_FILLERS', 'coachWords', 'coachFillers', 'coachWpm', 'coachPace', 'coachOverlap', 'coachFillerList']);
 
 test('words: lower case, no accents or signs, apostrophes kept', () => {
   assert.deepEqual(plain(h.coachWords('Voilà, l’idée! En 2026...')), ['voila', "l'idee", 'en', '2026']);
   assert.deepEqual(plain(h.coachWords('')), []);
 });
-test('fillers per language, multi-word fillers and repeats counted', () => {
-  assert.deepEqual(plain(h.coachFillers('Eh, eh dus... dat is zeg maar gewoon goed, weet je.', 'nl-BE')), { eh: 2, dus: 1, 'zeg maar': 1, gewoon: 1, 'weet je': 1 });
-  assert.deepEqual(plain(h.coachFillers('Euh, du coup, en fait voilà.', 'fr')), { euh: 1, 'du coup': 1, 'en fait': 1, voila: 1 });
-  assert.deepEqual(plain(h.coachFillers('So, um, you know, it is basically like this.', 'en-US')), { um: 1, like: 1, 'you know': 1, basically: 1, so: 1 });
-  assert.deepEqual(plain(h.coachFillers('ehm, the word ehm is not eh in English', 'en')), {});
+test('hesitations always count; ordinary filler words only alone between pauses', () => {
+  assert.deepEqual(plain(h.coachFillers('Eh, eh dus... dat is zeg maar gewoon goed, weet je.', 'nl-BE')), { eh: 2, dus: 1, 'weet je': 1 });
+  assert.deepEqual(plain(h.coachFillers('Euh, du coup, en fait voilà.', 'fr')), { euh: 1, 'du coup': 1 });
+  assert.deepEqual(plain(h.coachFillers('So, um, you know, it is basically like this.', 'en-US')), { so: 1, um: 1, 'you know': 1 });
+  assert.deepEqual(plain(h.coachFillers('so we start\nso\nlike\nI like this', 'en')), { so: 1, like: 1 });   // (a line is a phrase of the recognition)
+  assert.deepEqual(plain(h.coachFillers('dus we beginnen eigenlijk hier\nehhm dus\nuhm', 'nl')), { ehm: 1, dus: 1, uhm: 1 });
+  assert.deepEqual(plain(h.coachFillers('ehm, the word ehm is not eh in English, hmmm', 'en')), { ehm: 2, eh: 1, hm: 1 });
+  assert.deepEqual(plain(h.coachFillers('Het ligt er niet aan, hem en hum', 'nl')), {});   // (er, hem, hum are words)
   assert.deepEqual(plain(h.coachFillers('Ähm also', 'de')), {});
+  assert.deepEqual(plain(h.coachFillers('', 'en')), {});
   assert.equal(h.coachFillerList({ dus: 1, eh: 3 }), 'eh 3, dus 1');
   assert.equal(h.coachFillerList({}), '');
 });
