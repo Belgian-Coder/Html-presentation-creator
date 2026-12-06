@@ -1,5 +1,5 @@
 //@ Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides.
-//@ uses: motion, wcagContrast, sync, sendToPeer, formatClockTime, formatDuration, slideTimeout, scenes, ui, presenter, peerWindow, showToast, runSafely, currentScene, storage, CONFIG, assetUrl, logPresenterEvent, byId, cueAccess, goToSlide, talkPosition, nextSlideIndex, animateCountUps (from 05-sync, 03-helpers, 02-state, 04-texts, 10-timer, 03c-interface, 01-config, 10-presenter-bridges, 06-behaviours, 08-navigation, 10-talk-routes, 05c-count-ups)
+//@ uses: motion, wcagContrast, sync, sendToPeer, formatClockTime, formatDuration, slideTimeout, scenes, ui, presenter, peerWindow, showToast, stopWhenOffline, runSafely, currentScene, storage, CONFIG, assetUrl, logPresenterEvent, byId, cueAccess, goToSlide, talkPosition, nextSlideIndex, animateCountUps (from 05-sync, 03-helpers, 02-state, 04-texts, 10-timer, 03c-interface, 01-config, 10-presenter-bridges, 06-behaviours, 08-navigation, 10-talk-routes, 05c-count-ups)
 //@ where: shared
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
@@ -493,13 +493,16 @@
 
     setUp() {
       stage.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (link) { if (/^https?:/i.test(link.getAttribute('href')) && stopWhenOffline()) event.preventDefault(); return; }   // (a text link goes where it says; offline, a web link says why it cannot open)
         const item = event.target.closest('.agenda-item, [data-goto], [data-href]');
-        if (!item || !stage.contains(item) || event.target.closest('a[href]')) return;   // (a text link inside goes where it says)
+        if (!item || !stage.contains(item)) return;
         if (cueAccess.hidden(item)) return;   // (not while it waits for its click, nor once a click took it away: it is invisible there)
         event.stopPropagation();
         item.blur();
         if (!item.hasAttribute('data-goto') && !item.matches('.agenda-item')) {   // a web address: in a new tab (only web and mail)
           const href = (item.getAttribute('data-href') || '').trim();
+          if (/^https?:/i.test(href) && stopWhenOffline()) return;   // (offline: a toast says why, no dead tab)
           if (/^(https?:|mailto:)/i.test(href)) window.open(href, '_blank', 'noopener');
           return;
         }

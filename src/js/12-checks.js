@@ -252,6 +252,7 @@
     reset() {
       this.results = {};
       this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });
+      if (!liveCaptions.on) ['captions', 'captionsOffline'].forEach(step => { this.results[step] = { status: 'skip', detail: ui('tech.captionsOff') }; });   // (known before the run: said at once)
       this.finished = false;
       this.audienceInfo = null;
     },

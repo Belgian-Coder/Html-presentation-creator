@@ -350,7 +350,7 @@
       else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
-    panel.querySelector('.presenter-phone-count').textContent = slideCounterText(index);   // (the phone layout's Back / Next bar, round 30B)
+    panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar, round 30B)
     panel.querySelector('.presenter-spotlight').classList.toggle('is-on', pointerTools.spotlight);
     panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
     presenterMore.markBusy();

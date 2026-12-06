@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar (round 166).
-//@ uses: deck, stage, state, sync, escapeHtml, ui, readingText, currentScene, touchView, CONFIG (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config)
+//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, ui, readingText, currentScene, touchView, CONFIG (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config)
 //@ where: shared
   /* ==== Phone view (round 166) ====
      A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -51,7 +51,7 @@
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
-      const more = !!scene.querySelector('[data-cue-hidden]');
+      const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;

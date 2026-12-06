@@ -49,6 +49,13 @@
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
         '<div class="presenter-pace"></div>' +
+        // Back, n / N, Next and Full screen: the audience bar is hidden here, so its main buttons sit in a compact row (round 166)
+        '<div class="presenter-nav" role="group" data-ui-aria-label="controls.label">' +
+          '<button type="button" class="presenter-nav-back" data-ui-aria-label="controls.previous" data-ui-title="controls.previous">' + uiIcon('back') + '</button>' +
+          '<span class="presenter-nav-count"></span>' +
+          '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
+          (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
+        '</div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
         // round 26B: what the talk needs stays in view (Pause, Hold audience, Spotlight, Zoom, Find); setup and checks are behind More
         '<div class="presenter-tools">' +
@@ -212,9 +219,11 @@
     phoneNav.setUp(panel);
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
-    // phone layout (round 30B): Back and Next buttons (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
-    panel.querySelector('.presenter-phone-back').addEventListener('click', event => { event.currentTarget.blur(); goBack(); });
-    panel.querySelector('.presenter-phone-next').addEventListener('click', event => { event.currentTarget.blur(); goNext(); });
+    // Back, Next and Full screen of the compact row and the phone layout (round 30B; they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
+    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); action(); }));
+    onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
+    onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
+    onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
     panel.addEventListener('click', event => {
       const close = event.target.closest('.presenter-sheet-close');
       if (close) close.closest('.presenter-drawer').classList.remove('is-open');

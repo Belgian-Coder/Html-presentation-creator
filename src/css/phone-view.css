@@ -27,7 +27,7 @@
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
-  .deck.is-phone-view:not(.is-editing) > .toast { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) + 12px); }   /* (a message under the slide, never over it) */
+  .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }

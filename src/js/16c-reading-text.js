@@ -103,7 +103,13 @@
       return this.elementHtml(node);
     },
     childrenHtml(element) { return Array.from(element.childNodes).map(node => this.nodeHtml(node)).join(''); },
-    hasBlocks(element) { return !!element.querySelector(this.BLOCKS); },
+    hasBlocks(element) { return !!element.querySelector(this.BLOCKS) || (!!this.cx.hidden && this.linesOnScreen(element)); },
+    /** Live slide: parts that the slide shows one under the other (a heading and its subline as two blocks, no loose words): read as lines too. */
+    linesOnScreen(element) {
+      const boxes = Array.from(element.children).filter(part => !this.skipped(part)).map(part => part.getBoundingClientRect());
+      return boxes.length > 1 && !Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
+        boxes.every((box, i) => i === 0 || box.top >= boxes[i - 1].bottom - 1);
+    },
     /** The background picture of a slide or block (data-asset-background) as a figure, with its description (or a note that it has none). */
     backgroundHtml(element) {
       const name = element.getAttribute('data-asset-background');

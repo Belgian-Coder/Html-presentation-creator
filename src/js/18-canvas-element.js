@@ -248,7 +248,7 @@
       } else if (kind === 'chart') {
         html += this.chartSectionHtml(element);
       } else if (kind === 'qr') {
-        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">', '', 'always');
+        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');   // (the code is drawn on this computer: no internet needed)
       } else if (kind === 'break') {
         const time = (element.closest('.break-timer') || element).querySelector('.break-time');
         if (time) html += '<h4 data-ui="editor.sectionBreak"></h4>' + field('editor.breakMinutes', '<input type="number" min="1" max="240" data-element-field="minutes" value="' + escapeHtml(time.getAttribute('data-minutes') || '10') + '">');

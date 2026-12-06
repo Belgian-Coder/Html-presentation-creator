@@ -3899,10 +3899,13 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); box-shadow: 0 0 0 2px var(--color-presenter-background); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
-.presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
-.presenter-tools button:hover { border-color: var(--color-accent); }
-.presenter-tools button:active { scale: .96; }
-.presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.presenter-tools button, .presenter-nav button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
+.presenter-tools button:hover, .presenter-nav button:hover { border-color: var(--color-accent); }
+.presenter-tools button:active, .presenter-nav button:active { scale: .96; }
+/* round 166: Back, n / N, Next, Full screen (the audience bar is hidden in the presenter view) */
+.presenter-nav { flex: none; display: flex; align-items: center; gap: 4px; }
+.presenter-nav button { display: inline-grid; place-items: center; }
+.presenter-nav-count { min-width: 7ch; text-align: center; font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }.presenter-tools button:focus-visible, .presenter-nav button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
 .presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; animation: rehearse-dot 1.6s ease-out infinite; }
@@ -4107,7 +4110,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
   .deck.is-presenter .presenter-tools { gap: 8px; }
   .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom,
-  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks { display: none; }
+  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
   .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
   /* More (round 32A): a sheet over the screen from the bottom (the notes keep their room), with its own Close */
@@ -4713,7 +4716,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
-  .deck.is-phone-view:not(.is-editing) > .toast { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) + 12px); }   /* (a message under the slide, never over it) */
+  .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }
@@ -11188,6 +11191,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "mic.noAccess": "The browser did not give the microphone. Allow it in the address bar, then try again.",
   "mic.unsupported": "This browser cannot use a microphone here.",
   "mic.namesHidden": "Open the list or press Test to see the names of your microphones.",
+  "mic.namesHiddenList": "Open the list to see the names of your microphones.",
   "mic.missingNote": "{name} is not connected: the system's default input is used until it is back.",
   "mic.captionsDefault": "This browser's live captions follow the system's default input. To use this microphone for captions, make it the default: in Windows, Settings › System › Sound › Input. Recordings use the one chosen here.",
   "mic.lost": "{name} is gone. The default microphone takes over; it switches back when {name} returns.",
@@ -17080,6 +17084,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "mic.noAccess": "De browser gaf de microfoon niet vrij. Sta hem toe in de adresbalk en probeer opnieuw.",
 "mic.unsupported": "Deze browser kan hier geen microfoon gebruiken.",
 "mic.namesHidden": "Open de lijst of druk op Test om de namen van je microfoons te zien.",
+"mic.namesHiddenList": "Open de lijst om de namen van je microfoons te zien.",
 "mic.missingNote": "{name} is niet aangesloten: de standaardinvoer van het systeem wordt gebruikt tot hij terug is.",
 "mic.captionsDefault": "De live ondertitels van deze browser volgen de standaardinvoer van het systeem. Wil je deze microfoon voor ondertitels, maak hem dan de standaard: in Windows via Instellingen › Systeem › Geluid › Invoer. Opnames gebruiken de microfoon die je hier kiest.",
 "mic.lost": "{name} is weg. De standaardmicrofoon neemt over; hij schakelt terug zodra {name} terug is.",
@@ -17339,8 +17344,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.title": "Touches",
 "keys.hint": "survolez ici, ou ? pour garder ouvert",
 "keys.lastKey": "Dernière touche :",
-"keys.next": "Suivante (aussi le bouton Suivant d’une télécommande)",
-"keys.back": "Retour (aussi le bouton Retour d’une télécommande)",
+"keys.next": "Suivante (aussi le bouton Suivant d’un présentateur sans fil)",
+"keys.back": "Retour (aussi le bouton Retour d’un présentateur sans fil)",
 "keys.blank": "Écran noir",
 "keys.spotlight": "Spot",
 "keys.zoom": "Zoom",
@@ -17425,7 +17430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightSize": "Taille du cercle",
 "settings.spotlightSizeHint": "La taille du cercle quand il apparaît.",
 "settings.spotlightDimHint": "À quel point le reste de la diapositive s’assombrit.",
-"settings.spotlightFollowHint": "Montre le cercle quand la souris bouge, le cache quand elle s’arrête. Pratique avec une télécommande qui déplace la souris.",
+"settings.spotlightFollowHint": "Montre le cercle quand la souris bouge, le cache quand elle s’arrête. Pratique avec un présentateur sans fil qui déplace la souris.",
 "settings.spotlightDim": "Obscurité hors du cercle",
 "settings.spotlightFollow": "Suivre la souris",
 "settings.resetSpotlight": "Rétablir le spot",
@@ -17744,9 +17749,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.cueStart": "Heure de début",
 "settings.cueThumbs": "Avec petites images",
 "settings.cueThumbsHint": "Ajoute une petite image de chaque diapositive à la conduite imprimée.",
-"settings.clickerHeading": "Télécommande",
-"settings.clickerNote": "Appuyez une fois sur chaque bouton de votre télécommande, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l’utilisent.",
-"settings.clickerSetup": "Configurer une télécommande",
+"settings.clickerHeading": "Présentateur sans fil",
+"settings.clickerNote": "Appuyez une fois sur chaque bouton de votre présentateur sans fil, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l’utilisent.",
+"settings.clickerSetup": "Configurer un présentateur sans fil",
 "settings.clickerTest": "Tester les boutons",
 "settings.clickerReset": "Rétablir les valeurs par défaut",
 "clicker.skip": "Passer ce bouton",
@@ -17755,14 +17760,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "clicker.name.next": "Suivante",
 "clicker.name.back": "Retour",
 "clicker.name.blank": "Écran noir",
-"clicker.press": "Appuyez sur le bouton {action} de votre télécommande ({number} sur {count}).",
+"clicker.press": "Appuyez sur le bouton {action} de votre présentateur sans fil ({number} sur {count}).",
 "clicker.got": "{action} est {key}.",
 "clicker.done": "Terminé. Utilisez Tester les boutons pour les vérifier.",
 "clicker.testing": "Appuyez sur un bouton : vous voyez quelle commande il déclenche. Rien d’autre ne se passe entre-temps.",
 "clicker.testResult": "{key} : {action}",
 "clicker.testNothing": "{key} : aucune commande",
 "clicker.taken": "{key} fait déjà « {action} ». Appuyez sur un autre bouton.",
-"clicker.noModifiers": "Les télécommandes n’utilisent pas les touches avec Ctrl, Alt ou Cmd. Appuyez sur le bouton seul.",
+"clicker.noModifiers": "Les présentateurs sans fil n’utilisent pas les touches avec Ctrl, Alt ou Cmd. Appuyez sur le bouton seul.",
 "clicker.resetDone": "Retour aux touches standard.",
 "clicker.fromSetup": "selon la configuration (les touches standard marchent aussi)",
 "clicker.default": "touches standard",
@@ -18371,10 +18376,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.captionsNo": "Pas bon",
 "tech.captionsPass": "Les sous-titres sont {where}.",
 "tech.captionsYes": "C’est bon",
-"tech.clickerAsk": "Appuyez maintenant sur Suivant (ou Retour) de votre télécommande.",
-"tech.clickerNone": "Aucune touche reçue en {seconds} s. Le récepteur de la télécommande est-il branché et la télécommande allumée ?",
+"tech.clickerAsk": "Appuyez maintenant sur Suivant (ou Retour) de votre présentateur sans fil.",
+"tech.clickerNone": "Aucune touche reçue en {seconds} s. Le récepteur du présentateur sans fil est-il branché et le présentateur allumé ?",
 "tech.clickerNothing": "rien",
-"tech.clickerOther": "{key} est arrivée, mais elle ne fait pas avancer les diapositives (elle fait : {actions}). Réglages › Configurer une télécommande apprend les touches.",
+"tech.clickerOther": "{key} est arrivée, mais elle ne fait pas avancer les diapositives (elle fait : {actions}). Réglages › Configurer un présentateur sans fil apprend les touches.",
 "tech.clickerPass": "{key} est arrivée et fait : {action}.",
 "tech.clickerSkipped": "Passé.",
 "tech.cueFail": "Le signal n’a pas eu de réponse en {seconds} s. La fenêtre du public est-elle en attente (Attente) ou figée ?",
@@ -18391,7 +18396,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.projectorPass": "La fenêtre du public fait {size} px (écran {screen}), {full}.",
 "tech.projectorRatio": "La fenêtre du public fait {size} px (rapport {ratio}, pas 16:9) : la diapositive aura des bandes. Placez-la sur le projecteur et appuyez sur F.",
 "tech.projectorSmall": "La fenêtre du public fait {size} px : trop petite (au moins {min} px de large). Agrandissez-la ou appuyez sur F dedans.",
-"tech.settingsNote": "Un court test avant la présentation : votre télécommande, la fenêtre du public, un signal aller-retour, le son, l’emplacement des sous-titres et la fenêtre du projecteur. Vous voyez ce qui a réussi et où cela a échoué.",
+"tech.settingsNote": "Un court test avant la présentation : votre présentateur sans fil, la fenêtre du public, un signal aller-retour, le son, l’emplacement des sous-titres et la fenêtre du projecteur. Vous voyez ce qui a réussi et où cela a échoué.",
 "tech.skip": "Passer",
 "tech.soundAgain": "Rejouer",
 "tech.soundAsk": "Un bip court est joué. L’avez-vous entendu ?",
@@ -18409,13 +18414,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.status.wait": "en attente",
 "tech.step.audience": "Fenêtre du public",
 "tech.step.captions": "Place des sous-titres",
-"tech.step.clicker": "Télécommande",
+"tech.step.clicker": "Présentateur sans fil",
 "tech.step.cue": "Signal vers le public",
 "tech.step.projector": "Taille du projecteur",
 "tech.step.sound": "Son",
 "tech.summary": "{passed} sur {total} réussies.",
 "tech.title": "Vérification technique",
-"tech.tooltip": "Testez la télécommande, la fenêtre du public, le son, le micro, les sous-titres, les appareils et la taille du projecteur",
+"tech.tooltip": "Testez le présentateur sans fil, la fenêtre du public, le son, le micro, les sous-titres, les appareils et la taille du projecteur",
 "tech.where.below": "sous l’image",
 "tech.where.bottom": "en bas",
 "tech.where.top": "en haut",
@@ -18488,6 +18493,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "mic.noAccess": "Le navigateur n’a pas donné accès au micro. Autorisez-le dans la barre d’adresse, puis réessayez.",
 "mic.unsupported": "Ce navigateur ne peut pas utiliser de micro ici.",
 "mic.namesHidden": "Ouvrez la liste ou appuyez sur Test pour voir le nom de vos micros.",
+"mic.namesHiddenList": "Ouvrez la liste pour voir le nom de vos micros.",
 "mic.missingNote": "{name} n’est pas branché : l’entrée par défaut du système est utilisée jusqu’à son retour.",
 "mic.captionsDefault": "Les sous-titres en direct de ce navigateur suivent l’entrée par défaut du système. Pour utiliser ce micro pour les sous-titres, choisissez-le par défaut : dans Windows, Paramètres › Système › Son › Entrée. Les enregistrements utilisent celui choisi ici.",
 "mic.lost": "{name} a disparu. Le micro par défaut prend le relais ; on revient à {name} dès son retour.",
@@ -18553,13 +18559,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "connect.settingsNote": "Les écrans, la fenêtre à partager, la fenêtre du public et les fenêtres supplémentaires, le téléphone comme télécommande, les appareils et le micro dans une seule fenêtre, avec la vérification technique comme dernière étape.",
 "connect.screensHeading": "Écrans et partage",
 "connect.windowsHeading": "Fenêtre du public et fenêtres supplémentaires",
-"connect.devicesHeading": "Télécommande et appareils",
+"connect.devicesHeading": "Télécommandes et appareils",
 "connect.checkHeading": "Dernière étape : tout tester",
 "connect.go": "Ouvrir",
 "connect.isOn": "Ouvert",
 "connect.show": "Afficher",
 "connect.moreWindows": "Autres fenêtres",
-"connect.clickerNote": "Apprenez à la page les boutons de votre télécommande",
+"connect.clickerNote": "Apprenez à la page les boutons de votre présentateur sans fil",
 "connect.more.second": "Dans une autre langue, ou deux côte à côte",
 "connect.more.confidence": "Pour la scène : diapositive suivante, heure, messages",
 "connect.more.prompter": "Ce que vous dites maintenant, en très gros caractères",
@@ -23035,13 +23041,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     setUp() {
       stage.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (link) { if (/^https?:/i.test(link.getAttribute('href')) && stopWhenOffline()) event.preventDefault(); return; }   // (a text link goes where it says; offline, a web link says why it cannot open)
         const item = event.target.closest('.agenda-item, [data-goto], [data-href]');
-        if (!item || !stage.contains(item) || event.target.closest('a[href]')) return;   // (a text link inside goes where it says)
+        if (!item || !stage.contains(item)) return;
         if (cueAccess.hidden(item)) return;   // (not while it waits for its click, nor once a click took it away: it is invisible there)
         event.stopPropagation();
         item.blur();
         if (!item.hasAttribute('data-goto') && !item.matches('.agenda-item')) {   // a web address: in a new tab (only web and mail)
           const href = (item.getAttribute('data-href') || '').trim();
+          if (/^https?:/i.test(href) && stopWhenOffline()) return;   // (offline: a toast says why, no dead tab)
           if (/^(https?:|mailto:)/i.test(href)) window.open(href, '_blank', 'noopener');
           return;
         }
@@ -34651,7 +34660,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
-    panel.querySelector('.presenter-phone-count').textContent = slideCounterText(index);   // (the phone layout's Back / Next bar, round 30B)
+    panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar, round 30B)
     panel.querySelector('.presenter-spotlight').classList.toggle('is-on', pointerTools.spotlight);
     panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
     presenterMore.markBusy();
@@ -34808,6 +34817,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
         '<div class="presenter-pace"></div>' +
+        // Back, n / N, Next and Full screen: the audience bar is hidden here, so its main buttons sit in a compact row (round 166)
+        '<div class="presenter-nav" role="group" data-ui-aria-label="controls.label">' +
+          '<button type="button" class="presenter-nav-back" data-ui-aria-label="controls.previous" data-ui-title="controls.previous">' + uiIcon('back') + '</button>' +
+          '<span class="presenter-nav-count"></span>' +
+          '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
+          (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
+        '</div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
         // round 26B: what the talk needs stays in view (Pause, Hold audience, Spotlight, Zoom, Find); setup and checks are behind More
         '<div class="presenter-tools">' +
@@ -34971,9 +34987,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     phoneNav.setUp(panel);
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
-    // phone layout (round 30B): Back and Next buttons (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
-    panel.querySelector('.presenter-phone-back').addEventListener('click', event => { event.currentTarget.blur(); goBack(); });
-    panel.querySelector('.presenter-phone-next').addEventListener('click', event => { event.currentTarget.blur(); goNext(); });
+    // Back, Next and Full screen of the compact row and the phone layout (round 30B; they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
+    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); action(); }));
+    onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
+    onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
+    onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
     panel.addEventListener('click', event => {
       const close = event.target.closest('.presenter-sheet-close');
       if (close) close.closest('.presenter-drawer').classList.remove('is-open');
@@ -36139,6 +36157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     reset() {
       this.results = {};
       this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });
+      if (!liveCaptions.on) ['captions', 'captionsOffline'].forEach(step => { this.results[step] = { status: 'skip', detail: ui('tech.captionsOff') }; });   // (known before the run: said at once)
       this.finished = false;
       this.audienceInfo = null;
     },
@@ -44076,12 +44095,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const html = options.map(option => '<option value="' + escapeHtml(option.value) + '"' + (option.value === value ? ' selected' : '') + '>' + escapeHtml(option.text) + '</option>').join('');
       if (select.drawnHtml !== html) { select.innerHTML = html; select.drawnHtml = html; }
       select.value = value;
+      const test = box.querySelector('.mic-test');   // (the compact picker has none: its note does not name it)
       const note = !this.supported() ? ui('mic.unsupported') : picked.state === 'missing' ? ui('mic.missingNote', { name: this.chosenName() })
-        : !this.named ? ui('mic.namesHidden') : saved && !this.forSpeech() ? ui('mic.captionsDefault') : '';
+        : !this.named ? ui(test ? 'mic.namesHidden' : 'mic.namesHiddenList') : saved && !this.forSpeech() ? ui('mic.captionsDefault') : '';
       const line = box.querySelector('.mic-note');
       line.textContent = note;
       line.hidden = !note;
-      const test = box.querySelector('.mic-test');
       if (test) { test.textContent = ui(this.test && this.test.box === box ? 'mic.testStop' : 'mic.test'); test.disabled = !this.supported(); }
     },
     /** Starts or stops "Test: say something": the level meter moves and the words heard show under it (20 s at most). */
@@ -44798,7 +44817,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.elementHtml(node);
     },
     childrenHtml(element) { return Array.from(element.childNodes).map(node => this.nodeHtml(node)).join(''); },
-    hasBlocks(element) { return !!element.querySelector(this.BLOCKS); },
+    hasBlocks(element) { return !!element.querySelector(this.BLOCKS) || (!!this.cx.hidden && this.linesOnScreen(element)); },
+    /** Live slide: parts that the slide shows one under the other (a heading and its subline as two blocks, no loose words): read as lines too. */
+    linesOnScreen(element) {
+      const boxes = Array.from(element.children).filter(part => !this.skipped(part)).map(part => part.getBoundingClientRect());
+      return boxes.length > 1 && !Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
+        boxes.every((box, i) => i === 0 || box.top >= boxes[i - 1].bottom - 1);
+    },
     /** The background picture of a slide or block (data-asset-background) as a figure, with its description (or a note that it has none). */
     backgroundHtml(element) {
       const name = element.getAttribute('data-asset-background');
@@ -45858,7 +45883,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
-      const more = !!scene.querySelector('[data-cue-hidden]');
+      const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
@@ -58286,7 +58311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } else if (kind === 'chart') {
         html += this.chartSectionHtml(element);
       } else if (kind === 'qr') {
-        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">', '', 'always');
+        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');   // (the code is drawn on this computer: no internet needed)
       } else if (kind === 'break') {
         const time = (element.closest('.break-timer') || element).querySelector('.break-time');
         if (time) html += '<h4 data-ui="editor.sectionBreak"></h4>' + field('editor.breakMinutes', '<input type="number" min="1" max="240" data-element-field="minutes" value="' + escapeHtml(time.getAttribute('data-minutes') || '10') + '">');

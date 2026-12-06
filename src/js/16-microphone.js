@@ -181,12 +181,12 @@
       const html = options.map(option => '<option value="' + escapeHtml(option.value) + '"' + (option.value === value ? ' selected' : '') + '>' + escapeHtml(option.text) + '</option>').join('');
       if (select.drawnHtml !== html) { select.innerHTML = html; select.drawnHtml = html; }
       select.value = value;
+      const test = box.querySelector('.mic-test');   // (the compact picker has none: its note does not name it)
       const note = !this.supported() ? ui('mic.unsupported') : picked.state === 'missing' ? ui('mic.missingNote', { name: this.chosenName() })
-        : !this.named ? ui('mic.namesHidden') : saved && !this.forSpeech() ? ui('mic.captionsDefault') : '';
+        : !this.named ? ui(test ? 'mic.namesHidden' : 'mic.namesHiddenList') : saved && !this.forSpeech() ? ui('mic.captionsDefault') : '';
       const line = box.querySelector('.mic-note');
       line.textContent = note;
       line.hidden = !note;
-      const test = box.querySelector('.mic-test');
       if (test) { test.textContent = ui(this.test && this.test.box === box ? 'mic.testStop' : 'mic.test'); test.disabled = !this.supported(); }
     },
     /** Starts or stops "Test: say something": the level meter moves and the words heard show under it (20 s at most). */

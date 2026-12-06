@@ -103,6 +103,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Countdown | The planned time left. Past zero it turns rose (*+00:40 over*) |
 | Clock | The time of day |
 | Pace line | Ahead (teal), on schedule, behind (amber), far behind (rose) |
+| Back, Next | **‹** and **›** with the slide number (*4 / 38*) between them, and **Full screen** |
 | Next | What the next click does, with a small picture of it: the slide after that click (*Next click*), or the next slide after the last click. *waits for your click* means an effect rests until you click |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
 | Notes | Your speaker notes. **A−** and **A+** change the size |
