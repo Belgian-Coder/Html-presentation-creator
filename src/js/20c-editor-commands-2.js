@@ -51,7 +51,7 @@
       Chosen: the first such element on the slide is selected and the setting opens; none on the slide: it says to insert one. */
   const OTHER_KIND_SETTINGS = [
     ['cmd.kindPicture', 'img', [['editor.imageLook', 'data-tool-field', 'imageLook'], ['editor.imageFrame', 'data-tool-field', 'imageFrame'], ['editor.adjustBrightness', 'data-tool-field', 'adjust-brightness'],
-      ['editor.kenBurns', 'data-tool-field', 'kenBurns'], ['editor.cropButton', 'data-action', 'crop-image', true]]],
+      ['editor.kenBurns', 'data-tool-field', 'kenBurns'], ['editor.cropButton', 'data-action', 'crop-image', true], ['editor.pictureShape', 'data-tool-field', 'pictureMask'], ['editor.cutoutButton', 'data-action', 'cutout-open', true]]],
     ['cmd.kindChart', '.chart', [['editor.chartRows', 'data-element-field', 'chartRows'], ['editor.chartType', 'data-element-field', 'chartType'], ['editor.chartUnit', 'data-element-field', 'chartUnit']]],
     ['cmd.kindNumber', '.count-up', [['editor.numberValue', 'data-element-field', 'countUp'], ['editor.countStyle', 'data-element-field', 'countStyle']]],
     ['cmd.kindShape', '.shape', [['editor.shapeFill', 'data-tool-field', 'shapeFill'], ['editor.shapeStroke', 'data-tool-field', 'shapeStroke']]],

@@ -458,6 +458,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 :is(.image-frame, .video-frame)[data-frame="phone"] { border: 12px solid transparent; border-top-width: 30px; border-bottom-width: 30px; border-radius: calc(44px * var(--radius-scale));
   box-shadow: 0 0 0 2px #3a3a3a, 0 22px 46px rgb(0 0 0 / .5);
   background: radial-gradient(ellipse 34px 6px at 50% 15px, #2e2e2e 95%, transparent 100%), #111; background-origin: border-box; background-clip: border-box; background-repeat: no-repeat; }
+/* Shape (editor, Image › Shape): data-mask on a picture or its frame. A circle and the drawn shapes are a mask (so a wipe or iris
+   reveal, which uses clip-path, still works); a rounded rectangle and an arch are corners (--mask-radius: Corner radius). */
+[data-mask="circle"] { -webkit-mask: radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent); mask: radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent); }
+[data-mask="squircle"] { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0C9 0 0 9 0 50s9 50 50 50 50-9 50-50S91 0 50 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0C9 0 0 9 0 50s9 50 50 50 50-9 50-50S91 0 50 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+[data-mask="blob"] { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M51 2C74 1 96 16 98 42c2 27-13 52-40 56C31 102 6 86 2 59-2 31 22 3 51 2Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M51 2C74 1 96 16 98 42c2 27-13 52-40 56C31 102 6 86 2 59-2 31 22 3 51 2Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.scene [data-mask="rounded"] { border-radius: var(--mask-radius, 32px); overflow: hidden; }
+.scene [data-mask="arch"] { border-radius: 9999px 9999px 0 0; overflow: hidden; }   /* (a huge radius is scaled down to half the width: a round top) */
 /* A count-up that rolls like an odometer (data-count-style="roll", rollCountUp in js/05): each digit is a window
    (.count-roll) over a strip of digits; the hidden end digit inside keeps the width and the baseline. */
 .count-roll { position: relative; display: inline-block; clip-path: inset(0 -.15em); }
@@ -5783,13 +5790,18 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .anim-num small { color: var(--color-text-muted); font-size: var(--fs-xs); }
 .anim-num input { width: 4.2em; }
 /* Image › Brightness, Contrast, Colour: a name, a slider and its value on each line */
-.editor-adjust { display: grid; gap: 4px; }
-.editor-adjust .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }
-.editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
-.editor-adjust output { font-size: var(--fs-sm); color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.editor-adjust, .picture-slider { display: grid; gap: 4px; }
+:is(.editor-adjust, .picture-slider) .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }
+:is(.editor-adjust, .picture-slider) input[type="range"] { width: 100%; accent-color: var(--color-accent); }
+:is(.editor-adjust, .picture-slider) output { font-size: var(--fs-sm); color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
 /* Image › Focus: the picture small, a dot to drag to the part that stays in view */
 .focus-pad { position: relative; width: min(100%, 220px); margin: -2px 0 6px; border-radius: var(--r-sm); background: center / cover no-repeat; box-shadow: inset 0 0 0 1px var(--color-line); cursor: crosshair; touch-action: none; overflow: hidden; }
 .focus-pad i { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; background: var(--color-accent); box-shadow: 0 0 0 1px rgb(0 0 0 / .5), var(--shadow-1); pointer-events: none; }
+/* Image › Make a colour transparent: the picture as it will look (on a checkerboard: see-through parts show it), click to pick */
+.picture-cutout { display: grid; gap: 8px; padding: 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--color-line); }
+.cutout-pad { display: block; width: min(100%, 220px); height: auto; border-radius: var(--r-sm); cursor: crosshair; box-shadow: inset 0 0 0 1px var(--color-line);
+  background: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.cutout-swatch { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-line); align-self: center; }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: var(--fs-md); color: var(--color-text-muted); }
 .editor-field small, .editor-note { font-size: var(--fs-sm); color: var(--color-text-muted); margin: 0; }
@@ -15107,6 +15119,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.menuCrop": "Crop the picture…",
   "cmd.crop": "Crop the picture…",
   "editor.cropNote": "Crop: drag the picture to move it, a corner to resize the frame. Enter applies, Esc cancels.",
+  "editor.pictureShape": "Shape",
+  "editor.pictureShapeNote": "The picture shows inside this shape, also when presenting and printing.",
+  "editor.maskNone": "Box (as the theme draws it)",
+  "editor.maskCircle": "Circle",
+  "editor.maskRounded": "Rounded rectangle",
+  "editor.maskSquircle": "Squircle",
+  "editor.maskBlob": "Blob",
+  "editor.maskArch": "Arch",
+  "editor.maskRadius": "Corner radius",
+  "editor.cutoutButton": "Make a colour transparent…",
+  "editor.cutoutTooltip": "Pick a colour in the picture: it and similar colours become see-through",
+  "editor.cutoutNote": "Click a colour in the picture below. That colour and similar ones become transparent.",
+  "editor.cutoutBackgroundNote": "Remove background: clears the colour around the edges, starting from the corners. Works best on a plain background.",
+  "editor.cutoutPad": "The picture as it will look: click a colour",
+  "editor.cutoutTolerance": "Tolerance",
+  "editor.cutoutScreen": "Pick from screen",
+  "editor.cutoutBackground": "Remove background",
+  "editor.cutoutApply": "Make transparent",
+  "editor.cutoutCancel": "Cancel",
+  "editor.cutoutNothing": "Nothing changed: no pixels close to that colour. Try a higher tolerance.",
+  "editor.cutoutDone": "Done: a new transparent copy of the picture. Undo puts the original back.",
   "editor.cropCancel": "Cancel crop",
   "editor.cropFrame": "Crop frame",
   "editor.cropShape": "Shape of the frame",
@@ -15826,7 +15859,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fxHint": "{name} · plays when presenting",
   "editor.fxHintClick": "{name} · starts on click {step}",
   "editor.fxHintClickTarget": "{name} · {target} · starts on click {step}",
-  "editor.imageCircle": "◯ Make it a circle",
   "editor.tableHeader": "Header row stands out",
   "editor.sameTransitionAll": "Same transition on every slide",
   "editor.sameTimingAll": "Same auto-advance on every slide",
@@ -60945,8 +60977,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const kind = this.kindOf(element);
       if (kind === 'image') {
         const image = element.matches('img') ? element : element.querySelector('img');
-        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button><button data-action="image-circle" data-ui="editor.imageCircle"></button></div>' +
+        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
           field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
+          pictureTools.sectionHtml(element, image) +   // Shape, Make a colour transparent (js 19d)
           editorTools.imageFitHtml(image);
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
@@ -61711,7 +61744,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),
         'insert-date': () => this.insertDate(),
         'anim-after-previous': () => this.startAfterPrevious(element),
-        'image-circle': () => editorCommands.applySetting('element', 'data-tool-field', 'borderRadius', '50%'),   // the same as Corners › Circle, lower in the panel
         'replace-image': () => this.pickFile('image/*', file => this.replaceMedia(element.matches('img') ? element : element.querySelector('img'), file)),
         'replace-video': () => this.pickFile('video/mp4,video/webm', file => this.replaceMedia(element.matches('video') ? element : element.querySelector('video'), file)),
         'replace-sound': () => this.pickFile('audio/*', file => this.replaceMedia(element.querySelector('audio'), file)),
@@ -62730,6 +62762,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
       body.querySelectorAll('.editor-adjust input[type="range"]').forEach(range => range.addEventListener('input', () => { range.nextElementSibling.textContent = range.value + '%'; }));   // (the value beside the slider)
       body.querySelectorAll('.focus-pad').forEach(pad => this.focusPad(pad));
+      pictureTools.upgrade(body);   // (Make a colour transparent: the picture to click; js 19d)
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       editorEffects.upgrade(body);   // (the Effect section: the Preview, lists as rows; js 18 editorEffects)
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
@@ -65425,6 +65458,180 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.opened = '';
       this.render();
       showToast(ui('block.updated', { name, uses: this.usesText(count) }));
+    },
+  };
+
+  /* ===========================================================================
+     19d. PICTURE TOOLS (Image › Shape, Make a colour transparent, Remove background)
+     =========================================================================== */
+
+  /** The shapes of Image › Shape: [value of data-mask, interface text]. '' = the box as the theme draws it. css/05 draws them. */
+  const PICTURE_MASKS = [['', 'editor.maskNone'], ['circle', 'editor.maskCircle'], ['rounded', 'editor.maskRounded'], ['squircle', 'editor.maskSquircle'], ['blob', 'editor.maskBlob'], ['arch', 'editor.maskArch']];
+  const MAX_COLOUR_DISTANCE = 764.83;   // (black to white in colourDistance before it is scaled to 100)
+
+  /** How far apart two colours [r, g, b] look, from 0 (the same) to 100 (black and white): the "redmean" weighting of eyes. */
+  function colourDistance(a, b) {
+    const mean = (a[0] + b[0]) / 2, red = a[0] - b[0], green = a[1] - b[1], blue = a[2] - b[2];
+    return Math.sqrt((2 + mean / 256) * red * red + 4 * green * green + (2 + (255 - mean) / 256) * blue * blue) / MAX_COLOUR_DISTANCE * 100;
+  }
+
+  /** How much of a pixel at `distance` from the colour to clear stays: 0 within `tolerance`, rising to 1 over a soft edge just past it. */
+  function keptAlpha(distance, tolerance) {
+    const soft = Math.max(3, tolerance / 2);
+    return clamp((distance - tolerance) / soft, 0, 1);
+  }
+
+  /** Makes every pixel of `data` (RGBA, as ImageData) close to `colour` transparent, with a soft edge. Returns how many pixels changed. */
+  function clearColour(data, colour, tolerance) {
+    let changed = 0;
+    for (let at = 0; at < data.length; at += 4) {
+      const keep = keptAlpha(colourDistance([data[at], data[at + 1], data[at + 2]], colour), tolerance);
+      if (keep < 1 && data[at + 3]) { data[at + 3] = Math.round(data[at + 3] * keep); changed++; }
+    }
+    return changed;
+  }
+
+  /** Remove background: the background colour is the one most corners share; from those corners, the pixels joined to them that look
+      like it (within `tolerance`) become transparent, and the pixels on the border of that area fade with the soft edge. A plain
+      background goes; the same colour inside the subject, and a subject that touches a corner, stay. Returns how many pixels changed. */
+  function clearFromCorners(data, width, height, tolerance) {
+    const colourAt = index => [data[index * 4], data[index * 4 + 1], data[index * 4 + 2]];
+    const corners = [0, width - 1, (height - 1) * width, height * width - 1];
+    const alike = (index, reference) => data[index * 4 + 3] < 16 || colourDistance(colourAt(index), reference) <= tolerance;
+    const reference = corners.map(colourAt).reduce((best, colour) => (corners.filter(index => alike(index, colour)).length > corners.filter(index => alike(index, best)).length ? colour : best));
+    const state = new Uint8Array(width * height);   // 0 = not reached, 1 = cleared, 2 = on the border of the cleared area
+    const stack = corners.filter(index => alike(index, reference));
+    stack.forEach(index => { state[index] = 1; });
+    const edge = [];
+    while (stack.length) {
+      const index = stack.pop(), x = index % width;
+      [x > 0 && index - 1, x < width - 1 && index + 1, index >= width && index - width, index < (height - 1) * width && index + width].forEach(next => {
+        if (next === false || state[next]) return;
+        if (alike(next, reference)) { state[next] = 1; stack.push(next); } else { state[next] = 2; edge.push(next); }
+      });
+    }
+    let changed = 0;
+    state.forEach((cleared, index) => { if (cleared === 1 && data[index * 4 + 3]) { data[index * 4 + 3] = 0; changed++; } });
+    edge.forEach(index => {
+      const keep = keptAlpha(colourDistance(colourAt(index), reference), tolerance);
+      if (keep < 1) { data[index * 4 + 3] = Math.round(data[index * 4 + 3] * keep); changed++; }
+    });
+    return changed;
+  }
+
+  const pictureTools = {
+    cutout: null,   // the open Make a colour transparent part: { key, colour, tolerance, mode ('colour' or 'background'), base (the pad's pixels) }
+
+    /** The Image section's Shape field (a radius slider for Rounded) and the Make a colour transparent part. */
+    sectionHtml(element, image) {
+      const mask = element.getAttribute('data-mask') || '';
+      const radius = parseInt(element.style.getPropertyValue('--mask-radius'), 10) || 32;
+      return editor.field('editor.pictureShape', '<select data-tool-field="pictureMask">' + PICTURE_MASKS.map(([value, label]) => '<option value="' + value + '"' + (value === mask ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>').join('') + '</select>', ui('editor.pictureShapeNote')) +
+        (mask === 'rounded' ? '<div class="picture-slider">' + editor.field('editor.maskRadius', '<input type="range" data-tool-field="maskRadius" min="4" max="200" step="2" value="' + radius + '"><output>' + radius + ' px</output>') + '</div>' : '') +
+        this.cutoutHtml(image);
+    },
+    /** Which picture the open cutout part belongs to (another slide or element closes it). */
+    keyNow() { return (editor.selected ? editor.selected.getAttribute('data-name') : '') + '/' + String(editorCanvas.selectedPath); },
+    /** The button, or the open part: the picture to click, Tolerance, Pick from screen, Remove background, Apply and Cancel. */
+    cutoutHtml(image) {
+      if (this.cutout && this.cutout.key !== this.keyNow()) this.cutout = null;
+      if (!this.cutout) return '<div class="editor-buttons"><button data-action="cutout-open" data-ui="editor.cutoutButton" data-ui-title="editor.cutoutTooltip"></button></div>';
+      const { colour, tolerance, mode } = this.cutout;
+      const swatch = colour ? '<i class="cutout-swatch" style="background: rgb(' + colour.join(' ') + ')"></i>' : '';
+      return '<div class="picture-cutout"><p class="editor-note">' + escapeHtml(ui(mode === 'background' ? 'editor.cutoutBackgroundNote' : 'editor.cutoutNote')) + '</p>' +
+        '<canvas class="cutout-pad" role="img" aria-label="' + escapeHtml(ui('editor.cutoutPad')) + '" data-ratio="' + (image.naturalWidth / image.naturalHeight || 1) + '"></canvas>' +
+        '<div class="picture-slider">' + editor.field('editor.cutoutTolerance', '<input type="range" data-cutout="tolerance" min="0" max="60" step="1" value="' + tolerance + '"><output>' + tolerance + '</output>') + '</div>' +
+        '<div class="editor-buttons">' + swatch + (typeof window.EyeDropper === 'function' ? '<button data-action="cutout-screen" data-ui="editor.cutoutScreen"></button>' : '') +
+        '<button data-action="cutout-background" data-ui="editor.cutoutBackground" aria-pressed="' + (mode === 'background') + '"></button></div>' +
+        '<div class="editor-buttons"><button class="is-primary" data-action="cutout-apply" data-ui="editor.cutoutApply"' + (mode === 'colour' && !colour ? ' disabled' : '') + '></button><button data-action="cutout-cancel" data-ui="editor.cutoutCancel"></button></div></div>';
+    },
+    /** After the panel is drawn: the pad shows the picture (as it would be after Apply), a click on it picks the colour, the slider redraws it. */
+    upgrade(body) {
+      const radius = body.querySelector('[data-tool-field="maskRadius"]');
+      if (radius) radius.addEventListener('input', () => { radius.nextElementSibling.textContent = radius.value + ' px'; });
+      const pad = body.querySelector('.cutout-pad'), item = editorCanvas.selected, image = item && (item.matches('img') ? item : item.querySelector('img'));
+      if (!pad || !image || !this.cutout) return;
+      const width = 220, height = Math.max(1, Math.round(width / Number(pad.dataset.ratio)));
+      Object.assign(pad, { width, height });
+      const context = pad.getContext('2d', { willReadFrequently: true });
+      const draw = () => {
+        if (!this.cutout.base) {
+          context.drawImage(image, 0, 0, width, height);
+          this.cutout.base = context.getImageData(0, 0, width, height);
+        }
+        const preview = new ImageData(new Uint8ClampedArray(this.cutout.base.data), width, height);
+        this.clearPixels(preview, this.cutout);
+        context.putImageData(preview, 0, 0);
+      };
+      const finish = () => { try { draw(); } catch (error) { this.cutout.base = null; } };   // (a picture not loaded yet: drawn at the next redraw)
+      if (image.complete) finish(); else image.addEventListener('load', finish, { once: true });
+      pad.addEventListener('click', event => {
+        if (!this.cutout.base) return;
+        const box = pad.getBoundingClientRect();
+        const x = clamp(Math.floor((event.clientX - box.left) / box.width * width), 0, width - 1), y = clamp(Math.floor((event.clientY - box.top) / box.height * height), 0, height - 1);
+        const at = (y * width + x) * 4, data = this.cutout.base.data;
+        this.choose([data[at], data[at + 1], data[at + 2]]);
+      });
+      const range = body.querySelector('[data-cutout="tolerance"]');
+      range.addEventListener('input', () => { this.cutout.tolerance = Number(range.value); range.nextElementSibling.textContent = range.value; draw(); });
+    },
+    /** A colour picked (on the pad or from the screen): the colour mode with that colour. */
+    choose(colour) {
+      if (!this.cutout || !colour) return;
+      Object.assign(this.cutout, { colour, mode: 'colour' });
+      editor.renderPanel();
+    },
+    /** The open part's way of clearing, on `image` (ImageData): returns how many pixels changed. */
+    clearPixels(image, { mode, colour, tolerance }) {
+      if (mode === 'background') return clearFromCorners(image.data, image.width, image.height, tolerance);
+      return colour ? clearColour(image.data, colour, tolerance) : 0;
+    },
+    /** The buttons of this part, by action. */
+    actions(element) {
+      const image = element && (element.matches('img') ? element : element.querySelector('img'));
+      return {
+        'cutout-open': () => { if (image) { this.cutout = { key: this.keyNow(), colour: null, tolerance: 15, mode: 'colour', base: null }; editor.renderPanel(); } },
+        'cutout-cancel': () => { this.cutout = null; editor.renderPanel(); },
+        'cutout-screen': () => editorTools.pickColour(hex => this.choose(hexToRgb(hex))),
+        'cutout-background': () => { if (this.cutout) { this.cutout.mode = 'background'; editor.renderPanel(); } },
+        'cutout-apply': () => { if (image && this.cutout) this.apply(image, this.cutout); },
+      };
+    },
+    /** Apply: the whole picture is cleared on a canvas and becomes a new PNG file of the deck (one undo step; the old file stays for undo, Save drops it when nothing uses it). */
+    apply(image, cutout) {
+      if (!image.naturalWidth || !image.naturalHeight) { showToast(ui('editor.cropNotLoaded')); return; }
+      const canvas = document.createElement('canvas');
+      Object.assign(canvas, { width: image.naturalWidth, height: image.naturalHeight });
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      if (!this.clearPixels(pixels, cutout)) { showToast(ui('editor.cutoutNothing')); return; }
+      context.putImageData(pixels, 0, 0);
+      const dataUrl = canvas.toDataURL('image/png');
+      const old = (image.getAttribute('data-asset') || 'picture').replace(/^img\//, '').replace(/\.[^.]+$/, '').replace(/-transparent(-\d+)?$/, '');
+      this.cutout = null;
+      editorCanvas.change(() => {
+        const assets = editor.modelAssets();
+        image.setAttribute('data-asset', addAsset(assets, dataUrl, old + '-transparent'));
+        writeAssetsOf(editor.model, assets);
+        image.setAttribute('src', dataUrl);
+      }, { rerender: true });
+      showToast(ui('editor.cutoutDone'));
+    },
+    /** Image › Shape and its radius: data-mask (and --mask-radius) on the selected picture or frame, one undo step. True when it was one of these fields. */
+    changeField(field, input, element) {
+      if (field !== 'pictureMask' && field !== 'maskRadius') return false;
+      const mask = PICTURE_MASKS.some(([value]) => value === input.value) ? input.value : '';
+      editorCanvas.change(() => {
+        if (field === 'maskRadius') element.style.setProperty('--mask-radius', clamp(parseInt(input.value, 10) || 0, 4, 200) + 'px');
+        else {
+          if (mask) element.setAttribute('data-mask', mask); else element.removeAttribute('data-mask');
+          if (mask) element.style.removeProperty('border-radius');   // (the shape draws the corners: Corners would fight it)
+          if (mask !== 'rounded') element.style.removeProperty('--mask-radius');
+        }
+        editorTools.tidyStyle(element);
+      });
+      return true;
     },
   };
 
@@ -68150,7 +68357,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         .map(item => (['fontSize', 'lineHeight'].includes(field) ? editorCanvas.sizeHolderOf(item) : item));   // (a shape's text: its size is the shape's, so the text scales from it)
       if (targets.length > 1 && editorLayers.refuses(targets)) { editor.renderPanel(); return true; }
       if (this.changeTextStyle(field, input, element, targets) || this.changeShape(field, input, element, targets) || this.changeImageFrame(field, input, element) ||
-        this.changeImageLook(field, input, element) || this.changeBoxStyle(field, input, targets)) return true;
+        this.changeImageLook(field, input, element) || pictureTools.changeField(field, input, element) || this.changeBoxStyle(field, input, targets)) return true;
       if (field === 'rotate' && input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
       editorCanvas.change(() => targets.forEach(item => {
         if (field === 'rotate') { editorCanvas.unlinkConnector(item); item.style.rotate = Number(input.value) ? Number(input.value) + 'deg' : ''; }
@@ -68477,7 +68684,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- Buttons ---- */
     /** A button of the panel was pressed: its action runs (true), or it is not one of these (false). */
     runAction(action, button) {
-      const actions = Object.assign({}, this.elementActions(editorCanvas.selected, button), this.slideActions(editor.selected, button), this.groupActions(button));
+      const actions = Object.assign({}, this.elementActions(editorCanvas.selected, button), pictureTools.actions(editorCanvas.selected), this.slideActions(editor.selected, button), this.groupActions(button));
       if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
       return false;
     },
@@ -73955,7 +74162,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Chosen: the first such element on the slide is selected and the setting opens; none on the slide: it says to insert one. */
   const OTHER_KIND_SETTINGS = [
     ['cmd.kindPicture', 'img', [['editor.imageLook', 'data-tool-field', 'imageLook'], ['editor.imageFrame', 'data-tool-field', 'imageFrame'], ['editor.adjustBrightness', 'data-tool-field', 'adjust-brightness'],
-      ['editor.kenBurns', 'data-tool-field', 'kenBurns'], ['editor.cropButton', 'data-action', 'crop-image', true]]],
+      ['editor.kenBurns', 'data-tool-field', 'kenBurns'], ['editor.cropButton', 'data-action', 'crop-image', true], ['editor.pictureShape', 'data-tool-field', 'pictureMask'], ['editor.cutoutButton', 'data-action', 'cutout-open', true]]],
     ['cmd.kindChart', '.chart', [['editor.chartRows', 'data-element-field', 'chartRows'], ['editor.chartType', 'data-element-field', 'chartType'], ['editor.chartUnit', 'data-element-field', 'chartUnit']]],
     ['cmd.kindNumber', '.count-up', [['editor.numberValue', 'data-element-field', 'countUp'], ['editor.countStyle', 'data-element-field', 'countStyle']]],
     ['cmd.kindShape', '.shape', [['editor.shapeFill', 'data-tool-field', 'shapeFill'], ['editor.shapeStroke', 'data-tool-field', 'shapeStroke']]],

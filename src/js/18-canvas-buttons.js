@@ -46,7 +46,6 @@
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),
         'insert-date': () => this.insertDate(),
         'anim-after-previous': () => this.startAfterPrevious(element),
-        'image-circle': () => editorCommands.applySetting('element', 'data-tool-field', 'borderRadius', '50%'),   // the same as Corners › Circle, lower in the panel
         'replace-image': () => this.pickFile('image/*', file => this.replaceMedia(element.matches('img') ? element : element.querySelector('img'), file)),
         'replace-video': () => this.pickFile('video/mp4,video/webm', file => this.replaceMedia(element.matches('video') ? element : element.querySelector('video'), file)),
         'replace-sound': () => this.pickFile('audio/*', file => this.replaceMedia(element.querySelector('audio'), file)),

@@ -84,13 +84,18 @@
 .anim-num small { color: var(--color-text-muted); font-size: var(--fs-xs); }
 .anim-num input { width: 4.2em; }
 /* Image › Brightness, Contrast, Colour: a name, a slider and its value on each line */
-.editor-adjust { display: grid; gap: 4px; }
-.editor-adjust .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }
-.editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
-.editor-adjust output { font-size: var(--fs-sm); color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.editor-adjust, .picture-slider { display: grid; gap: 4px; }
+:is(.editor-adjust, .picture-slider) .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }
+:is(.editor-adjust, .picture-slider) input[type="range"] { width: 100%; accent-color: var(--color-accent); }
+:is(.editor-adjust, .picture-slider) output { font-size: var(--fs-sm); color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
 /* Image › Focus: the picture small, a dot to drag to the part that stays in view */
 .focus-pad { position: relative; width: min(100%, 220px); margin: -2px 0 6px; border-radius: var(--r-sm); background: center / cover no-repeat; box-shadow: inset 0 0 0 1px var(--color-line); cursor: crosshair; touch-action: none; overflow: hidden; }
 .focus-pad i { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; background: var(--color-accent); box-shadow: 0 0 0 1px rgb(0 0 0 / .5), var(--shadow-1); pointer-events: none; }
+/* Image › Make a colour transparent: the picture as it will look (on a checkerboard: see-through parts show it), click to pick */
+.picture-cutout { display: grid; gap: 8px; padding: 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--color-line); }
+.cutout-pad { display: block; width: min(100%, 220px); height: auto; border-radius: var(--r-sm); cursor: crosshair; box-shadow: inset 0 0 0 1px var(--color-line);
+  background: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.cutout-swatch { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-line); align-self: center; }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: var(--fs-md); color: var(--color-text-muted); }
 .editor-field small, .editor-note { font-size: var(--fs-sm); color: var(--color-text-muted); margin: 0; }
