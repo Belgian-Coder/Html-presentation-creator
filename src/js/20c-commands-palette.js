@@ -294,7 +294,7 @@
       const before = this.before;
       this.before = null;
       if (restore && before && before.active && before.active.isConnected && before.active !== document.body) {
-        before.active.focus({ preventScroll: true });
+        focusReturn.restore(before.active);   // (also the slide area after F6: focusable only while it has the keyboard)
         const selection = window.getSelection();
         const ranges = before.ranges.filter(range => range.startContainer.isConnected);
         if (selection && ranges.length) { selection.removeAllRanges(); ranges.forEach(range => selection.addRange(range)); }

@@ -3562,7 +3562,11 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-cursor-hidden { cursor: none; }
 
 /* chapter bar: one segment per slide; the pointer on one shows a card with its picture and title */
-.chapter-bar { flex: 1; display: flex; gap: 4px; align-items: center; height: 40px; }
+.chapter-bar { flex: 1; display: flex; gap: 4px; align-items: center; height: 40px; margin: 0; padding: 0; list-style: none; }
+.chapter-bar > li { display: contents; }   /* (a list for screen readers; the segments are the bar's flex items) */
+/* segments closer than 24 px (js 9 markDenseChapterBar): the bar is one target, the segment under the pointer is-pointed */
+.controls .chapter-bar.is-dense { cursor: pointer; }
+.controls .chapter-bar.is-dense button { pointer-events: none; }
 .controls .chapter-bar button { all: unset; cursor: pointer; position: relative; flex: 1; width: auto; height: 100%; border: 0; background: none; border-radius: 0; display: grid; align-items: center; }
 .controls .chapter-bar button:hover { border: 0; }
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
@@ -3572,7 +3576,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 @media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
-.chapter-bar button:hover::before, .chapter-bar button:focus-visible::before { height: 8px; background: var(--color-text); }
+.chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 8px; background: var(--color-text); }
 .chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
   background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 12px 30px rgb(0 0 0 / .35); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; border-radius: 12px;
   opacity: 0; transition: opacity var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
@@ -3581,10 +3585,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .chapter-thumb { display: none; flex: 0 0 100%; order: -1; position: relative; width: 208px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: 6px; background: var(--color-background); }
 .chapter-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform: scale(.13); transform-origin: 0 0; }
 @media (hover: hover) and (min-width: 601px) { .chapter-thumb { display: block; } }
-.chapter-bar button:first-of-type .chapter-tip { left: 0; transform: translateY(6px); }
-.chapter-bar button:last-of-type .chapter-tip { left: auto; right: 0; transform: translateY(6px); }
-.chapter-bar button:hover .chapter-tip, .chapter-bar button:focus-visible .chapter-tip { opacity: 1; transform: translateX(-50%); }
-.chapter-bar button:first-of-type:hover .chapter-tip, .chapter-bar button:last-of-type:hover .chapter-tip, .chapter-bar button:first-of-type:focus-visible .chapter-tip, .chapter-bar button:last-of-type:focus-visible .chapter-tip { transform: none; }
+.chapter-bar li:first-of-type .chapter-tip { left: 0; transform: translateY(6px); }
+.chapter-bar li:last-of-type .chapter-tip { left: auto; right: 0; transform: translateY(6px); }
+.chapter-bar button:is(:hover, .is-pointed, :focus-visible) .chapter-tip { opacity: 1; transform: translateX(-50%); }
+.chapter-bar :is(li:first-of-type, li:last-of-type) button:is(:hover, .is-pointed, :focus-visible) .chapter-tip { transform: none; }
 /* a phone upright: the chapter bar and the counter on a row of their own, the buttons (44 px, a finger's size) below */
 @media (max-width: 600px) {
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }
@@ -10298,7 +10302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <nav class="controls" data-ui-aria-label="controls.label">
     <button id="btnPrevious" data-ui-aria-label="controls.previous"></button>
     <button id="btnNext" data-ui-aria-label="controls.next"></button>
-    <div class="chapter-bar" id="chapterBar" role="tablist" data-ui-aria-label="controls.chapterBar"></div>
+    <ol class="chapter-bar" id="chapterBar" data-ui-aria-label="controls.chapterBar"></ol>
     <button class="slide-counter" id="slideCounter" aria-haspopup="dialog" aria-expanded="false" data-ui-title="controls.slideList"></button>
     <button id="btnCaptions" hidden aria-pressed="false" data-ui-aria-label="controls.captions" data-ui-title="controls.captions">CC</button>
     <button id="btnNarrated" data-ui-aria-label="controls.narrated" data-ui-title="controls.narrated"></button>
@@ -10531,6 +10535,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="check-field"><input type="checkbox" id="calmMotion"><span><b data-ui="settings.calmOn"></b><small data-ui="settings.calmHint"></small></span></label>
           <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
+      </section>
+      <section data-group="access">
+        <h3 data-ui="settings.letterHeading"></h3>
+        <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
       </section>
       <section data-group="access">
         <h3 data-ui="settings.speechHeading"></h3>
@@ -11789,6 +11797,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.calmOn": "Calm motion",
   "settings.calmHint": "For the whole presentation, in this browser.",
   "settings.calmSystem": "On because your system asks for less motion.",
+  "settings.letterHeading": "Letter keys",
+  "settings.letterOn": "Shortcuts with one letter or number",
+  "settings.letterHint": "Off: only arrows, Page Up/Down, Space, Enter, Esc, Home, End and your clicker work. Useful with speech input.",
   "settings.themeNoteEditor": "Pick a theme, or change single colours. Changes apply at once; Save writes them into the file.",
   "toast.themeUndo": "Undo",
   "editor.narrationTitle": "Narration of this slide",
@@ -16213,6 +16224,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.calmOn": "Rustige beweging",
 "settings.calmHint": "Voor de hele presentatie, in deze browser.",
 "settings.calmSystem": "Aan omdat je systeem om minder beweging vraagt.",
+"settings.letterHeading": "Lettertoetsen",
+"settings.letterOn": "Sneltoetsen met één letter of cijfer",
+"settings.letterHint": "Uit: alleen pijlen, Page Up/Down, spatie, Enter, Esc, Home, End en je clicker werken. Handig met spraakinvoer.",
 "toast.themeUndo": "Ongedaan maken",
 "narrated.button": "Afspelen met stem",
 "narrated.tooltip": "Speel de ingesproken uitleg van elke dia af; klikstappen en diawissels volgen de opname",
@@ -17630,6 +17644,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.calmOn": "Mouvement calme",
 "settings.calmHint": "Pour toute la présentation, dans ce navigateur.",
 "settings.calmSystem": "Activé car votre système demande moins d’animations.",
+"settings.letterHeading": "Touches lettres",
+"settings.letterOn": "Raccourcis d’une lettre ou d’un chiffre",
+"settings.letterHint": "Désactivé : seules les flèches, Page Up/Down, Espace, Entrée, Échap, Début, Fin et votre télécommande fonctionnent. Utile avec la saisie vocale.",
 "toast.themeUndo": "Annuler",
 "narrated.button": "Lecture commentée",
 "narrated.tooltip": "Lire le commentaire de chaque diapositive ; les clics et changements de diapositive suivent l’enregistrement",
@@ -19012,6 +19029,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       captions: 'captions',
       language: 'language',                           // the language of the slides chosen in Settings (round 25A)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
+      letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing (round 169)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
       readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
       notebook: 'notebook',
@@ -19753,10 +19771,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code) ? code : 'en';
   }
   /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language
-      the slides are shown in (round 31B). Nothing when the page itself is in that language. */
+      the slides are shown in (round 31B); the editor's parts are English. Nothing when the page itself is in that language. */
   function markInterface(element) {
     if (!element || element.hasAttribute('lang')) return element;
-    const code = interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
+    const code = interfaceTexts.english || editorIsOpen() ? 'en' : interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
     if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
@@ -19888,12 +19906,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
     seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
     start() {
-      const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => this.sync(element)); };
+      const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => { this.sync(element); this.rove(element); }); };
       new MutationObserver(records => records.forEach(record => {
         if (record.target.closest('#stage, .editor-stage')) return;   // (the slides change classes all the time and hold no controls)
-        if (record.type === 'attributes') this.sync(record.target); else record.addedNodes.forEach(scan);
+        if (record.type !== 'attributes') record.addedNodes.forEach(scan);
+        else if (record.attributeName === 'class') this.sync(record.target);
+        else this.rove(record.target);
       }))
-        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected'] });
       scan(document.body);
     },
     sync(element) {
@@ -19905,6 +19925,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tab) element.setAttribute('aria-selected', String(on));
       else if (on) element.setAttribute('aria-current', 'true');
       else element.removeAttribute('aria-current');
+    },
+    /** Roving tabindex (round 169): in a row of tabs only the chosen tab is a Tab stop (the arrows go along the row); a row with none chosen keeps them all. */
+    rove(element) {
+      const list = element.getAttribute('role') === 'tab' && element.closest('[role="tablist"]');
+      if (!list) return;
+      const tabs = Array.from(list.querySelectorAll('[role="tab"]')), chosen = tabs.some(tab => tab.getAttribute('aria-selected') === 'true');
+      tabs.forEach(tab => { tab.tabIndex = !chosen || tab.getAttribute('aria-selected') === 'true' ? 0 : -1; });
     },
   };
 
@@ -19924,7 +19951,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Tabs: ← → Home End go along the tabs of every role="tablist" and open the tab they reach (one handler for all) ---- */
   document.addEventListener('keydown', event => {
     const tab = event.target.closest && event.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
-    if (!list || list.id === 'chapterBar' || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!list || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
     const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length);
     const at = tabs.indexOf(tab);
     if (at < 0) return;
@@ -31683,7 +31710,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const button = document.createElement('button');
       const tip = document.createElement('span');
       const number = document.createElement('b');
-      button.setAttribute('role', 'tab');
       button.tabIndex = -1;   // one Tab stop for the whole bar (the current slide's segment); the arrow keys move along it
       tip.className = 'chapter-tip';
       number.textContent = index + 1;
@@ -31691,19 +31717,44 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
       button.addEventListener('click', event => { if (event.detail) button.blur(); goToSlide(index); });
-      chapterBar.appendChild(button);
+      const item = document.createElement('li');   // (a list of plain buttons, the current one aria-current="step": round 169)
+      item.appendChild(button);
+      chapterBar.appendChild(item);
     });
     paceMarker.className = 'pace-marker';
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
-      const hit = event.pointerType === 'touch' && document.elementFromPoint(event.clientX, event.clientY);
-      const segment = hit && hit.closest('.chapter-bar button');
-      if (segment && !segment.classList.contains('is-current')) segment.click();
+      const segment = segmentAt(event.clientX);
+      if (chapterBar.classList.contains('is-dense')) pointSegment(segment);
+      if (event.pointerType === 'touch' && segment && !segment.classList.contains('is-current')) segment.click();
     });
+    chapterBar.addEventListener('pointerleave', () => pointSegment(null));
+    chapterBar.addEventListener('click', event => { if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target)
+    new ResizeObserver(markDenseChapterBar).observe(chapterBar);
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
+  }
+
+  /** The segment under x (the nearest shown one; a talk version may show them in another order). */
+  function segmentAt(x) {
+    let nearest = null, distance = Infinity;
+    chapterBarButtons().filter(button => button.getClientRects().length).forEach(button => {
+      const box = button.getBoundingClientRect(), away = Math.max(box.left - x, x - box.right, 0);
+      if (away < distance) { distance = away; nearest = button; }
+    });
+    return nearest;
+  }
+  /** Segments closer than 24 px (WCAG 2.5.8): the whole bar is one target for the pointer (class is-dense), the segment under it shows its card. */
+  function markDenseChapterBar() {
+    const shown = chapterBarButtons().filter(button => button.getClientRects().length).length;
+    chapterBar.classList.toggle('is-dense', shown > 0 && chapterBar.clientWidth / shown < 24);
+  }
+  /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
+  function pointSegment(segment) {
+    chapterBarButtons().forEach(button => button.classList.toggle('is-pointed', button === segment));
+    if (segment) drawChapterThumb({ target: segment });
   }
 
   /** The card over a segment shows its slide: the picture is made the first time the pointer or the keyboard comes to the segment (not on a touch screen: there is no card). */
@@ -31751,7 +31802,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chapterBarButtons().forEach((button, index) => {
       button.classList.toggle('is-current', index === state.currentIndex);
       button.classList.toggle('is-past', talkPosition(index) < talkPosition(state.currentIndex));   // (along the route when one is chosen)
-      button.setAttribute('aria-selected', index === state.currentIndex ? 'true' : 'false');
+      if (index === state.currentIndex) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
     });
     // the Tab stop follows the slide (a backup slide has no segment: the last one), unless the keyboard is on the bar
     const buttons = chapterBarButtons();
@@ -32176,6 +32227,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     restore(target) {
       if (target && target.isConnected && target.getClientRects().length && !target.closest('[hidden], [inert]') && !target.disabled) {
         target.focus({ preventScroll: true });
+        if (document.activeElement !== target) {   // (focusable only while it had the keyboard, like the editor's slide area after F6)
+          target.tabIndex = -1;
+          target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+          target.focus({ preventScroll: true });
+        }
         return;
       }
       if (editorIsOpen()) { if (document.activeElement) document.activeElement.blur(); return; }   // (the editor's keys need no focus)
@@ -32419,6 +32475,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
+
+  /* ---- Letter keys (Settings, WCAG 2.1.4, round 169): off, a key of one character without Ctrl, Alt or Meta does nothing
+     (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */
+  const letterKeys = {
+    isOn() { return storage.read(CONFIG.storageKeys.letterKeys) !== false; },
+    set(on) { storage.write(CONFIG.storageKeys.letterKeys, on ? null : false); },
+  };
+  /** True for a key that Letter keys off ignores: one character (not Space) without Ctrl, Alt or Meta, not among `learned` (a clicker's keys). */
+  function isLetterKey(event, learned) {
+    return event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey
+      && !learned.includes(event.key) && !learned.includes('code:' + event.code);
+  }
 
   /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
      A remote sends whatever keys it was made with. Here the person presses its Next, Back and Black screen buttons once
@@ -32723,6 +32791,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
     if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
     if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy, round 34A)
     if (isKey(event, 'startShow')) {
@@ -34141,6 +34210,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.querySelector('.chapter-tip b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
       });
       updateChapterBarTitles();
+      markDenseChapterBar();   // (fewer or more segments)
     },
     /** The slides in the order the lists show them: the route's, then the ones it leaves out, then the backup slides. */
     listOrder() {
@@ -41393,6 +41463,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else focusReturn.restore(target);
     },
 
+    /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect, round 169). */
+    openBesides(run, id) {
+      const back = this.returnFocus, after = this.afterClose;
+      this.close(true);
+      modalWindow.thenReturn(() => {
+        this.open();
+        this.returnFocus = back;   // (Close still goes back to what opened Settings)
+        this.afterClose = after;
+        byId(id).focus();
+      });
+      run();
+    },
     /** Creates the pickers, the time fields and the button actions once. */
     build() {
       this.buildNav();
@@ -41410,7 +41492,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.wireFiles();
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
-      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check (round 27B)
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
@@ -41458,6 +41540,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsPause').addEventListener('input', event => { liveCaptions.save({ pauseMs: Number(event.target.value) * 1000 }); this.renderBoothAndCaptions(); });
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
+      byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));   // (round 169)
     },
 
     /** Wires the theme buttons: delete, save under a name, reset the colours (the tiles: buildThemePane). */
@@ -41797,6 +41880,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsPauseValue').textContent = ui('settings.captionsPauseValue', { seconds: pause.toLocaleString(document.documentElement.lang || undefined) });
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
+      byId('letterKeys').checked = letterKeys.isOn();
       byId('calmMotion').disabled = systemCalm;
       byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
       byId('captionsOn').disabled = !liveCaptions.isSupported();
@@ -49440,6 +49524,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['pointerdown', 'focusin'].forEach(type => this.element.addEventListener(type, event => { if (!list.contains(event.target)) this.picksInHand = false; }, true));
       // with the keyboard in the list (F6): ↑ ↓ Home End choose a slide, Enter goes to that slide
       list.addEventListener('keydown', event => {
+        if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it (round 169)
+          event.preventDefault();
+          event.stopPropagation();
+          const before = this.modelScenes().indexOf(this.selected);
+          this.moveSelectedBy(event.key === 'ArrowUp' ? -1 : 1);
+          const at = this.modelScenes().indexOf(this.selected), item = list.querySelector('li[tabindex="0"]');
+          if (item) item.focus();
+          if (at !== before) announce(ui('editor.touchMovedTo', { number: at + 1 }), true);
+          return;
+        }
         if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
         const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
         const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
@@ -72629,7 +72723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const before = this.before;
       this.before = null;
       if (restore && before && before.active && before.active.isConnected && before.active !== document.body) {
-        before.active.focus({ preventScroll: true });
+        focusReturn.restore(before.active);   // (also the slide area after F6: focusable only while it has the keyboard)
         const selection = window.getSelection();
         const ranges = before.ranges.filter(range => range.startContainer.isConnected);
         if (selection && ranges.length) { selection.removeAllRanges(); ranges.forEach(range => selection.addRange(range)); }

@@ -21,7 +21,11 @@
 .deck.is-cursor-hidden { cursor: none; }
 
 /* chapter bar: one segment per slide; the pointer on one shows a card with its picture and title */
-.chapter-bar { flex: 1; display: flex; gap: 4px; align-items: center; height: 40px; }
+.chapter-bar { flex: 1; display: flex; gap: 4px; align-items: center; height: 40px; margin: 0; padding: 0; list-style: none; }
+.chapter-bar > li { display: contents; }   /* (a list for screen readers; the segments are the bar's flex items) */
+/* segments closer than 24 px (js 9 markDenseChapterBar): the bar is one target, the segment under the pointer is-pointed */
+.controls .chapter-bar.is-dense { cursor: pointer; }
+.controls .chapter-bar.is-dense button { pointer-events: none; }
 .controls .chapter-bar button { all: unset; cursor: pointer; position: relative; flex: 1; width: auto; height: 100%; border: 0; background: none; border-radius: 0; display: grid; align-items: center; }
 .controls .chapter-bar button:hover { border: 0; }
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
@@ -31,7 +35,7 @@
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 @media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
-.chapter-bar button:hover::before, .chapter-bar button:focus-visible::before { height: 8px; background: var(--color-text); }
+.chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 8px; background: var(--color-text); }
 .chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
   background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 12px 30px rgb(0 0 0 / .35); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; border-radius: 12px;
   opacity: 0; transition: opacity var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
@@ -40,10 +44,10 @@
 .chapter-thumb { display: none; flex: 0 0 100%; order: -1; position: relative; width: 208px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: 6px; background: var(--color-background); }
 .chapter-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform: scale(.13); transform-origin: 0 0; }
 @media (hover: hover) and (min-width: 601px) { .chapter-thumb { display: block; } }
-.chapter-bar button:first-of-type .chapter-tip { left: 0; transform: translateY(6px); }
-.chapter-bar button:last-of-type .chapter-tip { left: auto; right: 0; transform: translateY(6px); }
-.chapter-bar button:hover .chapter-tip, .chapter-bar button:focus-visible .chapter-tip { opacity: 1; transform: translateX(-50%); }
-.chapter-bar button:first-of-type:hover .chapter-tip, .chapter-bar button:last-of-type:hover .chapter-tip, .chapter-bar button:first-of-type:focus-visible .chapter-tip, .chapter-bar button:last-of-type:focus-visible .chapter-tip { transform: none; }
+.chapter-bar li:first-of-type .chapter-tip { left: 0; transform: translateY(6px); }
+.chapter-bar li:last-of-type .chapter-tip { left: auto; right: 0; transform: translateY(6px); }
+.chapter-bar button:is(:hover, .is-pointed, :focus-visible) .chapter-tip { opacity: 1; transform: translateX(-50%); }
+.chapter-bar :is(li:first-of-type, li:last-of-type) button:is(:hover, .is-pointed, :focus-visible) .chapter-tip { transform: none; }
 /* a phone upright: the chapter bar and the counter on a row of their own, the buttons (44 px, a finger's size) below */
 @media (max-width: 600px) {
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }

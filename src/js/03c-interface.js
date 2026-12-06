@@ -73,10 +73,10 @@
     return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code) ? code : 'en';
   }
   /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language
-      the slides are shown in (round 31B). Nothing when the page itself is in that language. */
+      the slides are shown in (round 31B); the editor's parts are English. Nothing when the page itself is in that language. */
   function markInterface(element) {
     if (!element || element.hasAttribute('lang')) return element;
-    const code = interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
+    const code = interfaceTexts.english || editorIsOpen() ? 'en' : interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
     if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
@@ -208,12 +208,14 @@
     own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
     seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
     start() {
-      const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => this.sync(element)); };
+      const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => { this.sync(element); this.rove(element); }); };
       new MutationObserver(records => records.forEach(record => {
         if (record.target.closest('#stage, .editor-stage')) return;   // (the slides change classes all the time and hold no controls)
-        if (record.type === 'attributes') this.sync(record.target); else record.addedNodes.forEach(scan);
+        if (record.type !== 'attributes') record.addedNodes.forEach(scan);
+        else if (record.attributeName === 'class') this.sync(record.target);
+        else this.rove(record.target);
       }))
-        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected'] });
       scan(document.body);
     },
     sync(element) {
@@ -225,6 +227,13 @@
       if (tab) element.setAttribute('aria-selected', String(on));
       else if (on) element.setAttribute('aria-current', 'true');
       else element.removeAttribute('aria-current');
+    },
+    /** Roving tabindex (round 169): in a row of tabs only the chosen tab is a Tab stop (the arrows go along the row); a row with none chosen keeps them all. */
+    rove(element) {
+      const list = element.getAttribute('role') === 'tab' && element.closest('[role="tablist"]');
+      if (!list) return;
+      const tabs = Array.from(list.querySelectorAll('[role="tab"]')), chosen = tabs.some(tab => tab.getAttribute('aria-selected') === 'true');
+      tabs.forEach(tab => { tab.tabIndex = !chosen || tab.getAttribute('aria-selected') === 'true' ? 0 : -1; });
     },
   };
 
@@ -244,7 +253,7 @@
   /* ---- Tabs: ← → Home End go along the tabs of every role="tablist" and open the tab they reach (one handler for all) ---- */
   document.addEventListener('keydown', event => {
     const tab = event.target.closest && event.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
-    if (!list || list.id === 'chapterBar' || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!list || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
     const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(each => !each.hidden && each.getClientRects().length);
     const at = tabs.indexOf(tab);
     if (at < 0) return;

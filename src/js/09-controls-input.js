@@ -54,6 +54,18 @@
   /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
 
+  /* ---- Letter keys (Settings, WCAG 2.1.4, round 169): off, a key of one character without Ctrl, Alt or Meta does nothing
+     (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */
+  const letterKeys = {
+    isOn() { return storage.read(CONFIG.storageKeys.letterKeys) !== false; },
+    set(on) { storage.write(CONFIG.storageKeys.letterKeys, on ? null : false); },
+  };
+  /** True for a key that Letter keys off ignores: one character (not Space) without Ctrl, Alt or Meta, not among `learned` (a clicker's keys). */
+  function isLetterKey(event, learned) {
+    return event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey
+      && !learned.includes(event.key) && !learned.includes('code:' + event.code);
+  }
+
   /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
      A remote sends whatever keys it was made with. Here the person presses its Next, Back and Black screen buttons once
      each; the keys are kept in this browser (localStorage, one answer for every deck) and used by KEYS in both windows
@@ -357,6 +369,7 @@
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
     if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
     if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy, round 34A)
     if (isKey(event, 'startShow')) {
