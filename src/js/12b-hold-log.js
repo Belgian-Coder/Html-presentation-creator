@@ -44,13 +44,20 @@
       this.on = !!(hold && hold.on);
       this.message = this.clean(hold && hold.message);
     },
-    /** Presenter window: the message field (it can be typed before Hold; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
+    /** Presenter window: the message field (it can be typed before Hold, through More; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
     setUp(panel) {
       const input = panel.querySelector('.presenter-hold-message');
       input.value = this.message;
       input.addEventListener('input', () => { this.message = this.clean(input.value); });
       input.addEventListener('change', () => { if (this.on) sendToPeer('hold', this.payload()); });
+      input.addEventListener('blur', () => this.render());   // (typed before Hold: the field goes again)
       this.render();
+    },
+    /** Presenter window: shows the message field and puts the keyboard in it (More › Hold message…). */
+    reveal() {
+      const input = presenter.panel.querySelector('.presenter-hold-message');
+      input.closest('.presenter-hold-row').hidden = false;
+      input.focus();
     },
     /** Presenter window: the button and the note show whether the audience is held. */
     render() {
@@ -61,7 +68,8 @@
       button.setAttribute('aria-pressed', String(this.on));
       button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       button.textContent = ui(button.dataset.ui);
-      panel.querySelector('.presenter-hold-note').hidden = !this.on;   // (the note shows only while Hold is on; the field always, to type the message first)
+      const input = panel.querySelector('.presenter-hold-message');
+      input.closest('.presenter-hold-row').hidden = !this.on && document.activeElement !== input;   // (while Hold is on, or while a message is typed first)
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */

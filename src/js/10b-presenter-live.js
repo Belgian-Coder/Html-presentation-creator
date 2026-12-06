@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView).
-//@ uses: presenter, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui (from 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts)
+//@ uses: presenter, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview (from 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
 //@ where: presenter-only
   /* ---- Live break control (round 172) ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
@@ -29,15 +29,16 @@
   };
 
   /* ---- What the audience sees (round 172) ----
-     A small picture in the presenter view of what the projector shows now: the slide at its click (a still copy), zoomed as it is
-     there, with the drawn lines; or black, white, or the hold screen. It is drawn again only when one of those changed. */
+     A small picture in the corner of the presenter's slide of what the projector shows now, only while that differs from the slide
+     here (the hold screen, the private Q&A search or preview; black and white cover the slide here too): the slide at its click (a
+     still copy), zoomed as it is there, with the drawn lines; or the hold screen in words. It is drawn again only when one of those changed. */
   const audienceView = {
     key: '',
     copies: new Map(),   // 'index:step' -> still copy of the slide on screen (one slide's clicks; a new slide starts again)
 
-    /** The row's markup (in presenterPanelHtml). */
+    /** The corner picture's markup (in presenterPanelHtml, inside the slide area). */
     html() {
-      return '<div class="presenter-audience-row"><span class="presenter-label" data-ui="presenter.audienceSees"></span><div class="presenter-audience still-slide" aria-hidden="true"></div></div>';
+      return '<div class="presenter-audience-inset" hidden><span data-ui="presenter.audienceSees"></span><div class="presenter-audience still-slide" aria-hidden="true"></div></div>';
     },
     /** A still copy of the slide on screen at its click (kept while the slide stays). */
     copyOf(index, step) {
@@ -50,7 +51,9 @@
     },
     /** Draws the picture again when what the projector shows changed. */
     render(panel) {
-      const box = panel.querySelector('.presenter-audience');
+      const box = panel.querySelector('.presenter-audience'), inset = box.parentElement;
+      inset.hidden = !audienceHold.on && !qaPreview.isOpen();
+      if (inset.hidden) { this.key = ''; return; }
       const index = state.currentIndex, step = state.step, shows = audienceFlag.state(audienceHold.on);
       const lines = ink.layer && !shows ? ink.layer.innerHTML : '';
       const zoom = pointerTools.zoom && !shows ? [pointerTools.zoomLevel, Math.round(pointerTools.x), Math.round(pointerTools.y)].join(',') : '';

@@ -3963,7 +3963,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-notes-label button { all: unset; cursor: pointer; font-size: .8rem; letter-spacing: 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-notes-label button:hover { border-color: var(--color-accent); color: var(--color-text); }
 .presenter-notes-label button:first-of-type { margin-left: auto; }
-.presenter-notes { position: relative; flex: 1 1 0; min-height: min(max(180px, 4em), 45vh); overflow: auto;   /* the notes get all the room that is left, and never less than about five lines (the speaker and recovery boxes give way first) */ padding: 14px 18px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface);
+.presenter-notes { position: relative; flex: 1 1 min(max(180px, 4em), 30vh); min-height: min(max(110px, 2.5em), 30vh); overflow: auto;   /* the notes get all the room that is left, about five lines when the column is full (the speaker and recovery boxes and the next-slide preview, down to 120 px, give way first), then down to two and a half */ padding: 14px 18px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface);
   font-size: calc(1.3rem * var(--notes-scale, 1)); line-height: 1.55; letter-spacing: .005em; color: var(--color-text); scrollbar-width: thin; user-select: text; -webkit-user-select: text; }
 .presenter-notes p, .presenter-notes ul { margin: 0 0 .6em; }
 .presenter-notes ul { padding-left: 1.2em; }
@@ -3978,7 +3978,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); box-shadow: 0 0 0 2px var(--color-presenter-background); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
-.presenter-tools button, .presenter-nav button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
+.presenter-tools button, .presenter-nav button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 7px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .presenter-tools button:hover, .presenter-nav button:hover { border-color: var(--color-accent); }
 .presenter-tools button:active, .presenter-nav button:active { scale: .96; }
 /* round 166: Back, n / N, Next, Full screen (the audience bar is hidden in the presenter view) */
@@ -3992,11 +3992,11 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
 .presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; animation: rehearse-dot 1.6s ease-out infinite; }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
-.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); backdrop-filter: blur(8px); font-size: .9rem; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
-.rehearse-ask .ic { width: 1.5em; height: 1.5em; color: var(--color-accent-text, var(--color-accent)); }
+.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); backdrop-filter: blur(8px); font-size: .8rem; line-height: 1.3; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
+.rehearse-ask .ic { width: 1.3em; height: 1.3em; color: var(--color-accent-text, var(--color-accent)); }
 .rehearse-ask span { flex: 1 1 calc(100% - 2.5em); }
 .rehearse-ask [data-answer="yes"] { margin-left: auto; }
-.rehearse-ask button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
+.rehearse-ask button { all: unset; cursor: pointer; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
 .rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 600; }
 .rehearse-ask button:hover { border-color: var(--color-accent); color: var(--color-text); }
 .rehearse-ask button[data-answer="yes"]:hover { color: var(--ink-on-accent, var(--color-background)); filter: brightness(1.1); }
@@ -4162,11 +4162,12 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
 .presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
 .presenter-preview-end span { font-size: .9rem; }   /* (the pace line under it, muted) */
-/* what the audience sees (js 10b audienceView, round 172): a small picture beside its label; black, white or the hold screen in words */
-.presenter-audience-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
-.presenter-audience-row .presenter-label { margin: 0; }
-.presenter-audience { position: relative; width: 40%; aspect-ratio: 16 / 9; flex: none; overflow: hidden; box-sizing: border-box; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
-  display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; }
+/* what the audience sees (js 10b audienceView, round 172): a small picture in the slide's bottom right corner (the Q&A search and preview have their bar at the top) while it differs from the slide here */
+.presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: 0 8px 22px rgb(0 0 0 / .4); pointer-events: none;
+  font: 600 .7rem var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--color-teal); }
+.presenter-audience-inset[hidden] { display: none; }
+.presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
+  display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
 .presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
 .presenter-audience[data-shows="white"] { background: #fff; color: #555; }
 .presenter-audience[data-shows="held"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); }
@@ -4198,11 +4199,12 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
   .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
   .deck.is-presenter .presenter-timer { font-size: 1.8rem; }
+  .deck.is-presenter .presenter-next-row { grid-template-rows: auto; flex: none; }   /* (no next-slide picture here: no room kept for it) */
   .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
   .deck.is-presenter .presenter-tools { gap: 8px; }
   .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom, .deck.is-presenter .presenter-tools :is(.presenter-white, .presenter-pen),
-  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
-  .deck.is-presenter .presenter-nav .presenter-exit { min-height: 44px; padding: 0 14px; font-size: 1rem; }
+  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit, .presenter-pause) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
+  .deck.is-presenter .presenter-nav :is(.presenter-exit, .presenter-pause) { min-height: 44px; padding: 0 14px; font-size: 1rem; }
   .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
   /* More (round 32A): a sheet over the screen from the bottom (the notes keep their room), with its own Close */
@@ -4328,9 +4330,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
 .presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
 .presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
@@ -4486,9 +4488,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-recover { border-color: var(--color-accent); }
 /* a full side column: the speaker and recovery boxes keep their whole text and buttons; the next-slide preview gives way first, so the notes keep their room */
 .presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: none; min-height: min-content; }
-/* the next-slide preview row gives way at any window height: it starts at the column's width (16:9) and shrinks, keeping 16:9 from its height, so the side column never scrolls */
-.presenter-view .presenter-next-row { flex: 0 1 calc(var(--presenter-side-width) * 9 / 16 + 5em); min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
-.presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: calc(var(--presenter-side-width) * 9 / 16); min-height: 0; max-width: 100%; justify-self: center; }   /* (scaleNextSlidePreview follows the width) */
+/* the next-slide preview row gives way at any window height: it starts at the column's width (16:9) and shrinks to 120 px high, keeping 16:9 from its height, so the side column never scrolls */
+.presenter-view .presenter-next-row { flex: 0 100 calc(var(--presenter-side-width) * 9 / 16 + 5em); grid-template-rows: auto minmax(120px, 1fr); }   /* (it shrinks first, to 120 px high: then the notes give way) */
+.presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: calc(var(--presenter-side-width) * 9 / 16); min-height: 120px; max-width: 100%; justify-self: center; }   /* (scaleNextSlidePreview follows the width) */
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
 .presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
@@ -13602,6 +13604,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hold.tooltip": "Hold audience: show them a hold screen and move on privately (Shift+H). Press again to show them the current slide.",
   "hold.placeholder": "Message for the hold screen (optional)",
   "hold.messageLabel": "Message shown on the audience's hold screen",
+  "hold.messageButton": "Hold message…",
   "hold.note": "The audience sees the hold screen. Shift+H shows them the current slide.",
   "hold.needsPresenter": "Open the presenter view (P) first.",
   "hold.escHint": "The audience is on hold, so Esc does not close the view. Shift+H shows them the current slide; then Esc closes it.",
@@ -16966,6 +16969,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.button": "Wachten",
 "hold.buttonOn": "Vrijgeven",
 "hold.messageLabel": "Bericht op het wachtscherm van het publiek",
+"hold.messageButton": "Bericht bij wachten…",
 "hold.needsPresenter": "Open eerst de presentatorweergave (P).",
 "hold.escHint": "Het publiek wacht, dus Esc sluit de weergave niet. Shift+H toont hun de huidige dia; daarna sluit Esc de weergave.",
 "hold.noAudience": "Er is geen publieksvenster open. Het wachtscherm verschijnt zodra er een opengaat.",
@@ -18433,6 +18437,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.button": "Attente",
 "hold.buttonOn": "Reprendre",
 "hold.messageLabel": "Message affiché sur l’écran d’attente du public",
+"hold.messageButton": "Message d’attente…",
 "hold.needsPresenter": "Ouvrez d’abord le mode présentateur (P).",
 "hold.escHint": "Le public est en attente, donc Échap ne ferme pas la vue. Maj+H lui montre la diapositive actuelle ; ensuite, Échap ferme la vue.",
 "hold.noAudience": "Aucune fenêtre du public n’est ouverte. L’écran d’attente s’affichera dès qu’elle s’ouvrira.",
@@ -35665,35 +35670,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       and the four drawers. The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
     return (
-      '<div class="presenter-main"></div>' +
+      '<div class="presenter-main">' + audienceView.html() + '</div>' +   // (what the audience sees, as a corner picture while it differs from this slide; round 172)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
           '<button type="button" class="presenter-rec" hidden data-ui-title="rehearse.recStop" data-ui-aria-label="rehearse.recStop"></button>' +   // "REC 0:12" while the voice is recorded (rehearsals.renderRec)
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
         '<div class="presenter-pace"></div>' +
-        // Back, n / N, Next and Full screen: the audience bar is hidden here, so its main buttons sit in a compact row (round 166)
+        // Back, n / N, Next, Full screen and the timer's Start: the audience bar is hidden here, so its main buttons sit in a compact row (round 166)
         '<div class="presenter-nav" role="group" data-ui-aria-label="controls.label">' +
           '<button type="button" class="presenter-nav-back" data-ui-aria-label="controls.previous" data-ui-title="controls.previous">' + uiIcon('back') + '</button>' +
           '<span class="presenter-nav-count"></span>' +
           '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
           (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
+          '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button>' +   // the timer's Start / Pause (here, so the tools stay one row)
           '<button type="button" class="presenter-exit" data-ui="presenter.exitButton"></button>' +   // (its own button at the row's end: leaving is never hidden in a list)
         '</div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
-        // round 26B: what the talk needs stays in view (Pause, Hold audience, Spotlight, Zoom, Find); setup and checks are behind More
+        // round 26B: what the talk needs stays in view (Hold audience, Black, Pen, Spotlight, Zoom); setup, checks, White and Find are behind More
         '<div class="presenter-tools">' +
-          '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
           '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen (round 23A)
-          '<button class="presenter-black" data-ui="presenter.blackButton" data-ui-title="presenter.blackTooltip" aria-pressed="false"></button>' +   // black and white screen, pen (round 172)
-          '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-black" data-ui="presenter.blackButton" data-ui-title="presenter.blackTooltip" aria-pressed="false"></button>' +   // black screen, pen (round 172; White and Find are in More: the row stays one row)
           '<button class="presenter-pen" data-ui="presenter.penButton" data-ui-title="presenter.penTooltip" aria-pressed="false"></button>' +
           '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip" aria-pressed="false"></button>' +
           '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip" aria-pressed="false"></button>' +
-          '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
           '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
           '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
             '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet, round 32A)
+          '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
+          '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
+            '<button class="presenter-hold-type" data-ui="hold.messageButton"></button>' +   // shows the hold message field, to type it before Hold
             '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
             '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
             '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal (round 33B)
@@ -35704,9 +35710,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
           '</div>' +
         '</div>' +
-        '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
-          '<span class="presenter-hold-note" data-ui="hold.note"></span></div>' +   // (round 23A)
-        audienceView.html() + breakControl.html() +   // what the audience sees, the live break control (round 172)
+        '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></div>' +   // (round 23A)
+        breakControl.html() +   // the live break control (round 172)
         '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
           '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
@@ -35843,6 +35848,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
     onToolClick('.presenter-black', () => setBlank(!isBlank() || isWhite()));
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
+    onToolClick('.presenter-hold-type', () => audienceHold.reveal());
     onToolClick('.presenter-pen', () => ink.toggle('pen'));
     onToolClick('.notes-smaller', () => notesView.changeSize(-1));
     onToolClick('.notes-bigger', () => notesView.changeSize(1));
@@ -36340,15 +36346,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   /* ---- What the audience sees (round 172) ----
-     A small picture in the presenter view of what the projector shows now: the slide at its click (a still copy), zoomed as it is
-     there, with the drawn lines; or black, white, or the hold screen. It is drawn again only when one of those changed. */
+     A small picture in the corner of the presenter's slide of what the projector shows now, only while that differs from the slide
+     here (the hold screen, the private Q&A search or preview; black and white cover the slide here too): the slide at its click (a
+     still copy), zoomed as it is there, with the drawn lines; or the hold screen in words. It is drawn again only when one of those changed. */
   const audienceView = {
     key: '',
     copies: new Map(),   // 'index:step' -> still copy of the slide on screen (one slide's clicks; a new slide starts again)
 
-    /** The row's markup (in presenterPanelHtml). */
+    /** The corner picture's markup (in presenterPanelHtml, inside the slide area). */
     html() {
-      return '<div class="presenter-audience-row"><span class="presenter-label" data-ui="presenter.audienceSees"></span><div class="presenter-audience still-slide" aria-hidden="true"></div></div>';
+      return '<div class="presenter-audience-inset" hidden><span data-ui="presenter.audienceSees"></span><div class="presenter-audience still-slide" aria-hidden="true"></div></div>';
     },
     /** A still copy of the slide on screen at its click (kept while the slide stays). */
     copyOf(index, step) {
@@ -36361,7 +36368,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Draws the picture again when what the projector shows changed. */
     render(panel) {
-      const box = panel.querySelector('.presenter-audience');
+      const box = panel.querySelector('.presenter-audience'), inset = box.parentElement;
+      inset.hidden = !audienceHold.on && !qaPreview.isOpen();
+      if (inset.hidden) { this.key = ''; return; }
       const index = state.currentIndex, step = state.step, shows = audienceFlag.state(audienceHold.on);
       const lines = ink.layer && !shows ? ink.layer.innerHTML : '';
       const zoom = pointerTools.zoom && !shows ? [pointerTools.zoomLevel, Math.round(pointerTools.x), Math.round(pointerTools.y)].join(',') : '';
@@ -37418,13 +37427,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.on = !!(hold && hold.on);
       this.message = this.clean(hold && hold.message);
     },
-    /** Presenter window: the message field (it can be typed before Hold; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
+    /** Presenter window: the message field (it can be typed before Hold, through More; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
     setUp(panel) {
       const input = panel.querySelector('.presenter-hold-message');
       input.value = this.message;
       input.addEventListener('input', () => { this.message = this.clean(input.value); });
       input.addEventListener('change', () => { if (this.on) sendToPeer('hold', this.payload()); });
+      input.addEventListener('blur', () => this.render());   // (typed before Hold: the field goes again)
       this.render();
+    },
+    /** Presenter window: shows the message field and puts the keyboard in it (More › Hold message…). */
+    reveal() {
+      const input = presenter.panel.querySelector('.presenter-hold-message');
+      input.closest('.presenter-hold-row').hidden = false;
+      input.focus();
     },
     /** Presenter window: the button and the note show whether the audience is held. */
     render() {
@@ -37435,7 +37451,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('aria-pressed', String(this.on));
       button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       button.textContent = ui(button.dataset.ui);
-      panel.querySelector('.presenter-hold-note').hidden = !this.on;   // (the note shows only while Hold is on; the field always, to type the message first)
+      const input = panel.querySelector('.presenter-hold-message');
+      input.closest('.presenter-hold-row').hidden = !this.on && document.activeElement !== input;   // (while Hold is on, or while a message is typed first)
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */

@@ -31,9 +31,9 @@
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
 .presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
 .presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
@@ -189,9 +189,9 @@
 .presenter-recover { border-color: var(--color-accent); }
 /* a full side column: the speaker and recovery boxes keep their whole text and buttons; the next-slide preview gives way first, so the notes keep their room */
 .presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: none; min-height: min-content; }
-/* the next-slide preview row gives way at any window height: it starts at the column's width (16:9) and shrinks, keeping 16:9 from its height, so the side column never scrolls */
-.presenter-view .presenter-next-row { flex: 0 1 calc(var(--presenter-side-width) * 9 / 16 + 5em); min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
-.presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: calc(var(--presenter-side-width) * 9 / 16); min-height: 0; max-width: 100%; justify-self: center; }   /* (scaleNextSlidePreview follows the width) */
+/* the next-slide preview row gives way at any window height: it starts at the column's width (16:9) and shrinks to 120 px high, keeping 16:9 from its height, so the side column never scrolls */
+.presenter-view .presenter-next-row { flex: 0 100 calc(var(--presenter-side-width) * 9 / 16 + 5em); grid-template-rows: auto minmax(120px, 1fr); }   /* (it shrinks first, to 120 px high: then the notes give way) */
+.presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: calc(var(--presenter-side-width) * 9 / 16); min-height: 120px; max-width: 100%; justify-self: center; }   /* (scaleNextSlidePreview follows the width) */
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
 .presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }

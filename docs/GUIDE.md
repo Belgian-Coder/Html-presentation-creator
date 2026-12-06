@@ -61,7 +61,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. Drawings belong to their slide and are never saved in the file.
 
-**Black screen and hold.** **B** blacks out the screen. Press it again to return. **W** shows a white screen the same way (in every window). **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen. Type the message first if you like: the audience gets it when you press **Enter** or leave the field. While the screen is black, **Esc** first shows the slide again; while the audience is on hold, **Esc** does not close the presenter view.
+**Black screen and hold.** **B** blacks out the screen. Press it again to return. **W** shows a white screen the same way (in every window). **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen. The message field shows while the audience is on hold. To type it first, use *More › Hold message…*: the audience gets it when you press **Enter** or leave the field. While the screen is black, **Esc** first shows the slide again; while the audience is on hold, **Esc** does not close the presenter view.
 
 **Click items.** Some slides need extra clicks before they move on. On slide 7 the first click drives the car to the goal and the second shows the time saved. Every slide works this way, and you can change it in the editor like any other slide.
 
@@ -69,7 +69,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Change a number while presenting.** Point at a counter, timer, gauge or poll. A small **− value +** bar appears. Click − or +, or click the value and type. The effect starts again from its first click and the audience window follows. The file keeps its own number.
 
-**Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find** in the presenter view) and type a few words. Every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it. **Show to audience** puts it on the projector. **Show it finished** shows it with all clicks done. **↩ Back to where I was** returns both windows to the slide and click you left. Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
+**Find a slide for a question.** Press **Ctrl+F** or **/** (or *More › Find* in the presenter view) and type a few words. Every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it. **Show to audience** puts it on the projector. **Show it finished** shows it with all clicks done. **↩ Back to where I was** returns both windows to the slide and click you left. Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
 
 **Watching on a phone or tablet.** Swipe left or right, or tap the left or right third of the slide, to go back or on; the slide follows your finger a little and snaps. Tap the middle to show or hide the controls (held upright they stay). Pinch to read small text, drag to move the zoomed slide, double-tap to fit it again. Settings and the slide list come up from the bottom; pull the handle down to close them.
 
@@ -111,12 +111,13 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Notes | Your speaker notes. **A−** and **A+** change the size |
 | Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
 
-What the talk needs stays in view: **Pause**, **Hold**, **Black**, **White**, **Pen**, **Spotlight**, **Zoom**, **Find** and **Exit**; a button that is on is lit. **Audience sees** is a small picture of what the projector shows now: the slide at its click, zoom and drawing, or black, white or the hold screen. On a break slide a row offers **−1 min**, **+1 min**, **+5 min** and **End break now**: the countdown changes in every window (nothing is saved). Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
+What the talk needs stays in view: **Start** (the timer) and **Exit** beside the slide number, then one row with **Hold**, **Black**, **Pen**, **Spotlight**, **Zoom** and **More**; a button that is on is lit. **White** and **Find** are in **More**. While the audience sees something other than your slide (the hold screen, or a slide you look at privately with Find), a small **Audience sees** picture shows it in the corner of your slide. On a break slide a row offers **−1 min**, **+1 min**, **+5 min** and **End break now**: the countdown changes in every window (nothing is saved). Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
 
 ![The More list](presenter-more.png)
 
 | In More | What it does |
 |---|---|
+| Find, White, Hold message… | Find a slide for a question. A white screen (W). Type the hold screen's message before you press Hold |
 | Reset, Rehearse, Voice | Reset the timer. Record a run. Record your voice in the run |
 | Play narrated | Plays the narration (shown only when slides have one) |
 | Chapters, Log | The chapter list. The event log of the talk |

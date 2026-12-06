@@ -12,11 +12,12 @@
   .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
   .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
   .deck.is-presenter .presenter-timer { font-size: 1.8rem; }
+  .deck.is-presenter .presenter-next-row { grid-template-rows: auto; flex: none; }   /* (no next-slide picture here: no room kept for it) */
   .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
   .deck.is-presenter .presenter-tools { gap: 8px; }
   .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom, .deck.is-presenter .presenter-tools :is(.presenter-white, .presenter-pen),
-  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
-  .deck.is-presenter .presenter-nav .presenter-exit { min-height: 44px; padding: 0 14px; font-size: 1rem; }
+  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit, .presenter-pause) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
+  .deck.is-presenter .presenter-nav :is(.presenter-exit, .presenter-pause) { min-height: 44px; padding: 0 14px; font-size: 1rem; }
   .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
   /* More (round 32A): a sheet over the screen from the bottom (the notes keep their room), with its own Close */
