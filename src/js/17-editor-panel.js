@@ -150,7 +150,7 @@
         this.takeFilesAlong(inserted, foreignAssets, foreignAnimations);
         // links between them (an agenda, a button to a slide) follow the new names; to a slide that did not come: gone
         remapSlideRefs(inserted, target => names.get(target) || '');
-        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
+        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
         if (replacing.length) editorRoutes.dropMissing();
       }, { render: false });
@@ -180,7 +180,7 @@
         button.querySelector(':scope > span').textContent = label;
         button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
         pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
-        button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does; round 32A)
+        button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does)
         tile.appendChild(button);
         tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
           uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
@@ -219,7 +219,7 @@
       const tileOf = button => button.closest('.layout-tile') || button;
       const buttons = Array.from(pictures.keys());
       if (typeof IntersectionObserver !== 'function') { buttons.forEach(mount); return; }
-      const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near: round 30A)
+      const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near)
       firstTiles.forEach(button => mount(button, true));
       if (firstTiles.length) scaleThumbnailsSoon(grid);   // (with the grid, before the first paint)
       const watch = grid.pictureWatch = new IntersectionObserver(entries => {
@@ -230,7 +230,7 @@
           watch.unobserve(entry.target);
           if (button && pictures.has(button)) { mount(button, true); built.push(button); }
         });
-        if (built.length) requestAnimationFrame(() => scaleThumbnailsNow(built.filter(button => button.isConnected)));   // (before they are painted, with the frame's layout: round 156)
+        if (built.length) requestAnimationFrame(() => scaleThumbnailsNow(built.filter(button => button.isConnected)));   // (before they are painted, with the frame's layout)
       }, { root: grid, rootMargin: '300px 0px' });
       buttons.filter(button => pictures.has(button)).forEach(button => watch.observe(tileOf(button)));
     },
@@ -287,7 +287,7 @@
       tabs.pick = pick;
       tabs.showTab = show;   // (layoutFinder shows a tab again after a search or a star)
       show(this.templateCategory || 'all');
-      requestAnimationFrame(() => editorTouch.updateCues(tabs));   // (a row that scrolls sideways on a phone: a fade where more is hidden; measured with the frame, round 156)
+      requestAnimationFrame(() => editorTouch.updateCues(tabs));   // (a row that scrolls sideways on a phone: a fade where more is hidden; measured with the frame)
     },
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
@@ -384,7 +384,7 @@
       runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)
     },
     /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again.
-        Measured in the next frame, when the page is laid out anyway (a panel just drawn is not laid out twice, round 169). */
+        Measured in the next frame, when the page is laid out anyway (a panel just drawn is not laid out twice). */
     placeTabLine(laidOut) {
       const tabs = this.element.querySelector('.editor-tabs');
       if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine(true)); tabs.lineWatch.observe(tabs); }

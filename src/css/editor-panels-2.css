@@ -58,7 +58,7 @@
 /* messages in the editor stay over the slide area (left of the settings panel) and never cover the status bar */
 .deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: var(--canvas-mid, calc(50% - 160px)); bottom: 56px; }
 @media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: var(--canvas-mid, calc(50% - 150px)); } }   /* (still left of the narrower panel) */
-/* ==== Slide, All slides and Layers tabs (round 49C): cards, hints, switches, steppers, layer rows ==== */
+/* ==== Slide, All slides and Layers tabs: cards, hints, switches, steppers, layer rows ==== */
 /* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
 .editor-panel-body.is-cards { gap: 12px; }
 .editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }

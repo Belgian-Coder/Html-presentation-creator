@@ -1,15 +1,15 @@
 //@ Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record).
 //@ uses: editor, showToast, state, escapeHtml, editorCanvas, mediaCaptions, microphone, soundPeaks, uiIcon, titleOf, speech, speechScript, narrationFromNotes, narratedPlay, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge, stopRecorder, ui (from 17-editor-core, 03c-interface, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 16-booth-captions, 04b-languages, 17-editor-languages, 17-editor-ai, 17-editor-ai-writing, 04-texts)
 //@ where: editor-only
-  /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
+  /* ---- Narration (the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
      slide names it in data-narration and its length in data-narration-length. While you record, Next click (or the Right arrow key)
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
      kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy.
-     Spoken by the computer (round 66): words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
+     Spoken by the computer: words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
      voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays.
-     Languages (round 171): when the deck has languages, a switch at the top picks the language the window works on; every change then
+     Languages: when the deck has languages, a switch at the top picks the language the window works on; every change then
      goes to that language's attributes (deckLanguages.narrationName: data-narration-tts-nl, ...). Translate the script fills the words
      box with the original's words translated on this computer (the browser's Translator); Keep these words keeps them. */
   const editorNarration = {

@@ -469,7 +469,7 @@
       cancelIdleCallback(this.draftIdle);
       this.draftIdle = requestIdleCallback(() => {
         this.draftIdle = 0;
-        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends, round 169)
+        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends)
         this.flushDraft();
       }, { timeout: CONFIG.editor.draftIdleMs });
     },

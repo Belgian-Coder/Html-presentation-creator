@@ -2,7 +2,7 @@
 //@ inside: const editorRoutes = { ... } (from 17-editor-routes; the object ends here)
 //@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
 //@ where: editor-only
-    /* ---- Compare… (round 23B): two versions side by side, read only ---- */
+    /* ---- Compare…: two versions side by side, read only ---- */
     compare: { on: false, a: '', b: '' },   // the comparison in the window: shown or not, and the two versions (id; '' is the full talk)
     /** The slides a version presents ('' : the full talk) in its order; a slide marked Skip is not presented. */
     compareScenes(id) {
@@ -141,8 +141,8 @@
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
           (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
-      html += this.compareHtml();   // Compare… (round 23B)
-      html += this.fitHtml(route);   // Fit to a time slot (round 17B)
+      html += this.compareHtml();   // Compare…
+      html += this.fitHtml(route);   // Fit to a time slot
       const box = document.createElement('div');
       box.className = 'editor-routes';
       box.innerHTML = html;

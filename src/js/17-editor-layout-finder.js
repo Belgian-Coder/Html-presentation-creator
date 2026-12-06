@@ -1,7 +1,7 @@
 //@ Section 17: layoutFinder, the + Slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles).
 //@ uses: editor, scenes, ui, uiIcon, escapeHtml, scaleThumbnails, layoutPreview (from 17-editor-core, 02-state, 04-texts, 03b-icons, 03-helpers, 17-editor-layouts)
 //@ where: editor-only
-  /* ---- + Slide: find a layout (round 8A) ----
+  /* ---- + Slide: find a layout ----
      A search box over the category tabs filters the layouts at once by their name, their category and the short task
      words in data-keywords on each template ("show a trend", "compare three options", "quote"). ☆ on a layout (or F on
      it) makes it a favourite; the last six layouts used are Recent. Both lists live in this browser (localStorage),

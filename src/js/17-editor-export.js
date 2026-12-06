@@ -1,7 +1,7 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
 //@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug (from 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
 //@ where: editor-only
-  /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…; round 16B) ----
+  /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
      file, shown before anything is written. A slide that is left out takes its notes, its links and the pictures only it
      uses with it (narrowToSlides, pruneAssetsOf). */
@@ -17,7 +17,7 @@
     /** "10-minute-version": a file name part from a version's name. */
     slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
-    html(withCurrent) {   // withCurrent: a first choice, the selected slide only (round 17B)
+    html(withCurrent) {   // withCurrent: a first choice, the selected slide only
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
       const versions = editorRoutes.routes().map((route, number) => {
         const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene), 0);
@@ -99,7 +99,7 @@
     },
   };
 
-  /* ---- File › Save a show pack… (round 32B) ----
+  /* ---- File › Save a show pack… ----
      One operation for a backup operator: a matched set of files for the chosen talk version, named alike (deck name, version,
      date) and saved as one zip (the store-only writer of slidePictures) or as separate downloads:
        -audience.html        the talk without the editor (view-only; the presenter view stays)

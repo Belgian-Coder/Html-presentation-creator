@@ -10,7 +10,7 @@
       this.selected = scene || null;
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
-      if (this.element && !redrawLater) this.renderAll(hadPicks ? undefined : fromScene);   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
+      if (this.element && !redrawLater) this.renderAll(hadPicks ? undefined : fromScene);   // (redrawLater: the caller draws everything once itself, after its own steps)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
       }
@@ -101,19 +101,7 @@
           const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
         else extra.forEach(group => unplaced.push(...group.parts));
         if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
-        // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
-        const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
-        const spots = Array.from(content(made).querySelectorAll('.image-placeholder'));
-        pictured = pictures.length;
-        pictures.forEach((picture, at) => {
-          let frame = picture.cloneNode(true);
-          if (frame.matches('img')) { const box = this.model.createElement('div'); box.className = 'image-frame'; box.appendChild(frame); frame = box; }
-          const spot = spots[at];
-          if (!spot) { content(made).append(frame); return; }
-          Array.from(spot.classList).filter(name => name !== 'image-placeholder').forEach(name => frame.classList.add(name));
-          if (spot.getAttribute('style') && !frame.getAttribute('style')) frame.setAttribute('style', spot.getAttribute('style'));
-          spot.replaceWith(frame);
-        });
+        pictured = this.carryPictures(old, made, content(made));
         // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
         if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
         Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
@@ -122,15 +110,7 @@
         const name = old.getAttribute('data-name');
         Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
         old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
-        const oldNotes = old.querySelector(':scope > .speaker-notes'), newNotes = made.querySelector(':scope > .speaker-notes');
-        if (oldNotes && newNotes) newNotes.replaceWith(oldNotes.cloneNode(true));
-        else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
-        else if (newNotes) newNotes.innerHTML = '';
-        if (unplaced.length) {
-          let notes = made.querySelector(':scope > .speaker-notes');
-          if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
-          editorLanguages.addToNotes(notes, unplaced);
-        }
+        this.carryNotes(old, made, unplaced);
         // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
         const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
         const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
@@ -143,6 +123,33 @@
       this.select(made);
       this.closeDialog();
       showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
+    },
+    /** Change layout: each picture frame (or bare picture) of the old slide fills a placeholder of the new layout in order; leftovers go into its content. How many there were. */
+    carryPictures(old, made, content) {
+      const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+      const spots = Array.from(content.querySelectorAll('.image-placeholder'));
+      pictures.forEach((picture, at) => {
+        let frame = picture.cloneNode(true);
+        if (frame.matches('img')) { const box = this.model.createElement('div'); box.className = 'image-frame'; box.appendChild(frame); frame = box; }
+        const spot = spots[at];
+        if (!spot) { content.append(frame); return; }
+        Array.from(spot.classList).filter(name => name !== 'image-placeholder').forEach(name => frame.classList.add(name));
+        if (spot.getAttribute('style') && !frame.getAttribute('style')) frame.setAttribute('style', spot.getAttribute('style'));
+        spot.replaceWith(frame);
+      });
+      return pictures.length;
+    },
+    /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
+    carryNotes(old, made, unplaced) {
+      const oldNotes = old.querySelector(':scope > .speaker-notes'), newNotes = made.querySelector(':scope > .speaker-notes');
+      if (oldNotes && newNotes) newNotes.replaceWith(oldNotes.cloneNode(true));
+      else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
+      else if (newNotes) newNotes.innerHTML = '';
+      if (unplaced.length) {
+        let notes = made.querySelector(':scope > .speaker-notes');
+        if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
+        editorLanguages.addToNotes(notes, unplaced);
+      }
     },
     addSlide(source) {
       let added = null;
@@ -255,7 +262,7 @@
       if (motion.reduced) return;
       const scenes = this.modelScenes(), list = this.element.querySelector('.editor-slide-list'), view = list.getBoundingClientRect();
       // every place is read first, then the glides start (a read after an animate() would lay the page out again: once a line); a line
-      // that is out of view before and after the move does not glide (nobody sees it, round 156)
+      // that is out of view before and after the move does not glide (nobody sees it)
       const seen = top => top + 200 > view.top && top < view.bottom;
       Array.from(list.children).map(item => {
         const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), to = from === undefined ? 0 : item.getBoundingClientRect().top;

@@ -307,7 +307,7 @@
   };
   window.__deckCuePicture = (name, step) => slidePictures.cueState(name, step);   // (checking tool cue_parity.mjs, editor open)
 
-  /* ---- File › Save a reading version… (round 12A) ----
+  /* ---- File › Save a reading version… ----
      A separate, linear HTML file made from the work as it is now: the title, a table of contents of the chapters (slides
      in a row with the same data-title), then every slide as a section (h1 the presentation, h2 a chapter, h3 a slide, h4
      the headings on it), its texts in reading order, lists as lists, tables with headers, pictures scaled down with their

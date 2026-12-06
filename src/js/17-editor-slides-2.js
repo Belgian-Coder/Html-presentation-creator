@@ -24,11 +24,11 @@
         close: () => this.close(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
-        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),   // round 19B
+        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),
         'command-palette': () => editorCommands.openPalette(),
         'export-clean': () => this.exportWithoutEditor(),
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
-        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first (round 16B)
+        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first
         'add-template': () => {
           const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
           if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
@@ -50,7 +50,7 @@
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
-      runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
+      runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window
       if (soon) this.redrawSoon(['list', 'panel']);
       else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
@@ -60,7 +60,7 @@
       if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
       if (editorRoutes.isOpen()) editorRoutes.render();   // the Talk versions window too
       if (mediaInventory.isShown()) mediaInventory.render();   // and the Pictures and media window (after an undo or redo it shows the files as they are now)
-      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window (round 19B)
+      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window
       if (editorBlocks.isOpen()) editorBlocks.render();
     },
     /** Draws the panel and/or the slide list ('panel', 'list') soon instead of now: just after the next paint, so what was clicked,
@@ -123,7 +123,7 @@
     },
     /** With the keyboard in the slide list (F6): ↑ ↓ Home End choose a slide, Enter goes to it, Alt+↑/↓ moves it. */
     onSlideListKey(event, list) {
-      if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it (round 169)
+      if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it
         event.preventDefault();
         event.stopPropagation();
         const before = this.modelScenes().indexOf(this.selected);
@@ -223,12 +223,12 @@
         list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) { this.buildListPicture(event.target.listPicture); fitListPicture(event.target); } }, true);
       }
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
-      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them (round 169)
+      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
       let waiting = false;
       scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
-        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
+        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them)
         const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
         let picture = repeated ? null : this.listPictures.get(pictureKey);
         livePictures.add(pictureKey);
@@ -302,14 +302,14 @@
     showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
       cancelAnimationFrame(this.openLineFrame || 0);
-      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll, round 156)
+      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll)
         this.openLineFrame = 0;
         if (!selectedItem.isConnected) return;
         const box = selectedItem.getBoundingClientRect(), view = list.getBoundingClientRect();
         if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
       });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
-      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
     },
     /** Another slide was opened (`from`: the one before): the two lines swap their marks, the other lines stay. False when the list
         is not as drawn (a slide added, moved or changed since): it must be drawn again. */

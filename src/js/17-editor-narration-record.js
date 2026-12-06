@@ -239,7 +239,7 @@
     /** True when a slide has a recorded narration without captions in some language: its notes are its transcript. */
     needsTranscript(scene) { return ['', ...editorLanguages.list().map(entry => entry.code)].some(code => scene.hasAttribute(deckLanguages.narrationName('data-narration', code)) && !scene.hasAttribute(deckLanguages.narrationName('data-narration-captions', code))); },
     /** A narrated copy (no notes): such a slide keeps its speaker notes as data-transcript, one line each ("@2 " in front: the line
-        belongs to click step 2), so the Transcript panel has words for it (round 28B); translated notes as data-transcript-<code> (round 171). */
+        belongs to click step 2), so the Transcript panel has words for it; translated notes as data-transcript-<code>. */
     bakeTranscripts(copy) {
       copy.querySelectorAll('section.scene').forEach(scene => {
         if (!this.needsTranscript(scene)) return;
@@ -292,7 +292,7 @@
     },
   };
 
-  /* ---- Branching lessons in the editor (round 33B) ----
+  /* ---- Branching lessons in the editor ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
      the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
   const editorLesson = {

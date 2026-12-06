@@ -1,7 +1,7 @@
 //@ Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel).
 //@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages)
 //@ where: editor-only
-  /* ---- On-device AI (Chrome and Edge built-in AI, round 60A) ----
+  /* ---- On-device AI (Chrome and Edge built-in AI) ----
      The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,
      Proofreader, Translator and LanguageDetector. The same global names in Chrome (Gemini Nano) and Edge (its own small
      model). Nothing is sent anywhere: the browser downloads the model once (shared by every site), then it works offline.

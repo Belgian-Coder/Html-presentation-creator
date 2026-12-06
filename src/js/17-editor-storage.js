@@ -106,7 +106,7 @@
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
     const keys = (await editorDrafts.keys()) || [];
-    if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out, round 169)
+    if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out)
     const own = 'draft-' + fileFingerprint();
     const found = [];
     for (const key of keys) {

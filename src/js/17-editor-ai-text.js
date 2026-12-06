@@ -1,7 +1,7 @@
 //@ Section 17: the text helpers of the on-device AI writing tools (aiWriting, 17-editor-ai-writing): their prompts, how a result is cleaned and read, proofreading corrections and where they fall in a text.
 //@ uses: nothing
 //@ where: editor-only
-  /* ---- Writing tools with the on-device AI (round 60A) ----
+  /* ---- Writing tools with the on-device AI ----
      On the words selected on the slide (or the whole selected text): Rewrite (shorter, clearer, more formal, more
      energetic), Write (a draft from a short instruction), Proofread (with the reasons); for the slide: a title, the key
      takeaway, a speaker notes draft; for a picture: alt text; for the deck: a summary slide, a handout summary. Each shows

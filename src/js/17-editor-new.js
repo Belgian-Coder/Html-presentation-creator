@@ -383,7 +383,7 @@
       else showToast(ui('editor.exportPdfNote'));
     },
 
-    /** File › Print a cue sheet… (round 17B): the talk version, an optional start time and the picture column; then the cue sheet of
+    /** File › Print a cue sheet…: the talk version, an optional start time and the picture column; then the cue sheet of
         the work as it is now (also unsaved) opens in a new tab that prints it (#print-cues, section 23). It follows the version chosen. */
     printCueSheet() {
       editorCanvas.finishTyping();

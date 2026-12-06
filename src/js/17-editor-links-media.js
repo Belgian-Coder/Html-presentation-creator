@@ -1,7 +1,7 @@
 //@ Section 17: linkMap, mediaInventory (links between slides, pictures and media).
 //@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, assetRefsOf, slideRefs, ui (from 17-editor-core, 03-helpers, 03c-interface, 18-editor-canvas, 17-editor-routes, 15-images, 04-texts)
 //@ where: editor-only
-  /* ---- Links between slides… (Slide menu, and All slides › Links between slides; round 19A) ----
+  /* ---- Links between slides… (Slide menu, and All slides › Links between slides) ----
      Every link in the file that jumps to a slide, one row each, in slide order: an agenda item (data-goto), a button or
      shape with a link (data-goto), a text link to a slide (<a href="#name">) and the end of an agenda chapter
      (data-until). A row says where the link is, what it says and which slide it goes to. A slide that is not there is
@@ -144,7 +144,7 @@
     },
   };
 
-  /* ---- Pictures and media… (File menu, and All slides › Pictures and media; round 12A) ----
+  /* ---- Pictures and media… (File menu, and All slides › Pictures and media) ----
      Every file kept in the ASSETS block (pictures, videos, sounds) with its size in the file, its kind and the slides
      that use it (a click goes there and selects it), biggest first, the fonts as one line; files with the same data
      under two names (Merge duplicates) and files nothing uses (Remove unused; Save drops them too). Replace everywhere…
@@ -199,9 +199,9 @@
     },
     /** What kind of file an element wants from its asset attribute: 'image', 'video', 'audio' or '' (any). */
     expectedKind(element, attribute) {
-      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language: round 171)
-      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration, round 24B)
-      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip, round 163)
+      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language)
+      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration)
+      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip)
       if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
       const tag = element.tagName.toLowerCase();
       return tag === 'img' ? 'image' : tag === 'video' ? 'video' : tag === 'audio' ? 'audio' : '';
@@ -250,7 +250,7 @@
       groups.forEach(group => { const keeper = this.keeperOf(group, uses); group.forEach(name => { if (name !== keeper) sameAs.set(name, keeper); }); });
       const unused = Object.keys(assets).filter(name => this.isUnused(uses.get(name)));
       const merges = this.mergeable(groups, uses);
-      const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller… (round 23B)
+      const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller…
       const mediaSize = Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0);
       const rows = Object.keys(assets).map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
       const rowHtml = ({ name, size }) => {
@@ -295,6 +295,10 @@
         (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
         '<ul class="media-list">' + list + '</ul></div>';
       const box = this.grid.querySelector('.media-box');
+      this.wireList(box, assets);
+    },
+    /** The drawn list comes alive: its clicks, the file's size as Save writes it (worked out just after), the thumbnails of the rows on screen. */
+    wireList(box, assets) {
       box.addEventListener('click', event => this.onClick(event));
       // the size of the file as Save writes it (unused files left out), worked out just after the window shows
       setTimeout(() => {

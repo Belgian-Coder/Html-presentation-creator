@@ -45,7 +45,7 @@
     async build(options) {
       const model = editor.model;
       const assets = editor.modelAssets();
-      const included = (options && options.scenes ? options.scenes : editor.modelScenes()).filter(scene => !scene.hasAttribute('data-skip')).map(scene => editorLanguages.bakedScene(scene));   // (the language shown in the editor, round 25A)   // (options.scenes: the slides chosen in the window)
+      const included = (options && options.scenes ? options.scenes : editor.modelScenes()).filter(scene => !scene.hasAttribute('data-skip')).map(scene => editorLanguages.bakedScene(scene));   // (the language shown in the editor)   // (options.scenes: the slides chosen in the window)
       const ordered = included.filter(scene => !scene.hasAttribute('data-backup')).concat(included.filter(scene => scene.hasAttribute('data-backup')));
       const anchors = new Map(ordered.map((scene, index) => [scene.getAttribute('data-name'), 'slide-' + (index + 1)]));
       // the pictures first (scaled down once each), so the rest is written in one go
@@ -55,7 +55,7 @@
         [scene].concat(Array.from(scene.querySelectorAll('[data-asset-background]'))).forEach(element => { if (element.getAttribute('data-asset-background')) sources.push(String(assetUrl(element.getAttribute('data-asset-background'), assets))); });   // (slide backgrounds too)
         for (const url of sources) if (url && !pictures.has(url)) pictures.set(url, await this.shrinkPicture(url));
       }
-      // the reading version is in the language shown; a part without a translation keeps the original's language mark (round 26B)
+      // the reading version is in the language shown; a part without a translation keeps the original's language mark
       const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
       const context = readingText.context({ assets, pictures, anchors, notes: !!(options && options.notes), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '',
         effect: element => this.effectHtml(element),

@@ -5384,7 +5384,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
   background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }
-/* the editor chrome's scale (round 157): four radii, two shadows, six text sizes; every editor rule uses these (a slide's own look does not) */
+/* the editor chrome's scale: four radii, two shadows, six text sizes; every editor rule uses these (a slide's own look does not) */
 :root { --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px; --shadow-1: 0 1px 2px rgb(0 0 0 / .25); --shadow-pop: 0 12px 32px rgb(0 0 0 / .35);
   --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 /* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
@@ -5404,7 +5404,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
 .editor button:where(:not(.scene *)):disabled { opacity: var(--disabled-opacity); cursor: default; }
-/* a button is at least 24 px (round 29B): just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
+/* a button is at least 24 px: just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
@@ -5552,7 +5552,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
 .editor-slide-list .editor-thumb-stage { --thumb-scale: .1125; }
 @media (max-width: 1399px) { .editor-slide-list .editor-thumb-stage { --thumb-scale: .0725; } }
-/* ==== Speed (round 30A): the editor styles and lays out only what is on screen ====
+/* ==== Speed: the editor styles and lays out only what is on screen ====
    A line of the slide list that is scrolled out of view is skipped by the browser (it keeps the height of a line, 128 px, until it has been shown once).
    The presenting slides behind the editor are skipped while it is open: any change in the editor would otherwise style all of them again. */
 .editor-slide-list > li { content-visibility: auto; contain-intrinsic-block-size: auto 128px; }
@@ -5893,7 +5893,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-route-slide.is-drop-after { box-shadow: 0 3px 0 var(--color-teal); }
 .editor-route-grip { width: 1em; color: var(--color-text-muted); }
 .editor-route-heading { margin-top: 8px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
-/* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks; round 19B): their windows ==== */
+/* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks): their windows ==== */
 .data-box, .block-box { grid-column: 1 / -1; display: grid; align-content: start; gap: 12px; min-width: 0; }
 .data-box .editor-note, .block-box .editor-note { margin: 0; }
 .data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -5932,7 +5932,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .data-uses small { color: var(--color-text-muted); }
 .data-grid input.is-bad-number { outline: 2px solid var(--color-rose); outline-offset: -2px; background: color-mix(in srgb, var(--color-rose) 12%, transparent); }
-/* round 150: the grid window's tools, picked range, drop target, row and series tools */
+/* the grid window's tools, picked range, drop target, row and series tools */
 .data-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .data-tools { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1 1 18em; }
 .grid-preview { flex: 0 0 min(100%, 260px); pointer-events: none; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; }
@@ -5972,7 +5972,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
 .block-row > small { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .block-master { display: grid; gap: 6px; }
-/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml; round 17B): the window's block under the versions ==== */
+/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml): the window's block under the versions ==== */
 .editor-fit { margin: 4px 0 0; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--color-line); border-radius: var(--r-md); }
 .editor-fit legend { padding: 0 6px; font-weight: 600; }
 .editor-fit-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
@@ -5987,7 +5987,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-fit-total.is-over { color: var(--color-rose); }
 .editor-fit-cuts { margin: 0; padding-left: 18px; font-size: var(--fs-md); }
 .editor-fit-result .editor-buttons { align-items: flex-end; }
-/* ==== Save slides as pictures (js 17 slidePictures; round 17B) ==== */
+/* ==== Save slides as pictures (js 17 slidePictures) ==== */
 .picture-options { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0; }
 .picture-options .editor-field { min-width: 210px; }
 .picture-progress { font-family: var(--font-mono); }
@@ -6011,7 +6011,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* + Slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
    picture's corners (17 openTemplateDialog). The tools box has the picture's place and size; only its buttons take clicks */
 .layout-tile { position: relative; display: grid; min-width: 0; }
-/* a tile lifts and glows under the pointer, like the galleries' tiles, and its picture grows a little (round 47B; the live preview is still only ▶ Preview's) */
+/* a tile lifts and glows under the pointer, like the galleries' tiles, and its picture grows a little (the live preview is still only ▶ Preview's) */
 .layout-tile { transition: translate var(--motion-base) var(--ease-out); }
 .layout-tile::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 4px; }   /* (the pointer stays on the tile that lifted from under it) */
 .layout-tile > button { transition: var(--state-transition); }
@@ -6069,10 +6069,10 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .outline-actions { justify-content: flex-end; position: sticky; bottom: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
 .editor.is-narrow .outline-text { min-height: 34vh; }
-/* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory; round 12A) ==== */
+/* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory) ==== */
 .reading-box, .media-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .reading-box .editor-note, .media-box .editor-note { margin: 0; }
-/* which slides go in a shared copy (17 exportScope; round 16B) */
+/* which slides go in a shared copy (17 exportScope) */
 .scope-box { margin: 0; padding: 8px 10px; display: grid; gap: 6px; border: 1px solid var(--color-line); border-radius: var(--r-sm); min-width: 0; }
 .scope-box legend { padding: 0 6px; font-weight: 600; }
 .scope-box .editor-check { margin: 0; }
@@ -6103,7 +6103,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .media-row.is-missing { border-color: var(--color-rose); }   /* (a file the slides name that is not in the presentation) */
 .media-row.is-missing .media-icon { color: var(--color-rose); }
 .media-flag.is-missing { color: var(--color-rose); }
-/* Links between slides… (round 19A): a row per link, broken ones red, links that leave the chosen version amber */
+/* Links between slides…: a row per link, broken ones red, links that leave the chosen version amber */
 .linkmap-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .linkmap-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-md); }
 .linkmap-summary { margin: 0; font-weight: 600; font-size: var(--fs-md); }
@@ -6127,7 +6127,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .linkmap-fixer label span { white-space: nowrap; }
 .linkmap-fixer select { max-width: 100%; }
 .editor.is-touch .editor-template-grid .linkmap-box button { min-height: 44px; }
-/* ==== Edit captions… (js 18 captionEditor, round 23A): the window with one row for each caption ==== */
+/* ==== Edit captions… (js 18 captionEditor): the window with one row for each caption ==== */
 .capedit { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .capedit-player { width: 100%; max-height: 200px; border-radius: var(--r-sm); background: #000; }
 audio.capedit-player { background: none; max-height: none; }
@@ -6157,7 +6157,7 @@ audio.capedit-player { background: none; max-height: none; }
 .capedit-warn[hidden] { display: none; }
 .editor.is-touch .capedit button, .editor.is-touch .capedit input, .editor.is-touch .capedit textarea { min-height: 44px; }
 @media (max-width: 640px) { .capedit-time input { width: 6.8em; } .capedit-actions { flex: 1 1 100%; } .capedit-actions button { flex: 1 1 0; } .capedit-list { max-height: none; overflow: visible; } }
-/* ==== Languages of the slides (js 17 editorLanguages, round 25A): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
+/* ==== Languages of the slides (js 17 editorLanguages): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
 .editor-lang-select { width: auto; max-width: 11em; font-size: var(--fs-md); padding: 4px 6px; }   /* (the phone's Menu sheet: its own picker) */
 /* the switcher: a chip with the language's short code and its name; the menu lists the languages the same way */
 .editor .editor-lang-button { position: relative; min-height: 33px; display: inline-flex; align-items: center; gap: 8px; max-width: 15em; padding: 3px 28px 3px 4px; font-size: var(--fs-md); }
@@ -6203,7 +6203,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-check-item.is-translation { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* texts not translated yet (quiet) */
 .editor.is-touch .trans :is(button, input, select, textarea) { min-height: 44px; }
 @media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
-/* ==== Narration of a slide (js 17 editorNarration, round 24B): the recording window ==== */
+/* ==== Narration of a slide (js 17 editorNarration): the recording window ==== */
 .narr { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .narr-status { margin: 0; font-weight: 600; }
 .narr-steps, .narr-captions { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
@@ -6211,7 +6211,7 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-buttons { flex-wrap: wrap; }
 .narr-media-box { display: grid; gap: 12px; }
 .narr-media-box[hidden] { display: none; }
-/* spoken by the computer (round 66): the words, the voice, the voices on this device */
+/* spoken by the computer: the words, the voice, the voices on this device */
 .narr-tts { display: grid; gap: 10px; }
 .narr-tts h4, .narr-tts p { margin: 0; }
 .narr-tts-text { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; font: inherit; }
@@ -6263,7 +6263,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
 .editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .editor.is-touch .editor-template-grid .media-box button { min-height: 44px; }
-/* Make pictures smaller (round 23B; js 17 mediaShrink) */
+/* Make pictures smaller (js 17 mediaShrink) */
 .media-shrink-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .media-shrink-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
 .media-shrink-options label { display: grid; gap: 2px; font-size: var(--fs-md); min-width: 0; }
@@ -6274,7 +6274,7 @@ audio.capedit-player { background: none; max-height: none; }
 .media-shrink-list small { grid-column: 1 / -1; color: var(--color-text-muted); }
 .media-shrink-list .is-gain { color: var(--color-teal); font-weight: 600; }
 .media-shrink-total { margin: 0; font-weight: 600; }
-/* Compare talk versions (round 23B; js 17 editorRoutes.compareHtml) */
+/* Compare talk versions (js 17 editorRoutes.compareHtml) */
 .editor-compare { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); min-width: 0; }
 .editor-compare h4, .editor-compare h5 { margin: 0; }
 .editor-compare-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
@@ -6343,7 +6343,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
 .editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
 .editor.is-narrow .editor-find-count { min-width: 3.4em; }
-/* ==== Outline, Translations and Talk versions polish (round 51F) ==== */
+/* ==== Outline, Translations and Talk versions polish ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: var(--fs-xs); }
 .outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: slide; }
@@ -6381,7 +6381,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: var(--r-lg); }
-/* ==== File › Share and export… (js 20e editorShare; round 52A): one card per outcome ==== */
+/* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
@@ -6425,7 +6425,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
 
-/* Window headers and empty lists (round 54B): a picture badge before the title; an empty window shows its picture */
+/* Window headers and empty lists: a picture badge before the title; an empty window shows its picture */
 .editor-dialog-head { gap: 10px; justify-content: flex-start; }
 .editor-dialog-head h2 { flex: 1; min-width: 0; }
 .editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-md); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
@@ -6969,7 +6969,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* messages in the editor stay over the slide area (left of the settings panel) and never cover the status bar */
 .deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: var(--canvas-mid, calc(50% - 160px)); bottom: 56px; }
 @media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: var(--canvas-mid, calc(50% - 150px)); } }   /* (still left of the narrower panel) */
-/* ==== Slide, All slides and Layers tabs (round 49C): cards, hints, switches, steppers, layer rows ==== */
+/* ==== Slide, All slides and Layers tabs: cards, hints, switches, steppers, layer rows ==== */
 /* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
 .editor-panel-body.is-cards { gap: 12px; }
 .editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
@@ -47193,7 +47193,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
     const keys = (await editorDrafts.keys()) || [];
-    if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out, round 169)
+    if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out)
     const own = 'draft-' + fileFingerprint();
     const found = [];
     for (const key of keys) {
@@ -47788,7 +47788,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Speakers of the chapters in the editor (round 27B; section 10 `speakers` says what the file means) ----
+  /* ---- Speakers of the chapters in the editor (section 10 `speakers` says what the file means) ----
      The Slide tab's Speaker field: the chapter of the open slide (slides in a row with the same title) goes to a speaker,
      written as data-speaker on the chapter's first slide (and taken off its other slides). Empty: the chapter stays with the speaker
      before it. One undo step. */
@@ -47832,7 +47832,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Production cues in the editor (round 34B; `productionCues` in section 10 says what the file means) ----
+  /* ---- Production cues in the editor (`productionCues` in section 10 says what the file means) ----
      The Slide tab's Production cues field (one cue a line) writes data-cues on the open slide, and its Role field gives the speaker of
      the slide a role for the broadcast overlay (data-speaker-roles on #deck, JSON name -> role). Each change is one undo step. */
   const editorCues = {
@@ -47881,7 +47881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
-    fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot (round 17B): the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
+    fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot: the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
     deckElement() { return editor.model.getElementById('deck'); },
     /** The versions of the editor's file. */
@@ -47987,7 +47987,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
     },
 
-    /* ---- Fit to a time slot (round 17B) ----
+    /* ---- Fit to a time slot ----
        The chapters (slides in a row with the same data-title) marked "can be left out" are kept on #deck (data-optional-chapters,
        a list of the data-name of each chapter's first slide: two chapters with the same title are two; a file from before
        holds titles, which still count and become names with the next tick). Fit proposes which of them to leave out so the full talk fits the minutes asked, using the times of
@@ -48162,7 +48162,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('fit.applied', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.after) }));
     },
 
-    /* ---- Compare… (round 23B): two versions side by side, read only ---- */
+    /* ---- Compare…: two versions side by side, read only ---- */
     compare: { on: false, a: '', b: '' },   // the comparison in the window: shown or not, and the two versions (id; '' is the full talk)
     /** The slides a version presents ('' : the full talk) in its order; a slide marked Skip is not presented. */
     compareScenes(id) {
@@ -48301,8 +48301,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
           (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
-      html += this.compareHtml();   // Compare… (round 23B)
-      html += this.fitHtml(route);   // Fit to a time slot (round 17B)
+      html += this.compareHtml();   // Compare…
+      html += this.fitHtml(route);   // Fit to a time slot
       const box = document.createElement('div');
       box.className = 'editor-routes';
       box.innerHTML = html;
@@ -48889,7 +48889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       cancelIdleCallback(this.draftIdle);
       this.draftIdle = requestIdleCallback(() => {
         this.draftIdle = 0;
-        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends, round 169)
+        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends)
         this.flushDraft();
       }, { timeout: CONFIG.editor.draftIdleMs });
     },
@@ -48966,7 +48966,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)
       applyGlobalSettingsTo(copy, options && options.theme);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
-      if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
+      if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go)
       const destinations = copyDestinations(options);
       applyCopyPolicy(copy, destinations);
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
@@ -48977,22 +48977,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     serialize(options) {
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
       const { copy, held, parts, destinations } = this.buildCopy(options);
-      const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown: round 25A)
+      const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', '');   // "Play from here": no editor there
-      if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (round 25A; before the unused files go: round 171)
+      if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
       const assetsBlock = copy.getElementById('deckAssets');
       if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
         const marker = held.find(item => item.element.id === 'deckAssets').marker;
         parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
       } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy);
-      if (narrated) {   // (a narrated copy plays by itself after a Start click: round 24B)
+      if (narrated) {   // (a narrated copy plays by itself after a Start click)
         copyDeck.setAttribute('data-narrated', '');
         copyDeck.setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
       }
-      if (review) { copyDeck.setAttribute('data-review', ''); copyDeck.setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review: round 23B)
+      if (review) { copyDeck.setAttribute('data-review', ''); copyDeck.setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review)
       // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY,
       // PRESENTER-ONLY; build.py --without does the same)
       if (view) copyDeck.setAttribute('data-no-editor', '');
@@ -49749,7 +49749,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else showToast(ui('editor.exportPdfNote'));
     },
 
-    /** File › Print a cue sheet… (round 17B): the talk version, an optional start time and the picture column; then the cue sheet of
+    /** File › Print a cue sheet…: the talk version, an optional start time and the picture column; then the cue sheet of
         the work as it is now (also unsaved) opens in a new tab that prints it (#print-cues, section 23). It follows the version chosen. */
     printCueSheet() {
       editorCanvas.finishTyping();
@@ -49792,7 +49792,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.selected = scene || null;
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
-      if (this.element && !redrawLater) this.renderAll(hadPicks ? undefined : fromScene);   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
+      if (this.element && !redrawLater) this.renderAll(hadPicks ? undefined : fromScene);   // (redrawLater: the caller draws everything once itself, after its own steps)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
       }
@@ -49883,19 +49883,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
         else extra.forEach(group => unplaced.push(...group.parts));
         if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
-        // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
-        const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
-        const spots = Array.from(content(made).querySelectorAll('.image-placeholder'));
-        pictured = pictures.length;
-        pictures.forEach((picture, at) => {
-          let frame = picture.cloneNode(true);
-          if (frame.matches('img')) { const box = this.model.createElement('div'); box.className = 'image-frame'; box.appendChild(frame); frame = box; }
-          const spot = spots[at];
-          if (!spot) { content(made).append(frame); return; }
-          Array.from(spot.classList).filter(name => name !== 'image-placeholder').forEach(name => frame.classList.add(name));
-          if (spot.getAttribute('style') && !frame.getAttribute('style')) frame.setAttribute('style', spot.getAttribute('style'));
-          spot.replaceWith(frame);
-        });
+        pictured = this.carryPictures(old, made, content(made));
         // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
         if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
         Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
@@ -49904,15 +49892,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const name = old.getAttribute('data-name');
         Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
         old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
-        const oldNotes = old.querySelector(':scope > .speaker-notes'), newNotes = made.querySelector(':scope > .speaker-notes');
-        if (oldNotes && newNotes) newNotes.replaceWith(oldNotes.cloneNode(true));
-        else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
-        else if (newNotes) newNotes.innerHTML = '';
-        if (unplaced.length) {
-          let notes = made.querySelector(':scope > .speaker-notes');
-          if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
-          editorLanguages.addToNotes(notes, unplaced);
-        }
+        this.carryNotes(old, made, unplaced);
         // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
         const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
         const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
@@ -49925,6 +49905,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.select(made);
       this.closeDialog();
       showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
+    },
+    /** Change layout: each picture frame (or bare picture) of the old slide fills a placeholder of the new layout in order; leftovers go into its content. How many there were. */
+    carryPictures(old, made, content) {
+      const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+      const spots = Array.from(content.querySelectorAll('.image-placeholder'));
+      pictures.forEach((picture, at) => {
+        let frame = picture.cloneNode(true);
+        if (frame.matches('img')) { const box = this.model.createElement('div'); box.className = 'image-frame'; box.appendChild(frame); frame = box; }
+        const spot = spots[at];
+        if (!spot) { content.append(frame); return; }
+        Array.from(spot.classList).filter(name => name !== 'image-placeholder').forEach(name => frame.classList.add(name));
+        if (spot.getAttribute('style') && !frame.getAttribute('style')) frame.setAttribute('style', spot.getAttribute('style'));
+        spot.replaceWith(frame);
+      });
+      return pictures.length;
+    },
+    /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
+    carryNotes(old, made, unplaced) {
+      const oldNotes = old.querySelector(':scope > .speaker-notes'), newNotes = made.querySelector(':scope > .speaker-notes');
+      if (oldNotes && newNotes) newNotes.replaceWith(oldNotes.cloneNode(true));
+      else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
+      else if (newNotes) newNotes.innerHTML = '';
+      if (unplaced.length) {
+        let notes = made.querySelector(':scope > .speaker-notes');
+        if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
+        editorLanguages.addToNotes(notes, unplaced);
+      }
     },
     addSlide(source) {
       let added = null;
@@ -50037,7 +50044,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (motion.reduced) return;
       const scenes = this.modelScenes(), list = this.element.querySelector('.editor-slide-list'), view = list.getBoundingClientRect();
       // every place is read first, then the glides start (a read after an animate() would lay the page out again: once a line); a line
-      // that is out of view before and after the move does not glide (nobody sees it, round 156)
+      // that is out of view before and after the move does not glide (nobody sees it)
       const seen = top => top + 200 > view.top && top < view.bottom;
       Array.from(list.children).map(item => {
         const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), to = from === undefined ? 0 : item.getBoundingClientRect().top;
@@ -50154,7 +50161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '</span><span class="editor-bar-group">' +
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
             '<button class="editor-find-button" data-action="command-palette" data-ui-title="editor.findButtonTooltip">' + uiIcon('search') + '<span class="bar-label" data-ui="editor.findButton"></span></button>' +
-          '</span><span class="editor-bar-group editor-lang-group"><button class="editor-lang-button" data-action="language-menu" aria-haspopup="menu"><i class="lang-chip" aria-hidden="true"></i><span class="lang-name"></span></button></span>' +   // the language of the slides (round 25A)
+          '</span><span class="editor-bar-group editor-lang-group"><button class="editor-lang-button" data-action="language-menu" aria-haspopup="menu"><i class="lang-chip" aria-hidden="true"></i><span class="lang-name"></span></button></span>' +   // the language of the slides
           '<span class="editor-bar-spacer"></span>' +
           '<span class="editor-bar-group">' +
             '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
@@ -50264,11 +50271,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         close: () => this.close(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
-        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),   // round 19B
+        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),
         'command-palette': () => editorCommands.openPalette(),
         'export-clean': () => this.exportWithoutEditor(),
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
-        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first (round 16B)
+        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first
         'add-template': () => {
           const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
           if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
@@ -50290,7 +50297,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
-      runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
+      runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window
       if (soon) this.redrawSoon(['list', 'panel']);
       else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
@@ -50300,7 +50307,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
       if (editorRoutes.isOpen()) editorRoutes.render();   // the Talk versions window too
       if (mediaInventory.isShown()) mediaInventory.render();   // and the Pictures and media window (after an undo or redo it shows the files as they are now)
-      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window (round 19B)
+      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window
       if (editorBlocks.isOpen()) editorBlocks.render();
     },
     /** Draws the panel and/or the slide list ('panel', 'list') soon instead of now: just after the next paint, so what was clicked,
@@ -50363,7 +50370,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** With the keyboard in the slide list (F6): ↑ ↓ Home End choose a slide, Enter goes to it, Alt+↑/↓ moves it. */
     onSlideListKey(event, list) {
-      if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it (round 169)
+      if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it
         event.preventDefault();
         event.stopPropagation();
         const before = this.modelScenes().indexOf(this.selected);
@@ -50463,12 +50470,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) { this.buildListPicture(event.target.listPicture); fitListPicture(event.target); } }, true);
       }
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
-      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them (round 169)
+      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
       let waiting = false;
       scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
-        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
+        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them)
         const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
         let picture = repeated ? null : this.listPictures.get(pictureKey);
         livePictures.add(pictureKey);
@@ -50542,14 +50549,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
       cancelAnimationFrame(this.openLineFrame || 0);
-      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll, round 156)
+      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll)
         this.openLineFrame = 0;
         if (!selectedItem.isConnected) return;
         const box = selectedItem.getBoundingClientRect(), view = list.getBoundingClientRect();
         if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
       });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
-      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
     },
     /** Another slide was opened (`from`: the one before): the two lines swap their marks, the other lines stay. False when the list
         is not as drawn (a slide added, moved or changed since): it must be drawn again. */
@@ -50788,7 +50795,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.takeFilesAlong(inserted, foreignAssets, foreignAnimations);
         // links between them (an agenda, a button to a slide) follow the new names; to a slide that did not come: gone
         remapSlideRefs(inserted, target => names.get(target) || '');
-        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
+        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
         if (replacing.length) editorRoutes.dropMissing();
       }, { render: false });
@@ -50818,7 +50825,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.querySelector(':scope > span').textContent = label;
         button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
         pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
-        button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does; round 32A)
+        button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does)
         tile.appendChild(button);
         tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
           uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
@@ -50857,7 +50864,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tileOf = button => button.closest('.layout-tile') || button;
       const buttons = Array.from(pictures.keys());
       if (typeof IntersectionObserver !== 'function') { buttons.forEach(mount); return; }
-      const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near: round 30A)
+      const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near)
       firstTiles.forEach(button => mount(button, true));
       if (firstTiles.length) scaleThumbnailsSoon(grid);   // (with the grid, before the first paint)
       const watch = grid.pictureWatch = new IntersectionObserver(entries => {
@@ -50868,7 +50875,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           watch.unobserve(entry.target);
           if (button && pictures.has(button)) { mount(button, true); built.push(button); }
         });
-        if (built.length) requestAnimationFrame(() => scaleThumbnailsNow(built.filter(button => button.isConnected)));   // (before they are painted, with the frame's layout: round 156)
+        if (built.length) requestAnimationFrame(() => scaleThumbnailsNow(built.filter(button => button.isConnected)));   // (before they are painted, with the frame's layout)
       }, { root: grid, rootMargin: '300px 0px' });
       buttons.filter(button => pictures.has(button)).forEach(button => watch.observe(tileOf(button)));
     },
@@ -50925,7 +50932,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       tabs.pick = pick;
       tabs.showTab = show;   // (layoutFinder shows a tab again after a search or a star)
       show(this.templateCategory || 'all');
-      requestAnimationFrame(() => editorTouch.updateCues(tabs));   // (a row that scrolls sideways on a phone: a fade where more is hidden; measured with the frame, round 156)
+      requestAnimationFrame(() => editorTouch.updateCues(tabs));   // (a row that scrolls sideways on a phone: a fade where more is hidden; measured with the frame)
     },
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
@@ -51022,7 +51029,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)
     },
     /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again.
-        Measured in the next frame, when the page is laid out anyway (a panel just drawn is not laid out twice, round 169). */
+        Measured in the next frame, when the page is laid out anyway (a panel just drawn is not laid out twice). */
     placeTabLine(laidOut) {
       const tabs = this.element.querySelector('.editor-tabs');
       if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine(true)); tabs.lineWatch.observe(tabs); }
@@ -51160,7 +51167,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mountLookPicture(body) {
       const tile = body.querySelector('[data-look="layout"]'), scene = this.selected;
       if (!tile || !scene) return;
-      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture, round 156)
+      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture)
         if (!tile.isConnected || this.selected !== scene) return;   // (the panel was drawn again, or another slide opened)
         tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
         scaleThumbnailsNow(tile);
@@ -51179,8 +51186,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
-        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
-        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
+        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter
+        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker
         // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
@@ -51190,7 +51197,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
-        editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
+        editorLesson.slideFieldHtml(scene) +   // Where extra help ends
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
     },
@@ -51287,9 +51294,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
-        mediaInventory.panelHtml() +   // Pictures and media… (round 12A)
-        linkMap.panelHtml() +   // Links between slides… (round 19A)
-        editorTables.panelHtml() +   // Data tables… and Reusable blocks… (round 19B)
+        mediaInventory.panelHtml() +   // Pictures and media…
+        linkMap.panelHtml() +   // Links between slides…
+        editorTables.panelHtml() +   // Data tables… and Reusable blocks…
         editorTools.findReplaceHtml() +
         editorTools.checkHtml() +   // ✓ Check the presentation
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.deckNote', { id: deckElement.getAttribute('data-deck-id') || '' })) + '</p>';
@@ -51298,12 +51305,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notesToText(scene) {
       const notes = scene.querySelector(':scope > .speaker-notes');
       if (!notes) return '';
-      const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes, round 25A)
+      const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes)
       if (inLanguage) return inLanguage.join('\n');
       return Array.from(notes.querySelectorAll('p, li')).map(line => (line.hasAttribute('data-note-step') ? line.getAttribute('data-note-step') + ': ' : '') + line.textContent.trim()).join('\n');
     },
     textToNotes(scene, text) {
-      if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation, round 25A)
+      if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
       let notes = scene.querySelector(':scope > .speaker-notes');
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       if (!lines.length) { if (notes) notes.remove(); return; }
@@ -51311,7 +51318,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         notes = this.model.createElement('aside');
         notes.className = 'speaker-notes';
         scene.append(this.model.createTextNode('  '), notes, this.model.createTextNode('\n    '));
-        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation, round 25A)
+        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation)
       }
       notes.textContent = '';
       lines.forEach(line => {
@@ -51341,45 +51348,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = this.selected;
       if (input.hasAttribute('data-route-slide') && scene) { editorRoutes.setSlide(Number(input.getAttribute('data-route-slide')), scene.getAttribute('data-name'), input.checked); return; }   // In versions (editorRoutes)
       if (input.dataset.slideField && scene) {
-        const field = input.dataset.slideField;
-        const value = input.type === 'checkbox' ? input.checked : input.value;
-        if (field === 'name') {
-          const name = String(value).trim().toLowerCase();
-          const taken = name !== scene.getAttribute('data-name') && this.modelScenes().some(other => other.getAttribute('data-name') === name);
-          if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || taken) { showToast(ui(taken ? 'editor.nameTaken' : 'editor.badName')); this.renderPanel(); return; }
-          const oldName = scene.getAttribute('data-name');
-          this.edit(() => {
-            scene.setAttribute('data-name', name);
-            this.renameLinks(oldName, name);
-          }, { node: scene });
-        } else if (field === 'estimate') {
-          const seconds = parseMinutesSeconds(value);
-          if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
-          this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
-          const times = storage.read(CONFIG.storageKeys.estimates) || {};
-          if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
-            delete times[scene.getAttribute('data-name')];
-            storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
-          }
-        } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
-        else if (field === 'transitionSpeed') {
-          this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
-          editorLayers.previewTransition();   // you see it at once (section 20)
-        }
-        else if (field === 'advance') {   // Moves on by itself after … seconds (section 8)
-          const seconds = Math.round(Number(value));
-          this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
-        }
-        else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
-        else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker (round 27B)
-        else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide (round 34B)
-        else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay (round 34B)
-        else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends (round 33B)
-        else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
-        else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
-        else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
-        else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
-        else if (field === 'notes') this.edit(() => this.textToNotes(scene, value), { node: scene });
+        this.onSlideFieldChange(input, scene);
       } else if (input.dataset.logoField) {
         editorLayers.setLogo(input);
       } else if (input.hasAttribute('data-copy-all')) {   // Copy to other slides: all of them, or none
@@ -51390,46 +51359,92 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } else if (input.hasAttribute('data-copy-slide')) {   // (kept outside the panel: a redraw keeps the ticks)
         if (input.checked) editorTools.copyToTicked.add(input.getAttribute('data-copy-slide')); else editorTools.copyToTicked.delete(input.getAttribute('data-copy-slide'));
       } else if (input.dataset.deckField) {
-        const field = input.dataset.deckField;
-        if (field === 'title') { this.edit(() => { this.model.title = input.value; }); return; }
-        const deckElement = this.model.getElementById('deck');
-        if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }   // self-running: after the last slide, the first again (section 8)
-        if (field === 'smartTransitions') { this.edit(() => deckElement.toggleAttribute('data-smart-transitions', input.checked)); return; }   // a slide without a transition gets one from its context (section 8)
-        if (field === 'fontHeadings' || field === 'fontText') {   // All slides › Fonts: every title, or all running text (css/05)
-          const name = field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text';
-          this.edit(() => { if (DECK_FONTS.some(([value]) => value === input.value) && input.value) deckElement.setAttribute(name, input.value); else deckElement.removeAttribute(name); });
-          return;
-        }
-        if (field === 'textScale') {   // All slides › Text size: bigger for a classroom or a large room
-          this.edit(() => { if (['bigger', 'biggest'].includes(input.value)) deckElement.setAttribute('data-text-scale', input.value); else deckElement.removeAttribute('data-text-scale'); });
-          editorCommands.checkOverflow();
-          return;
-        }
-        if (field === 'progressLine') {   // a thin bar that grows with the talk (section 7)
-          this.edit(() => { if (['top', 'bottom'].includes(input.value)) deckElement.setAttribute('data-progress-line', input.value); else deckElement.removeAttribute('data-progress-line'); });
-          return;
-        }
-        if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
-          this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
-          this.renderAll();
-          return;
-        }
-        if (field === 'footer' || field === 'footerText') {   // a footer on every slide (section 7)
-          const attribute = field === 'footer' ? 'data-footer' : 'data-footer-text', value = input.value.trim();
-          this.edit(() => { if (value) deckElement.setAttribute(attribute, value); else deckElement.removeAttribute(attribute); });
-          this.renderAll();
-          return;
-        }
-        const property = field === 'stagger' ? '--reveal-stagger' : '--scene-enter-delay';
-        const ms = clamp(parseInt(input.value, 10) || 0, 0, 3000);
-        this.edit(() => {
-          const rest = (deckElement.getAttribute('style') || '').split(';').map(part => part.trim()).filter(part => part && !part.startsWith(property));
-          rest.push(property + ': ' + ms + 'ms');
-          deckElement.setAttribute('style', rest.join('; '));
-        });
+        this.onDeckFieldChange(input);
       } else if (!editorTools.onPanelChange(event)) {
         editorCanvas.onPanelChange(event);
       }
+    },
+    /** A field of the Slide tab changed (data-slide-field): its name, time, title, transition, speaker, cues and the rest, one undo step each. */
+    onSlideFieldChange(input, scene) {
+      const field = input.dataset.slideField;
+      const value = input.type === 'checkbox' ? input.checked : input.value;
+      if (field === 'name') {
+        const name = String(value).trim().toLowerCase();
+        const taken = name !== scene.getAttribute('data-name') && this.modelScenes().some(other => other.getAttribute('data-name') === name);
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || taken) { showToast(ui(taken ? 'editor.nameTaken' : 'editor.badName')); this.renderPanel(); return; }
+        const oldName = scene.getAttribute('data-name');
+        this.edit(() => {
+          scene.setAttribute('data-name', name);
+          this.renameLinks(oldName, name);
+        }, { node: scene });
+      } else if (field === 'estimate') {
+        const seconds = parseMinutesSeconds(value);
+        if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
+        this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
+        const times = storage.read(CONFIG.storageKeys.estimates) || {};
+        if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
+          delete times[scene.getAttribute('data-name')];
+          storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
+        }
+      } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
+      else if (field === 'transitionSpeed') {
+        this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
+        editorLayers.previewTransition();   // you see it at once (section 20)
+      }
+      else if (field === 'advance') {   // Moves on by itself after … seconds (section 8)
+        const seconds = Math.round(Number(value));
+        this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
+      }
+      else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
+      else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker
+      else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide
+      else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay
+      else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends
+      else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
+      else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
+      else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
+      else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
+      else if (field === 'notes') this.edit(() => this.textToNotes(scene, value), { node: scene });
+    },
+    /** A field of the All slides tab changed (data-deck-field): the title, looping, fonts, text size, progress line, number format, footer, timings. */
+    onDeckFieldChange(input) {
+      const field = input.dataset.deckField;
+      if (field === 'title') { this.edit(() => { this.model.title = input.value; }); return; }
+      const deckElement = this.model.getElementById('deck');
+      if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }   // self-running: after the last slide, the first again (section 8)
+      if (field === 'smartTransitions') { this.edit(() => deckElement.toggleAttribute('data-smart-transitions', input.checked)); return; }   // a slide without a transition gets one from its context (section 8)
+      if (field === 'fontHeadings' || field === 'fontText') {   // All slides › Fonts: every title, or all running text (css/05)
+        const name = field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text';
+        this.edit(() => { if (DECK_FONTS.some(([value]) => value === input.value) && input.value) deckElement.setAttribute(name, input.value); else deckElement.removeAttribute(name); });
+        return;
+      }
+      if (field === 'textScale') {   // All slides › Text size: bigger for a classroom or a large room
+        this.edit(() => { if (['bigger', 'biggest'].includes(input.value)) deckElement.setAttribute('data-text-scale', input.value); else deckElement.removeAttribute('data-text-scale'); });
+        editorCommands.checkOverflow();
+        return;
+      }
+      if (field === 'progressLine') {   // a thin bar that grows with the talk (section 7)
+        this.edit(() => { if (['top', 'bottom'].includes(input.value)) deckElement.setAttribute('data-progress-line', input.value); else deckElement.removeAttribute('data-progress-line'); });
+        return;
+      }
+      if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
+        this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
+        this.renderAll();
+        return;
+      }
+      if (field === 'footer' || field === 'footerText') {   // a footer on every slide (section 7)
+        const attribute = field === 'footer' ? 'data-footer' : 'data-footer-text', value = input.value.trim();
+        this.edit(() => { if (value) deckElement.setAttribute(attribute, value); else deckElement.removeAttribute(attribute); });
+        this.renderAll();
+        return;
+      }
+      const property = field === 'stagger' ? '--reveal-stagger' : '--scene-enter-delay';
+      const ms = clamp(parseInt(input.value, 10) || 0, 0, 3000);
+      this.edit(() => {
+        const rest = (deckElement.getAttribute('style') || '').split(';').map(part => part.trim()).filter(part => part && !part.startsWith(property));
+        rest.push(property + ': ' + ms + 'ms');
+        deckElement.setAttribute('style', rest.join('; '));
+      });
     },
 
     fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
@@ -51597,11 +51612,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const watchedThumbnailLists = new WeakSet();
   function scaleThumbnailsNow(container) {
     const boxes = [];
-    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass, round 30A)
+    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass)
       const stage = box.querySelector(':scope > .editor-thumb-stage');
       if (stage) boxes.push([stage, box]);
     }));
-    const layoutWidths = new Map();   // (+ Slide: its layout tiles share one column width, so one shown tile per grid is measured, round 156)
+    const layoutWidths = new Map();   // (+ Slide: its layout tiles share one column width, so one shown tile per grid is measured)
     boxes.forEach(item => {
       const box = item[1], layout = box.closest('button[data-action="add-template"]'), grid = layout && layout.closest('.editor-template-grid');
       if (!grid) { item[1] = box.clientWidth; return; }   // (every width first, then the writes: the page is laid out once, not once a picture)
@@ -51617,13 +51632,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scaleThumbnailsNow(container);
     if (thumbnailResize && !watchedThumbnailLists.has(container)) { watchedThumbnailLists.add(container); thumbnailResize.observe(container); }
   }
-  /** scaleThumbnails in the next frame, before it is painted: a window just built is laid out once, not once more for its pictures (round 156). */
+  /** scaleThumbnails in the next frame, before it is painted: a window just built is laid out once, not once more for its pictures. */
   function scaleThumbnailsSoon(container) {
     if (!container || container.scaleFrame) return;
     container.scaleFrame = requestAnimationFrame(() => { container.scaleFrame = 0; scaleThumbnails(container); });
   }
 
-  /* ---- The pictures of the slide list (round 30A) ----
+  /* ---- The pictures of the slide list ----
      All boxes of the list have one width, so ONE box is measured (reading every box would make the browser lay out the lines it
      skips while they are out of view: content-visibility in the editor CSS). Only the pictures built now are scaled; a changed
      width scales all again. A cover title is fitted when its line is first shown (contentvisibilityautostatechange). */
@@ -51634,7 +51649,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function scaleSlideList(list, freshStages, measure) {
     if (!list) return;
     let width = slideListWidths.get(list) || 0;
-    if (!width && !measure) {   // (not measured yet, e.g. the editor opening: in the next frame, when the page is laid out anyway, round 169)
+    if (!width && !measure) {   // (not measured yet, e.g. the editor opening: in the next frame, when the page is laid out anyway)
       if (!list.scaleFrame) list.scaleFrame = requestAnimationFrame(() => { list.scaleFrame = 0; scaleSlideList(list, [], true); });
       return;
     }
@@ -51682,7 +51697,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The sliding mark of a segmented row (css .editor-segments::before) goes to its chosen button; a row that changes size puts it right again. */
   function placeSegmentMark(row, laidOut) {
     if (!row.markWatch && typeof ResizeObserver === 'function') { row.markWatch = new ResizeObserver(() => placeSegmentMark(row, true)); row.markWatch.observe(row); }
-    if (!laidOut) {   // (measured in the next frame, when the page is laid out anyway: a dialog just built is not laid out twice, round 156)
+    if (!laidOut) {   // (measured in the next frame, when the page is laid out anyway: a dialog just built is not laid out twice)
       if (!row.markFrame) row.markFrame = requestAnimationFrame(() => { row.markFrame = 0; placeSegmentMark(row, true); });
       return;
     }
@@ -51693,7 +51708,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     requestAnimationFrame(() => row.classList.add('is-placed'));   // (the first place is taken without a slide)
   }
   /* ---- + Slide: a live preview of a layout ----
-     Only the layout's ▶ Preview button plays it (round 32A: moving over the tiles keeps them still): its thumbnail plays a live copy with the
+     Only the layout's ▶ Preview button plays it (moving over the tiles keeps them still): its thumbnail plays a live copy with the
      entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
      holds 2 s and starts again. ■ Stop (or leaving the tile with the keyboard) puts the still thumbnail back. One at a time. The copy is a clone of
      the layout: the deck's own slides, the editor's model and the saved file are never touched. With reduced motion ▶ Preview shows the
@@ -51712,7 +51727,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.layoutPreviewWatched = true;
       const tileOf = node => node && node.closest && (node.closest('.layout-tile') || node.closest('button[data-action="add-template"]'));
       const buttonOf = event => { const tile = tileOf(event.target), button = tile && (tile.matches('button') ? tile : tile.querySelector('button[data-action="add-template"]')); return button && grid.contains(button) ? button : null; };
-      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). Moving the pointer or the keyboard over the tiles plays nothing (round 32A)
+      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). Moving the pointer or the keyboard over the tiles plays nothing
       grid.addEventListener('click', event => {
         const pill = event.target.closest && event.target.closest('.layout-preview-pill');
         const button = pill && buttonOf(event);
@@ -51809,7 +51824,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.button = this.box = this.holder = this.still = null;
     },
   };
-  /* ---- + Slide: find a layout (round 8A) ----
+  /* ---- + Slide: find a layout ----
      A search box over the category tabs filters the layouts at once by their name, their category and the short task
      words in data-keywords on each template ("show a trend", "compare three options", "quote"). ☆ on a layout (or F on
      it) makes it a favourite; the last six layouts used are Recent. Both lists live in this browser (localStorage),
@@ -52124,7 +52139,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Slide › Slides from an outline… (round 8A) ----
+  /* ---- Slide › Slides from an outline… ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
      and a label ("42% fewer errors") a big number, "notes:" speaker notes; other lines are points. Each block becomes
      a slide in a layout that fits it (a chapter divider, title and points, cards for 3-5 short points, numbers, a
@@ -52399,6 +52414,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (slide.points.length) return slide.points.slice(0, 6).map(point => '• ' + short(point)).join('  ') + (slide.points.length > 6 ? '  …' : '');
       return '';
     },
+    /** Puts `text` in `element`, when the layout has that element. */
+    setText(element, text) { if (element) element.textContent = text; },
     /** One slide made from its layout (a copy of the template, texts filled in), ready for editor.insertSlide. */
     build(slide) {
       const LAYOUT = { chapter: 'template-section', statement: 'template-quote', quote: 'template-quote', numbers: 'template-stats', cards: 'template-cards', points: 'template-title-bullets',
@@ -52408,7 +52425,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = (template || editor.blankSlide()).cloneNode(true);
       const doc = scene.ownerDocument;
       const one = selector => scene.querySelector(selector);
-      const setText = (element, text) => { if (element) element.textContent = text; };
+      const setText = this.setText;
       const eyebrow = () => { const label = one('.eyebrow'); if (label && slide.chapter) label.textContent = slide.chapter; else if (label) label.remove(); };
       // a list of copies of the first item (with the template's spacing between them)
       const refill = (container, model, items, fill) => {
@@ -52439,24 +52456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (slide.title) setText(heading, slide.title); else if (heading) heading.remove();
         const stats = one('.stats'), model = stats && stats.querySelector('.stat');
         if (stats && model) {
-          refill(stats, model, slide.numbers, (copy, number, index, models) => {
-            copy.className = index ? 'stat reveal' : models[0].className;   // (the first one, amber, is the key figure)
-            copy.setAttribute('style', '--order:' + (index + 2));
-            copy.innerHTML = models[0].innerHTML;
-            const value = copy.querySelector('.stat-value');
-            value.replaceChildren();
-            if (number.prefix) value.appendChild(doc.createTextNode(number.prefix));
-            const counter = doc.createElement('span');
-            counter.className = 'count-up';
-            counter.setAttribute('data-to', number.to);
-            if (number.decimals) counter.setAttribute('data-decimals', String(number.decimals));
-            if (number.group) counter.setAttribute('data-separator', number.group === '\u202f' ? ' ' : number.group);
-            if (number.decimals && number.mark === ',') counter.setAttribute('data-decimal', ',');   // (a decimal comma stays one)
-            counter.textContent = number.value;
-            value.appendChild(counter);
-            if (number.suffix) value.appendChild(doc.createTextNode(number.suffix));
-            setText(copy.querySelector('.stat-label'), number.label);
-          });
+          refill(stats, model, slide.numbers, (copy, number, index, models) => this.fillStat(copy, number, index, models));
           if (slide.numbers.length !== 3) stats.setAttribute('style', 'grid-template-columns: repeat(' + slide.numbers.length + ', minmax(0, 1fr))');
         }
       } else if (kind === 'cards') {
@@ -52464,14 +52464,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         setText(heading, slide.title);
         const cards = one('.cards'), model = cards && cards.querySelector('.card');
         if (cards && model) {
-          refill(cards, model, slide.points, (copy, point, index, models) => {
-            copy.innerHTML = models[index % models.length].innerHTML;   // (the icons take turns)
-            copy.setAttribute('style', '--order:' + (index + 2));
-            const split = /^(.{2,40}?)\s*(?::| — | – | - )\s*(.+)$/.exec(point);
-            setText(copy.querySelector('b'), split ? split[1] : point);
-            const line = copy.querySelector('span');
-            if (split) setText(line, split[2]); else if (line) line.remove();
-          });
+          refill(cards, model, slide.points, (copy, point, index, models) => this.fillCard(copy, point, index, models));
           cards.classList.remove('cols-4', 'cols-5');
           if (slide.points.length > 3) cards.classList.add('cols-' + slide.points.length);
         }
@@ -52492,6 +52485,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           else list.remove();
         }
       }
+      this.finishBuilt(scene, slide);
+      return scene;
+    },
+    /** One figure of a numbers slide: a copy of the layout's first figure with the number counting up, its prefix, suffix and label. */
+    fillStat(copy, number, index, models) {
+      copy.className = index ? 'stat reveal' : models[0].className;   // (the first one, amber, is the key figure)
+      copy.setAttribute('style', '--order:' + (index + 2));
+      copy.innerHTML = models[0].innerHTML;
+      const value = copy.querySelector('.stat-value');
+      value.replaceChildren();
+      if (number.prefix) value.appendChild(copy.ownerDocument.createTextNode(number.prefix));
+      const counter = copy.ownerDocument.createElement('span');
+      counter.className = 'count-up';
+      counter.setAttribute('data-to', number.to);
+      if (number.decimals) counter.setAttribute('data-decimals', String(number.decimals));
+      if (number.group) counter.setAttribute('data-separator', number.group === '\u202f' ? ' ' : number.group);
+      if (number.decimals && number.mark === ',') counter.setAttribute('data-decimal', ',');   // (a decimal comma stays one)
+      counter.textContent = number.value;
+      value.appendChild(counter);
+      if (number.suffix) value.appendChild(copy.ownerDocument.createTextNode(number.suffix));
+      this.setText(copy.querySelector('.stat-label'), number.label);
+    },
+    /** One card of a cards slide: its words split into a bold name and a line ("Name: what it does"); the icons take turns. */
+    fillCard(copy, point, index, models) {
+      copy.innerHTML = models[index % models.length].innerHTML;   // (the icons take turns)
+      copy.setAttribute('style', '--order:' + (index + 2));
+      const split = /^(.{2,40}?)\s*(?::| — | – | - )\s*(.+)$/.exec(point);
+      this.setText(copy.querySelector('b'), split ? split[1] : point);
+      const line = copy.querySelector('span');
+      if (split) this.setText(line, split[2]); else if (line) line.remove();
+    },
+    /** The end of a made slide: no glides, the outline's speaker notes, a short data-name from the title, the title and the planned time. */
+    finishBuilt(scene, slide) {
+      const doc = scene.ownerDocument;
       scene.querySelectorAll('[data-morph]').forEach(element => element.removeAttribute('data-morph'));   // (no glide between the new slides)
       scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { if (notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE) notes.previousSibling.remove(); notes.remove(); });
       if (slide.notes.length) {
@@ -52508,7 +52535,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scene.setAttribute('data-name', name || 'slide');
       scene.setAttribute('data-title', title);
       scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind]));
-      return scene;
     },
     /** Insert: the slides after the selected one, as one undo step; the first one is selected. */
     insert(slides) {
@@ -52533,7 +52559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
     },
   };
-  /* ---- File › Save slides as pictures… (round 17B) ----
+  /* ---- File › Save slides as pictures… ----
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
      put in a 1600 x 900 box of the page, its markup goes into an SVG image (a foreignObject) together with the page's own CSS
@@ -52840,14 +52866,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   window.__deckCuePicture = (name, step) => slidePictures.cueState(name, step);   // (checking tool cue_parity.mjs, editor open)
 
-  /* ---- File › Save a reading version… (round 12A) ----
+  /* ---- File › Save a reading version… ----
      A separate, linear HTML file made from the work as it is now: the title, a table of contents of the chapters (slides
      in a row with the same data-title), then every slide as a section (h1 the presentation, h2 a chapter, h3 a slide, h4
      the headings on it), its texts in reading order, lists as lists, tables with headers, pictures scaled down with their
      description ("No description" where there is none), charts and data effects as tables made from their own numbers,
      other effects named in words ("Wheel with: …"), the speaker notes when asked. No scripts; light and dark follow the
      reader's system; a print style. Skipped slides are left out; backup slides come last. */
-  /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…; round 16B) ----
+  /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
      file, shown before anything is written. A slide that is left out takes its notes, its links and the pictures only it
      uses with it (narrowToSlides, pruneAssetsOf). */
@@ -52863,7 +52889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** "10-minute-version": a file name part from a version's name. */
     slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
-    html(withCurrent) {   // withCurrent: a first choice, the selected slide only (round 17B)
+    html(withCurrent) {   // withCurrent: a first choice, the selected slide only
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
       const versions = editorRoutes.routes().map((route, number) => {
         const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene), 0);
@@ -52945,7 +52971,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- File › Save a show pack… (round 32B) ----
+  /* ---- File › Save a show pack… ----
      One operation for a backup operator: a matched set of files for the chosen talk version, named alike (deck name, version,
      date) and saved as one zip (the store-only writer of slidePictures) or as separate downloads:
        -audience.html        the talk without the editor (view-only; the presenter view stays)
@@ -53173,7 +53199,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async build(options) {
       const model = editor.model;
       const assets = editor.modelAssets();
-      const included = (options && options.scenes ? options.scenes : editor.modelScenes()).filter(scene => !scene.hasAttribute('data-skip')).map(scene => editorLanguages.bakedScene(scene));   // (the language shown in the editor, round 25A)   // (options.scenes: the slides chosen in the window)
+      const included = (options && options.scenes ? options.scenes : editor.modelScenes()).filter(scene => !scene.hasAttribute('data-skip')).map(scene => editorLanguages.bakedScene(scene));   // (the language shown in the editor)   // (options.scenes: the slides chosen in the window)
       const ordered = included.filter(scene => !scene.hasAttribute('data-backup')).concat(included.filter(scene => scene.hasAttribute('data-backup')));
       const anchors = new Map(ordered.map((scene, index) => [scene.getAttribute('data-name'), 'slide-' + (index + 1)]));
       // the pictures first (scaled down once each), so the rest is written in one go
@@ -53183,7 +53209,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         [scene].concat(Array.from(scene.querySelectorAll('[data-asset-background]'))).forEach(element => { if (element.getAttribute('data-asset-background')) sources.push(String(assetUrl(element.getAttribute('data-asset-background'), assets))); });   // (slide backgrounds too)
         for (const url of sources) if (url && !pictures.has(url)) pictures.set(url, await this.shrinkPicture(url));
       }
-      // the reading version is in the language shown; a part without a translation keeps the original's language mark (round 26B)
+      // the reading version is in the language shown; a part without a translation keeps the original's language mark
       const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
       const context = readingText.context({ assets, pictures, anchors, notes: !!(options && options.notes), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '',
         effect: element => this.effectHtml(element),
@@ -53404,7 +53430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const diff = gap ? row.values[0] - row.values[1] : row.values[1] - row.values[0];
     return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(diff) : chartAmount(Math.abs(diff), row.tokens[0], ''));
   }
-  /* ---- Captions… (Element tab of a video or sound; round 19A) ----
+  /* ---- Captions… (Element tab of a video or sound) ----
      A .vtt or .srt file chosen here is read by mediaCaptions.parse (tags stripped) and kept as a clean WebVTT file in the
      ASSETS block (img/<slide>-<file>.vtt), named by a <track kind="captions" data-asset="…"> inside the video or sound.
      Choosing again replaces it; Remove captions takes the track away (the file leaves the presentation when it is saved).
@@ -53421,13 +53447,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const count = track ? mediaCaptions.cuesOfTrack(track, editor.modelAssets()).length : 0;
       return '<h4 data-ui="editor.captionsSection"></h4>' +
         '<p class="editor-note">' + escapeHtml(count ? ui('editor.captionsHave', { count }) : ui('editor.captionsNone')) + '</p>' +
-        '<div class="editor-buttons">' + (track ? '<button data-action="captions-edit" data-ui="cmd.captionsEdit"></button>' : '') +   // (round 23A)
+        '<div class="editor-buttons">' + (track ? '<button data-action="captions-edit" data-ui="cmd.captionsEdit"></button>' : '') +   //
         '<button data-action="captions" data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
         (track ? '<button data-action="captions-remove" data-ui="editor.captionsRemove"></button>' : '') + '</div>' +
         (track ? this.placeHtml(media) : '') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.captionsNote')) + '</p>';
     },
-    /** Caption place (round 22B): below the media (the default when it fits), the top or the bottom of the slide, kept as data-caption-place on the media; and the switch of the long-cue preview on the canvas. */
+    /** Caption place: below the media (the default when it fits), the top or the bottom of the slide, kept as data-caption-place on the media; and the switch of the long-cue preview on the canvas. */
     placeHtml(media) {
       const current = media.getAttribute('data-caption-place') || '';
       const option = (value, label) => '<option value="' + value + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>';
@@ -53510,7 +53536,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Edit captions… (Element tab of a video or sound that has captions; Insert menu; round 23A) ----
+  /* ---- Edit captions… (Element tab of a video or sound that has captions; Insert menu) ----
      A window lists every caption: its start, end and words, one row each. Words and times can be changed, a caption deleted,
      a new one added at the play time of the clip (the window has its own copy of the clip to play; the slide's own clip is not
      touched) and any caption played from its start (it stops at its end). The times are checked when you save: two times like
@@ -53813,7 +53839,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Languages of the slides (Round 25A; the page's side is deckLanguages, section 4b) ----
+  /* ---- Languages of the slides (the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
      element as data-tr-<code>. The language switcher in the top bar picks what the canvas, the slide list, the Slide tab's
      title and notes, the reading version and the pictures show. On the canvas (showOnCanvas) each text that can be translated
@@ -54081,19 +54107,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const code = this.code();
       if (!code) return scene;
       const copy = scene.cloneNode(true);
-      deckLanguages.showIn(copy, code, true);   // (each translated part keeps its language mark for the reading version, round 26B)
+      deckLanguages.showIn(copy, code, true);   // (each translated part keeps its language mark for the reading version)
       return copy;
     },
     /** A copy of the document with one language written into its slides and every other language (and the list) taken out. */
     bake(copy, code) {
       const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
       const shown = !!code && code !== original;
-      if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language (round 31B)
+      if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language
         copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
-        deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked: round 171)
+        deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked)
       }
       const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
@@ -54626,7 +54652,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Links between slides… (Slide menu, and All slides › Links between slides; round 19A) ----
+  /* ---- Links between slides… (Slide menu, and All slides › Links between slides) ----
      Every link in the file that jumps to a slide, one row each, in slide order: an agenda item (data-goto), a button or
      shape with a link (data-goto), a text link to a slide (<a href="#name">) and the end of an agenda chapter
      (data-until). A row says where the link is, what it says and which slide it goes to. A slide that is not there is
@@ -54769,7 +54795,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Pictures and media… (File menu, and All slides › Pictures and media; round 12A) ----
+  /* ---- Pictures and media… (File menu, and All slides › Pictures and media) ----
      Every file kept in the ASSETS block (pictures, videos, sounds) with its size in the file, its kind and the slides
      that use it (a click goes there and selects it), biggest first, the fonts as one line; files with the same data
      under two names (Merge duplicates) and files nothing uses (Remove unused; Save drops them too). Replace everywhere…
@@ -54824,9 +54850,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** What kind of file an element wants from its asset attribute: 'image', 'video', 'audio' or '' (any). */
     expectedKind(element, attribute) {
-      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language: round 171)
-      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration, round 24B)
-      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip, round 163)
+      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language)
+      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration)
+      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip)
       if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
       const tag = element.tagName.toLowerCase();
       return tag === 'img' ? 'image' : tag === 'video' ? 'video' : tag === 'audio' ? 'audio' : '';
@@ -54875,7 +54901,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       groups.forEach(group => { const keeper = this.keeperOf(group, uses); group.forEach(name => { if (name !== keeper) sameAs.set(name, keeper); }); });
       const unused = Object.keys(assets).filter(name => this.isUnused(uses.get(name)));
       const merges = this.mergeable(groups, uses);
-      const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller… (round 23B)
+      const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller…
       const mediaSize = Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0);
       const rows = Object.keys(assets).map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
       const rowHtml = ({ name, size }) => {
@@ -54920,6 +54946,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
         '<ul class="media-list">' + list + '</ul></div>';
       const box = this.grid.querySelector('.media-box');
+      this.wireList(box, assets);
+    },
+    /** The drawn list comes alive: its clicks, the file's size as Save writes it (worked out just after), the thumbnails of the rows on screen. */
+    wireList(box, assets) {
       box.addEventListener('click', event => this.onClick(event));
       // the size of the file as Save writes it (unused files left out), worked out just after the window shows
       setTimeout(() => {
@@ -55092,7 +55122,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('media.replaced' + (places === 1 ? 'One' : ''), { name, count: places }));
     },
   };
-  /* ---- Review copies (round 23B; the reviewer's side is reviewMode, section 22b) ----
+  /* ---- Review copies (the reviewer's side is reviewMode, section 22b) ----
      Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review
      comments…: the .json a reviewer downloaded. Each comment becomes an editor note (data-editor-note, the "Comment" field
      of the Element tab) on the element it names, or on the slide's first heading when that element is gone, written
@@ -55199,15 +55229,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
+  /* ---- Narration (the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
      slide names it in data-narration and its length in data-narration-length. While you record, Next click (or the Right arrow key)
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
      kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy.
-     Spoken by the computer (round 66): words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
+     Spoken by the computer: words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
      voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays.
-     Languages (round 171): when the deck has languages, a switch at the top picks the language the window works on; every change then
+     Languages: when the deck has languages, a switch at the top picks the language the window works on; every change then
      goes to that language's attributes (deckLanguages.narrationName: data-narration-tts-nl, ...). Translate the script fills the words
      box with the original's words translated on this computer (the browser's Translator); Keep these words keeps them. */
   const editorNarration = {
@@ -55819,7 +55849,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when a slide has a recorded narration without captions in some language: its notes are its transcript. */
     needsTranscript(scene) { return ['', ...editorLanguages.list().map(entry => entry.code)].some(code => scene.hasAttribute(deckLanguages.narrationName('data-narration', code)) && !scene.hasAttribute(deckLanguages.narrationName('data-narration-captions', code))); },
     /** A narrated copy (no notes): such a slide keeps its speaker notes as data-transcript, one line each ("@2 " in front: the line
-        belongs to click step 2), so the Transcript panel has words for it (round 28B); translated notes as data-transcript-<code> (round 171). */
+        belongs to click step 2), so the Transcript panel has words for it; translated notes as data-transcript-<code>. */
     bakeTranscripts(copy) {
       copy.querySelectorAll('section.scene').forEach(scene => {
         if (!this.needsTranscript(scene)) return;
@@ -55872,7 +55902,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Branching lessons in the editor (round 33B) ----
+  /* ---- Branching lessons in the editor ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
      the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
   const editorLesson = {
@@ -55909,7 +55939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { editor.edit(() => { if (value === '-') scene.removeAttribute('data-rejoin'); else scene.setAttribute('data-rejoin', value); }, { node: scene }); } finally { editor.nextLabel = null; }
     },
   };
-  /* ---- Pictures and media › Make smaller… (round 23B) ----
+  /* ---- Pictures and media › Make smaller… ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a
      smaller size: a largest width (1920, 2560 or as it is), a quality and a format (WebP, or JPEG with a picture that has see-through
      parts kept as PNG). The window shows each picture's size before and after and the total saving as the choices change;
@@ -56118,7 +56148,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return [kept.length ? ui('editor.importKept', { names: kept.join(', ') }) : '', again.length ? ui('editor.importPickAgain', { names: again.join(', ') }) : ''].filter(Boolean).join(' ');
     },
   };
-  /* ---- On-device AI (Chrome and Edge built-in AI, round 60A) ----
+  /* ---- On-device AI (Chrome and Edge built-in AI) ----
      The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,
      Proofreader, Translator and LanguageDetector. The same global names in Chrome (Gemini Nano) and Edge (its own small
      model). Nothing is sent anywhere: the browser downloads the model once (shared by every site), then it works offline.
@@ -56487,7 +56517,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); }
     },
   };
-  /* ---- Writing tools with the on-device AI (round 60A) ----
+  /* ---- Writing tools with the on-device AI ----
      On the words selected on the slide (or the whole selected text): Rewrite (shorter, clearer, more formal, more
      energetic), Write (a draft from a short instruction), Proofread (with the reasons); for the slide: a title, the key
      takeaway, a speaker notes draft; for a picture: alt text; for the deck: a summary slide, a handout summary. Each shows
@@ -57017,7 +57047,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(countText(chosen.length, 'ai.fixedOne', 'ai.fixed'));
     },
   };
-  /* ---- The layouts a "layout:" line of an outline asks for (round 53B) ----
+  /* ---- The layouts a "layout:" line of an outline asks for ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's
      title asks for one of these (outlineSlides.fitLayout checks that what the slide holds fits). Points of the form
      "Label: text" give a step its name, a milestone its time, a comparison its column and a chart its row. */
@@ -57161,7 +57191,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- The browser's own AI, behind one object (round 53B) ----
+  /* ---- The browser's own AI, behind one object ----
      Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the
      On-device AI window), so there is one way to find and start the AI. api: 'prompt' (LanguageModel), 'translator'
      (Translator), 'detector' (LanguageDetector). options.onProgress(share) follows a model download. */
@@ -57174,7 +57204,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     create(api, options) { return onDeviceAI.create(api, options); },
   };
 
-  /* ---- Slides from my notes, Translate the whole deck, the language check (round 53B) ----
+  /* ---- Slides from my notes, Translate the whole deck, the language check ----
      Slides from my notes: the Prompt API (Chrome: Gemini Nano, Edge: its own small model) answers with JSON that fits SCHEMA; toOutline
      writes it as an outline (with "layout:" lines) and the Slides from an outline window shows it for review: Insert is one undo step there.
      Long notes are read in parts (chunks). Translate the whole deck: the Translator API writes data-tr-<code> on every text
@@ -57547,7 +57577,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       show.onclick = () => { editor.closeDialog(); editorLanguages.use(target); };
     },
   };
-  /* ---- The AI assistant (Prompt API, Chrome and Edge, round 60A) ----
+  /* ---- The AI assistant (Prompt API, Chrome and Edge) ----
      1. Guide: a short system prompt made from the app: what a slide is, the layouts (name, kind, search words of the
         templates), the themes, the rules (short texts, one idea a slide, typography of en/nl/fr) and one example; the
         layout list is cut to what fits the model's input quota (measured with measureInputUsage).

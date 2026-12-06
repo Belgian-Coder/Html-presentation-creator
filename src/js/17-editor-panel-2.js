@@ -66,7 +66,7 @@
     mountLookPicture(body) {
       const tile = body.querySelector('[data-look="layout"]'), scene = this.selected;
       if (!tile || !scene) return;
-      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture, round 156)
+      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture)
         if (!tile.isConnected || this.selected !== scene) return;   // (the panel was drawn again, or another slide opened)
         tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
         scaleThumbnailsNow(tile);
@@ -85,8 +85,8 @@
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
-        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
-        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
+        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter
+        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker
         // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
@@ -96,7 +96,7 @@
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
-        editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
+        editorLesson.slideFieldHtml(scene) +   // Where extra help ends
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
     },
@@ -193,9 +193,9 @@
         this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
-        mediaInventory.panelHtml() +   // Pictures and media… (round 12A)
-        linkMap.panelHtml() +   // Links between slides… (round 19A)
-        editorTables.panelHtml() +   // Data tables… and Reusable blocks… (round 19B)
+        mediaInventory.panelHtml() +   // Pictures and media…
+        linkMap.panelHtml() +   // Links between slides…
+        editorTables.panelHtml() +   // Data tables… and Reusable blocks…
         editorTools.findReplaceHtml() +
         editorTools.checkHtml() +   // ✓ Check the presentation
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.deckNote', { id: deckElement.getAttribute('data-deck-id') || '' })) + '</p>';
@@ -204,12 +204,12 @@
     notesToText(scene) {
       const notes = scene.querySelector(':scope > .speaker-notes');
       if (!notes) return '';
-      const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes, round 25A)
+      const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes)
       if (inLanguage) return inLanguage.join('\n');
       return Array.from(notes.querySelectorAll('p, li')).map(line => (line.hasAttribute('data-note-step') ? line.getAttribute('data-note-step') + ': ' : '') + line.textContent.trim()).join('\n');
     },
     textToNotes(scene, text) {
-      if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation, round 25A)
+      if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
       let notes = scene.querySelector(':scope > .speaker-notes');
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       if (!lines.length) { if (notes) notes.remove(); return; }
@@ -217,7 +217,7 @@
         notes = this.model.createElement('aside');
         notes.className = 'speaker-notes';
         scene.append(this.model.createTextNode('  '), notes, this.model.createTextNode('\n    '));
-        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation, round 25A)
+        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation)
       }
       notes.textContent = '';
       lines.forEach(line => {
@@ -247,45 +247,7 @@
       const scene = this.selected;
       if (input.hasAttribute('data-route-slide') && scene) { editorRoutes.setSlide(Number(input.getAttribute('data-route-slide')), scene.getAttribute('data-name'), input.checked); return; }   // In versions (editorRoutes)
       if (input.dataset.slideField && scene) {
-        const field = input.dataset.slideField;
-        const value = input.type === 'checkbox' ? input.checked : input.value;
-        if (field === 'name') {
-          const name = String(value).trim().toLowerCase();
-          const taken = name !== scene.getAttribute('data-name') && this.modelScenes().some(other => other.getAttribute('data-name') === name);
-          if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || taken) { showToast(ui(taken ? 'editor.nameTaken' : 'editor.badName')); this.renderPanel(); return; }
-          const oldName = scene.getAttribute('data-name');
-          this.edit(() => {
-            scene.setAttribute('data-name', name);
-            this.renameLinks(oldName, name);
-          }, { node: scene });
-        } else if (field === 'estimate') {
-          const seconds = parseMinutesSeconds(value);
-          if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
-          this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
-          const times = storage.read(CONFIG.storageKeys.estimates) || {};
-          if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
-            delete times[scene.getAttribute('data-name')];
-            storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
-          }
-        } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
-        else if (field === 'transitionSpeed') {
-          this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
-          editorLayers.previewTransition();   // you see it at once (section 20)
-        }
-        else if (field === 'advance') {   // Moves on by itself after … seconds (section 8)
-          const seconds = Math.round(Number(value));
-          this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
-        }
-        else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
-        else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker (round 27B)
-        else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide (round 34B)
-        else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay (round 34B)
-        else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends (round 33B)
-        else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
-        else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
-        else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
-        else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
-        else if (field === 'notes') this.edit(() => this.textToNotes(scene, value), { node: scene });
+        this.onSlideFieldChange(input, scene);
       } else if (input.dataset.logoField) {
         editorLayers.setLogo(input);
       } else if (input.hasAttribute('data-copy-all')) {   // Copy to other slides: all of them, or none
@@ -296,45 +258,91 @@
       } else if (input.hasAttribute('data-copy-slide')) {   // (kept outside the panel: a redraw keeps the ticks)
         if (input.checked) editorTools.copyToTicked.add(input.getAttribute('data-copy-slide')); else editorTools.copyToTicked.delete(input.getAttribute('data-copy-slide'));
       } else if (input.dataset.deckField) {
-        const field = input.dataset.deckField;
-        if (field === 'title') { this.edit(() => { this.model.title = input.value; }); return; }
-        const deckElement = this.model.getElementById('deck');
-        if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }   // self-running: after the last slide, the first again (section 8)
-        if (field === 'smartTransitions') { this.edit(() => deckElement.toggleAttribute('data-smart-transitions', input.checked)); return; }   // a slide without a transition gets one from its context (section 8)
-        if (field === 'fontHeadings' || field === 'fontText') {   // All slides › Fonts: every title, or all running text (css/05)
-          const name = field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text';
-          this.edit(() => { if (DECK_FONTS.some(([value]) => value === input.value) && input.value) deckElement.setAttribute(name, input.value); else deckElement.removeAttribute(name); });
-          return;
-        }
-        if (field === 'textScale') {   // All slides › Text size: bigger for a classroom or a large room
-          this.edit(() => { if (['bigger', 'biggest'].includes(input.value)) deckElement.setAttribute('data-text-scale', input.value); else deckElement.removeAttribute('data-text-scale'); });
-          editorCommands.checkOverflow();
-          return;
-        }
-        if (field === 'progressLine') {   // a thin bar that grows with the talk (section 7)
-          this.edit(() => { if (['top', 'bottom'].includes(input.value)) deckElement.setAttribute('data-progress-line', input.value); else deckElement.removeAttribute('data-progress-line'); });
-          return;
-        }
-        if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
-          this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
-          this.renderAll();
-          return;
-        }
-        if (field === 'footer' || field === 'footerText') {   // a footer on every slide (section 7)
-          const attribute = field === 'footer' ? 'data-footer' : 'data-footer-text', value = input.value.trim();
-          this.edit(() => { if (value) deckElement.setAttribute(attribute, value); else deckElement.removeAttribute(attribute); });
-          this.renderAll();
-          return;
-        }
-        const property = field === 'stagger' ? '--reveal-stagger' : '--scene-enter-delay';
-        const ms = clamp(parseInt(input.value, 10) || 0, 0, 3000);
-        this.edit(() => {
-          const rest = (deckElement.getAttribute('style') || '').split(';').map(part => part.trim()).filter(part => part && !part.startsWith(property));
-          rest.push(property + ': ' + ms + 'ms');
-          deckElement.setAttribute('style', rest.join('; '));
-        });
+        this.onDeckFieldChange(input);
       } else if (!editorTools.onPanelChange(event)) {
         editorCanvas.onPanelChange(event);
       }
+    },
+    /** A field of the Slide tab changed (data-slide-field): its name, time, title, transition, speaker, cues and the rest, one undo step each. */
+    onSlideFieldChange(input, scene) {
+      const field = input.dataset.slideField;
+      const value = input.type === 'checkbox' ? input.checked : input.value;
+      if (field === 'name') {
+        const name = String(value).trim().toLowerCase();
+        const taken = name !== scene.getAttribute('data-name') && this.modelScenes().some(other => other.getAttribute('data-name') === name);
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || taken) { showToast(ui(taken ? 'editor.nameTaken' : 'editor.badName')); this.renderPanel(); return; }
+        const oldName = scene.getAttribute('data-name');
+        this.edit(() => {
+          scene.setAttribute('data-name', name);
+          this.renameLinks(oldName, name);
+        }, { node: scene });
+      } else if (field === 'estimate') {
+        const seconds = parseMinutesSeconds(value);
+        if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
+        this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
+        const times = storage.read(CONFIG.storageKeys.estimates) || {};
+        if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
+          delete times[scene.getAttribute('data-name')];
+          storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
+        }
+      } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
+      else if (field === 'transitionSpeed') {
+        this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
+        editorLayers.previewTransition();   // you see it at once (section 20)
+      }
+      else if (field === 'advance') {   // Moves on by itself after … seconds (section 8)
+        const seconds = Math.round(Number(value));
+        this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
+      }
+      else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
+      else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker
+      else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide
+      else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay
+      else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends
+      else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
+      else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
+      else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
+      else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
+      else if (field === 'notes') this.edit(() => this.textToNotes(scene, value), { node: scene });
+    },
+    /** A field of the All slides tab changed (data-deck-field): the title, looping, fonts, text size, progress line, number format, footer, timings. */
+    onDeckFieldChange(input) {
+      const field = input.dataset.deckField;
+      if (field === 'title') { this.edit(() => { this.model.title = input.value; }); return; }
+      const deckElement = this.model.getElementById('deck');
+      if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }   // self-running: after the last slide, the first again (section 8)
+      if (field === 'smartTransitions') { this.edit(() => deckElement.toggleAttribute('data-smart-transitions', input.checked)); return; }   // a slide without a transition gets one from its context (section 8)
+      if (field === 'fontHeadings' || field === 'fontText') {   // All slides › Fonts: every title, or all running text (css/05)
+        const name = field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text';
+        this.edit(() => { if (DECK_FONTS.some(([value]) => value === input.value) && input.value) deckElement.setAttribute(name, input.value); else deckElement.removeAttribute(name); });
+        return;
+      }
+      if (field === 'textScale') {   // All slides › Text size: bigger for a classroom or a large room
+        this.edit(() => { if (['bigger', 'biggest'].includes(input.value)) deckElement.setAttribute('data-text-scale', input.value); else deckElement.removeAttribute('data-text-scale'); });
+        editorCommands.checkOverflow();
+        return;
+      }
+      if (field === 'progressLine') {   // a thin bar that grows with the talk (section 7)
+        this.edit(() => { if (['top', 'bottom'].includes(input.value)) deckElement.setAttribute('data-progress-line', input.value); else deckElement.removeAttribute('data-progress-line'); });
+        return;
+      }
+      if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
+        this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
+        this.renderAll();
+        return;
+      }
+      if (field === 'footer' || field === 'footerText') {   // a footer on every slide (section 7)
+        const attribute = field === 'footer' ? 'data-footer' : 'data-footer-text', value = input.value.trim();
+        this.edit(() => { if (value) deckElement.setAttribute(attribute, value); else deckElement.removeAttribute(attribute); });
+        this.renderAll();
+        return;
+      }
+      const property = field === 'stagger' ? '--reveal-stagger' : '--scene-enter-delay';
+      const ms = clamp(parseInt(input.value, 10) || 0, 0, 3000);
+      this.edit(() => {
+        const rest = (deckElement.getAttribute('style') || '').split(';').map(part => part.trim()).filter(part => part && !part.startsWith(property));
+        rest.push(property + ': ' + ms + 'ms');
+        deckElement.setAttribute('style', rest.join('; '));
+      });
     },
 

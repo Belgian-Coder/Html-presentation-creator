@@ -1,7 +1,7 @@
 //@ Section 17: mediaShrink (make pictures smaller) and editorHeldImports.
 //@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS (from 17-editor-links-media, 03-helpers, 17-editor-core, 03c-interface, 15-images, 02-state)
 //@ where: editor-only
-  /* ---- Pictures and media › Make smaller… (round 23B) ----
+  /* ---- Pictures and media › Make smaller… ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a
      smaller size: a largest width (1920, 2560 or as it is), a quality and a format (WebP, or JPEG with a picture that has see-through
      parts kept as PNG). The window shows each picture's size before and after and the total saving as the choices change;

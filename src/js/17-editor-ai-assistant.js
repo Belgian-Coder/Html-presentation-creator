@@ -1,7 +1,7 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…): a guide made from the app itself, answers as checked actions, a self-check loop with Check my slides, Apply as one undo step.
 //@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES (from 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages)
 //@ where: editor-only
-  /* ---- The AI assistant (Prompt API, Chrome and Edge, round 60A) ----
+  /* ---- The AI assistant (Prompt API, Chrome and Edge) ----
      1. Guide: a short system prompt made from the app: what a slide is, the layouts (name, kind, search words of the
         templates), the themes, the rules (short texts, one idea a slide, typography of en/nl/fr) and one example; the
         layout list is cut to what fits the model's input quota (measured with measureInputUsage).

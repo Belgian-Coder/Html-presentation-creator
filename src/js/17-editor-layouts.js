@@ -23,11 +23,11 @@
   const watchedThumbnailLists = new WeakSet();
   function scaleThumbnailsNow(container) {
     const boxes = [];
-    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass, round 30A)
+    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass)
       const stage = box.querySelector(':scope > .editor-thumb-stage');
       if (stage) boxes.push([stage, box]);
     }));
-    const layoutWidths = new Map();   // (+ Slide: its layout tiles share one column width, so one shown tile per grid is measured, round 156)
+    const layoutWidths = new Map();   // (+ Slide: its layout tiles share one column width, so one shown tile per grid is measured)
     boxes.forEach(item => {
       const box = item[1], layout = box.closest('button[data-action="add-template"]'), grid = layout && layout.closest('.editor-template-grid');
       if (!grid) { item[1] = box.clientWidth; return; }   // (every width first, then the writes: the page is laid out once, not once a picture)
@@ -43,13 +43,13 @@
     scaleThumbnailsNow(container);
     if (thumbnailResize && !watchedThumbnailLists.has(container)) { watchedThumbnailLists.add(container); thumbnailResize.observe(container); }
   }
-  /** scaleThumbnails in the next frame, before it is painted: a window just built is laid out once, not once more for its pictures (round 156). */
+  /** scaleThumbnails in the next frame, before it is painted: a window just built is laid out once, not once more for its pictures. */
   function scaleThumbnailsSoon(container) {
     if (!container || container.scaleFrame) return;
     container.scaleFrame = requestAnimationFrame(() => { container.scaleFrame = 0; scaleThumbnails(container); });
   }
 
-  /* ---- The pictures of the slide list (round 30A) ----
+  /* ---- The pictures of the slide list ----
      All boxes of the list have one width, so ONE box is measured (reading every box would make the browser lay out the lines it
      skips while they are out of view: content-visibility in the editor CSS). Only the pictures built now are scaled; a changed
      width scales all again. A cover title is fitted when its line is first shown (contentvisibilityautostatechange). */
@@ -60,7 +60,7 @@
   function scaleSlideList(list, freshStages, measure) {
     if (!list) return;
     let width = slideListWidths.get(list) || 0;
-    if (!width && !measure) {   // (not measured yet, e.g. the editor opening: in the next frame, when the page is laid out anyway, round 169)
+    if (!width && !measure) {   // (not measured yet, e.g. the editor opening: in the next frame, when the page is laid out anyway)
       if (!list.scaleFrame) list.scaleFrame = requestAnimationFrame(() => { list.scaleFrame = 0; scaleSlideList(list, [], true); });
       return;
     }
@@ -108,7 +108,7 @@
   /** The sliding mark of a segmented row (css .editor-segments::before) goes to its chosen button; a row that changes size puts it right again. */
   function placeSegmentMark(row, laidOut) {
     if (!row.markWatch && typeof ResizeObserver === 'function') { row.markWatch = new ResizeObserver(() => placeSegmentMark(row, true)); row.markWatch.observe(row); }
-    if (!laidOut) {   // (measured in the next frame, when the page is laid out anyway: a dialog just built is not laid out twice, round 156)
+    if (!laidOut) {   // (measured in the next frame, when the page is laid out anyway: a dialog just built is not laid out twice)
       if (!row.markFrame) row.markFrame = requestAnimationFrame(() => { row.markFrame = 0; placeSegmentMark(row, true); });
       return;
     }
@@ -119,7 +119,7 @@
     requestAnimationFrame(() => row.classList.add('is-placed'));   // (the first place is taken without a slide)
   }
   /* ---- + Slide: a live preview of a layout ----
-     Only the layout's ▶ Preview button plays it (round 32A: moving over the tiles keeps them still): its thumbnail plays a live copy with the
+     Only the layout's ▶ Preview button plays it (moving over the tiles keeps them still): its thumbnail plays a live copy with the
      entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
      holds 2 s and starts again. ■ Stop (or leaving the tile with the keyboard) puts the still thumbnail back. One at a time. The copy is a clone of
      the layout: the deck's own slides, the editor's model and the saved file are never touched. With reduced motion ▶ Preview shows the
@@ -138,7 +138,7 @@
       grid.layoutPreviewWatched = true;
       const tileOf = node => node && node.closest && (node.closest('.layout-tile') || node.closest('button[data-action="add-template"]'));
       const buttonOf = event => { const tile = tileOf(event.target), button = tile && (tile.matches('button') ? tile : tile.querySelector('button[data-action="add-template"]')); return button && grid.contains(button) ? button : null; };
-      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). Moving the pointer or the keyboard over the tiles plays nothing (round 32A)
+      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). Moving the pointer or the keyboard over the tiles plays nothing
       grid.addEventListener('click', event => {
         const pill = event.target.closest && event.target.closest('.layout-preview-pill');
         const button = pill && buttonOf(event);
