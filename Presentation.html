@@ -5925,6 +5925,11 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .layout-tile:is(:hover, :focus-within) > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 40%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 5%, var(--color-surface)); box-shadow: var(--shadow-pop); }
 .layout-tile:is(:hover, :focus-within) .editor-thumb { scale: 1.03; box-shadow: var(--shadow-pop); }
 .layout-tile[hidden] { display: none; }
+/* a layout of words only carries a sign of what it is (js 17 layoutGlyphHtml), in the theme's accent, in the empty lower right of its picture */
+.layout-glyph { position: absolute; right: 6%; bottom: 9%; width: 21%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
+.layout-glyph svg { width: 52%; height: 52%; }
+.layout-glyph text { fill: currentColor; font: 700 26px/1 var(--font-display); }
+.is-previewing .layout-glyph { display: none; }
 .layout-tile.is-suggested > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 70%, transparent); }   /* (+ Slide: the layout most likely next, 17 layoutFinder.suggestion) */
 .layout-suggested-tag { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-background); background: var(--color-text); pointer-events: none; }
 .layout-suggested-tag[hidden] { display: none; }
@@ -6195,19 +6200,20 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
 /* New presentation: the starters (17 openNewDialog): the line under a name */
 .editor-template-grid .editor-starter-info { opacity: .7; font-size: .85em; }
-/* New presentation (js/17 openNewDialog): each starter is a small stack of its slides, with a lift and glow; the pointer on one pages through them */
+/* New presentation (js/17 openNewDialog): each starter is a fan of three of its slides; the pointer on one spreads the fan */
 .editor-template-grid.is-starters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 4px 4px 10px; }
-.editor-template-grid.is-starters .starter-tile { position: relative; gap: 10px; padding: 20px 20px 14px 12px; isolation: isolate; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+.editor-template-grid.is-starters .starter-tile { position: relative; gap: 8px; padding: 14px 16px 14px; isolation: isolate; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 45ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .editor-template-grid.is-starters .starter-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-text) 28%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); box-shadow: 0 14px 32px -12px rgb(0 0 0 / .45); }   /* (a neutral lift; the accent ring is for the keyboard alone) */
 .editor-template-grid.is-starters .starter-tile:focus-visible:not(.is-first-focus) { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 2px; }
 .editor-template-grid.is-starters .starter-tile.is-first-focus:focus-visible { outline: none; }   /* (the focus the window put there when it opened: the calm lift, not a keyboard ring) */
-.is-starters .starter-tile .editor-thumb { position: relative; border-radius: var(--r-sm); box-shadow: var(--shadow-pop); }
-.is-starters .starter-tile:not(.is-blank)::before, .is-starters .starter-tile:not(.is-blank)::after { content: ""; position: absolute; z-index: -1; left: 12px; right: 20px; top: 20px; aspect-ratio: 16 / 9; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-surface) 90%, var(--color-text)); border: 1px solid var(--color-line); transition: translate var(--motion-base) var(--ease-out), rotate var(--motion-base) var(--ease-out); }
-.is-starters .starter-tile::before { translate: 8px -8px; }
-.is-starters .starter-tile::after { translate: 16px -16px; opacity: .6; }
-.is-starters .starter-tile:is(:hover, :focus-visible)::before { translate: 10px -9px; rotate: 1.5deg; }
-.is-starters .starter-tile:is(:hover, :focus-visible)::after { translate: 19px -16px; rotate: 3deg; }
+.starter-fan { display: grid; place-items: center; aspect-ratio: 16 / 7.4; }
+.starter-fan > .editor-thumb { grid-area: 1 / 1; width: 60%; z-index: calc(3 - var(--at)); box-shadow: 0 8px 22px -8px rgb(0 0 0 / .55); transform-origin: 50% 90%; transition: transform var(--motion-slow) var(--ease-out); }
+.starter-fan > .editor-thumb:nth-child(2) { transform: translate(-36%, 5%) rotate(-8deg) scale(.92); }
+.starter-fan > .editor-thumb:nth-child(3) { transform: translate(36%, 5%) rotate(8deg) scale(.92); }
+.starter-tile:is(:hover, :focus-visible) .starter-fan > .editor-thumb:nth-child(1) { transform: translateY(-5%) scale(1.04); }
+.starter-tile:is(:hover, :focus-visible) .starter-fan > .editor-thumb:nth-child(2) { transform: translate(-42%, 4%) rotate(-10deg) scale(.92); }
+.starter-tile:is(:hover, :focus-visible) .starter-fan > .editor-thumb:nth-child(3) { transform: translate(42%, 4%) rotate(10deg) scale(.92); }
 .is-starters .starter-tile.is-blank { border-style: dashed; }
 .editor-template-grid.is-starters .starter-tile.is-blank:is(:hover, :focus-visible) { border-style: solid; }   /* (Blank: the same neutral lift, its edge solid) */
 .is-starters .starter-name { font-weight: 700; font-size: var(--fs-base); }
@@ -6356,15 +6362,20 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (prefers-reduced-motion: reduce) { .editor-saved-pulse { animation: saved-pulse-plain 1.6s linear forwards; } @keyframes saved-pulse-plain { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
 
 /* ==== New presentation (js 17 openNewDialog): the theme strip over the starters, and the how-to-start window ==== */
-.starter-themes { grid-column: 1 / -1; display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); align-items: center; gap: 8px; padding: 2px 4px 6px; }
-.starter-themes-label { grid-row: span 2; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }   /* (beside both rows: five themes a row, none alone on a line) */
-.editor .starter-themes .starter-swatch { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; padding: 3px 10px 3px 3px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); cursor: pointer; }
-.editor .starter-themes .starter-swatch::before { content: ""; flex: none; width: 30px; height: 20px; border-radius: var(--r-sm); background: linear-gradient(135deg, var(--sw-back) 0 62%, var(--sw-accent) 62% 100%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
-.editor .starter-themes .starter-swatch::after { content: attr(data-theme); white-space: nowrap; }   /* (the theme's name shows beside its colours: 17 New presentation) */
-.editor .starter-themes .starter-swatch:hover { border-color: var(--color-text-muted); }
-.editor .starter-themes .starter-swatch:is([aria-checked="true"], [aria-pressed="true"]) { border-color: var(--color-text); outline: none; }
-.editor .starter-themes .starter-swatch:focus-visible { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 2px; }   /* (the keyboard's place among the themes keeps its ring) */
-.editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 10px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
+.starter-themes { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 2px 4px 6px; }
+.starter-themes-label { flex: none; min-width: 9ch; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }
+.starter-theme-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 8px; }
+.editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
+.starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
+.starter-swatch .gallery-demo.gallery-theme > b { font-size: 1rem; }
+.starter-swatch .gallery-theme > span { right: 6px; bottom: 5px; }
+.starter-swatch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .starter-themes .starter-swatch:hover .gallery-demo { translate: 0 -2px; }
+.editor .starter-themes .starter-swatch[aria-checked="true"] { color: var(--color-text); font-weight: 600; }
+.editor .starter-themes .starter-swatch[aria-checked="true"] .gallery-demo { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text); }
+.editor .starter-themes .starter-swatch:focus-visible { outline: none; }
+.editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 5px; }   /* (the keyboard's place among the themes keeps its ring) */
+.editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
 .editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
 .reading-box .new-file-note { font-size: var(--fs-md); }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
@@ -6755,7 +6766,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 @keyframes welcome-twinkle { 50% { transform: scale(1.5) rotate(20deg); opacity: .6; } }
 .welcome-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; text-align: left; }
 .editor .welcome-tile { display: grid; align-content: start; gap: 4px; padding: 14px; height: auto; border-radius: var(--r-lg); text-align: left; background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(.25s + var(--n) * 70ms); }
-.editor .welcome-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: var(--shadow-pop); }
+.editor .welcome-tile:hover { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: var(--shadow-pop); }
+.editor .welcome-tile:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }   /* (the keyboard: the editor's one ring, no second accent edge) */
 .welcome-tile > .ic { width: 20px; height: 20px; padding: 8px; margin-bottom: 6px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .welcome-tile > b { font-size: var(--fs-base); }
 .welcome-tile > small { color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; white-space: normal; }
@@ -6766,6 +6778,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach-ring { position: absolute; z-index: 91; pointer-events: none; border-radius: var(--r-lg); box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px 2px color-mix(in srgb, var(--color-accent) 45%, transparent); animation: tour-fade var(--motion-slow) var(--ease-out), tour-ring 2.2s var(--ease-out) infinite; }
 .editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: var(--shadow-pop); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-coach.is-above { --ui-shift: -8px; }
+.editor-coach::before { content: ""; position: absolute; left: calc(var(--arrow, 24px) - 6px); top: -7px; width: 12px; height: 12px; rotate: 45deg; background: inherit; border: inherit; border-right: 0; border-bottom: 0; border-radius: 3px 0 0; }   /* the small arrow to the part */
+.editor-coach.is-above::before { top: auto; bottom: -7px; rotate: 225deg; }
+.editor-coach.is-right::before { left: -7px; top: calc(var(--arrow, 24px) - 6px); rotate: -45deg; }
+.editor-coach .coach-dots { display: flex; gap: 5px; }
+.editor-coach .coach-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 25%, transparent); transition: width var(--motion-base) var(--ease-out); }
+.editor-coach .coach-dots i.is-on { width: 16px; background: var(--color-accent); }
 .editor-coach p { margin: 0 0 10px; line-height: 1.45; }
 .editor-coach > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: var(--fs-sm); }
@@ -14763,8 +14781,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.coachChange": "Click anything on the slide, then change it here.",
   "welcome.coachPlay": "Press play to see it the way your audience will.",
   "welcome.coachCount": "{step} of {total}",
-  "welcome.coachHide": "Hide these tips",
-  "welcome.coachNext": "Got it",
+  "welcome.coachHide": "Skip",
+  "welcome.coachNext": "Next",
+  "welcome.coachDone": "Done",
   "cmd.tourSkip": "Skip the tour",
   "cmd.tourBack": "Back",
   "cmd.tourNext": "Next",
@@ -15422,6 +15441,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hint.fullscreen": "full screen",
   "hint.allKeys": "all keys",
   "hint.swipe": "Swipe left or right to move between slides",
+  "hint.edit": "edit",
+  "hint.present": "present",
   "editor.undidMany": "Undone {count} changes: {what}",
   "editor.sectionDeckPlay": "Footer, timing and progress",
   "cmd.boxBorder": "Border and space inside…",
@@ -16508,6 +16529,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hint.fullscreen": "volledig scherm",
 "hint.allKeys": "alle toetsen",
 "hint.swipe": "Veeg naar links of rechts om van dia te wisselen",
+"hint.edit": "bewerken",
+"hint.present": "presenteren",
 "chart.kindPie": "Ring (delen van een geheel)",
 "chart.kindStacked": "Gestapelde staven",
 "chart.kindStacked100": "100% gestapelde staven",
@@ -17930,6 +17953,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hint.fullscreen": "plein écran",
 "hint.allKeys": "toutes les touches",
 "hint.swipe": "Balayez vers la gauche ou la droite pour changer de diapositive",
+"hint.edit": "modifier",
+"hint.present": "présenter",
 "chart.kindPie": "Anneau (parts d’un tout)",
 "chart.kindStacked": "Barres empilées",
 "chart.kindStacked100": "Barres empilées à 100 %",
@@ -48640,57 +48665,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
-        Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
+        Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
     openNewDialog() {
       const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
       this.starterTheme = '';
       const grid = dialog.querySelector('.editor-template-grid');
-      const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
+      const assets = this.modelAssets(), specs = this.starters();
       grid.innerHTML = '';
       grid.classList.add('is-starters');
-      const show = (button, scene) => {   // the picture on a tile: this slide, faded in
-        const stage = button.querySelector('.editor-thumb-stage');
-        stage.replaceChildren(editorCanvas.stillCopyOf(scene, assets));
-        fitHeroTitles(stage);
-        if (!motion.reduced) stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      const fans = new Map();   // (language and starter -> the still copies of its fan: made once; another theme only fits the titles again)
+      const show = (tile, scenes) => {   // a tile's fan: the front picture now, the two behind it just after the first paint
+        const key = this.starterLang + ' ' + tile.dataset.starter, copies = fans.get(key) || [], stages = tile.querySelectorAll('.editor-thumb-stage');
+        fans.set(key, copies);
+        const fill = at => { copies[at] = copies[at] || editorCanvas.stillCopyOf(scenes[at], assets); stages[at].replaceChildren(copies[at]); fitHeroTitles(stages[at]); };
+        fill(0);
+        if (stages.length > 1) requestAnimationFrame(() => setTimeout(() => { for (let at = 1; at < stages.length; at++) runSafely('starter fan', () => fill(at)); }));
       };
+      const fanOf = (id, scenes) => (id ? this.starterFanPicks((specs[id] || []).map(spec => spec.layout), specs) : [0]).map(at => scenes[at]).filter(Boolean);
       const add = (id, scenes, label, info) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
         button.dataset.starter = id;
         button.className = 'starter-tile' + (id ? '' : ' is-blank');
         button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
-        if (scenes.length > 1) { button.dataset.preview = id; decks.set(id, scenes); }
-        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="starter-name"></span><span class="editor-starter-info"></span>';
+        const fan = fanOf(id, scenes);
+        button.innerHTML = '<div class="starter-fan">' + fan.map((scene, at) => '<div class="editor-thumb still-slide" style="--at:' + at + '"><div class="editor-thumb-stage"></div></div>').join('') + '</div><span class="starter-name"></span><span class="editor-starter-info"></span>';
         button.querySelector('.starter-name').textContent = label;
         button.querySelector('.editor-starter-info').textContent = info;
         button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: label, info }));
         grid.appendChild(button);
-        show(button, scenes[0]);
+        show(button, fan);
       };
       let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
       const strip = document.createElement('div');
       strip.className = 'starter-themes';
       strip.setAttribute('role', 'radiogroup');   // (one Tab stop; the arrows choose: a roving tabindex)
       strip.setAttribute('aria-label', ui('editor.starterThemes'));
-      strip.innerHTML = '<span class="starter-themes-label"></span>';
+      strip.innerHTML = '<span class="starter-themes-label"></span><div class="starter-theme-list"></div>';
       strip.firstChild.textContent = ui('editor.starterThemes');
-      const names = themeLibrary.usableNames(), current = colorSettings.activeThemeName() || '';   // (the theme in use shows chosen)
+      const list = strip.lastChild, names = themeLibrary.usableNames(), current = colorSettings.activeThemeName() || '';   // (the theme in use shows chosen)
       names.forEach(name => {
-        const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name));
         const swatch = document.createElement('button');
         swatch.type = 'button';
         swatch.className = 'starter-swatch';
         swatch.dataset.theme = name;
-        swatch.title = name;
         swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name }));
         swatch.setAttribute('role', 'radio');
         swatch.setAttribute('aria-checked', String(name === current));
-        swatch.tabIndex = (names.includes(current) ? name === current : strip.children.length === 1) ? 0 : -1;
-        swatch.style.setProperty('--sw-back', isHexColor(colors['--color-background']) ? colors['--color-background'] : '#222');
-        swatch.style.setProperty('--sw-accent', isHexColor(colors['--color-accent']) ? colors['--color-accent'] : '#2bb');
-        swatch.style.setProperty('--sw-text', isHexColor(colors['--color-text']) ? colors['--color-text'] : '#eee');
-        strip.appendChild(swatch);
+        swatch.tabIndex = (names.includes(current) ? name === current : !list.children.length) ? 0 : -1;
+        swatch.innerHTML = themeLibrary.demoHtml(themeLibrary.colorsOf(name)) + '<span class="starter-swatch-name"></span>';   // (a mini slide in the theme's colours and font, its name under it)
+        swatch.lastChild.textContent = themeLibrary.labelOf(name);
+        list.appendChild(swatch);
       });
       if (names.length > 1) grid.appendChild(strip);
       // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
@@ -48739,7 +48764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
         if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
         strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
-        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : blank); });
+        grid.querySelectorAll('.starter-tile .editor-thumb-stage').forEach(stage => fitHeroTitles(stage));   // (the pictures follow the theme's colours by themselves; its fonts fit the titles again)
         this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
       });
       strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
@@ -48757,15 +48782,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
       let blank = title ? blankScene() : null;
       if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
-      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every picture again, in it
+      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
         const id = tile.dataset.starter;
-        if (!id) { blank = blankScene(); show(tile, blank); return; }
-        const scenes = this.starterScenes(this.model, id);
-        if (!scenes.length) return;
-        if (scenes.length > 1) decks.set(id, scenes);
-        show(tile, scenes[0]);
+        if (!id) { blank = blankScene(); show(tile, [blank]); return; }
+        show(tile, fanOf(id, this.starterScenes(this.model, id)));
       }));
-      Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
+      Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
         const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
@@ -48778,16 +48800,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
         first.focus({ preventScroll: true });
       }
-      if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
-        grid.hasPaging = true;
-        grid.stopPaging = watchGalleryPreview(grid, tile => {
-          if (motion.reduced || !grid.classList.contains('is-starters')) return null;
-          const scenes = grid.starterDecks.get(tile.dataset.starter);
-          let at = 0;
-          const timer = setInterval(() => { at = (at + 1) % scenes.length; show(tile, scenes[at]); }, 1100);
-          return () => { clearInterval(timer); if (at) show(tile, scenes[0]); };
-        });
-      }
+    },
+    /** The slides of a starter's fan (indexes in `layouts`, its layouts in order): the first, then the two whose layouts the fewest starters use
+        (a title, a list, a chapter page, a pause or a QR code never: every starter has those). */
+    starterFanPicks(layouts, starters) {
+      const plain = ['title', 'title-bullets', 'bullets', 'section', 'break', 'qr'];
+      const users = layout => Object.values(starters).filter(slides => slides.some(spec => spec && spec.layout === layout)).length;
+      const picks = layouts.map((layout, at) => [at, users(layout)]).filter(([at]) => at && !plain.includes(layouts[at]) && layouts.indexOf(layouts[at]) === at);
+      return [0].concat(picks.sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, 2).map(([at]) => at));
     },
     /** The starters of the STARTERS block: { name: [ { layout, title, secs, texts, tip } ] }. */
     starters() {
@@ -50021,8 +50041,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const button = document.createElement('button');
         button.dataset.action = 'add-template';
         button.dataset.template = name;
-        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
-        button.querySelector('span').textContent = label;
+        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' + layoutGlyphHtml(name) + '</div><span></span>';
+        button.querySelector(':scope > span').textContent = label;
         button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
         pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
         button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does; round 32A)
@@ -50174,7 +50194,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
       const grid = dialog.querySelector('.editor-template-grid');
-      if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
       const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes, written before the window goes)
       grid.whenClosed = null;
       const back = closed ? closed() : null;   // (it may answer where the keyboard goes: the panel was drawn again)
@@ -50758,6 +50777,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Every small slide picture in `container` scaled to the width of its box. */
   /** The categories of the layouts in + Slide, in their order (data-category on a template; none: mine). */
   const TEMPLATE_CATEGORIES = ['basics', 'text', 'numbers', 'diagrams', 'compare', 'media', 'audience', 'special', 'mine'];
+  /** + Slide: the layouts that are only words get a sign of what they are on their picture, so they are told apart at a glance (an icon name, or one character). */
+  const LAYOUT_GLYPHS = { '': 'plus', 'template-section': 'bookmark', 'template-quote': '“', 'template-question': '?', 'template-break': 'clock', 'template-big-number': '%' };
+  /** The sign of a layout as HTML ('' when it has a picture of its own). */
+  function layoutGlyphHtml(name) {
+    const glyph = LAYOUT_GLYPHS[name];
+    if (!glyph) return '';
+    return '<i class="layout-glyph" aria-hidden="true">' + (glyph.length === 1 ? '<svg viewBox="0 0 24 24"><text x="12" y="21" text-anchor="middle">' + escapeHtml(glyph) + '</text></svg>' : uiIcon(glyph)) + '</i>';
+  }
 
   /* (the scale is set on the picture's stage itself: a fixed --thumb-scale in the CSS for that stage would win over one
      inherited from its box, and the slide would be cut off on the right instead of shrunk, e.g. in two columns on a phone.
@@ -75026,7 +75053,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
-      layer.querySelector('.welcome-tile[data-welcome="continue"]').focus({ preventScroll: true });
+      layer.querySelector('.welcome-tile[data-welcome="template"]').focus({ preventScroll: true });   // (the first choice, with the editor's usual ring)
     },
     /** Takes the start screen away. */
     end() {
@@ -75036,7 +75063,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (hadFocus) this.focusSlide();
     },
 
-    /** Coach mark `index`: a ring on the part and a small bubble beside it; a part that is not on screen is skipped. */
+    /** Coach mark `index`: a ring on the part and a small bubble beside it, with an arrow to it, step dots, Skip and Next; a part that is not on screen is skipped. */
     showCoach(index) {
       this.endCoach();
       if (index >= COACH_MARKS.length || !editor.isOpen()) return;
@@ -75049,8 +75076,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bubble.setAttribute('role', 'dialog');
       bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
       const last = index === COACH_MARKS.length - 1;
-      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
-        (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui('welcome.coachNext')) + '</button></div>';
+      const dots = COACH_MARKS.map((mark, at) => '<i' + (at === index ? ' class="is-on"' : '') + '></i>').join('');
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span class="coach-dots" role="img" aria-label="' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '">' + dots + '</span>' +
+        (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui(last ? 'welcome.coachDone' : 'welcome.coachNext')) + '</button></div>';
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
       editor.element.append(ring, bubble);
@@ -75061,22 +75089,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onResize();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
-    /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window. */
+    /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window; its arrow points at the part's middle. */
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
       Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
       const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
       bubble.style.width = dock && dock.contains(target) ? Math.min(290, dock.getBoundingClientRect().width - 16) + 'px' : '';
       if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
+        const top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12));
         bubble.style.left = clamp(box.right - area.left + gap, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
-        bubble.style.top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12)) + 'px';
+        bubble.style.top = top + 'px';
         bubble.classList.remove('is-above');
+        bubble.classList.add('is-right');
+        bubble.style.setProperty('--arrow', clamp(box.top + box.height / 2 - area.top - top, 16, bubble.offsetHeight - 16) + 'px');
         return;
       }
       const below = box.top + box.height / 2 < area.top + area.height / 2;   // (a part in the top half: the bubble goes under it)
-      bubble.style.left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
+      const left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12));
+      bubble.style.left = left + 'px';
       bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';
       bubble.classList.toggle('is-above', !below);
+      bubble.classList.remove('is-right');
+      bubble.style.setProperty('--arrow', clamp(box.left + box.width / 2 - area.left - left, 16, bubble.offsetWidth - 16) + 'px');
     },
     /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
     focusSlide() {
@@ -77588,7 +77622,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
      Someone who opens a copy without the editor sees a small hint at the bottom once (the arrows, F, ?): it fades by itself
-     after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. ? (or K)
+     after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. A file with the
+     editor shows "E edit · → present" instead, until the first key or click. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
   const viewerKeys = {
@@ -77634,9 +77669,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       event.stopPropagation();
     },
 
-    /** At start-up: the first-visit hint of a viewer's copy. */
+    /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */
     start() {
-      if (sync.isAudience || hasEditor() || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
+      if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       setTimeout(() => this.showHint(), CONFIG.viewerHint.delayMs);
     },
     showHint() {
@@ -77647,12 +77682,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hint.className = 'fullscreen-hint is-keys';
       hint.tabIndex = -1;
       hint.setAttribute('aria-hidden', 'true');   // (a screen reader has the controls and the keys; this only reminds)
-      hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')].join('<i></i>');
-      hint.addEventListener('click', () => { if (touch) this.dismissHint(); else this.open(); });
+      const parts = hasEditor() ? [part(['E'], 'hint.edit'), part(['→'], 'hint.present')] : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')];
+      hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
+      hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
-      setTimeout(dismiss, CONFIG.viewerHint.shownMs);
+      if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint stays until the first key or click)
+      else setTimeout(dismiss, CONFIG.viewerHint.shownMs);
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
     },

@@ -4,7 +4,8 @@
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
      Someone who opens a copy without the editor sees a small hint at the bottom once (the arrows, F, ?): it fades by itself
-     after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. ? (or K)
+     after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. A file with the
+     editor shows "E edit · → present" instead, until the first key or click. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
   const viewerKeys = {
@@ -50,9 +51,9 @@
       event.stopPropagation();
     },
 
-    /** At start-up: the first-visit hint of a viewer's copy. */
+    /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */
     start() {
-      if (sync.isAudience || hasEditor() || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
+      if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       setTimeout(() => this.showHint(), CONFIG.viewerHint.delayMs);
     },
     showHint() {
@@ -63,12 +64,14 @@
       hint.className = 'fullscreen-hint is-keys';
       hint.tabIndex = -1;
       hint.setAttribute('aria-hidden', 'true');   // (a screen reader has the controls and the keys; this only reminds)
-      hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')].join('<i></i>');
-      hint.addEventListener('click', () => { if (touch) this.dismissHint(); else this.open(); });
+      const parts = hasEditor() ? [part(['E'], 'hint.edit'), part(['→'], 'hint.present')] : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')];
+      hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
+      hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
-      setTimeout(dismiss, CONFIG.viewerHint.shownMs);
+      if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint stays until the first key or click)
+      else setTimeout(dismiss, CONFIG.viewerHint.shownMs);
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
     },

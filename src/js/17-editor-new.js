@@ -1,59 +1,59 @@
 //@ Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, isHexColor, CONFIG, fileSlug (from 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config)
+//@ uses: packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug (from 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config)
 //@ where: editor-only
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
-        Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
+        Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
     openNewDialog() {
       const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
       this.starterTheme = '';
       const grid = dialog.querySelector('.editor-template-grid');
-      const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
+      const assets = this.modelAssets(), specs = this.starters();
       grid.innerHTML = '';
       grid.classList.add('is-starters');
-      const show = (button, scene) => {   // the picture on a tile: this slide, faded in
-        const stage = button.querySelector('.editor-thumb-stage');
-        stage.replaceChildren(editorCanvas.stillCopyOf(scene, assets));
-        fitHeroTitles(stage);
-        if (!motion.reduced) stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      const fans = new Map();   // (language and starter -> the still copies of its fan: made once; another theme only fits the titles again)
+      const show = (tile, scenes) => {   // a tile's fan: the front picture now, the two behind it just after the first paint
+        const key = this.starterLang + ' ' + tile.dataset.starter, copies = fans.get(key) || [], stages = tile.querySelectorAll('.editor-thumb-stage');
+        fans.set(key, copies);
+        const fill = at => { copies[at] = copies[at] || editorCanvas.stillCopyOf(scenes[at], assets); stages[at].replaceChildren(copies[at]); fitHeroTitles(stages[at]); };
+        fill(0);
+        if (stages.length > 1) requestAnimationFrame(() => setTimeout(() => { for (let at = 1; at < stages.length; at++) runSafely('starter fan', () => fill(at)); }));
       };
+      const fanOf = (id, scenes) => (id ? this.starterFanPicks((specs[id] || []).map(spec => spec.layout), specs) : [0]).map(at => scenes[at]).filter(Boolean);
       const add = (id, scenes, label, info) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
         button.dataset.starter = id;
         button.className = 'starter-tile' + (id ? '' : ' is-blank');
         button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
-        if (scenes.length > 1) { button.dataset.preview = id; decks.set(id, scenes); }
-        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="starter-name"></span><span class="editor-starter-info"></span>';
+        const fan = fanOf(id, scenes);
+        button.innerHTML = '<div class="starter-fan">' + fan.map((scene, at) => '<div class="editor-thumb still-slide" style="--at:' + at + '"><div class="editor-thumb-stage"></div></div>').join('') + '</div><span class="starter-name"></span><span class="editor-starter-info"></span>';
         button.querySelector('.starter-name').textContent = label;
         button.querySelector('.editor-starter-info').textContent = info;
         button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: label, info }));
         grid.appendChild(button);
-        show(button, scenes[0]);
+        show(button, fan);
       };
       let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
       const strip = document.createElement('div');
       strip.className = 'starter-themes';
       strip.setAttribute('role', 'radiogroup');   // (one Tab stop; the arrows choose: a roving tabindex)
       strip.setAttribute('aria-label', ui('editor.starterThemes'));
-      strip.innerHTML = '<span class="starter-themes-label"></span>';
+      strip.innerHTML = '<span class="starter-themes-label"></span><div class="starter-theme-list"></div>';
       strip.firstChild.textContent = ui('editor.starterThemes');
-      const names = themeLibrary.usableNames(), current = colorSettings.activeThemeName() || '';   // (the theme in use shows chosen)
+      const list = strip.lastChild, names = themeLibrary.usableNames(), current = colorSettings.activeThemeName() || '';   // (the theme in use shows chosen)
       names.forEach(name => {
-        const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name));
         const swatch = document.createElement('button');
         swatch.type = 'button';
         swatch.className = 'starter-swatch';
         swatch.dataset.theme = name;
-        swatch.title = name;
         swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name }));
         swatch.setAttribute('role', 'radio');
         swatch.setAttribute('aria-checked', String(name === current));
-        swatch.tabIndex = (names.includes(current) ? name === current : strip.children.length === 1) ? 0 : -1;
-        swatch.style.setProperty('--sw-back', isHexColor(colors['--color-background']) ? colors['--color-background'] : '#222');
-        swatch.style.setProperty('--sw-accent', isHexColor(colors['--color-accent']) ? colors['--color-accent'] : '#2bb');
-        swatch.style.setProperty('--sw-text', isHexColor(colors['--color-text']) ? colors['--color-text'] : '#eee');
-        strip.appendChild(swatch);
+        swatch.tabIndex = (names.includes(current) ? name === current : !list.children.length) ? 0 : -1;
+        swatch.innerHTML = themeLibrary.demoHtml(themeLibrary.colorsOf(name)) + '<span class="starter-swatch-name"></span>';   // (a mini slide in the theme's colours and font, its name under it)
+        swatch.lastChild.textContent = themeLibrary.labelOf(name);
+        list.appendChild(swatch);
       });
       if (names.length > 1) grid.appendChild(strip);
       // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
@@ -102,7 +102,7 @@
         chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
         if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
         strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
-        grid.querySelectorAll('.starter-tile').forEach(tile => { const deckOf = grid.starterDecks.get(tile.dataset.starter); show(tile, deckOf ? deckOf[0] : blank); });
+        grid.querySelectorAll('.starter-tile .editor-thumb-stage').forEach(stage => fitHeroTitles(stage));   // (the pictures follow the theme's colours by themselves; its fonts fit the titles again)
         this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
       });
       strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
@@ -120,15 +120,12 @@
       const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
       let blank = title ? blankScene() : null;
       if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
-      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every picture again, in it
+      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
         const id = tile.dataset.starter;
-        if (!id) { blank = blankScene(); show(tile, blank); return; }
-        const scenes = this.starterScenes(this.model, id);
-        if (!scenes.length) return;
-        if (scenes.length > 1) decks.set(id, scenes);
-        show(tile, scenes[0]);
+        if (!id) { blank = blankScene(); show(tile, [blank]); return; }
+        show(tile, fanOf(id, this.starterScenes(this.model, id)));
       }));
-      Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
+      Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
         const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
@@ -141,16 +138,14 @@
         first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
         first.focus({ preventScroll: true });
       }
-      if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
-        grid.hasPaging = true;
-        grid.stopPaging = watchGalleryPreview(grid, tile => {
-          if (motion.reduced || !grid.classList.contains('is-starters')) return null;
-          const scenes = grid.starterDecks.get(tile.dataset.starter);
-          let at = 0;
-          const timer = setInterval(() => { at = (at + 1) % scenes.length; show(tile, scenes[at]); }, 1100);
-          return () => { clearInterval(timer); if (at) show(tile, scenes[0]); };
-        });
-      }
+    },
+    /** The slides of a starter's fan (indexes in `layouts`, its layouts in order): the first, then the two whose layouts the fewest starters use
+        (a title, a list, a chapter page, a pause or a QR code never: every starter has those). */
+    starterFanPicks(layouts, starters) {
+      const plain = ['title', 'title-bullets', 'bullets', 'section', 'break', 'qr'];
+      const users = layout => Object.values(starters).filter(slides => slides.some(spec => spec && spec.layout === layout)).length;
+      const picks = layouts.map((layout, at) => [at, users(layout)]).filter(([at]) => at && !plain.includes(layouts[at]) && layouts.indexOf(layouts[at]) === at);
+      return [0].concat(picks.sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, 2).map(([at]) => at));
     },
     /** The starters of the STARTERS block: { name: [ { layout, title, secs, texts, tip } ] }. */
     starters() {

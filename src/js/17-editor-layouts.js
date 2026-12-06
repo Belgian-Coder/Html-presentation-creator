@@ -7,6 +7,14 @@
   /** Every small slide picture in `container` scaled to the width of its box. */
   /** The categories of the layouts in + Slide, in their order (data-category on a template; none: mine). */
   const TEMPLATE_CATEGORIES = ['basics', 'text', 'numbers', 'diagrams', 'compare', 'media', 'audience', 'special', 'mine'];
+  /** + Slide: the layouts that are only words get a sign of what they are on their picture, so they are told apart at a glance (an icon name, or one character). */
+  const LAYOUT_GLYPHS = { '': 'plus', 'template-section': 'bookmark', 'template-quote': '“', 'template-question': '?', 'template-break': 'clock', 'template-big-number': '%' };
+  /** The sign of a layout as HTML ('' when it has a picture of its own). */
+  function layoutGlyphHtml(name) {
+    const glyph = LAYOUT_GLYPHS[name];
+    if (!glyph) return '';
+    return '<i class="layout-glyph" aria-hidden="true">' + (glyph.length === 1 ? '<svg viewBox="0 0 24 24"><text x="12" y="21" text-anchor="middle">' + escapeHtml(glyph) + '</text></svg>' : uiIcon(glyph)) + '</i>';
+  }
 
   /* (the scale is set on the picture's stage itself: a fixed --thumb-scale in the CSS for that stage would win over one
      inherited from its box, and the slide would be cut off on the right instead of shrunk, e.g. in two columns on a phone.

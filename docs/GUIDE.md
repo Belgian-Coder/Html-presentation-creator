@@ -45,7 +45,7 @@ You can also try it online: `https://belgian-coder.github.io/Html-presentation-c
 
 Press **F** for full screen, then move with the arrow keys or a clicker. A clicker works as it is. If yours sends other keys, use *Settings › Set up a clicker*.
 
-A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**); it fades by itself. **?** opens the list of keys that work for a viewer.
+A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**); it fades by itself. A file with the editor shows *E edit · → present* once instead, until the first key or click. **?** opens the list of keys that work for a viewer.
 
 **Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide. Type a slide number and press **Enter** to go to that slide, as in PowerPoint (a small "Go to 9" label shows while you type; **Esc** cancels). It works in the presenter view and on the audience screen.
 
@@ -259,7 +259,7 @@ The laptop says *The phone is connected*. A lost connection (a reload, a locked 
 
 Press **E** (or click the pencil button). The editor changes the file itself. The editor does not open while the audience window is open: close it first.
 
-The first time, a short **guided tour** shows the main parts. Click **Next**, or **Skip the tour**. *Help › Take the tour of the editor* shows it again.
+The first time, a start screen offers **Start from a template** (it has the keyboard), **Import slides** or **Keep working on this**; then three small tips point at **+ Slide**, the panel and **Present**, with step dots, **Skip** and **Next**. Help › Welcome shows the start screen again. A short **guided tour** shows the main parts. Click **Next**, or **Skip the tour**. *Help › Take the tour of the editor* shows it again.
 
 ![The guided tour](editor-tour.png)
 
@@ -287,7 +287,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Layers tab](editor-layers.png)
 
-**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Point at a starter to page through its slides. The **Theme** strip above the starters (small swatches of the file's themes) redraws every starter in that theme and gives the new presentation that theme. The **Language of the slides** chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in: the starters' texts, slide titles and speaker tips, and the pictures of the starters, are then in Dutch or French (the slide names in the address stay short English ids), and the new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too. After you choose, **Start fresh in this file** replaces all slides here with the starter (one undo step), and **Save as a new file** keeps this presentation as it is and writes the starter to a new file.
+**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Each starter shows a fan of three of its slides: its title and its two most typical ones; point at it to spread the fan. The **Theme** row above the starters (a mini slide per theme, in its colours and font) shows every starter in that theme and gives the new presentation that theme. The **Language of the slides** chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in: the starters' texts, slide titles and speaker tips, and the pictures of the starters, are then in Dutch or French (the slide names in the address stay short English ids), and the new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too. After you choose, **Start fresh in this file** replaces all slides here with the starter (one undo step), and **Save as a new file** keeps this presentation as it is and writes the starter to a new file.
 
 ![File › New presentation](editor-new-presentation.png)
 
@@ -345,7 +345,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ## 5. Layouts and effects
 
-**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 88 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
+**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 88 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. The pictures are in the deck's own theme; a layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
 
 **Suggested layout.** The layout that most likely comes next leads the list with a *Suggested* tag: an agenda after the title slide, a section after the agenda, a text slide after a section or a big number, *Thank you* after the last slide. Press **Enter** in the empty search box to add it.
 
