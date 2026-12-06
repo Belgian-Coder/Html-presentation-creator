@@ -59,8 +59,13 @@
     return changed;
   }
 
+  const CUTOUT_TOLERANCE_MAX = 60;   // the tolerance at the right end of the slider
+
+  /** The tolerance of a slider position (0 to 100): a curve, fine steps at the low end where a picture changes most (50 = 15). */
+  function cutoutTolerance(level) { return Math.round(CUTOUT_TOLERANCE_MAX * Math.pow(clamp(Number(level) || 0, 0, 100) / 100, 2) * 10) / 10; }
+
   const pictureTools = {
-    cutout: null,   // the open Make a colour transparent part: { key, colour, tolerance, mode ('colour' or 'background'), base (the pad's pixels) }
+    cutout: null,   // the open Make a colour transparent part: { key, colour, level (the slider, 0 to 100), tolerance, mode ('colour' or 'background'), base (the pad's pixels), cursor ([x, y] on the pad, moved by the arrow keys), refocus (what gets the keyboard after the panel is drawn again) }
 
     /** The Image section's Shape field (a radius slider for Rounded) and the Make a colour transparent part. */
     sectionHtml(element, image) {
@@ -72,20 +77,21 @@
     },
     /** Which picture the open cutout part belongs to (another slide or element closes it). */
     keyNow() { return (editor.selected ? editor.selected.getAttribute('data-name') : '') + '/' + String(editorCanvas.selectedPath); },
-    /** The button, or the open part: the picture to click, Tolerance, Pick from screen, Remove background, Apply and Cancel. */
+    /** The button, or the open part: the picture to click (or to move over with the arrow keys), Tolerance, Pick from screen, Remove background, Apply and Cancel. */
     cutoutHtml(image) {
       if (this.cutout && this.cutout.key !== this.keyNow()) this.cutout = null;
       if (!this.cutout) return '<div class="editor-buttons"><button data-action="cutout-open" data-ui="editor.cutoutButton" data-ui-title="editor.cutoutTooltip"></button></div>';
-      const { colour, tolerance, mode } = this.cutout;
-      const swatch = colour ? '<i class="cutout-swatch" style="background: rgb(' + colour.join(' ') + ')"></i>' : '';
+      const { colour, level, mode } = this.cutout;
+      const hex = colour ? '#' + colour.map(value => value.toString(16).padStart(2, '0')).join('') : '';
+      const swatch = colour ? '<i class="cutout-swatch" role="img" aria-label="' + escapeHtml(ui('editor.cutoutSwatch', { colour: hex })) + '" title="' + hex + '" style="background: ' + hex + '"></i>' : '';
       return '<div class="picture-cutout"><p class="editor-note">' + escapeHtml(ui(mode === 'background' ? 'editor.cutoutBackgroundNote' : 'editor.cutoutNote')) + '</p>' +
-        '<canvas class="cutout-pad" role="img" aria-label="' + escapeHtml(ui('editor.cutoutPad')) + '" data-ratio="' + (image.naturalWidth / image.naturalHeight || 1) + '"></canvas>' +
-        '<div class="picture-slider">' + editor.field('editor.cutoutTolerance', '<input type="range" data-cutout="tolerance" min="0" max="60" step="1" value="' + tolerance + '"><output>' + tolerance + '</output>') + '</div>' +
+        '<canvas class="cutout-pad" tabindex="0" role="img" aria-label="' + escapeHtml(ui('editor.cutoutPad')) + '" data-ratio="' + (image.naturalWidth / image.naturalHeight || 1) + '"></canvas>' +
+        '<div class="picture-slider">' + editor.field('editor.cutoutTolerance', '<input type="range" data-cutout="tolerance" min="0" max="100" step="1" value="' + level + '"><output>' + level + '</output>') + '</div>' +
         '<div class="editor-buttons">' + swatch + (typeof window.EyeDropper === 'function' ? '<button data-action="cutout-screen" data-ui="editor.cutoutScreen"></button>' : '') +
         '<button data-action="cutout-background" data-ui="editor.cutoutBackground" aria-pressed="' + (mode === 'background') + '"></button></div>' +
         '<div class="editor-buttons"><button class="is-primary" data-action="cutout-apply" data-ui="editor.cutoutApply"' + (mode === 'colour' && !colour ? ' disabled' : '') + '></button><button data-action="cutout-cancel" data-ui="editor.cutoutCancel"></button></div></div>';
     },
-    /** After the panel is drawn: the pad shows the picture (as it would be after Apply), a click on it picks the colour, the slider redraws it. */
+    /** After the panel is drawn: the pad shows the picture (as it would be after Apply); a click or Enter on it picks the colour (the arrow keys move a ring over it), the slider redraws it. */
     upgrade(body) {
       const radius = body.querySelector('[data-tool-field="maskRadius"]');
       if (radius) radius.addEventListener('input', () => { radius.nextElementSibling.textContent = radius.value + ' px'; });
@@ -102,23 +108,49 @@
         const preview = new ImageData(new Uint8ClampedArray(this.cutout.base.data), width, height);
         this.clearPixels(preview, this.cutout);
         context.putImageData(preview, 0, 0);
+        const cursor = this.cutout.cursor;
+        if (cursor) {   // (the keyboard's place: a ring, white over black so it shows on any colour)
+          [['#000', 4], ['#fff', 2]].forEach(([colour, lineWidth]) => { context.beginPath(); context.arc(cursor[0] + 0.5, cursor[1] + 0.5, 6, 0, Math.PI * 2); context.strokeStyle = colour; context.lineWidth = lineWidth; context.stroke(); });
+        }
       };
       const finish = () => { try { draw(); } catch (error) { this.cutout.base = null; } };   // (a picture not loaded yet: drawn at the next redraw)
       if (image.complete) finish(); else image.addEventListener('load', finish, { once: true });
-      pad.addEventListener('click', event => {
+      const pickAt = (x, y) => {
         if (!this.cutout.base) return;
-        const box = pad.getBoundingClientRect();
-        const x = clamp(Math.floor((event.clientX - box.left) / box.width * width), 0, width - 1), y = clamp(Math.floor((event.clientY - box.top) / box.height * height), 0, height - 1);
         const at = (y * width + x) * 4, data = this.cutout.base.data;
-        this.choose([data[at], data[at + 1], data[at + 2]]);
+        this.choose([data[at], data[at + 1], data[at + 2]], '.cutout-pad');
+      };
+      pad.addEventListener('click', event => {
+        const box = pad.getBoundingClientRect();
+        pickAt(clamp(Math.floor((event.clientX - box.left) / box.width * width), 0, width - 1), clamp(Math.floor((event.clientY - box.top) / box.height * height), 0, height - 1));
+      });
+      pad.addEventListener('keydown', event => {
+        const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, move = moves[event.key];
+        if (!move && event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();   // (the arrows move the ring, not the selected element)
+        const cursor = this.cutout.cursor || [Math.floor(width / 2), Math.floor(height / 2)];
+        if (!move) { this.cutout.cursor = cursor; pickAt(cursor[0], cursor[1]); return; }
+        const step = event.shiftKey ? 20 : 4;
+        this.cutout.cursor = [clamp(cursor[0] + move[0] * step, 0, width - 1), clamp(cursor[1] + move[1] * step, 0, height - 1)];
+        finish();
       });
       const range = body.querySelector('[data-cutout="tolerance"]');
-      range.addEventListener('input', () => { this.cutout.tolerance = Number(range.value); range.nextElementSibling.textContent = range.value; draw(); });
+      range.addEventListener('input', () => { Object.assign(this.cutout, { level: Number(range.value), tolerance: cutoutTolerance(range.value) }); range.nextElementSibling.textContent = range.value; draw(); });
+      const refocus = this.cutout.refocus;
+      if (refocus) {   // (just opened or picked: Apply comes into view and the keyboard stays where it was; after the panel folds its sections, which moves the parts)
+        this.cutout.refocus = null;
+        requestAnimationFrame(() => {
+          const target = body.querySelector(refocus), apply = body.querySelector('[data-action="cutout-apply"]');
+          if (apply) apply.scrollIntoView({ block: 'nearest' });
+          if (target && (target === pad || !target.disabled)) target.focus({ preventScroll: true });
+        });
+      }
     },
-    /** A colour picked (on the pad or from the screen): the colour mode with that colour. */
-    choose(colour) {
+    /** A colour picked (on the pad or from the screen): the colour mode with that colour; `refocus` (a selector) gets the keyboard back. */
+    choose(colour, refocus) {
       if (!this.cutout || !colour) return;
-      Object.assign(this.cutout, { colour, mode: 'colour' });
+      Object.assign(this.cutout, { colour, mode: 'colour', refocus: refocus || null });
       editor.renderPanel();
     },
     /** The open part's way of clearing, on `image` (ImageData): returns how many pixels changed. */
@@ -130,32 +162,46 @@
     actions(element) {
       const image = element && (element.matches('img') ? element : element.querySelector('img'));
       return {
-        'cutout-open': () => { if (image) { this.cutout = { key: this.keyNow(), colour: null, tolerance: 15, mode: 'colour', base: null }; editor.renderPanel(); } },
+        'cutout-open': () => { if (image) { this.cutout = { key: this.keyNow(), colour: null, level: 50, tolerance: cutoutTolerance(50), mode: 'colour', base: null, cursor: null, refocus: '.cutout-pad' }; editor.renderPanel(); } },
         'cutout-cancel': () => { this.cutout = null; editor.renderPanel(); },
-        'cutout-screen': () => editorTools.pickColour(hex => this.choose(hexToRgb(hex))),
-        'cutout-background': () => { if (this.cutout) { this.cutout.mode = 'background'; editor.renderPanel(); } },
+        'cutout-screen': () => editorTools.pickColour(hex => this.choose(hexToRgb(hex), '[data-action="cutout-screen"]')),
+        'cutout-background': () => { if (this.cutout) { Object.assign(this.cutout, { mode: 'background', refocus: '[data-action="cutout-background"]' }); editor.renderPanel(); } },
         'cutout-apply': () => { if (image && this.cutout) this.apply(image, this.cutout); },
       };
     },
+    /** How many canvas pixels a picture is cleared at: its own size, but a drawing (SVG) at least twice its size on the slide, so it stays sharp. */
+    cutoutSize(image) {
+      const isDrawing = /^data:image\/svg|\.svg([?#]|$)/i.test(image.currentSrc || image.src || '') || /\.svg$/i.test(image.getAttribute('data-asset') || '');
+      if (!isDrawing || !editorCanvas.stageElement || !editorCanvas.stageElement.contains(image)) return { width: image.naturalWidth, height: image.naturalHeight };
+      const box = editorCanvas.boxInStage(image);
+      const scale = clamp(Math.max(1, 2 * box.width / image.naturalWidth, 2 * box.height / image.naturalHeight), 1, 4096 / Math.max(image.naturalWidth, image.naturalHeight));
+      return { width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) };
+    },
     /** Apply: the whole picture is cleared on a canvas and becomes a new PNG file of the deck (one undo step; the old file stays for undo, Save drops it when nothing uses it). */
-    apply(image, cutout) {
+    async apply(image, cutout) {
       if (!image.naturalWidth || !image.naturalHeight) { showToast(ui('editor.cropNotLoaded')); return; }
       const canvas = document.createElement('canvas');
-      Object.assign(canvas, { width: image.naturalWidth, height: image.naturalHeight });
+      Object.assign(canvas, this.cutoutSize(image));
       const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(image, 0, 0);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
       if (!this.clearPixels(pixels, cutout)) { showToast(ui('editor.cutoutNothing')); return; }
       context.putImageData(pixels, 0, 0);
       const dataUrl = canvas.toDataURL('image/png');
+      canvas.width = canvas.height = 0;
       const old = (image.getAttribute('data-asset') || 'picture').replace(/^img\//, '').replace(/\.[^.]+$/, '').replace(/-transparent(-\d+)?$/, '');
       this.cutout = null;
+      const fresh = new Image();
+      fresh.src = dataUrl;
+      await fresh.decode().catch(() => {});   // (decoded first: the canvas shows the new picture at its size at once, and the selection frame fits it)
       editorCanvas.change(() => {
         const assets = editor.modelAssets();
         image.setAttribute('data-asset', addAsset(assets, dataUrl, old + '-transparent'));
         writeAssetsOf(editor.model, assets);
         image.setAttribute('src', dataUrl);
       }, { rerender: true });
+      const shown = editorCanvas.selected, shownImage = shown && (shown.matches('img') ? shown : shown.querySelector('img'));
+      if (shownImage && !shownImage.complete) shownImage.addEventListener('load', () => editorCanvas.drawSelection(), { once: true });   // (still loading: the frame is drawn again at its size)
       showToast(ui('editor.cutoutDone'));
     },
     /** Image › Shape and its radius: data-mask (and --mask-radius) on the selected picture or frame, one undo step. True when it was one of these fields. */

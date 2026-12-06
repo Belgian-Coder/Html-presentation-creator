@@ -118,7 +118,7 @@
         this.freezeMedia(box);
         const markup = new XMLSerializer().serializeToString(box).replace('<div ', '<div id="deck" ');
         const svg = this.svgOf(markup, this.fontsUsedBy(box), options.width, options.height);
-        return await this.rasterize(svg, options.width, options.height);
+        return await this.rasterize(svg, options.width, options.height, options.smaller);
       } finally { host.remove(); }
     },
 
@@ -219,7 +219,7 @@
     },
 
     /** The SVG image drawn on a canvas as a PNG blob. */
-    async rasterize(svg, width, height) {
+    async rasterize(svg, width, height, smaller) {   // smaller ({ above, quality }): a PNG over `above` bytes (a photo) becomes a JPEG when that is smaller (PowerPoint export)
       // (a data address, not a blob one: a canvas that drew a blob address with a foreignObject cannot be saved)
       const url = await blobToDataUrl(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })).catch(() => { throw new Error(ui('pictures.notDrawn')); });
       {
@@ -230,7 +230,9 @@
         canvas.width = width;
         canvas.height = height;
         canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        const blob = await new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), 'image/png'));
+        const encode = (type, quality) => new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
+        let blob = await encode('image/png');
+        if (smaller && blob.size > smaller.above) { const jpeg = await encode('image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }

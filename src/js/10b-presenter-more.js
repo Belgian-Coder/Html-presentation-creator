@@ -1,5 +1,5 @@
 //@ Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView.
-//@ uses: storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log, 09-controls-modal, 02-state)
+//@ uses: storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state, ink (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log, 09-controls-modal, 02-state, 09-controls-bar)
 //@ where: presenter-only
   /* ---- Phone presenter extras (round 32A) ----
      The smaller slide preview (a toggle next to A- A+, remembered) and, while an audience output is connected (the audience window or an
@@ -79,6 +79,7 @@
       if (!list) return;
       const button = presenter.panel.querySelector('.presenter-more');
       if (!open && list.contains(document.activeElement)) button.focus({ preventScroll: true });   // (the keyboard was in the list: it goes back to the button, not to the page)
+      if (open) list.querySelectorAll('.presenter-ink-pdf, .presenter-ink-clear').forEach(item => { item.hidden = !ink.any(); });   // (the drawings' items only after something was drawn)
       list.hidden = !open;
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
     },

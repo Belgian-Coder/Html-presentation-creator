@@ -115,6 +115,7 @@
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],
     ['keep-ink', 'cmd.keepInk', '', () => editorInk.keep(), '', 'cmd.keepInkHint'],   // the lines drawn in the talk into the slides (17-editor-ink)
     ['remove-kept-ink', 'cmd.removeKeptInk', '', () => editorInk.remove()],
+    ['remove-kept-ink-slide', 'cmd.removeKeptInkSlide', '', () => editorInk.remove(true)],   // only the selected slide's
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
@@ -192,7 +193,7 @@
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
-      ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
+      ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
       ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-video', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
