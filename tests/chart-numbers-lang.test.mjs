@@ -78,3 +78,8 @@ test('reading-view shares use the deck decimal mark and the language’s percent
   assert.equal(share('fr', 565, 1000), '56,5 %');
   assert.equal(share('fr', 5, 0), '');
 });
+
+test('chartShown: a value written with fewer decimals than its series gets zeros ("12,0" beside "12,5")', () => {
+  assert.equal(nl.chartShown(Object.assign(row('12', 12), { decimals: 1 }), ''), '12,0');
+  assert.equal(fr.chartShown(Object.assign(row('12,5', 12.5), { decimals: 2 }), '%'), '12,50\u202f%');
+});

@@ -343,13 +343,13 @@
         words again. A slide without data-samples (the stock deck, older editors) is matched by the layout words instead. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
     isSampleElement(element) {
       const text = element ? element.textContent.trim() : '';
-      if (!text) return false;
+      const scene = element.closest('section.scene');
+      if (!text || (scene && text === scene.getAttribute('data-title'))) return false;   // (a heading that is the slide's own title, such as Agenda, is no example)
       if (element.closest('[data-sample]')) return true;
       const marked = Array.from(element.querySelectorAll('[data-sample]')).map(node => node.textContent).join('').replace(/\s+/g, '');
       if (marked && marked === text.replace(/\s+/g, '')) return true;   // (all its words are examples)
       // a slide that never had marks (the stock deck, an older editor): matched by words, as before;
       // a slide that has or had them (data-samples): only its marks (and Insert's place-holders) count
-      const scene = element.closest('section.scene');
       return this.isSampleText(text, !!scene && (scene.hasAttribute('data-samples') || !!scene.querySelector('[data-sample]')));
     },
     /** Whether a text is an example: one of Insert's place-holders, or (`patternsOnly` false) also a layout's words. */
@@ -370,13 +370,14 @@
       }
       return (!patternsOnly && this.samples.layoutTexts.has(text)) || this.samples.patterns.some(pattern => pattern.test(text));
     },
-    /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample (`written`: whole texts a starter put in on purpose, never examples). */
-    markLayoutSamples(scene, written) {
+    /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample (`prompts`: a starter's texts, such as "Your name", examples too); never the slide's own title. */
+    markLayoutSamples(scene, prompts) {
       let marked = false;
       scene.querySelectorAll('*').forEach(element => {
         if (element.children.length || element.closest('.speaker-notes, svg, script, style, .quiz-correct')) return;   // (a quiz's ✓ Correct mark is no example text)
-        if (written && written.has(element.textContent.trim())) return;
-        if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
+        const text = element.textContent.trim();
+        if (text === scene.getAttribute('data-title')) return;
+        if (this.isSampleText(text) || (prompts && prompts.has(text))) { element.setAttribute('data-sample', ''); marked = true; }
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
     },

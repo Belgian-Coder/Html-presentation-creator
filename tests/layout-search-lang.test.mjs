@@ -1,0 +1,31 @@
+// Unit tests of the + Slide search in Dutch and French: the words find the layouts by their English task words.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+import { jsParts, sourceOf } from './helpers.mjs';
+
+const FILE = '17-editor-layouts.js';
+const part = jsParts.find(p => p.name === FILE).text;
+const table = part.match(/FOREIGN_WORDS: (\{[\s\S]*?\n {4}\}),/)[1];
+const finder = vm.runInNewContext('({ FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'fits'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
+const DIR = new URL('../src/templates/', import.meta.url);
+const layouts = readdirSync(DIR).flatMap(file => [...readFileSync(new URL(file, DIR), 'utf8').matchAll(/data-name="template-([^"]+)"[^>]*data-keywords="([^"]*)"/g)]).map(([, name, words]) => ({ name, keywords: finder.wordsOf(words) }));
+/** The layouts whose task words a search word fits (through its English words). */
+const found = query => { const words = finder.wordsOf(query); return layouts.filter(layout => words.every(word => finder.alternatives(word).some(alt => layout.keywords.some(other => finder.fits(alt, other))))).map(layout => layout.name); };
+
+test('layout search: Dutch and French words find layouts', () => {
+  for (const word of ['grafiek', 'tijdlijn', 'citaat', 'cijfers', 'stappen', 'bedankt', 'hoofdstuk', 'citation', 'équipe', 'equipe', 'chiffres', 'sondage', 'merci', 'chronologie', 'comparer'])
+    assert.ok(found(word).length > 0, word + ' finds nothing');
+});
+
+test('layout search: the foreign word finds the same layouts as its English word', () => {
+  assert.deepEqual(found('tijdlijn'), found('timeline'));
+  assert.deepEqual(found('citaat'), found('quote'));
+  assert.ok(found('grafiek').some(name => found('chart').includes(name)));
+});
+
+test('layout search: an English word keeps only its own meaning', () => {
+  assert.deepEqual([...finder.alternatives('chart')], ['chart']);
+  assert.deepEqual([...finder.alternatives('team')], ['team']);
+});

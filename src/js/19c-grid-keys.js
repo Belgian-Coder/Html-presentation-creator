@@ -15,7 +15,7 @@
         this.refreshTools(state, Number(input.dataset.r));
         this.later(state);
       });
-      box.addEventListener('input', event => { if (event.target.matches('[data-grid-unit]')) { state.unit = event.target.value; state.dirtyUnit = true; this.later(state); } });
+      box.addEventListener('input', event => { if (event.target.matches('[data-grid-unit]')) { state.unit = event.target.value; state.dirtyUnit = true; state.percentOnly = false; this.later(state); } });
       box.addEventListener('beforeinput', event => {   // (typing in one cell is one step; Esc takes it back while the cell has the keyboard)
         const input = event.target;
         if (!input.matches('[data-r][data-c]') || state.typing === input) return;

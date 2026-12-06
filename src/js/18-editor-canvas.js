@@ -260,6 +260,12 @@
       const lang = editor.model.documentElement.getAttribute('lang');   // the language of the slides too (numbers, hyphens), when the page shows the original
       if (lang && !deckLanguages.code && root.getAttribute('lang') !== lang) { root.setAttribute('lang', lang); deckLanguages.originalCode = lang.toLowerCase(); }
     },
+    /** The example logo's "Your logo" in the slide language (only the canvas copy: the file keeps the stock picture). */
+    translateLogoHint(logo) {
+      const image = logo.querySelector('img[data-asset="img/logo-placeholder.svg"]'), word = image && editor.sampleWord('Your logo', editorLanguages.originalCode());
+      const src = image && image.getAttribute('src') || '', svg = word && /^data:image\/svg\+xml;base64,/.test(src) ? new TextDecoder().decode(Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0))) : '';
+      if (svg.includes('>Your logo<')) image.setAttribute('src', 'data:image/svg+xml,' + encodeURIComponent(svg.replace('>Your logo<', '>' + escapeHtml(word) + '<')));
+    },
     /** A still copy of a model slide for this page: files put in place, QR codes and charts drawn. */
     stillCopyOf(modelScene, assets, step) {
       this.syncDecimal();
@@ -288,7 +294,7 @@
       if (!modelScene) return;
       const assets = editor.modelAssets();
       const logo = editor.modelStage().querySelector(':scope > .logo');
-      if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); stageElement.appendChild(logoCopy); }
+      if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); this.translateLogoHint(logoCopy); stageElement.appendChild(logoCopy); }
       stageElement.dataset.slide = modelScene.getAttribute('data-name');
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');

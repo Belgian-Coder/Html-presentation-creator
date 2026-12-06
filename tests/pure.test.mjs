@@ -56,12 +56,12 @@ test('chartRowsOf reads label, value and highlight of every table row', () => {
   const cell = text => ({ textContent: text, getAttribute: () => null });
   const row = (label, value, highlight) => ({ querySelector: () => (value === undefined ? null : cell(value)), querySelectorAll: () => (value === undefined ? [cell(label)] : [cell(label), cell(value)]), classList: { contains: name => name === 'is-highlight' && !!highlight } });
   const figure = { querySelectorAll: () => [row(' Q1 ', '34'), row('Q2', '1,500', true), row('Q3', '34%'), row('Q4', '1.234,5'), row('', '')] };
-  const { chartRowsOf } = load(['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'parseChartNumber', 'chartHeaderRow', 'chartRowsOf', 'chartGroupFor', 'chartGroupAdd', 'chartTypedGroup', 'chartUnits', 'chartUnitScale'], { chartGroupFrom: 5, ...pageStub('en') });
+  const { chartRowsOf } = load(['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'parseChartNumber', 'chartHeaderRow', 'chartRowsOf', 'chartTextDecimals', 'chartGroupFor', 'chartGroupAdd', 'chartTypedGroup', 'chartUnits', 'chartUnitScale'], { chartGroupFrom: 5, ...pageStub('en') });
   assert.deepEqual(plain(chartRowsOf(figure)), [
-    { label: 'Q1', valueText: '34', value: 34, values: [{ valueText: '34', value: 34, note: '', noteStep: 0 }], highlight: false },
-    { label: 'Q2', valueText: '1,500', value: 1500, values: [{ valueText: '1,500', value: 1500, note: '', noteStep: 0 }], highlight: true },
-    { label: 'Q3', valueText: '34%', value: 34, values: [{ valueText: '34%', value: 34, note: '', noteStep: 0 }], highlight: false },
-    { label: 'Q4', valueText: '1.234,5', value: 1234.5, values: [{ valueText: '1.234,5', value: 1234.5, note: '', noteStep: 0 }], highlight: false },
+    { label: 'Q1', valueText: '34', value: 34, values: [{ valueText: '34', value: 34, note: '', noteStep: 0, decimals: 1 }], highlight: false, decimals: 1 },
+    { label: 'Q2', valueText: '1,500', value: 1500, values: [{ valueText: '1,500', value: 1500, note: '', noteStep: 0, decimals: 1 }], highlight: true, decimals: 1 },
+    { label: 'Q3', valueText: '34%', value: 34, values: [{ valueText: '34%', value: 34, note: '', noteStep: 0, decimals: 1 }], highlight: false, decimals: 1 },
+    { label: 'Q4', valueText: '1.234,5', value: 1234.5, values: [{ valueText: '1.234,5', value: 1234.5, note: '', noteStep: 0, decimals: 1 }], highlight: false, decimals: 1 },
   ]);
 });
 

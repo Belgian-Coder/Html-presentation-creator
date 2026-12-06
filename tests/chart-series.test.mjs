@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['CHART_SCALE', 'chartCompactDiv', 'chartCompactLocal', 'chartCompactWords', 'numberLanguage', 'chartExactStep', 'chartTargetText', 'percentText', 'writtenDecimalSign', 'chartTypedGroup', 'chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartSpread', 'chartDeltaOf', 'chartPointsText', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartGroupFor', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf', 'chartCellText', 'chartCleanColour', 'chartGroupMark'], { ui: (key, values) => key + ' ' + (values && values.n), Math, chartGroupFrom: 5, documentDecimalMark: () => '.' });
+const ctx = load(['CHART_SCALE', 'chartCompactDiv', 'chartCompactLocal', 'chartCompactWords', 'numberLanguage', 'chartExactStep', 'chartTargetText', 'percentText', 'writtenDecimalSign', 'chartTypedGroup', 'chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartSpread', 'chartDeltaOf', 'chartPointsText', 'chartSeriesColours', 'chartHeaderRow', 'chartRowsOf', 'chartTextDecimals', 'chartGroupFor', 'chartSeriesOf', 'chartRowsText', 'parseChartNumber', 'chartSeriesLastStep', 'revealStepOf', 'chartCellText', 'chartCleanColour', 'chartGroupMark'], { ui: (key, values) => key + ' ' + (values && values.n), Math, chartGroupFrom: 5, documentDecimalMark: () => '.' });
 
 /** A table row stub: cells are [tag, text, class]. */
 const row = (cells, cls = '') => {
@@ -69,4 +69,11 @@ test('series colours: the highlighted one in the accent, the others muted', () =
 
 test('each click adds one series after the first', () => {
   assert.equal(ctx.chartSeriesLastStep(Object.assign(figure([row([['th', ''], ['th', 'A'], ['th', 'B'], ['th', 'C']])]), { dataset: {}, hasAttribute: name => name === 'data-reveal-series' })), 2);
+});
+
+test('chartRowsOf: the numbers of one series get the same decimals ("12,0" beside "12,5")', () => {
+  const rows = ctx.chartRowsOf(figure([row([['th', 'A'], ['td', '12'], ['td', '3']]), row([['th', 'B'], ['td', '12.5'], ['td', '4']])]));
+  assert.deepEqual(plain(rows.map(row => row.values.map(value => value.decimals))), [[1, 0], [1, 0]]);
+  assert.equal(rows[0].decimals, 1);
+  assert.equal(ctx.chartTextDecimals('4.00'), 0);
 });

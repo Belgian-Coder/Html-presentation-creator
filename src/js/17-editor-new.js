@@ -191,9 +191,9 @@
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
         this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
         this.translateSamples(scene, lang);
-        const written = new Set();   // (the starter's own words, such as "Us" for the right side of Why us: content, even when a layout uses the same word as an example)
-        (Array.isArray(spec.texts) ? spec.texts : []).forEach(pair => { if (Array.isArray(pair) && typeof pair[1] === 'string') { written.add(pair[1].trim()); written.add(String(this.sampleWord(pair[1], lang) || '').trim()); } });
-        editorTools.markLayoutSamples(scene, written);   // (the layout's texts it kept: examples until typed over)
+        const prompts = new Set();   // (the starter's words, such as "Your name · Date": prompts to type over, so examples too; not a bare number)
+        (Array.isArray(spec.texts) ? spec.texts : []).forEach(pair => { if (Array.isArray(pair) && typeof pair[1] === 'string' && pair[1].trim().length >= 3 && !/^[\d\s.,:%+-]*$/.test(pair[1])) [pair[1], this.sampleWord(pair[1], lang)].forEach(text => { if (text) prompts.add(text.trim()); }); });
+        editorTools.markLayoutSamples(scene, prompts);   // (the layout's texts it kept and the starter's prompts: examples until typed over)
         scenes.push(scene);
       }));
       return scenes;
