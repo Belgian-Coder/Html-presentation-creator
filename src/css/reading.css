@@ -34,6 +34,7 @@
 .rv-look > summary:hover { border-color: var(--rv-link); }
 .rv-look > summary:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
 .rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .18); white-space: nowrap; }
+@media (max-width: 479px) { .rv-look-menu { left: 0; right: auto; max-width: calc(100vw - 32px); } }   /* (a phone: the bar wraps and the menu's button sits at the left, so the menu opens to the right) */
 .rv-state { flex: 1 0 100%; margin: 0; font-size: .9rem; }
 /* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
 .rv-page .is-read-aloud { border-radius: 6px; background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }

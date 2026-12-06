@@ -372,6 +372,7 @@
     if (sync.kind.key && sync.kind.key(event)) return true;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
     if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return true;   // (an extra window only follows the presenter: no keys but full screen)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
+    if (talkEnd.onKey(event)) return true;   // the closing grid: the arrows move between its slides, Enter opens one (08-talk-end)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next

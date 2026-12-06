@@ -326,17 +326,16 @@
   function refreshPresenterPanel() {
     const panel = presenter.panel;
     const index = state.currentIndex;
-    const clicks = clicksLeft();
+    const left = stepsLeft();
     liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
-    const isLastClick = isLastSlide && clicks <= 1;
-    const shownClicks = isLastSlide ? clicks - 1 : clicks;   // (on the last slide no click goes on to a next slide)
-    const clicksBadge = panel.querySelector('.presenter-clicks');
-    clicksBadge.hidden = isLastClick || (!isLastSlide && clicks <= 1);   // (only the slide change left: no "1 click left")
-    clicksBadge.classList.toggle('is-many', shownClicks > 1);
-    clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(shownClicks === 1 ? 'presenter.clicksLeftOne' : 'presenter.clicksLeftMany', { clicks: shownClicks });
-    clicksBadge.title = isLastSlide ? ui('presenter.clicksLast', { clicks: shownClicks }) : clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
+    const isLastClick = isLastSlide && !left;
+    const badge = clicksBadgeOf(left, isLastSlide), clicksBadge = panel.querySelector('.presenter-clicks');
+    clicksBadge.hidden = badge.hidden;
+    clicksBadge.classList.toggle('is-many', left > 1);
+    clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(badge.key, { clicks: left });
+    clicksBadge.title = !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
     panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
