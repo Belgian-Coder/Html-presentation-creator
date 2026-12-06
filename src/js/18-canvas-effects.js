@@ -14,6 +14,7 @@
       const found = this.find(element);
       return !!found && found.element.contains(element) && found.effect.settings.some(setting => setting.type === 'list' && setting.grid && !(setting.fromTable && this.linkedTable(found.element)));
     },
+    /** The effect with settings for `element` and its element, or null. */
     find(element) {
       const scene = element && element.closest && element.closest('section.scene');
       if (!scene) return null;

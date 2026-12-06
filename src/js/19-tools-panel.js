@@ -252,6 +252,7 @@
       if (!scene || !BACKGROUND_GRADIENTS.some(([known]) => known === value)) return;
       editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
     },
+    /** The Slide tab: background colour, picture, video and gradient, and Save as layout. */
     slideSectionHtml(scene) {
       const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(editorCanvas.scene || scene).backgroundColor) : '';   // (the drawn copy: the model's slide is never drawn)   // (a theme colour, var(…), shows as its colour)
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
@@ -293,11 +294,13 @@
       }));
       return Array.from(count).sort((a, b) => b[1] - a[1]).slice(0, CONFIG.editor.usedColoursShown).map(([hex]) => hex);
     },
+    /** The swatches of the colours this presentation uses, for Colour in the Style section. */
     usedColoursHtml() {
       const colours = this.usedColours();
       return colours.length ? '<div class="editor-swatches" role="group" aria-label="' + escapeHtml(ui('editor.usedColours')) + '"><span class="editor-note" data-ui="editor.usedColours"></span>' +
         colours.map(hex => '<button data-action="use-colour" data-colour="' + hex + '" style="--swatch: ' + hex + '" title="' + hex + '" aria-label="' + hex + '"></button>').join('') + '</div>' : '';
     },
+    /** A CSS colour as #rrggbb ('' when it is no colour). */
     toHex(colour) {
       const match = String(colour).match(/\d+/g);
       if (!match || match.length < 3) return /^#[0-9a-f]{6}$/i.test(colour) ? colour : '';

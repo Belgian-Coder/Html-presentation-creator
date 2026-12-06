@@ -152,6 +152,7 @@
     },
     /** Which slide and element the list was opened for (it closes when that changes). */
     copyToKeyNow() { return (editor.selected && editor.selected.getAttribute('data-name')) + '|' + String(editorCanvas.selectedPath); },
+    /** Copy to slides: the selection is copied onto the ticked slides, at the same place, in one undo step. */
     copyToSlides() {
       const element = editorCanvas.selected;
       const members = this.group.length > 1 ? this.inDocumentOrder(this.group) : element ? [element] : [];
@@ -216,6 +217,7 @@
       rememberTextSize(element);   // (fitted: remembered as a % of its own size)
       return true;
     },
+    /** Fit the text: the largest size at which the text fills its box without running out. */
     fitText() {
       const element = editorCanvas.selected;
       if (!this.canFitText(element)) return;

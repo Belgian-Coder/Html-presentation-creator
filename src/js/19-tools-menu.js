@@ -17,6 +17,7 @@
       const icon = SHAPES[kind] ? '<svg class="ic is-shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + SHAPES[kind] + '</svg>' : uiIcon(icons[action] || COMMAND_ICONS[action] || 'square');
       return '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + icon + '<span class="menu-label">' + escapeHtml(name) + '</span><kbd>' + escapeHtml(keys) + '</kbd></button>';
     },
+    /** Opens the right-click menu for what is under the pointer (or the selection, from the keyboard). */
     openMenu(event) {
       if (!editorCanvas.scene || !editorCanvas.scene.contains(event.target)) return;
       // the text that had the keyboard before this right-click (a right-click focuses the text first); from the keyboard (menu key, Shift+F10): the text that has it now
@@ -106,6 +107,7 @@
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     },
+    /** Runs the right-click menu's choice `action`. */
     runMenu(action) {
       this.closeMenu();
       if (action.startsWith('here-')) { runSafely('editor menu: ' + action, () => editorCanvas.insertBlock(action.slice(5), this.menuPoint)); return; }

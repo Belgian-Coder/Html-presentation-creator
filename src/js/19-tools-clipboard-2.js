@@ -62,6 +62,7 @@
       });
       editorCommands.placeBar();   // several selected: no selection bar (section 20c)
     },
+    /** The Group section of the Element tab for a Shift+click group: align, spread, same size, group and stagger. */
     groupSectionHtml() {
       if (this.group.length < 2) return '';
       const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
@@ -93,6 +94,7 @@
       item.style.setProperty('--x', Math.round(editorCanvas.freeValue(item, '--x') + dx) + 'px');
       item.style.setProperty('--y', Math.round(editorCanvas.freeValue(item, '--y') + dy) + 'px');
     },
+    /** Lines up the group's members on edge `edge` (one element alone: on the slide). */
     alignGroup(edge) {
       if (this.group.length < 2) { this.alignOnSlide(edge); return; }
       if (this.refusesInTurnedGroup()) return;
@@ -298,6 +300,7 @@
       if (length < CONFIG.editor.connectMinPx) return null;
       return { length: Math.round(length), middle: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, angle: Math.round(Math.atan2(uy, ux) * 180 / Math.PI * 10) / 10 };
     },
+    /** Places and sizes `arrow` along a connector's geometry (from one element to another). */
     applyConnector(arrow, geometry) {
       const height = 40, w = geometry.length, head = CONFIG.editor.connectHeadPx;
       arrow.style.setProperty('--x', Math.round(geometry.middle.x - w / 2) + 'px');
@@ -324,6 +327,7 @@
         this.applyConnector(arrow, geometry);
       });
     },
+    /** Two selected elements swap places (each takes the other's place). */
     swapPlaces() {
       if (this.refusesInTurnedGroup()) return;
       const members = this.freeMembers();
@@ -349,6 +353,7 @@
         position += box[size] + gap;
       }));
     },
+    /** Deletes every member of the Shift+click group in one undo step. */
     deleteGroup() {
       if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
       const members = this.group.slice();

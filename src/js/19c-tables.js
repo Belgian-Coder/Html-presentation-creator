@@ -152,6 +152,7 @@
     },
     /** The elements of the slides linked to the table `name`. */
     usersOf(name) { return Array.from(editor.modelStage().querySelectorAll('[data-from-table]')).filter(element => element.getAttribute('data-from-table') === name); },
+    /** The data kind (chart, list, table, …) of `node`, or null. */
     kindOf(node) { return DATA_KINDS.find(kind => node.matches(kind.selector)) || null; },
 
     /** What the element `host` takes from its table: { heading, columns, rows, cut } or { problem } (a sentence for the Element tab). */

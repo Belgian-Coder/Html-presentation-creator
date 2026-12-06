@@ -8,6 +8,7 @@
       return (deckElement && deckElement.getAttribute('data-editor-guides') || '').split(/\s+/).map(item => item.match(/^([xy])(\d+(?:\.\d+)?)$/)).filter(Boolean)
         .map(([, axis, at]) => ({ axis, at: Number(at) })).filter(guide => guide.at >= 0 && guide.at <= (guide.axis === 'x' ? CONFIG.stage.width : CONFIG.stage.height));
     },
+    /** Writes your own guides on the deck in one undo step, with history label `label`. */
     setUserGuides(guides, label) {
       const deckElement = editor.model.getElementById('deck');
       editor.nextLabel = ui(label);
@@ -24,6 +25,7 @@
       this.setUserGuides(guides.concat({ axis, at }), 'editor.historyGuide');
       showToast(ui('editor.guideAdded'));
     },
+    /** Draws your own guides on the canvas overlay, each one draggable. */
     drawUserGuides(overlay) {
       this.userGuides().forEach((guide, index) => {
         const line = document.createElement('div');
@@ -63,6 +65,7 @@
       window.addEventListener('pointerup', end);
       window.addEventListener('pointercancel', end);
     },
+    /** Shows the snap lines at x and y and the equal-gap marks while an element is dragged (null hides a line). */
     showGuides(x, y, gaps) {
       const vertical = this.stageElement.querySelector('.editor-guide.is-vertical');
       const horizontal = this.stageElement.querySelector('.editor-guide.is-horizontal');
@@ -89,6 +92,7 @@
       element.removeAttribute('data-connect');
       showToast(ui('editor.connectUnlinked'));
     },
+    /** Moves the selected element by [dx, dy] slide pixels (the arrow keys), one undo step for a run of presses. */
     nudge([dx, dy]) {
       const element = this.selected;
       if (editorLayers.refuses([element])) return;

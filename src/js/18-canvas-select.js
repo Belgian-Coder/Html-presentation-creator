@@ -17,6 +17,7 @@
       while (element && element !== this.scene) { path.unshift(Array.prototype.indexOf.call(element.parentElement.children, element)); element = element.parentElement; }
       return path;
     },
+    /** The element at a path of child numbers from the slide (pathOf), or null. */
     elementAtPath(path) {
       let element = this.scene;
       for (const index of path || []) { element = element && element.children[index]; }
@@ -38,6 +39,7 @@
         if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.redrawSoon(['panel']); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
       }
     },
+    /** A press on the canvas: selects, starts a drag, a resize, a marquee or a body drag, or leaves the press to typing. */
     onPointerDown(event) {
       this.downAt = [event.clientX, event.clientY];   // (a click that moved is a drag, not a choice: onPlaceholderClick)
       if (this.stopBodyDrag) this.stopBodyDrag();   // a new press: an earlier one that never got its pointerup waits no longer
@@ -226,6 +228,7 @@
         if (target) { this.placeholderPicture(target, file, dataUrl); mediaShrink.offerFor(dataUrl); }   // (a phone photo: Make smaller is offered)
       });
     },
+    /** The chosen picture replaces the placeholder (same place and size), as one undo step. */
     placeholderPicture(placeholder, file, dataUrl) {
       editor.nextLabel = ui('editor.historyPicture');
       this.change(() => {
@@ -253,6 +256,7 @@
       if (placeholder !== this.selected) this.selectElement(placeholder);
       this.fillPlaceholder(placeholder);
     },
+    /** A double-click: fills a picture placeholder or an empty video, opens Crop or the numbers, or puts a text box on an empty spot. */
     onDoubleClick(event) {
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
       if (placeholder) { event.preventDefault(); if (placeholder !== this.selected) this.selectElement(placeholder); this.fillPlaceholder(placeholder); return; }

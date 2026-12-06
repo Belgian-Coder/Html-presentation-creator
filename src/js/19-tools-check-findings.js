@@ -227,6 +227,7 @@
       const missing = entry.missing.length ? ui('editor.checkRouteLine', { name: entry.route.name, slides: entry.missing.join(', ') }) : '"' + entry.route.name + '"';
       return entry.empty ? missing + (entry.missing.length ? '; ' : ': ') + ui('editor.checkRouteLineEmpty') : missing;
     },
+    /** Everything Check my slides finds in the whole deck, as rows [slide, element, words, fixes, kind]. */
     deckFindings() {
       const scenes = editor.modelScenes(), names = new Set(scenes.map(scene => scene.getAttribute('data-name')));
       const findings = [], assets = editor.modelAssets();

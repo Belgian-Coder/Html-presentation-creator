@@ -87,6 +87,7 @@
       show();
       requestAnimationFrame(show);   // (a panel that is just opening has its size a moment later)
     },
+    /** The Check my slides section: the button, or the result grouped by kind with Go and Fix. */
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';
       if (!this.checkReady && !this.checkedOnce) {   // (the first run on a big deck: measured a few slides at a time, then drawn; later redraws measure at once)

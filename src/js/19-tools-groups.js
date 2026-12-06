@@ -230,6 +230,7 @@
       area.scrollTop += (after.top + after.bottom) / 2 - (view.top + area.clientHeight / 2);
       editorCanvas.drawSelection();
     },
+    /** Zooms the canvas to `zoom`, keeping `point` (or the middle) where it was. */
     setZoom(zoom, point) {
       const area = editor.element.querySelector('.editor-canvas-scroll');
       const stage = editorCanvas.stageElement;
@@ -337,6 +338,7 @@
         if (list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
       });
     },
+    /** A press in the timeline: drags a row by its grip, or a bar earlier or later. */
     startTimelineDrag(event) {
       const grip = event.target.closest('.anim-grip');
       if (grip && event.button === 0) { this.startRowDrag(event, grip); return; }

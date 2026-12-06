@@ -76,6 +76,7 @@
       });
       for (let n = 0; n < 40 && taken(); n++) blocks.forEach(block => ['--x', '--y'].forEach(name => block.style.setProperty(name, (parseFloat(block.style.getPropertyValue(name)) || 0) + 24 + 'px')));
     },
+    /** Paste: the copied elements go after the selection, or freely on the slide, in one undo step. */
     paste() {
       const item = this.clipboardItem();
       if (!item || !item.html) { showToast(ui('cmd.needsClipboardLong')); return; }

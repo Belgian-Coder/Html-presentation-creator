@@ -13,6 +13,7 @@
       });
       this.scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
     },
+    /** A button of the Element tab was pressed: its action runs on the selected element (Insert and Today's date need none). */
     runAction(action, button) {
       const element = this.selected;
       const actions = {
@@ -189,6 +190,7 @@
       const cell = head.querySelectorAll('th')[s + 1];
       if (cell) this.setOrRemove(cell, 'data-colour', chartCleanColour(colour));
     },
+    /** Changes the keyframes of the selected element's animation in one undo step (`changeFrames` gets the sorted frames). */
     editKeyframes(changeFrames) {
       const definitions = editor.animations();
       const name = this.selected.getAttribute('data-animation');
@@ -201,7 +203,9 @@
       editor.changed(editor.selected);
       editor.renderPanel();
     },
+    /** The block before `element` among its siblings (speaker notes, drawings and code skipped). */
     previousBlock(element) { let node = element.previousElementSibling; while (node && node.matches('.speaker-notes, svg, style, script')) node = node.previousElementSibling; return node; },
+    /** The block after `element` among its siblings (speaker notes, drawings and code skipped). */
     nextBlock(element) { let node = element.nextElementSibling; while (node && node.matches('.speaker-notes, svg, style, script')) node = node.nextElementSibling; return node; },
 
     /** Bold, italic, accent (amber), a link or plain for the selected words of the text being typed.

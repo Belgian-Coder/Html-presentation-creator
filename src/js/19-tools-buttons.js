@@ -164,6 +164,7 @@
       editorCanvas.change(() => ranked.forEach((item, rank) => { item.style.zIndex = front ? base + 1 + rank : rank - ranked.length; }));
       if (front && !over) showToast(ui('editor.frontAlready'));
     },
+    /** The highest layer number among the slide's free elements (at least 1). */
     highestLayer() {
       return Array.from(editorCanvas.scene.querySelectorAll('.is-free')).reduce((highest, item) => Math.max(highest, parseInt(item.style.zIndex, 10) || 1), 1);
     },

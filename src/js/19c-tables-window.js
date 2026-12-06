@@ -3,6 +3,7 @@
 //@ uses: editor, editorCanvas, ui, escapeHtml, emptyState, runSafely, editorGrid, dataIsNumber, askToConfirm, showToast (from 17-editor-core, 18-editor-canvas, 04-texts, 03-helpers, 20-editor-gallery, 19c-grid, 19c-tables, 03c-interface)
 //@ where: editor-only
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .data-box:not(.is-grid-window)'); },   // (the Edit as a grid window has the same look but is not this one)
+    /** Opens the Data tables window (on table `name`). */
     open(name) {
       editorCanvas.finishTyping();
       if (name) this.selected = name;
@@ -63,6 +64,7 @@
       const target = at && box.querySelector(at.row < 0 ? '[data-dt-col="' + at.column + '"]' : '[data-dt-cell][data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) { target.focus({ preventScroll: false }); target.select(); }
     },
+    /** The table shown in the window, or null. */
     current() { return this.tables().find(table => table.name === this.selected) || null; },
     /** The names of the columns that linked elements read as numbers. */
     numericColumns(table) {
@@ -87,6 +89,7 @@
         if (bad) { input.title = ui('data.badNumber'); input.setAttribute('aria-invalid', 'true'); } else { input.removeAttribute('title'); input.removeAttribute('aria-invalid'); }
       });
     },
+    /** A press in the Data tables window: go to a slide that uses the table, pick a table, add or delete a table, rows and columns, paste. */
     onClick(event) {
       const go = event.target.closest('[data-dt-go]');
       if (go) {
@@ -147,6 +150,7 @@
         this.render();
       }
     },
+    /** A cell or a name typed in the Data tables window: the table changes in one undo step. */
     onChange(event) {
       const input = event.target;
       const name = this.selected, table = this.current();

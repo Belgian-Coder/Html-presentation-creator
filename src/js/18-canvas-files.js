@@ -84,10 +84,12 @@
       }, { rerender: true });
       if (isClip) put(); else this.decodePicture(dataUrl).then(shown => { if (shown) put(); });
     },
+    /** What a Save's reload needs to put a new file back into `media`: its slide, tag, place among its kind and asset. */
     mediaReplay(media) {
       const tag = media.tagName.toLowerCase();
       return { kind: 'replace-media', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(media), asset: media.getAttribute('data-asset') || '' };
     },
+    /** Replace picture, video or sound: the new file goes in its place (a clip with captions asks what to do with them first). */
     replaceMedia(media, file) {
       if (!media) return;
       const hasCaptions = media.matches('video, audio') && !!media.querySelector(':scope > track[data-asset]');
@@ -141,6 +143,7 @@
         mediaShrink.offerFor(dataUrl);
       });
     },
+    /** Writes the new file into `media` (its asset, size and captions) and draws the slide again; a picture crossfades. */
     applyReplacement(media, file, dataUrl, captions) {
       const isPicture = media.matches('img');
       const crossfade = isPicture ? this.crossfadeFrom(media) : () => {};
@@ -188,9 +191,11 @@
         fresh.animate([{ opacity: 0 }, { opacity: 1 }], timing);
       };
     },
+    /** Replace logo: reads the chosen file, then uses it as the logo. */
     replaceLogo(file) {
       this.readFile(file, dataUrl => this.useLogoFile(dataUrl), { kind: 'logo' });
     },
+    /** The picture becomes the deck's logo (an asset named logo) in one undo step. */
     useLogoFile(dataUrl) {
       editor.edit(() => {
         const assets = editor.modelAssets();

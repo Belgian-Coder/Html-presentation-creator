@@ -154,6 +154,7 @@
       [element, ...element.querySelectorAll('[data-sample], .is-sample-text')].filter(node => node.hasAttribute('data-sample') || node.hasAttribute('data-editor-sample') || node.classList.contains('is-sample-text')).forEach(node => { node.removeAttribute('data-sample'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
       for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) node.removeAttribute('data-sample');
     },
+    /** Patterns of the example words new blocks get ("New heading", "Point 3"), as regular expressions. */
     placeholderPatterns() {
       return ['editor.newHeading', 'editor.newText', 'editor.newEyebrow', 'editor.newCardTitle', 'editor.newCardText', 'editor.newQuote', 'editor.newColumnText', 'editor.newStepText',
         'editor.newNumberLabel', 'editor.newAgendaNote', 'editor.newLabel', 'editor.newProgressLabel', 'editor.newCell', 'editor.newPoint', 'editor.newColumn', 'editor.newColumnTitle', 'editor.newStep', 'editor.newMilestone', 'editor.newRow']

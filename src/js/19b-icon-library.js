@@ -55,6 +55,7 @@
     },
     /** The built-in icons for the words typed: name first, then name part, then tags; every word must match. */
     wordsOf(text) { return text.toLowerCase().split(/[\s,]+/).filter(Boolean); },
+    /** The names of the library's icons that match `text`, best first (every icon for no words). */
     search(text) {
       const words = this.wordsOf(text);
       if (!words.length) return this.names;
@@ -197,6 +198,7 @@
       return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><select>' + colours + '</select>' +   // (drawn as swatches by editorControls.swatches, in wireOptions)
         '<span>' + escapeHtml(ui('editor.iconSize')) + '</span><div class="icon-sizes" role="group" aria-label="' + escapeHtml(ui('editor.iconSize')) + '">' + sizes + '</div></div>';
     },
+    /** Wires the icon window's colour and size choices. */
     wireOptions(picker) {
       const options = picker.querySelector('.icon-options');
       if (!options) return;
@@ -331,11 +333,14 @@
       const collection = item.collection, author = collection.author && collection.author.name;
       return item.id + ' · ' + collection.name + (author ? ' by ' + author : '') + ', ' + this.licenceLine(collection, true);
     },
+    /** The licence of an online icon set, as a line (with its address when `withLink`). */
     licenceLine(collection, withLink) {
       const licence = collection.license || {};
       return (licence.title || licence.spdx || '') + (withLink && licence.url ? ' (' + licence.url + ')' : '');
     },
+    /** True when an online icon set's licence asks for a credit. */
     needsCredit(collection) { return !this.NO_CREDIT.includes(collection.license && collection.license.spdx); },
+    /** True when an online icon set is CC BY 4.0. */
     isCcBy(collection) { return !!collection.license && collection.license.spdx === 'CC-BY-4.0'; },
 
     /** An icon was picked: close the window, then insert it or put it in the selected icon. */

@@ -142,6 +142,7 @@
       if (!number || editorLayers.refuses([element])) return;
       this.change(() => { number.replaceWith(document.createTextNode(number.textContent)); element.normalize(); });
     },
+    /** The items of `element` that can appear one by one (its own parts; none for a text being typed, a table or a group). */
     itemsOf(element) {
       if (!element || element.isContentEditable || element.parentElement === this.scene || element.matches('table, thead, tbody, tr, td, th, [data-group], .speaker-notes, svg, svg *') ||
         element.querySelector(':scope > .count-up')) return [];
@@ -153,6 +154,7 @@
       const [kind, count] = Array.from(counts).sort((a, b) => b[1] - a[1])[0] || [];
       return count >= 2 ? children.filter(child => kindOf(child) === kind) : [];
     },
+    /** The Items appear buttons of the Element tab (one after another, on clicks, together, plain), for two items or more. */
     itemsAppearHtml(element) {
       if (this.itemsOf(element).length < 2) return '';
       const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';

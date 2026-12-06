@@ -175,6 +175,7 @@
     stopBodyDrag: null,      // ends a press on a free element that is waiting to become a drag (armBodyDrag)
     zoom: 1,                 // 1: the slide fits the canvas; up to 4 (section 19, Zoom)
 
+    /** Wires the canvas once: presses, double-clicks, typing, drops and the panel's fields. */
     setUp(editorElement) {
       this.stageElement = editorElement.querySelector('.editor-stage');
       const canvas = editorElement.querySelector('.editor-canvas');
@@ -280,6 +281,7 @@
       copy.inert = true;
       return copy;
     },
+    /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */
     render(modelScene) {
       const stageElement = this.stageElement;
       // a Shift+click group survives a redraw of the same slide (e.g. after "Place freely"): kept by its paths

@@ -308,6 +308,7 @@
 
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .block-box'); },
+    /** Opens the Reusable blocks window. */
     open() {
       editorCanvas.finishTyping();
       this.opened = '';
@@ -378,6 +379,7 @@
       button.setAttribute('aria-expanded', String(this.opened === name));
       button.focus();
     },
+    /** A button in the Reusable blocks window: insert a block, open or close its master's HTML, apply or cancel it, delete the block. */
     onClick(event) {
       const act = event.target.closest('[data-bl-act]');
       if (!act) return;
@@ -406,6 +408,7 @@
         });
       }
     },
+    /** A block's name typed in the window: the block is renamed. */
     onChange(event) {
       const input = event.target;
       if (!input.matches('[data-bl-name]')) return;

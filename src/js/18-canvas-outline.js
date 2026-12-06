@@ -111,6 +111,7 @@
       const box = this.boxInStage(parent);
       return { left: box.left + parent.clientLeft, top: box.top + parent.clientTop, width: parent.clientWidth, height: parent.clientHeight };
     },
+    /** Place freely on (measured where it is now, or at `measured`) or off (back into the layout). */
     setFree(element, on, measured) {
       if (on) {
         const rotation = element.style.rotate;
@@ -133,6 +134,7 @@
       }
       if (!element.getAttribute('style')) element.removeAttribute('style');
     },
+    /** A free element's --x, --y, --w or --h in slide pixels (0 when not set). */
     freeValue(element, name) { return parseFloat(element.style.getPropertyValue(name)) || 0; },
     /** Slide › Reset the layout (as PowerPoint's Reset): every part of the layout that was dragged out of its place, sized
         or turned goes back into the layout. What was put on the slide itself (a text box, a shape) stays where it is. */
@@ -168,11 +170,13 @@
       if (['blur', 'glow'].includes(effect) && effect !== element.getAttribute('data-reveal-effect') && element.style.getPropertyValue('--image-look').trim().startsWith('url(')) return false;
       return true;
     },
+    /** True when the Gets circled ring can show around the element (it draws outside its box). */
     canBeCircled(element) {
       if (element.getAttribute('data-reveal-effect') === 'circled') return true;
       if (element.matches('img, video, .quote, .image-frame, .video-frame, .qr-code')) return false;
       return getComputedStyle(element).overflow === 'visible' && getComputedStyle(element, '::after').content === 'none';
     },
+    /** The element that holds the text size: a shape's text takes it from its shape. */
     sizeHolderOf(element) { return element && element.matches('.shape > .shape-text') ? element.parentElement : element; },
     /** Several selected (Shift+click) and one of them is dragged or nudged: they all move together. */
     movesAsGroup() { return editorTools.group.length > 1 && editorTools.group.includes(this.selected); },

@@ -188,6 +188,7 @@
     /* ---- Row, column and series tools; Paste, import and export ---- */
     /** "1 row", "3 rows" (and the columns and cells): the count with its word. */
     rowsOf(count) { return ui(count === 1 ? 'grid.rowOne' : 'grid.rowMany', { count }); },
+    /** "1 column" or "N columns" in the interface language. */
     colsOf(count) { return ui(count === 1 ? 'grid.columnOne' : 'grid.columnMany', { count }); },
     /** Everything replaced by `text` (the corner cell, the Paste button, a file); asks first when the grid holds something. */
     replaceAll(state, text, table) {

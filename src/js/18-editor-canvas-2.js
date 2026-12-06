@@ -15,6 +15,7 @@
       area.scrollLeft += along(box.left, box.right, view.left, area.clientWidth);
       area.scrollTop += along(box.top, box.bottom, view.top, area.clientHeight);
     },
+    /** Scales the slide to fit the canvas area (at the zoom chosen). */
     fit() {
       const box = this.stageElement.parentElement;
       const area = this.stageElement.closest('.editor-canvas-scroll');   // its outer size: the scroll bars of a zoomed slide do not count
@@ -106,6 +107,7 @@
         element.setAttribute('data-editor-sample', ui('editor.sampleTextTooltip'));
       });
     },
+    /** Makes every text of the drawn slide editable in place (not charts, effects drawn at run time or code). */
     makeTextsEditable(scene) {
       const editable = element => { element.setAttribute('contenteditable', 'true'); element.setAttribute('spellcheck', 'true'); };
       scene.querySelectorAll('*').forEach(element => {
@@ -187,6 +189,7 @@
       editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back
       return copy;
     },
+    /** Writes what was typed on the canvas back into the model's slide. */
     writeBack() {
       clearTimeout(this.writeTimer);
       if (this.typingHero) { const hero = this.typingHero; this.typingHero = null; if (hero.isConnected) fitHeroTitle(hero); }   // (the full fit of a cover title, also when a click saves before the pause)
@@ -239,6 +242,7 @@
         ghost.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .9 }], { duration: 180, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => ghost.remove();
       });
     },
+    /** Typing on the canvas: counted numbers follow, and the text is written back a moment later. */
     onInput(event) {
       if (!event.target.isContentEditable) return;
       this.followTypedNumbers(event.target);
@@ -349,6 +353,7 @@
       const above = path && this.elementAtPath(path);
       if (above) this.selectElement(above);
     },
+    /** Ends typing in a text: writes it back and records one undo step for it. */
     finishTyping() {
       if (this.typingRecorded) {
         this.writeBack();

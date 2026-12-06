@@ -251,6 +251,7 @@
       const placed = set;
       return () => { placed(); editorTools.refit(element); };
     },
+    /** How the element appears: always, with the slide (in the slide's order) or on a click; its speed and easing stay. */
     setAppear(element, mode) {
       const speed = editorLayers.speedOf(element), ease = editorLayers.easeOf(element);
       element.classList.toggle('reveal', mode === 'slide');
@@ -264,6 +265,7 @@
       editorLayers.setEase(element, mode === 'always' ? '' : ease);
       if (!element.getAttribute('style')) element.removeAttribute('style');
     },
+    /** The next free place in the slide's appearing order (one after the highest --order). */
     nextOrder() {
       return Array.from(this.scene.querySelectorAll('[style*="--order"]')).reduce((highest, element) => Math.max(highest, parseFloat(element.style.getPropertyValue('--order')) || 0), -1) + 1;
     },
@@ -342,6 +344,7 @@
       });
       this.writeChartRows(figure, [([head ? head.querySelector('th').textContent.trim() : ''].concat(names)).join(' | ')].concat(lines).join('\n'));
     },
+    /** Gives the element animation `value` (none: taken away); one that others use with another trigger gets a copy of its own. */
     chooseAnimation(element, value) {
       if (!value) { element.removeAttribute('data-animation'); return; }
       const definitions = editor.animations();

@@ -237,6 +237,7 @@
     effectChoices(element) {
       return EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow'].includes(effect) && !this.effectFits(element, effect)));
     },
+    /** The keyframe editor of animation `name`: its frames, timing, origin and trigger, under Advanced in the Element tab. */
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);
       const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (String(value) === String(current) ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
