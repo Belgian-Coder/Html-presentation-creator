@@ -51,39 +51,9 @@
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
-        const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
-        let line = this.kept.get(name);
-        live.add(name);
-        if (!line) {
-          // a list item holds a native button (no role changed): the number and a short title under the picture
-          const cell = document.createElement('li');
-          cell.className = 'film-cell';
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'film-item';
-          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
-          cell.appendChild(item);
-          line = { markup, index: -1, item, cell, title: null };
-          this.kept.set(name, line);
-        }
-        if (line.index !== index || line.title !== title) {
-          line.index = index;
-          line.title = title;
-          line.item.dataset.index = index;
-          line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
-          line.item.querySelector('.film-number').textContent = index + 1;
-          line.item.querySelector('.film-title').textContent = title;
-        }
-        if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
-          line.markup = markup;
-          line.item.querySelector('.editor-thumb-stage').replaceChildren();
-        }
+        const line = this.filmLine(scene, index);
+        live.add(scene.getAttribute('data-name') || '');
         cells.push(line.cell);
-        line.item.classList.toggle('is-selected', scene === editor.selected);
-        line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-        if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
-        this.pending.set(line.item, scene);
         items.push(line.item);
       });
       this.kept.forEach((line, name) => { if (!live.has(name)) { this.kept.delete(name); this.pending.delete(line.item); } });   // (a slide that is gone: its entry goes at once)
@@ -92,20 +62,57 @@
       while (strip.children.length > cells.length) strip.lastElementChild.remove();
       items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
       scaleThumbnails(strip);
-      if (!this.clicks) {   // (once: a tap opens that slide; the arrows, Home and End move between the slides)
-        this.clicks = true;
-        strip.addEventListener('click', event => {
-          const item = event.target.closest('.film-item');
-          const scene = item && editor.modelScenes()[Number(item.dataset.index)];
-          if (scene && scene !== editor.selected) editor.select(scene);
-        });
-        strip.addEventListener('keydown', event => this.onKey(event, strip));
-        editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
-        strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
-      }
+      if (!this.clicks) { this.clicks = true; this.listenToStrip(strip); }
       this.rove(strip, strip.contains(document.activeElement) ? document.activeElement.closest('.film-item') : null);
       const open = strip.querySelector('.is-selected');
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
+    },
+    /** The kept line of the slide `scene` at `index` in the row ({ markup, index, item, cell, title }): made the first time,
+        its number and title and its picture renewed only when they changed, its marks (open, skipped) set. */
+    filmLine(scene, index) {
+      // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
+      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
+      let line = this.kept.get(name);
+      if (!line) {
+        // a list item holds a native button (no role changed): the number and a short title under the picture
+        const cell = document.createElement('li');
+        cell.className = 'film-cell';
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'film-item';
+        item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
+        cell.appendChild(item);
+        line = { markup, index: -1, item, cell, title: null };
+        this.kept.set(name, line);
+      }
+      if (line.index !== index || line.title !== title) {
+        line.index = index;
+        line.title = title;
+        line.item.dataset.index = index;
+        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+        line.item.querySelector('.film-number').textContent = index + 1;
+        line.item.querySelector('.film-title').textContent = title;
+      }
+      if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
+        line.markup = markup;
+        line.item.querySelector('.editor-thumb-stage').replaceChildren();
+      }
+      line.item.classList.toggle('is-selected', scene === editor.selected);
+      line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+      if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
+      this.pending.set(line.item, scene);
+      return line;
+    },
+    /** Once: a tap on the row opens that slide; the arrows, Home and End move between the slides; a hold lifts one or opens its menu. */
+    listenToStrip(strip) {
+      strip.addEventListener('click', event => {
+        const item = event.target.closest('.film-item');
+        const scene = item && editor.modelScenes()[Number(item.dataset.index)];
+        if (scene && scene !== editor.selected) editor.select(scene);
+      });
+      strip.addEventListener('keydown', event => this.onKey(event, strip));
+      editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
+      strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
     },
     /** The last cell of the row: a button that adds a slide (the same look as the others). */
     makeAddCell() {

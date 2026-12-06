@@ -101,6 +101,15 @@
     scene.toggleAttribute('data-background-drift', source.hasAttribute('data-background-drift'));
     if (!scene.getAttribute('style')) scene.removeAttribute('style');
   }
+  /** The duration and delay (ms) and easing of each property of `known` from the lists of a computed transition, at its place in the lists
+      (shorter lists repeat, as in CSS; 'all' stands for every known property): { property: { duration, easing, delay } }. */
+  function transitionTimings({ properties, durations, easings, delays }, known) {
+    const timings = {};
+    properties.forEach((property, i) => (property === 'all' ? known : [property]).forEach(name => {
+      timings[name] = { duration: durations[i % durations.length] ?? 0, easing: easings[i % easings.length], delay: delays[i % delays.length] ?? 0 };
+    }));
+    return timings;
+  }
 
   const editorLayers = {
     copiedStyle: null,    // { values: { property: value or '' }, shape: true when copied from a shape }

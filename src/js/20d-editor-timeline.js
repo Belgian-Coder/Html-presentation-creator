@@ -140,48 +140,14 @@
       const x = ms => (ms * px).toFixed(1);
       const width = Math.ceil(total * px);
       // the ruler: a label every ~80 px
-      const step = [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000;
+      const step = this.rulerStep(px);
       let ticks = '';
-      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? +(ms / 1000).toFixed(2) + ' s' : ms + ' ms') + '</span>';
+      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + this.tickLabel(ms, step) + '</span>';
       const now = editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs;   // (the red line: where it was put, or where the playing slide is)
       const playhead = kind === 'slide' && now !== null && now !== undefined ? '<div class="tl-playhead" style="left:' + (label + now * px).toFixed(1) + 'px" data-time="' + (now / 1000).toFixed(2) + ' s"></div>' : '';
       let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; --tl-major:' + (step * px).toFixed(2) + 'px; --tl-minor:' + (step * px / 5).toFixed(2) + 'px; width:' + (label + width) + 'px">' +
         '<div class="tl-ruler-row"><div class="tl-label tl-corner">' + escapeHtml(ui('editor.tlRulerNote')) + '</div><div class="tl-ruler' + (kind === 'slide' ? '' : ' is-off') + '" style="width:' + width + 'px" title="' + escapeHtml(ui(kind === 'slide' ? 'editor.rulerTooltip' : 'editor.tlRulerClick')) + '">' + ticks + '</div></div>';
-      rows.forEach(row => {
-        const { element, path, timing, definition, own } = row;
-        const selected = element === editorCanvas.selected;
-        const frames = definition ? sortedKeyframes(definition) : [];
-        const duration = definition ? Math.max(1, Number(definition.duration) || 800) : 0;
-        const keyAt = frame => timing.start + frame.at / 100 * duration;
-        const what = this.whatDragDoes(row);
-        const loop = timing.length === Infinity;
-        const barWidth = Math.max(6, (loop ? total - timing.start : timing.length) * px);
-        const handles = (what.start ? '<span class="tl-handle is-start" data-tl="start" title="' + escapeHtml(ui('editor.tlStartTooltip')) + '"></span>' : '') +
-          (what.end && !loop ? '<span class="tl-handle is-end" data-tl="end" title="' + escapeHtml(ui('editor.tlEndTooltip')) + '"></span>' : '');
-        let keys = '';
-        if (definition) frames.forEach((frame, index) => {
-          if (index < frames.length - 1) keys += '<span class="tl-seg' + (frame.ease ? ' is-eased' : '') + '" data-tl="seg" data-index="' + index + '" style="left:' + x(keyAt(frame)) + 'px; width:' + Math.max(2, (keyAt(frames[index + 1]) - keyAt(frame)) * px).toFixed(1) + 'px" title="' + escapeHtml(ui('editor.segmentTooltip', { ease: editorMotion.easeLabel(frame.ease || '') })) + '"></span>';
-          keys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own);
-        });
-        const twist = definition && frames.length ? '<button class="tl-twist" data-tl="expand" aria-expanded="' + this.expanded.has(path) + '" title="' + escapeHtml(ui('editor.tlExpand')) + '">' + (this.expanded.has(path) ? '▾' : '▸') + '</button>' : '<span class="tl-twist"></span>';
-        const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
-        html += '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
-          '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + uiIcon(editorTools.iconOf(element)) + '<span>' + escapeHtml(this.nameOf(element)) + '</span></button>' + stepField + '</div>' +
-          '<div class="tl-track" style="width:' + width + 'px" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: loop ? '∞' : Math.round(timing.length) }) + ' · ' + ui(what.note)) + '">' +
-            '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px"><span class="tl-bar-text">' + escapeHtml(editorTools.actionOf(element)) + '</span>' + handles + '</div>' + keys +
-          '</div></div>';
-        if (this.expanded.has(path) && definition) {
-          TIMELINE_LANES.filter(lane => frames.some(frame => frame[lane] !== undefined && frame[lane] !== '')).forEach(lane => {
-            const laneName = escapeHtml(ui('editor.key' + lane.replace(/^./, c => c.toUpperCase())));
-            if (this.graph) { html += this.graphLaneHtml(row, lane, laneName, frames, keyAt, width, px); return; }
-            let laneKeys = '';
-            frames.forEach((frame, index) => { if (frame[lane] !== undefined && frame[lane] !== '') laneKeys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own, lane + ' ' + frame[lane]); });
-            html += '<div class="tl-row tl-lane" data-path="' + path + '"><div class="tl-label"><span class="tl-twist"></span><span class="tl-lane-name">' + laneName + '</span>' + this.laneRemoveHtml(row, lane) + '</div>' +
-              '<div class="tl-track" style="width:' + width + 'px">' + laneKeys + '</div></div>';
-          });
-          html += this.addLaneHtml(row, frames, width);
-        }
-      });
+      html += rows.map(row => this.rowHtml(row, { kind, total, px, width, x })).join('');
       html += playhead + '</div>';
       const scroll = { left: body.scrollLeft, top: body.scrollTop };
       body.innerHTML = html;
@@ -192,6 +158,47 @@
       box.querySelector('[data-tl="graph"]').classList.toggle('is-current', this.graph);
       box.querySelector('[data-tl="graph"]').setAttribute('aria-pressed', String(this.graph));
       this.showTime(editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs || 0);
+    },
+    /** The ruler's step (ms) at `px` pixels a millisecond: a label every 70 px or more. */
+    rulerStep(px) { return [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000; },
+    /** The ruler's label at `ms`: seconds from 1 s on (or when the step is a second or more), else milliseconds. */
+    tickLabel(ms, step) { return ms >= 1000 || step >= 1000 ? +(ms / 1000).toFixed(2) + ' s' : ms + ' ms'; },
+    /** One element's row of the timeline (its bar, keyframes and handles), and its lanes when it is unfolded. */
+    rowHtml(row, { kind, total, px, width, x }) {
+      const { element, path, timing, definition, own } = row;
+      const selected = element === editorCanvas.selected;
+      const frames = definition ? sortedKeyframes(definition) : [];
+      const duration = definition ? Math.max(1, Number(definition.duration) || 800) : 0;
+      const keyAt = frame => timing.start + frame.at / 100 * duration;
+      const what = this.whatDragDoes(row);
+      const loop = timing.length === Infinity;
+      const barWidth = Math.max(6, (loop ? total - timing.start : timing.length) * px);
+      const handles = (what.start ? '<span class="tl-handle is-start" data-tl="start" title="' + escapeHtml(ui('editor.tlStartTooltip')) + '"></span>' : '') +
+        (what.end && !loop ? '<span class="tl-handle is-end" data-tl="end" title="' + escapeHtml(ui('editor.tlEndTooltip')) + '"></span>' : '');
+      let keys = '';
+      if (definition) frames.forEach((frame, index) => {
+        if (index < frames.length - 1) keys += '<span class="tl-seg' + (frame.ease ? ' is-eased' : '') + '" data-tl="seg" data-index="' + index + '" style="left:' + x(keyAt(frame)) + 'px; width:' + Math.max(2, (keyAt(frames[index + 1]) - keyAt(frame)) * px).toFixed(1) + 'px" title="' + escapeHtml(ui('editor.segmentTooltip', { ease: editorMotion.easeLabel(frame.ease || '') })) + '"></span>';
+        keys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own);
+      });
+      const twist = definition && frames.length ? '<button class="tl-twist" data-tl="expand" aria-expanded="' + this.expanded.has(path) + '" title="' + escapeHtml(ui('editor.tlExpand')) + '">' + (this.expanded.has(path) ? '▾' : '▸') + '</button>' : '<span class="tl-twist"></span>';
+      const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
+      let html = '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
+        '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + uiIcon(editorTools.iconOf(element)) + '<span>' + escapeHtml(this.nameOf(element)) + '</span></button>' + stepField + '</div>' +
+        '<div class="tl-track" style="width:' + width + 'px" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: loop ? '∞' : Math.round(timing.length) }) + ' · ' + ui(what.note)) + '">' +
+          '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px"><span class="tl-bar-text">' + escapeHtml(editorTools.actionOf(element)) + '</span>' + handles + '</div>' + keys +
+        '</div></div>';
+      if (this.expanded.has(path) && definition) {
+        TIMELINE_LANES.filter(lane => frames.some(frame => frame[lane] !== undefined && frame[lane] !== '')).forEach(lane => {
+          const laneName = escapeHtml(ui('editor.key' + lane.replace(/^./, c => c.toUpperCase())));
+          if (this.graph) { html += this.graphLaneHtml(row, lane, laneName, frames, keyAt, width, px); return; }
+          let laneKeys = '';
+          frames.forEach((frame, index) => { if (frame[lane] !== undefined && frame[lane] !== '') laneKeys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own, lane + ' ' + frame[lane]); });
+          html += '<div class="tl-row tl-lane" data-path="' + path + '"><div class="tl-label"><span class="tl-twist"></span><span class="tl-lane-name">' + laneName + '</span>' + this.laneRemoveHtml(row, lane) + '</div>' +
+            '<div class="tl-track" style="width:' + width + 'px">' + laneKeys + '</div></div>';
+        });
+        html += this.addLaneHtml(row, frames, width);
+      }
+      return html;
     },
     /** The time next to Play: where the red line is. */
     showTime(ms) {

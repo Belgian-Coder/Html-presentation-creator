@@ -68712,6 +68712,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scene.toggleAttribute('data-background-drift', source.hasAttribute('data-background-drift'));
     if (!scene.getAttribute('style')) scene.removeAttribute('style');
   }
+  /** The duration and delay (ms) and easing of each property of `known` from the lists of a computed transition, at its place in the lists
+      (shorter lists repeat, as in CSS; 'all' stands for every known property): { property: { duration, easing, delay } }. */
+  function transitionTimings({ properties, durations, easings, delays }, known) {
+    const timings = {};
+    properties.forEach((property, i) => (property === 'all' ? known : [property]).forEach(name => {
+      timings[name] = { duration: durations[i % durations.length] ?? 0, easing: easings[i % easings.length], delay: delays[i % delays.length] ?? 0 };
+    }));
+    return timings;
+  }
 
   const editorLayers = {
     copiedStyle: null,    // { values: { property: value or '' }, shape: true when copied from a shape }
@@ -69405,42 +69414,48 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let copy = probe && probe.scene;
       for (const index of editorCanvas.pathOf(element)) copy = copy && copy.children[index];
       if (!copy) return;
-      const camel = name => name.replace(/-([a-z])/g, (whole, letter) => letter.toUpperCase());
-      const parts = [];   // [{ keyframes, duration, easing, delay }]
-      const style = getComputedStyle(copy);
-      if (mode === 'slide') {
-        const names = this.listOf(style.animationName), durations = this.listOf(style.animationDuration), easings = this.listOf(style.animationTimingFunction);
-        const keyframes = this.keyframesNamed(names[0]);
-        if (keyframes) parts.push({ keyframes, duration: this.toMs(durations[0]), easing: easings[0], delay: 0 });
-      } else {
-        // each transition-property with the duration, easing and delay at its place (shorter lists repeat, as in CSS)
-        const properties = this.listOf(style.transitionProperty), durations = this.listOf(style.transitionDuration);
-        const easings = this.listOf(style.transitionTimingFunction), delays = this.listOf(style.transitionDelay);
-        const known = ['opacity', 'transform', 'filter', 'color', 'background-color', 'background-size', 'clip-path'];   // (clip-path: Wipes in)
-        const timings = {};
-        properties.forEach((property, i) => (property === 'all' ? known : [property]).forEach(name => {
-          timings[name] = { duration: this.toMs(durations[i % durations.length]), easing: easings[i % easings.length], delay: this.toMs(delays[i % delays.length]) };
-        }));
-        copy.style.transition = 'none';   // the end values at once, not the start of a transition
-        const read = () => { const now = getComputedStyle(copy); const values = {}; known.forEach(name => { values[name] = now.getPropertyValue(name); }); return values; };
-        const wasRevealed = copy.classList.contains('is-revealed');
-        copy.classList.remove('is-revealed');
-        const before = read();
-        copy.classList.add('is-revealed');
-        const after = read();
-        const revealedStyle = getComputedStyle(copy);
-        const clickAnimation = { name: this.listOf(revealedStyle.animationName)[0], duration: this.listOf(revealedStyle.animationDuration)[0], easing: this.listOf(revealedStyle.animationTimingFunction)[0] };
-        copy.classList.toggle('is-revealed', wasRevealed);
-        copy.style.transition = '';
-        const clickKeyframes = clickAnimation.name && clickAnimation.name !== 'none' ? this.keyframesNamed(clickAnimation.name) : null;   // an effect that is an animation (Shakes)
-        if (clickKeyframes) parts.push({ keyframes: clickKeyframes, duration: this.toMs(clickAnimation.duration), easing: clickAnimation.easing, delay: 0 });
-        known.forEach(name => {
-          const timing = timings[name];
-          if (!timing || !(timing.duration > 0) || before[name] === after[name]) return;
-          parts.push({ keyframes: [{ [camel(name)]: before[name] }, { [camel(name)]: after[name] }], duration: timing.duration, easing: timing.easing, delay: timing.delay });
-        });
-      }
+      const parts = mode === 'slide' ? this.slideAppearParts(copy) : this.clickAppearParts(copy);
       if (!parts.length || !parts.some(part => part.duration > 0)) { showToast(ui('editor.previewNothing')); return; }
+      this.playPreview(element, parts);
+    },
+    /** How the copy `copy` appears with the slide: its first @keyframes, as [{ keyframes, duration, easing, delay }] (empty: none). */
+    slideAppearParts(copy) {
+      const style = getComputedStyle(copy);
+      const names = this.listOf(style.animationName), durations = this.listOf(style.animationDuration), easings = this.listOf(style.animationTimingFunction);
+      const keyframes = this.keyframesNamed(names[0]);
+      return keyframes ? [{ keyframes, duration: this.toMs(durations[0]), easing: easings[0], delay: 0 }] : [];
+    },
+    /** How the copy `copy` appears on its click: an effect that is an animation, and each property that changes when it is revealed,
+        with its own transition (duration, easing, delay), as [{ keyframes, duration, easing, delay }]. */
+    clickAppearParts(copy) {
+      const camel = name => name.replace(/-([a-z])/g, (whole, letter) => letter.toUpperCase());
+      const parts = [];
+      const style = getComputedStyle(copy);
+      const known = ['opacity', 'transform', 'filter', 'color', 'background-color', 'background-size', 'clip-path'];   // (clip-path: Wipes in)
+      const timings = transitionTimings({ properties: this.listOf(style.transitionProperty), durations: this.listOf(style.transitionDuration).map(this.toMs),
+        easings: this.listOf(style.transitionTimingFunction), delays: this.listOf(style.transitionDelay).map(this.toMs) }, known);
+      copy.style.transition = 'none';   // the end values at once, not the start of a transition
+      const read = () => { const now = getComputedStyle(copy); const values = {}; known.forEach(name => { values[name] = now.getPropertyValue(name); }); return values; };
+      const wasRevealed = copy.classList.contains('is-revealed');
+      copy.classList.remove('is-revealed');
+      const before = read();
+      copy.classList.add('is-revealed');
+      const after = read();
+      const revealedStyle = getComputedStyle(copy);
+      const clickAnimation = { name: this.listOf(revealedStyle.animationName)[0], duration: this.listOf(revealedStyle.animationDuration)[0], easing: this.listOf(revealedStyle.animationTimingFunction)[0] };
+      copy.classList.toggle('is-revealed', wasRevealed);
+      copy.style.transition = '';
+      const clickKeyframes = clickAnimation.name && clickAnimation.name !== 'none' ? this.keyframesNamed(clickAnimation.name) : null;   // an effect that is an animation (Shakes)
+      if (clickKeyframes) parts.push({ keyframes: clickKeyframes, duration: this.toMs(clickAnimation.duration), easing: clickAnimation.easing, delay: 0 });
+      known.forEach(name => {
+        const timing = timings[name];
+        if (!timing || !(timing.duration > 0) || before[name] === after[name]) return;
+        parts.push({ keyframes: [{ [camel(name)]: before[name] }, { [camel(name)]: after[name] }], duration: timing.duration, easing: timing.easing, delay: timing.delay });
+      });
+      return parts;
+    },
+    /** Plays the appearing `parts` on `element` (slowed to at least 400 ms when the system asks for less motion); a newer preview stops it. */
+    playPreview(element, parts) {
       const slowedDown = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !root.classList.contains('force-motion');
       this.stopPreview();
       element.classList.add('is-previewing');   // the still rules skip .is-previewing, so the preview can move it
@@ -74172,48 +74187,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const x = ms => (ms * px).toFixed(1);
       const width = Math.ceil(total * px);
       // the ruler: a label every ~80 px
-      const step = [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000;
+      const step = this.rulerStep(px);
       let ticks = '';
-      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? +(ms / 1000).toFixed(2) + ' s' : ms + ' ms') + '</span>';
+      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + this.tickLabel(ms, step) + '</span>';
       const now = editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs;   // (the red line: where it was put, or where the playing slide is)
       const playhead = kind === 'slide' && now !== null && now !== undefined ? '<div class="tl-playhead" style="left:' + (label + now * px).toFixed(1) + 'px" data-time="' + (now / 1000).toFixed(2) + ' s"></div>' : '';
       let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; --tl-major:' + (step * px).toFixed(2) + 'px; --tl-minor:' + (step * px / 5).toFixed(2) + 'px; width:' + (label + width) + 'px">' +
         '<div class="tl-ruler-row"><div class="tl-label tl-corner">' + escapeHtml(ui('editor.tlRulerNote')) + '</div><div class="tl-ruler' + (kind === 'slide' ? '' : ' is-off') + '" style="width:' + width + 'px" title="' + escapeHtml(ui(kind === 'slide' ? 'editor.rulerTooltip' : 'editor.tlRulerClick')) + '">' + ticks + '</div></div>';
-      rows.forEach(row => {
-        const { element, path, timing, definition, own } = row;
-        const selected = element === editorCanvas.selected;
-        const frames = definition ? sortedKeyframes(definition) : [];
-        const duration = definition ? Math.max(1, Number(definition.duration) || 800) : 0;
-        const keyAt = frame => timing.start + frame.at / 100 * duration;
-        const what = this.whatDragDoes(row);
-        const loop = timing.length === Infinity;
-        const barWidth = Math.max(6, (loop ? total - timing.start : timing.length) * px);
-        const handles = (what.start ? '<span class="tl-handle is-start" data-tl="start" title="' + escapeHtml(ui('editor.tlStartTooltip')) + '"></span>' : '') +
-          (what.end && !loop ? '<span class="tl-handle is-end" data-tl="end" title="' + escapeHtml(ui('editor.tlEndTooltip')) + '"></span>' : '');
-        let keys = '';
-        if (definition) frames.forEach((frame, index) => {
-          if (index < frames.length - 1) keys += '<span class="tl-seg' + (frame.ease ? ' is-eased' : '') + '" data-tl="seg" data-index="' + index + '" style="left:' + x(keyAt(frame)) + 'px; width:' + Math.max(2, (keyAt(frames[index + 1]) - keyAt(frame)) * px).toFixed(1) + 'px" title="' + escapeHtml(ui('editor.segmentTooltip', { ease: editorMotion.easeLabel(frame.ease || '') })) + '"></span>';
-          keys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own);
-        });
-        const twist = definition && frames.length ? '<button class="tl-twist" data-tl="expand" aria-expanded="' + this.expanded.has(path) + '" title="' + escapeHtml(ui('editor.tlExpand')) + '">' + (this.expanded.has(path) ? '▾' : '▸') + '</button>' : '<span class="tl-twist"></span>';
-        const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
-        html += '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
-          '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + uiIcon(editorTools.iconOf(element)) + '<span>' + escapeHtml(this.nameOf(element)) + '</span></button>' + stepField + '</div>' +
-          '<div class="tl-track" style="width:' + width + 'px" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: loop ? '∞' : Math.round(timing.length) }) + ' · ' + ui(what.note)) + '">' +
-            '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px"><span class="tl-bar-text">' + escapeHtml(editorTools.actionOf(element)) + '</span>' + handles + '</div>' + keys +
-          '</div></div>';
-        if (this.expanded.has(path) && definition) {
-          TIMELINE_LANES.filter(lane => frames.some(frame => frame[lane] !== undefined && frame[lane] !== '')).forEach(lane => {
-            const laneName = escapeHtml(ui('editor.key' + lane.replace(/^./, c => c.toUpperCase())));
-            if (this.graph) { html += this.graphLaneHtml(row, lane, laneName, frames, keyAt, width, px); return; }
-            let laneKeys = '';
-            frames.forEach((frame, index) => { if (frame[lane] !== undefined && frame[lane] !== '') laneKeys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own, lane + ' ' + frame[lane]); });
-            html += '<div class="tl-row tl-lane" data-path="' + path + '"><div class="tl-label"><span class="tl-twist"></span><span class="tl-lane-name">' + laneName + '</span>' + this.laneRemoveHtml(row, lane) + '</div>' +
-              '<div class="tl-track" style="width:' + width + 'px">' + laneKeys + '</div></div>';
-          });
-          html += this.addLaneHtml(row, frames, width);
-        }
-      });
+      html += rows.map(row => this.rowHtml(row, { kind, total, px, width, x })).join('');
       html += playhead + '</div>';
       const scroll = { left: body.scrollLeft, top: body.scrollTop };
       body.innerHTML = html;
@@ -74224,6 +74205,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('[data-tl="graph"]').classList.toggle('is-current', this.graph);
       box.querySelector('[data-tl="graph"]').setAttribute('aria-pressed', String(this.graph));
       this.showTime(editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs || 0);
+    },
+    /** The ruler's step (ms) at `px` pixels a millisecond: a label every 70 px or more. */
+    rulerStep(px) { return [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000; },
+    /** The ruler's label at `ms`: seconds from 1 s on (or when the step is a second or more), else milliseconds. */
+    tickLabel(ms, step) { return ms >= 1000 || step >= 1000 ? +(ms / 1000).toFixed(2) + ' s' : ms + ' ms'; },
+    /** One element's row of the timeline (its bar, keyframes and handles), and its lanes when it is unfolded. */
+    rowHtml(row, { kind, total, px, width, x }) {
+      const { element, path, timing, definition, own } = row;
+      const selected = element === editorCanvas.selected;
+      const frames = definition ? sortedKeyframes(definition) : [];
+      const duration = definition ? Math.max(1, Number(definition.duration) || 800) : 0;
+      const keyAt = frame => timing.start + frame.at / 100 * duration;
+      const what = this.whatDragDoes(row);
+      const loop = timing.length === Infinity;
+      const barWidth = Math.max(6, (loop ? total - timing.start : timing.length) * px);
+      const handles = (what.start ? '<span class="tl-handle is-start" data-tl="start" title="' + escapeHtml(ui('editor.tlStartTooltip')) + '"></span>' : '') +
+        (what.end && !loop ? '<span class="tl-handle is-end" data-tl="end" title="' + escapeHtml(ui('editor.tlEndTooltip')) + '"></span>' : '');
+      let keys = '';
+      if (definition) frames.forEach((frame, index) => {
+        if (index < frames.length - 1) keys += '<span class="tl-seg' + (frame.ease ? ' is-eased' : '') + '" data-tl="seg" data-index="' + index + '" style="left:' + x(keyAt(frame)) + 'px; width:' + Math.max(2, (keyAt(frames[index + 1]) - keyAt(frame)) * px).toFixed(1) + 'px" title="' + escapeHtml(ui('editor.segmentTooltip', { ease: editorMotion.easeLabel(frame.ease || '') })) + '"></span>';
+        keys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own);
+      });
+      const twist = definition && frames.length ? '<button class="tl-twist" data-tl="expand" aria-expanded="' + this.expanded.has(path) + '" title="' + escapeHtml(ui('editor.tlExpand')) + '">' + (this.expanded.has(path) ? '▾' : '▸') + '</button>' : '<span class="tl-twist"></span>';
+      const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
+      let html = '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
+        '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + uiIcon(editorTools.iconOf(element)) + '<span>' + escapeHtml(this.nameOf(element)) + '</span></button>' + stepField + '</div>' +
+        '<div class="tl-track" style="width:' + width + 'px" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: loop ? '∞' : Math.round(timing.length) }) + ' · ' + ui(what.note)) + '">' +
+          '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px"><span class="tl-bar-text">' + escapeHtml(editorTools.actionOf(element)) + '</span>' + handles + '</div>' + keys +
+        '</div></div>';
+      if (this.expanded.has(path) && definition) {
+        TIMELINE_LANES.filter(lane => frames.some(frame => frame[lane] !== undefined && frame[lane] !== '')).forEach(lane => {
+          const laneName = escapeHtml(ui('editor.key' + lane.replace(/^./, c => c.toUpperCase())));
+          if (this.graph) { html += this.graphLaneHtml(row, lane, laneName, frames, keyAt, width, px); return; }
+          let laneKeys = '';
+          frames.forEach((frame, index) => { if (frame[lane] !== undefined && frame[lane] !== '') laneKeys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own, lane + ' ' + frame[lane]); });
+          html += '<div class="tl-row tl-lane" data-path="' + path + '"><div class="tl-label"><span class="tl-twist"></span><span class="tl-lane-name">' + laneName + '</span>' + this.laneRemoveHtml(row, lane) + '</div>' +
+            '<div class="tl-track" style="width:' + width + 'px">' + laneKeys + '</div></div>';
+        });
+        html += this.addLaneHtml(row, frames, width);
+      }
+      return html;
     },
     /** The time next to Play: where the red line is. */
     showTime(ms) {
@@ -76583,39 +76605,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
-        const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
-        let line = this.kept.get(name);
-        live.add(name);
-        if (!line) {
-          // a list item holds a native button (no role changed): the number and a short title under the picture
-          const cell = document.createElement('li');
-          cell.className = 'film-cell';
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'film-item';
-          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
-          cell.appendChild(item);
-          line = { markup, index: -1, item, cell, title: null };
-          this.kept.set(name, line);
-        }
-        if (line.index !== index || line.title !== title) {
-          line.index = index;
-          line.title = title;
-          line.item.dataset.index = index;
-          line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
-          line.item.querySelector('.film-number').textContent = index + 1;
-          line.item.querySelector('.film-title').textContent = title;
-        }
-        if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
-          line.markup = markup;
-          line.item.querySelector('.editor-thumb-stage').replaceChildren();
-        }
+        const line = this.filmLine(scene, index);
+        live.add(scene.getAttribute('data-name') || '');
         cells.push(line.cell);
-        line.item.classList.toggle('is-selected', scene === editor.selected);
-        line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-        if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
-        this.pending.set(line.item, scene);
         items.push(line.item);
       });
       this.kept.forEach((line, name) => { if (!live.has(name)) { this.kept.delete(name); this.pending.delete(line.item); } });   // (a slide that is gone: its entry goes at once)
@@ -76624,20 +76616,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       while (strip.children.length > cells.length) strip.lastElementChild.remove();
       items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
       scaleThumbnails(strip);
-      if (!this.clicks) {   // (once: a tap opens that slide; the arrows, Home and End move between the slides)
-        this.clicks = true;
-        strip.addEventListener('click', event => {
-          const item = event.target.closest('.film-item');
-          const scene = item && editor.modelScenes()[Number(item.dataset.index)];
-          if (scene && scene !== editor.selected) editor.select(scene);
-        });
-        strip.addEventListener('keydown', event => this.onKey(event, strip));
-        editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
-        strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
-      }
+      if (!this.clicks) { this.clicks = true; this.listenToStrip(strip); }
       this.rove(strip, strip.contains(document.activeElement) ? document.activeElement.closest('.film-item') : null);
       const open = strip.querySelector('.is-selected');
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
+    },
+    /** The kept line of the slide `scene` at `index` in the row ({ markup, index, item, cell, title }): made the first time,
+        its number and title and its picture renewed only when they changed, its marks (open, skipped) set. */
+    filmLine(scene, index) {
+      // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
+      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
+      let line = this.kept.get(name);
+      if (!line) {
+        // a list item holds a native button (no role changed): the number and a short title under the picture
+        const cell = document.createElement('li');
+        cell.className = 'film-cell';
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'film-item';
+        item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
+        cell.appendChild(item);
+        line = { markup, index: -1, item, cell, title: null };
+        this.kept.set(name, line);
+      }
+      if (line.index !== index || line.title !== title) {
+        line.index = index;
+        line.title = title;
+        line.item.dataset.index = index;
+        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+        line.item.querySelector('.film-number').textContent = index + 1;
+        line.item.querySelector('.film-title').textContent = title;
+      }
+      if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
+        line.markup = markup;
+        line.item.querySelector('.editor-thumb-stage').replaceChildren();
+      }
+      line.item.classList.toggle('is-selected', scene === editor.selected);
+      line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+      if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
+      this.pending.set(line.item, scene);
+      return line;
+    },
+    /** Once: a tap on the row opens that slide; the arrows, Home and End move between the slides; a hold lifts one or opens its menu. */
+    listenToStrip(strip) {
+      strip.addEventListener('click', event => {
+        const item = event.target.closest('.film-item');
+        const scene = item && editor.modelScenes()[Number(item.dataset.index)];
+        if (scene && scene !== editor.selected) editor.select(scene);
+      });
+      strip.addEventListener('keydown', event => this.onKey(event, strip));
+      editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
+      strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
     },
     /** The last cell of the row: a button that adds a slide (the same look as the others). */
     makeAddCell() {
@@ -77418,9 +77447,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (first) first.focus();
     },
     /* ---- The slide list and the slide row: hold a slide, then drag it to another place ---- */
+    /** The direction of a slide list: 'x' (the tablet's row) or 'y' (the drawer's list): the pointer's place along it, a box's start and end, and its slides. */
+    slideListAxis(axis) {
+      const across = axis === 'x';
+      return { across, point: event => (across ? event.clientX : event.clientY), start: box => (across ? box.left : box.top), end: box => (across ? box.right : box.bottom),
+        slideItem: across ? '.film-item' : 'li[data-index]' };   // (a slide's picture can hold data-index of its own)
+    },
+    /** Where the lifted slide `current` goes, under the finger: before the slide there, or after it past its middle (marked with a line); sets current.before. */
+    markSlideDrop(list, current, { across, start, end, slideItem }) {
+      const box = list.getBoundingClientRect();
+      const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
+      const item = document.elementsFromPoint(across ? along : middle, across ? middle : along).map(over => over.closest && over.closest(slideItem)).find(found => found && found !== current.item && list.contains(found)) || null;
+      list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
+      if (!item) { current.before = current.pos > start(box) + 40 ? null : undefined; return; }   // past the last: to the end
+      const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
+      const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
+      if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }
+      else if (next && next !== current.item) { next.classList.add('is-drop-before'); current.before = Number(next.dataset.index); }
+      else if (next) { item.classList.add('is-drop-after'); current.before = Number(next.dataset.index); }
+      else { item.classList.add('is-drop-after'); current.before = null; }
+    },
+    /** Where the slide at `from` of `scenes` goes when dropped before the slide at index `before` (null: past the last; undefined: nowhere):
+        the slide it goes before, null for the end, or undefined when it stays where it is. */
+    dropPlace(scenes, from, before) {
+      const scene = scenes[from];
+      const target = before === null ? null : before === undefined ? undefined : scenes[before];
+      if (!scene || target === undefined || target === scene || scenes[from + 1] === target || (target === null && scenes[scenes.length - 1] === scene)) return undefined;
+      return target;
+    },
     /** Hold-lift-drop for a list of slides: axis 'y' (the drawer's list) or 'x' (the tablet's row, where a hold without moving opens openMenu(item)). */
     setUpSlideList(list, axis = 'y', openMenu = null) {
-      const across = axis === 'x', point = event => (across ? event.clientX : event.clientY), start = box => (across ? box.left : box.top), end = box => (across ? box.right : box.bottom), slideItem = across ? '.film-item' : 'li[data-index]';   // (a slide's picture can hold data-index of its own)
+      const along = this.slideListAxis(axis), { across, point, start, end, slideItem } = along;
       let hold = null, skipClick = false;
       const clear = () => {
         if (!hold) return;
@@ -77469,20 +77526,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       /** The lifted slide follows the finger along the list (a transform: no layout read). */
       const follow = current => { current.item.style.transform = (across ? 'translateX(' : 'translateY(') + (current.pos - current.from + current.scrolled) + 'px)'; };
-      /** Where the lifted slide goes, under the finger: before the slide there, or after it past its middle (marked with a line). */
-      const markDrop = current => {
-        const box = list.getBoundingClientRect();
-        const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
-        const item = document.elementsFromPoint(across ? along : middle, across ? middle : along).map(over => over.closest && over.closest(slideItem)).find(found => found && found !== current.item && list.contains(found)) || null;
-        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
-        if (!item) { current.before = current.pos > start(box) + 40 ? null : undefined; return; }   // past the last: to the end
-        const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
-        const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
-        if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }
-        else if (next && next !== current.item) { next.classList.add('is-drop-before'); current.before = Number(next.dataset.index); }
-        else if (next) { item.classList.add('is-drop-after'); current.before = Number(next.dataset.index); }
-        else { item.classList.add('is-drop-after'); current.before = null; }
-      };
+      const markDrop = current => this.markSlideDrop(list, current, along);
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
       list.addEventListener('pointerup', () => {
         if (!hold) return;
@@ -77492,10 +77536,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         skipClick = true;
         setTimeout(() => { skipClick = false; }, 400);
         if (!moved && openMenu) { this.swallowClicksUntil = Date.now() + 400; openMenu(item); return; }   // (held without moving: the slide's menu; the lift is no click on the scrim that comes up)
-        const all = editor.modelScenes(), scene = all[Number(item.dataset.index)];
-        const target = before === null ? null : before === undefined ? undefined : all[before];
-        if (!scene || target === undefined || target === scene || all[all.indexOf(scene) + 1] === target || (target === null && all[all.length - 1] === scene)) return;   // stays where it is
-        editor.moveSlide(scene, target);
+        const all = editor.modelScenes(), target = this.dropPlace(all, Number(item.dataset.index), before);
+        if (target !== undefined) editor.moveSlide(all[Number(item.dataset.index)], target);
       });
       list.addEventListener('pointercancel', clear);
       if (openMenu) list.addEventListener('contextmenu', event => event.preventDefault());   // (a long press is the editor's menu, not the browser's)
@@ -77801,24 +77843,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const later = groups.findIndex(other => node.compareDocumentPosition(placeOf(other)) & Node.DOCUMENT_POSITION_FOLLOWING);
         groups.splice(later < 0 ? groups.length : later, 0, group);
       });
+      groups.push(...this.effectGroups(scene, at));
+      // what the card shows: drawn anew when any of this changes (a point added, an effect's value)
+      const keys = groups.map(group => this.groupKey(group, at));
+      keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
+      return { groups, keys, at };
+    },
+    /** The effects with settings on a slide (the slide itself too), in slide order, as plan groups with their settings' HTML. */
+    effectGroups(scene, at) {
       const hosts = [];
       effects.filter(effect => effect.settings && effect.settings.length).forEach(effect => {
         [scene].concat(Array.from(scene.querySelectorAll(effect.selector))).forEach(host => { if (host.matches(effect.selector) && !hosts.includes(host)) hosts.push(host); });
       });
       hosts.sort((one, other) => (one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      hosts.forEach(host => {
+      return hosts.map(host => {
         const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, true), '');
-        if (html) groups.push({ type: 'effect', node: host, html, path: at(host) });
-      });
-      // what the card shows: drawn anew when any of this changes (a point added, an effect's value)
-      const keys = groups.map(group => group.type === 'field' ? group.part.key
-        : group.type === 'list' ? 'L:' + group.path + '(' + Array.from(group.rows.entries()).map(([item, row]) => at(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')'
-          : group.type === 'effect' ? 'F:' + group.path + '=' + group.html
-            : group.type === 'picture' ? 'P:' + group.path
-            : group.type === 'chart' ? 'C:' + group.path + '=' + group.rows
-            : group.type.charAt(0) + ':' + group.path + '(' + group.parts.map(part => part.key).join('+') + ')');
-      keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
-      return { groups, keys, at };
+        return html ? { type: 'effect', node: host, html, path: at(host) } : null;
+      }).filter(Boolean);
+    },
+    /** What a plan group shows, as one text: the card is drawn anew when it changes. */
+    groupKey(group, at) {
+      if (group.type === 'field') return group.part.key;
+      if (group.type === 'list') return 'L:' + group.path + '(' + Array.from(group.rows.entries()).map(([item, row]) => at(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')';
+      if (group.type === 'effect') return 'F:' + group.path + '=' + group.html;
+      if (group.type === 'picture') return 'P:' + group.path;
+      if (group.type === 'chart') return 'C:' + group.path + '=' + group.rows;
+      return group.type.charAt(0) + ':' + group.path + '(' + group.parts.map(part => part.key).join('+') + ')';
     },
     /** What a text is called in the form ("Title", "Eyebrow", "Point 2"). */
     labelOf(part, inItem, first) {
@@ -77883,40 +77933,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             group.parts.map(part => this.fieldHtml(part, this.labelOf(part, true, part === firstText))).join('') + '</section>';
           return;
         }
-        if (group.type === 'list') {
-          const rows = Array.from(group.rows.entries());
-          html += '<section class="editor-form-group is-list" data-form-list="' + escapeHtml(group.path) + '"><h4 data-ui="editor.formPoints"></h4>';
-          rows.forEach(([item, row], rowIndex) => {
-            const name = ui('editor.formPoint', { number: rowIndex + 1 });
-            const single = row.length === 1 && row[0].kind === 't';
-            const firstText = row.find(part => part.kind === 't');
-            html += '<div class="editor-form-row" data-form-row="' + escapeHtml(plan.at(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
-              row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
-              '<div class="editor-form-row-tools">' +
-              '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
-              '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +
-              '<button data-form="remove" data-ui-title="editor.formRemovePoint" data-ui-aria-label="editor.formRemovePoint"' + '>×</button></div></div>';
-          });
-          html += '<button class="editor-form-add" data-form="add"' + ' data-ui="editor.formAddPoint"></button></section>';
-          return;
-        }
-        if (group.type === 'table') {
-          const rows = Array.from(group.node.rows);
-          const columns = Math.max(1, ...rows.map(row => row.cells.length));
-          html += '<section class="editor-form-group"><h4 data-ui="editor.partTable"></h4><div class="editor-form-table" style="--columns:' + columns + '">';
-          rows.forEach((row, rowIndex) => {
-            for (let column = 0; column < columns; column++) {
-              const cell = row.cells[column];
-              const part = cell && group.parts.find(candidate => cell.contains(candidate.element));
-              html += part ? this.fieldHtml(part, ui('editor.formCell', { row: rowIndex + 1, column: column + 1 }), { hideLabel: true, extraClass: cell.tagName === 'TH' ? 'is-cell is-head' : 'is-cell' }) : '<span class="editor-form-cell-empty"></span>';
-            }
-          });
-          html += '</div>';
-          // a text of the table outside its cells (its caption): below the grid
-          group.parts.filter(part => !rows.some(row => Array.from(row.cells).some(cell => cell.contains(part.element)))).forEach(part => { html += this.fieldHtml(part, this.labelOf(part, false, false)); });
-          html += '</section>';
-          return;
-        }
+        if (group.type === 'list') { html += this.listGroupHtml(group, plan); return; }
+        if (group.type === 'table') { html += this.tableGroupHtml(group); return; }
         if (group.type === 'picture') {   // a place for a picture: the button fills it (the Element tab's "Add a picture here…")
           html += '<button type="button" class="editor-form-add editor-form-picture" data-form="fill-picture" data-form-host="' + escapeHtml(group.path) + '" data-ui="editor.fillPlaceholder"></button>';
           return;
@@ -77931,6 +77949,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!plan.groups.length) html += '<p class="editor-note">' + escapeHtml(ui('editor.formNoTexts')) + '</p>';
       return html + '<div class="editor-form-field"><span class="editor-form-label" id="' + card.id + '-notes" data-ui="editor.slideNotes"></span>' +
         '<textarea class="editor-form-input is-notes" rows="5" aria-labelledby="' + card.id + '-notes" data-form-key="notes"></textarea></div>';
+    },
+    /** The card's section for a list: a row per point with its fields, ↑ ↓ × to move or remove it, and + to add one. */
+    listGroupHtml(group, plan) {
+      const rows = Array.from(group.rows.entries());
+      let html = '<section class="editor-form-group is-list" data-form-list="' + escapeHtml(group.path) + '"><h4 data-ui="editor.formPoints"></h4>';
+      rows.forEach(([item, row], rowIndex) => {
+        const name = ui('editor.formPoint', { number: rowIndex + 1 });
+        const single = row.length === 1 && row[0].kind === 't';
+        const firstText = row.find(part => part.kind === 't');
+        html += '<div class="editor-form-row" data-form-row="' + escapeHtml(plan.at(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
+          row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
+          '<div class="editor-form-row-tools">' +
+          '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button data-form="remove" data-ui-title="editor.formRemovePoint" data-ui-aria-label="editor.formRemovePoint"' + '>×</button></div></div>';
+      });
+      html += '<button class="editor-form-add" data-form="add"' + ' data-ui="editor.formAddPoint"></button></section>';
+      return html;
+    },
+    /** The card's section for a table: its cells as a grid of fields, then a text outside the cells (its caption). */
+    tableGroupHtml(group) {
+      const rows = Array.from(group.node.rows);
+      const columns = Math.max(1, ...rows.map(row => row.cells.length));
+      let html = '<section class="editor-form-group"><h4 data-ui="editor.partTable"></h4><div class="editor-form-table" style="--columns:' + columns + '">';
+      rows.forEach((row, rowIndex) => {
+        for (let column = 0; column < columns; column++) {
+          const cell = row.cells[column];
+          const part = cell && group.parts.find(candidate => cell.contains(candidate.element));
+          html += part ? this.fieldHtml(part, ui('editor.formCell', { row: rowIndex + 1, column: column + 1 }), { hideLabel: true, extraClass: cell.tagName === 'TH' ? 'is-cell is-head' : 'is-cell' }) : '<span class="editor-form-cell-empty"></span>';
+        }
+      });
+      html += '</div>';
+      // a text of the table outside its cells (its caption): below the grid
+      group.parts.filter(part => !rows.some(row => Array.from(row.cells).some(cell => cell.contains(part.element)))).forEach(part => { html += this.fieldHtml(part, this.labelOf(part, false, false)); });
+      html += '</section>';
+      return html;
     },
     /** The card shows the fields of `scene` (the canvas copy for the current slide, else a copy of the file's): anew when its
         fields changed, else only their values. The field that had the keyboard keeps it (with its caret). */
