@@ -15,32 +15,13 @@
       const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
       const align = common(item => item.style.textAlign || '');
       const shapes = members.filter(item => item.matches('.shape'));
-      const flatShape = shapes.length > 0 && shapes.every(item => item.matches(LINE_SHAPES));   // nothing to fill; its outline is the line itself
       // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
       const probe = document.createElement('div');
       const written = (field, value) => { probe.style[field] = ''; probe.style[field] = value; return probe.style[field]; };
       // "As it is" says what that is now (one element selected): "As it is (Bold)", "As it is (1.3)", "As it is (24 px)"
       const computed = members.length === 1 ? getComputedStyle(element) : null;
       const pixels = value => Math.round(parseFloat(value) || 0);
-      const nowOf = field => {
-        if (!computed) return '';
-        const value = computed[field] || '', fontSize = parseFloat(computed.fontSize) || 1;
-        if (field === 'fontFamily') return value.split(',')[0].replace(/["']/g, '').trim();
-        if (field === 'fontWeight') return ui(Number(value) >= 600 ? 'editor.weightBold' : 'editor.weightNormal');
-        if (field === 'fontStyle') return ui(/italic|oblique/.test(value) ? 'editor.styleItalic' : 'editor.styleUpright');
-        if (field === 'lineHeight') return value === 'normal' ? '' : String(Math.round(parseFloat(value) / fontSize * 100) / 100);
-        if (field === 'textTransform') return ui(value === 'uppercase' ? 'editor.caseUpper' : 'editor.caseAsTyped');
-        if (field === 'letterSpacing') return value === 'normal' || !parseFloat(value) ? '' : Math.round(parseFloat(value) / fontSize * 100) / 100 + 'em';
-        if (field === 'columnCount') return value === 'auto' ? '1' : value;
-        if (field === 'padding') return pixels(computed.paddingTop) ? pixels(computed.paddingTop) + ' px' : ui('editor.paddingNone');
-        if (field === 'borderRadius') {   // (a radius in % stays a %: 50 % and more is a circle)
-          const radius = computed.borderTopLeftRadius;
-          if (/%/.test(radius)) return parseFloat(radius) >= 50 ? ui('editor.cornersCircle') : Math.round(parseFloat(radius)) + ' %';
-          return pixels(radius) ? pixels(radius) + ' px' : ui('editor.cornersSquare');
-        }
-        if (field === 'border') return pixels(computed.borderTopWidth) && computed.borderTopStyle !== 'none' ? pixels(computed.borderTopWidth) + ' px' : ui('editor.edgeNone');
-        return '';
-      };
+      const nowOf = field => this.styleNowOf(computed, field);
       const choice = (field, label) => {
         const current = common(item => item.style[field] || '');
         const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
@@ -60,7 +41,6 @@
       const opacity = common(item => item.style.getPropertyValue('--element-opacity').trim());
       const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
       const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
-      const fill = common(item => item.style.getPropertyValue('--shape-fill').trim(), shapes), stroke = common(item => item.style.getPropertyValue('--shape-stroke').trim(), shapes);
       const holder = editorCanvas.sizeHolderOf(element);
       // the size as a number in % of its own designed size (a size of its own, in px, from Fit the text, is shown as that %)
       const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
@@ -94,20 +74,47 @@
           members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
           shapes.length ? '' : choice('alignContent', 'editor.valign')])) : '') +
         (boxRows ? group('box', boxUsed, 'editor.moreBoxOptions', boxRows) : '') +   // (a box: room inside, an edge, a background)
-        (shapes.length ? '<div class="editor-row">' + (flatShape ? '' :
-          editor.field('editor.shapeFill', '<select data-tool-field="shapeFill">' + mixedOption(fill) + SHAPE_FILLS.map(([value, label]) => option(value, ui(label), fill)).join('') + '</select>')) +
-          editor.field(flatShape ? 'editor.shapeThickness' : 'editor.shapeStroke', '<select data-tool-field="shapeStroke">' + mixedOption(stroke) +
-            SHAPE_STROKES.filter(([value]) => !(flatShape && value === '0px')).map(([value, label]) => option(value, ui(label), stroke)).join('') + '</select>') + '</div>' +
-          (members.length === 1 && element.matches('.shape[data-connect]') ? '<label class="editor-check"><input type="checkbox" data-tool-field="connectFollow" checked><span>' + escapeHtml(ui('editor.connectFollow')) + '</span></label>' : '') +
-          (members.length === 1 && element.matches('.shape') && (element.querySelector(':scope > .shape-text') || !element.matches(LINE_SHAPES)) ? '<div class="editor-buttons">' + (element.querySelector(':scope > .shape-text')
-            ? '<button data-action="shape-text-remove" data-ui="editor.shapeTextRemove"></button>' : '<button data-action="shape-text-add" data-ui="editor.shapeTextAdd"></button>') + '</div>' : '') +
-          (members.length === 1 && element.matches('.shape') ? editor.field('editor.shapeKind', '<select data-tool-field="shapeKind">' +
-            Object.keys(SHAPES).map(kind => option(kind, ui('editor.shapeKind_' + kind), element.getAttribute('data-shape') || '')).join('') + '</select>') : '') +
-          '<label class="editor-check"><input type="checkbox" data-tool-field="shapeDraw"' + (shapes.every(item => item.hasAttribute('data-draw')) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.shapeDraw')) + '</span></label>' : '') +
+        (shapes.length ? this.shapeStyleHtml(element, members, shapes, { common, mixedOption, option }) : '') +
         (members.length === 1 && element.matches('.icon-badge') ? '<p class="editor-note is-tip" data-ui="editor.iconPick"></p><div class="editor-buttons editor-icons">' +
           ICONS.map(icon => '<button data-action="set-icon" data-icon="' + icon + '"' + (element.textContent.trim() === icon ? ' class="is-current"' : '') + ' aria-label="' + icon + '">' + icon + '</button>').join('') + '</div>' : '') +
         (members.every(item => item.matches('.icon-art')) ? editorIcons.panelHtml(members) : '') +   // an icon of the library (section 19b)
         editorLayers.styleButtonsHtml();   // Copy style / Paste style (section 20)
+    },
+    /** What "As it is" stands for in the Style section's choice `field`, read from the element's `computed` style ("Bold", "1.3", "24 px"); '' without one. */
+    styleNowOf(computed, field) {
+      if (!computed) return '';
+      const pixels = value => Math.round(parseFloat(value) || 0);
+      const value = computed[field] || '', fontSize = parseFloat(computed.fontSize) || 1;
+      if (field === 'fontFamily') return value.split(',')[0].replace(/["']/g, '').trim();
+      if (field === 'fontWeight') return ui(Number(value) >= 600 ? 'editor.weightBold' : 'editor.weightNormal');
+      if (field === 'fontStyle') return ui(/italic|oblique/.test(value) ? 'editor.styleItalic' : 'editor.styleUpright');
+      if (field === 'lineHeight') return value === 'normal' ? '' : String(Math.round(parseFloat(value) / fontSize * 100) / 100);
+      if (field === 'textTransform') return ui(value === 'uppercase' ? 'editor.caseUpper' : 'editor.caseAsTyped');
+      if (field === 'letterSpacing') return value === 'normal' || !parseFloat(value) ? '' : Math.round(parseFloat(value) / fontSize * 100) / 100 + 'em';
+      if (field === 'columnCount') return value === 'auto' ? '1' : value;
+      if (field === 'padding') return pixels(computed.paddingTop) ? pixels(computed.paddingTop) + ' px' : ui('editor.paddingNone');
+      if (field === 'borderRadius') {   // (a radius in % stays a %: 50 % and more is a circle)
+        const radius = computed.borderTopLeftRadius;
+        if (/%/.test(radius)) return parseFloat(radius) >= 50 ? ui('editor.cornersCircle') : Math.round(parseFloat(radius)) + ' %';
+        return pixels(radius) ? pixels(radius) + ' px' : ui('editor.cornersSquare');
+      }
+      if (field === 'border') return pixels(computed.borderTopWidth) && computed.borderTopStyle !== 'none' ? pixels(computed.borderTopWidth) + ' px' : ui('editor.edgeNone');
+      return '';
+    },
+    /** The shape rows of the Style section: fill (not for a line), outline or thickness, follow its connection, its text, its kind and Draw itself. */
+    shapeStyleHtml(element, members, shapes, { common, mixedOption, option }) {
+      const flatShape = shapes.every(item => item.matches(LINE_SHAPES));   // nothing to fill; its outline is the line itself
+      const fill = common(item => item.style.getPropertyValue('--shape-fill').trim(), shapes), stroke = common(item => item.style.getPropertyValue('--shape-stroke').trim(), shapes);
+      return '<div class="editor-row">' + (flatShape ? '' :
+        editor.field('editor.shapeFill', '<select data-tool-field="shapeFill">' + mixedOption(fill) + SHAPE_FILLS.map(([value, label]) => option(value, ui(label), fill)).join('') + '</select>')) +
+        editor.field(flatShape ? 'editor.shapeThickness' : 'editor.shapeStroke', '<select data-tool-field="shapeStroke">' + mixedOption(stroke) +
+          SHAPE_STROKES.filter(([value]) => !(flatShape && value === '0px')).map(([value, label]) => option(value, ui(label), stroke)).join('') + '</select>') + '</div>' +
+        (members.length === 1 && element.matches('.shape[data-connect]') ? '<label class="editor-check"><input type="checkbox" data-tool-field="connectFollow" checked><span>' + escapeHtml(ui('editor.connectFollow')) + '</span></label>' : '') +
+        (members.length === 1 && element.matches('.shape') && (element.querySelector(':scope > .shape-text') || !element.matches(LINE_SHAPES)) ? '<div class="editor-buttons">' + (element.querySelector(':scope > .shape-text')
+          ? '<button data-action="shape-text-remove" data-ui="editor.shapeTextRemove"></button>' : '<button data-action="shape-text-add" data-ui="editor.shapeTextAdd"></button>') + '</div>' : '') +
+        (members.length === 1 && element.matches('.shape') ? editor.field('editor.shapeKind', '<select data-tool-field="shapeKind">' +
+          Object.keys(SHAPES).map(kind => option(kind, ui('editor.shapeKind_' + kind), element.getAttribute('data-shape') || '')).join('') + '</select>') : '') +
+        '<label class="editor-check"><input type="checkbox" data-tool-field="shapeDraw"' + (shapes.every(item => item.hasAttribute('data-draw')) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.shapeDraw')) + '</span></label>';
     },
     /** The rest of the Layout section (the position fields are drawn by the Element tab): rotation, mirror, order of the layers,
         lined up on the slide, how many in a row, and (folded) fill the slide, repeat, copy to other slides. */

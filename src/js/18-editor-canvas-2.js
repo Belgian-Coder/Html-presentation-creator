@@ -184,7 +184,7 @@
       copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
         if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
       });
-      editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back (round 25A)
+      editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back
       return copy;
     },
     writeBack() {
@@ -279,7 +279,7 @@
     followHeading() {
       const watch = this.titleWatch, scene = editor.selected;
       this.titleWatch = null;
-      if (editorLanguages.code()) return;   // (another language shown: the slide's name stays the original's, round 25A)
+      if (editorLanguages.code()) return;   // (another language shown: the slide's name stays the original's)
       // a new presentation (blank or a starter) is named after its first slide's title, in the same undo step
       if (watch && scene && scene === editor.modelScenes()[0] && [ui('editor.newTitle'), editor.sampleWord('New presentation', editor.model.documentElement.getAttribute('lang'))].includes((editor.model.title || '').trim())) {
         const first = scene.querySelector('h1, h2'), copy = first ? first.cloneNode(true) : null;

@@ -3,10 +3,15 @@
 //@ uses: editorCanvas, editor, editorLayers, showToast, ui, setLook, lookParts, deck, editorIcons, ICONS, editorHelp, editorMotion, editorFind, runSafely, editorTools, clamp, CONFIG, escapeHtml, SHAPES, SHAPE_SIZES (from 18-editor-canvas, 17-editor-core, 20-editor-extras, 03c-interface, 04-texts, 19-tools-animations, 02-state, 19b-icon-library, 20e-editor-help, 20b-editor-motion, 20-editor-find, 03-helpers, 19-tools-animations-2, 01-config)
 //@ where: editor-only
     /* ---- Buttons ---- */
+    /** A button of the panel was pressed: its action runs (true), or it is not one of these (false). */
     runAction(action, button) {
-      const element = editorCanvas.selected;
-      const scene = editor.selected;
-      const actions = {
+      const actions = Object.assign({}, this.elementActions(editorCanvas.selected, button), this.slideActions(editor.selected, button), this.groupActions(button));
+      if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
+      return false;
+    },
+    /** The buttons for the selected element, by action: stand out, crop, picture, flip and fit, shape text, icon, copy to slides, layers, colours. */
+    elementActions(element, button) {
+      return {
         'stand-out': () => {   // ★ Make it stand out: edge, tint and glow in the accent colour together (data-stand-out); again: all three off
           if (!element || editorLayers.refuses([element])) return;
           const on = !element.hasAttribute('data-stand-out');
@@ -28,6 +33,38 @@
           const image = element && (element.matches('img') ? element : element.querySelector('img'));
           if (image) editorCanvas.change(() => { setLook(image, lookParts(image).preset, [1, 1, 1]); if (!image.getAttribute('style')) image.removeAttribute('style'); });
         },
+        'flip-x': () => this.flip('x'), 'flip-y': () => this.flip('y'), 'fit-text': () => this.fitText(),
+        'shape-text-add': () => {   // a text in the shape, in its middle: typed on the slide like any text
+          if (!element || !element.matches('.shape') || element.querySelector(':scope > .shape-text') || editorLayers.refuses([element])) return;
+          editorCanvas.change(() => { const text = document.createElement('span'); text.className = 'shape-text'; text.textContent = ui('editor.shapeTextNew'); element.appendChild(text); }, { rerender: true });
+        },
+        'shape-text-remove': () => {
+          const text = element && element.querySelector(':scope > .shape-text');
+          if (text && !editorLayers.refuses([element])) editorCanvas.change(() => text.remove(), { rerender: true });
+        },
+        'replace-icon-art': () => { if (element && element.matches('.icon-art')) editorIcons.open('replace'); },
+        'set-icon': () => { if (element && element.matches('.icon-badge') && ICONS.includes(button.dataset.icon) && !editorLayers.refuses([element])) editorCanvas.change(() => { element.textContent = button.dataset.icon; }); },
+        'copy-to-open': () => { this.copyToOpen = true; this.copyToKey = this.copyToKeyNow(); this.copyToTicked = new Set(); editor.renderPanel(); },
+        'copy-to-cancel': () => { this.copyToOpen = false; this.copyToTicked = new Set(); editor.renderPanel(); },
+        'copy-to-run': () => this.copyToSlides(),
+        'layer-forward': () => this.layerStep(1), 'layer-back': () => this.layerStep(-1),
+        'to-front': () => this.layerExtreme(true),
+        'to-back': () => this.layerExtreme(false),   // behind the slide's own content (the slide isolates its layers, css/05)
+        'use-colour': () => {   // a colour this presentation already uses: on the text of the selection (all of a Shift+click group)
+          if (!element || !/^#[0-9a-f]{6}$/.test(button.dataset.colour)) return;
+          const targets = this.group.length > 1 ? this.group.slice() : [element];
+          if (targets.length > 1 && editorLayers.refuses(targets)) return;   // a locked one in the group (as the Colour select)
+          editorCanvas.change(() => targets.forEach(item => { item.style.color = button.dataset.colour; }));
+        },
+        'pick-colour': () => this.pickColour(hex => {
+          if (!element || element !== editorCanvas.selected) return;   // the selection changed meanwhile
+          editorCanvas.change(() => { element.style.color = hex; });
+        }),
+      };
+    },
+    /** The buttons for the slide, by action: pace and order, Check my slides, the animation order, play, background, layout, find, guides, zoom. */
+    slideActions(scene, button) {
+      return {
         'slide-pace': () => this.setSlidePace(button.dataset.pace),
         'slide-order': () => this.setSlideOrder(button.dataset.order),
         'check-deck': () => {
@@ -45,24 +82,6 @@
         'play-pause': () => this.togglePause(),
         'play-click': () => this.playNextClick(),
         'play-stop': () => this.stopPlaying(),
-        'flip-x': () => this.flip('x'), 'flip-y': () => this.flip('y'), 'fit-text': () => this.fitText(),
-        'shape-text-add': () => {   // a text in the shape, in its middle: typed on the slide like any text
-          if (!element || !element.matches('.shape') || element.querySelector(':scope > .shape-text') || editorLayers.refuses([element])) return;
-          editorCanvas.change(() => { const text = document.createElement('span'); text.className = 'shape-text'; text.textContent = ui('editor.shapeTextNew'); element.appendChild(text); }, { rerender: true });
-        },
-        'shape-text-remove': () => {
-          const text = element && element.querySelector(':scope > .shape-text');
-          if (text && !editorLayers.refuses([element])) editorCanvas.change(() => text.remove(), { rerender: true });
-        },
-        'replace-icon-art': () => { if (element && element.matches('.icon-art')) editorIcons.open('replace'); },
-        'set-icon': () => { if (element && element.matches('.icon-badge') && ICONS.includes(button.dataset.icon) && !editorLayers.refuses([element])) editorCanvas.change(() => { element.textContent = button.dataset.icon; }); },
-        'fill-slide': () => this.fillArea('slide'), 'fill-left': () => this.fillArea('left'), 'fill-right': () => this.fillArea('right'), 'fill-top': () => this.fillArea('top'), 'fill-bottom': () => this.fillArea('bottom'),
-        'copy-to-open': () => { this.copyToOpen = true; this.copyToKey = this.copyToKeyNow(); this.copyToTicked = new Set(); editor.renderPanel(); },
-        'copy-to-cancel': () => { this.copyToOpen = false; this.copyToTicked = new Set(); editor.renderPanel(); },
-        'copy-to-run': () => this.copyToSlides(),
-        'layer-forward': () => this.layerStep(1), 'layer-back': () => this.layerStep(-1),
-        'to-front': () => this.layerExtreme(true),
-        'to-back': () => this.layerExtreme(false),   // behind the slide's own content (the slide isolates its layers, css/05)
         'background-colour-off': () => editor.edit(() => { scene.style.backgroundColor = ''; if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene }),
         'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
         'background-image-off': () => editor.edit(() => {
@@ -75,6 +94,16 @@
         'background-video-off': () => this.removeBackgroundVideo(scene),
         'save-template': () => this.saveAsTemplate(),
         shortcuts: () => editorHelp.shortcuts(),
+        'find-open': () => editorFind.open(),
+        'guide-add-x': () => editorCanvas.addUserGuide('x'), 'guide-add-y': () => editorCanvas.addUserGuide('y'),
+        'zoom-in': () => this.setZoom(editorCanvas.zoom * 1.25), 'zoom-out': () => { if (editorCanvas.zoom <= 1) { showToast(ui('cmd.zoomedOutFully')); return; } this.setZoom(editorCanvas.zoom / 1.25); }, 'zoom-fit': () => { if (editorCanvas.zoom <= 1) showToast(ui('cmd.zoomedOutFully')); this.setZoom(1); }, 'zoom-selection': () => this.zoomToSelection(),
+        'pick-background': () => this.pickColour(hex => { if (editor.selected === scene) editor.edit(() => { scene.style.backgroundColor = hex; }, { node: scene }); }),
+      };
+    },
+    /** The buttons for a Shift+click group, by action: fill, align, spread, same size, grid and rows, group, stagger and appear. */
+    groupActions(button) {
+      return {
+        'fill-slide': () => this.fillArea('slide'), 'fill-left': () => this.fillArea('left'), 'fill-right': () => this.fillArea('right'), 'fill-top': () => this.fillArea('top'), 'fill-bottom': () => this.fillArea('bottom'),
         'align-left': () => this.alignGroup('left'), 'align-centre': () => this.alignGroup('centre'), 'align-right': () => this.alignGroup('right'),
         'align-top': () => this.alignGroup('top'), 'align-middle': () => this.alignGroup('middle'), 'align-bottom': () => this.alignGroup('bottom'),
         'spread-across': () => this.spreadGroup('x'), 'spread-down': () => this.spreadGroup('y'),
@@ -82,26 +111,10 @@
         'arrange-grid': () => this.arrangeGrid(), 'repeat-row': () => this.repeatInRow(Number(button.dataset.count)), 'repeat-column': () => this.repeatInRow(Number(button.dataset.count), 'y'), 'arrange-row': () => this.arrangeGrid('row'), 'arrange-column': () => this.arrangeGrid('column'), 'swap-places': () => this.swapPlaces(), 'connect-arrow': () => this.connectArrow(), 'follow-shape': () => editorMotion.followShape(),
         'group-delete': () => this.deleteGroup(),
         'group-clear': () => { this.group = []; this.drawGroup(); editor.renderPanel(); },
-        'find-open': () => editorFind.open(),
         'stagger-forward': () => this.staggerGroup('forward'), 'stagger-reverse': () => this.staggerGroup('reverse'), 'stagger-middle': () => this.staggerGroup('middle'), 'stagger-random': () => this.staggerGroup('random'),
         'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
         'group-appear-sequence': () => this.appearGroup('sequence'), 'group-appear-clicks': () => this.appearGroup('clicks'), 'group-appear-together': () => this.appearGroup('together'),
-        'guide-add-x': () => editorCanvas.addUserGuide('x'), 'guide-add-y': () => editorCanvas.addUserGuide('y'),
-        'zoom-in': () => this.setZoom(editorCanvas.zoom * 1.25), 'zoom-out': () => { if (editorCanvas.zoom <= 1) { showToast(ui('cmd.zoomedOutFully')); return; } this.setZoom(editorCanvas.zoom / 1.25); }, 'zoom-fit': () => { if (editorCanvas.zoom <= 1) showToast(ui('cmd.zoomedOutFully')); this.setZoom(1); }, 'zoom-selection': () => this.zoomToSelection(),
-        'use-colour': () => {   // a colour this presentation already uses: on the text of the selection (all of a Shift+click group)
-          if (!element || !/^#[0-9a-f]{6}$/.test(button.dataset.colour)) return;
-          const targets = this.group.length > 1 ? this.group.slice() : [element];
-          if (targets.length > 1 && editorLayers.refuses(targets)) return;   // a locked one in the group (as the Colour select)
-          editorCanvas.change(() => targets.forEach(item => { item.style.color = button.dataset.colour; }));
-        },
-        'pick-colour': () => this.pickColour(hex => {
-          if (!element || element !== editorCanvas.selected) return;   // the selection changed meanwhile
-          editorCanvas.change(() => { element.style.color = hex; });
-        }),
-        'pick-background': () => this.pickColour(hex => { if (editor.selected === scene) editor.edit(() => { scene.style.backgroundColor = hex; }, { node: scene }); }),
       };
-      if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
-      return false;
     },
     /** One layer forward (+1) or back (-1) among the freely placed elements next to it (in the same box): it swaps places with
         the next one. They keep the layer numbers they had, handed out again in the new order (made different where two were

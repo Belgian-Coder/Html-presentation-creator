@@ -9,7 +9,7 @@
       const drawHints = () => {
         runSafely('effect hints', () => this.drawEffectHints());
         runSafely('comment pins', () => editorComments.drawPins());
-        runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
+        runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place
       };
       if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { drawHints(); this.typedBox = null; outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
@@ -45,7 +45,7 @@
       outline.style.setProperty('--off-right', Math.max(0, box.left + box.width - CONFIG.stage.width) + 'px');
       outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
       editorMotion.drawPath();   // its way over the slide (section 20b)
-      editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c; once: round 30A)
+      editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c)
     },
     /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
         that plays gets a faint outline and a small label ("Gauge · plays when presenting", or for one that waits for a

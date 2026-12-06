@@ -199,7 +199,7 @@
       const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
       html += this.layoutSectionHtml(element, placeDisabled);
       html += editorTools.styleSectionHtml(element);
-      html += foldUnlessText(editorBlocks.sectionHtml(element) + editorTables.sectionHtml(element) + aiWriting.sectionHtml(element));   // (Data table and Reusable block, round 19B; On-device AI, round 60A: nothing when the browser has none)
+      html += foldUnlessText(editorBlocks.sectionHtml(element) + editorTables.sectionHtml(element) + aiWriting.sectionHtml(element));   // (Data table and Reusable block; On-device AI: nothing when the browser has none)
       html += editorTools.arrangeHtml(element) + perRowHtml;
       html += this.appearSectionHtml(element, appear);
       html += this.appearDetailsHtml(element, appear, isText);

@@ -2,7 +2,7 @@
 //@ uses: editor, escapeHtml, editorTables, editorCanvas, fxParts, fxPair, ui, showToast, editorTouch (from 17-editor-core, 03-helpers, 19c-tables, 18-editor-canvas, 07-effect-settings, 04-texts, 03c-interface, 20f-editor-touch)
 //@ where: editor-only
   /* ===========================================================================
-     19c. SPREADSHEET GRID (round 49E)
+     19c. SPREADSHEET GRID
        Every cell of a grid is an <input data-r="row" data-c="column"> (the header row of the Data tables window is row -1).
        One set of keys and one paste for both grids: the Data tables window and the "Edit as a grid" window, which shows a
        list field of the Element tab (chart rows, donut slices, funnel stages, ...) as cells and writes it back as the same lines.

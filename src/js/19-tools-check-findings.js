@@ -259,8 +259,8 @@
         });
         this.emptyTextsOf(scene).forEach(element => findings.push([scene, element, ui('editor.checkEmptyOne'), [this.emptyGoneOf(element) ? 'drop' : 'stay'], 'empty']));   // ('stay': nothing can go, said in the row instead of a button)   // (texts emptied and never typed in: they show as nothing)
       });
-      runSafely('translations', () => editorLanguages.findings().forEach(finding => findings.push(finding)));   // texts without a translation, in one quiet row (round 25A)
-      // slides without narration, in one quiet row, only when at least one slide has narration (round 24B)
+      runSafely('translations', () => editorLanguages.findings().forEach(finding => findings.push(finding)));   // texts without a translation, in one quiet row
+      // slides without narration, in one quiet row, only when at least one slide has narration
       if (scenes.some(scene => scene.hasAttribute('data-narration'))) {
         const silent = scenes.filter(scene => !scene.hasAttribute('data-narration') && !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup'));
         const titles = silent.map(scene => (scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name'));

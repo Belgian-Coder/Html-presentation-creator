@@ -112,7 +112,7 @@
       if (was.length !== now.length || was.some((node, at) => node.tagName !== now[at].tagName)) return;
       was.forEach((node, at) => ['id', 'data-morph'].forEach(attribute => { if (node.hasAttribute(attribute)) now[at].setAttribute(attribute, node.getAttribute(attribute)); }));
     },
-    /** The review ids (data-rid) and comments of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
+    /** The review ids (data-rid) and comments of a use stay with it: the element itself, and each part that is still there: the same place when the
         parts are the same tags, else the same tag with the same words, in order (a part the master added or dropped does not shift the others). */
     keepReviewIds(old, fresh, was, now) {
       const keep = (from, to) => editorReview.OWN_MARKS.forEach(name => { if (from.hasAttribute(name)) to.setAttribute(name, from.getAttribute(name)); });

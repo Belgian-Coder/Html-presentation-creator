@@ -2,7 +2,7 @@
 //@ uses: editorGrid, ui, escapeHtml, uiIcon, askToConfirm, downloadFile, clamp, dataParse, dataDecode, dataTsv, dataCsv, dataFileName, documentDecimalMark, dataSeries, dataNameLists, dataSortOrder, dataPlainNumber, dataSparkPoints, dataTotal (from 19c-grid, 04-texts, 03-helpers, 03b-icons, 03c-interface, 13-files-import, 19c-grid-data, 05b-numbers)
 //@ where: editor-only
   /* ===========================================================================
-     19c. GRID TOOLS (round 158)
+     19c. GRID TOOLS
        Fill down (Ctrl+D, or drag the small square at the corner of the selection): the top cells of each column go on as a
        series when they make one (Q1, Q2 · 2023, 2024 · Jan, Feb · 10, 20), else they are copied. Sort (the button in a column
        header, or Alt+Shift+↑ ↓): whole rows move, with their label, highlight and callouts; series keep their colours.

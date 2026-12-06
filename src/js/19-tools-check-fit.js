@@ -25,7 +25,7 @@
     /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
         the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind].
         Measured measureBatch slides at a time, each in its own box with contain: strict: the page is laid out once per batch,
-        not once per slide (round 156). */
+        not once per slide. */
     measureScenes(scenes) {
       const { result, todo } = this.cachedMeasures(scenes);
       if (!todo.length) return result;

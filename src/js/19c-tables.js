@@ -2,7 +2,7 @@
 //@ uses: deck, editor, state, parseWrittenNumber, fxWriteItems, fxSetText, fxFirstStep, writeTextItem, fxNumberSteps, parseJsonOr, ui, runSafely, escapeHtml, editorBlocks, editorCanvas, editorLayers, showToast, hasOwn, dataParse (from 02-state, 17-editor-core, 05b-numbers, 07-effect-settings, 14-texts, 03-helpers, 04-texts, 19c-blocks, 18-editor-canvas, 20-editor-extras, 03c-interface, 19c-grid-data)
 //@ where: editor-only
   /* ===========================================================================
-     19c. DATA TABLES AND REUSABLE BLOCKS (round 19B)
+     19c. DATA TABLES AND REUSABLE BLOCKS
        Two deck-level JSON blocks (script type application/json), kept in the editor's model and in its undo snapshot:
        The deckTables block:  {"tables": [{"name": "sales 2026", "columns": ["Region", "Q1", "Q2"], "rows": [["North", "12", "15"]]}]}
          The first column names the rows, the others hold the numbers (every cell is the text typed). A chart (.chart), numbers

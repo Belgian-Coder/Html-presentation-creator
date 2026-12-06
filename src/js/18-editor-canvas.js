@@ -271,7 +271,7 @@
       this.syncDecimal();
       const copy = document.importNode(modelScene, true);
       copy.classList.add('is-active');
-      editorLanguages.showInCopy(copy);   // (the language shown in the editor, round 25A)
+      editorLanguages.showInCopy(copy);   // (the language shown in the editor)
       copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
       resolveAssets(copy, assets);
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
@@ -298,7 +298,7 @@
       stageElement.dataset.slide = modelScene.getAttribute('data-name');
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');
-      runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy (round 25A)
+      runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy
       // (canvas only: cleanCopy takes it away) its number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …
       const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
       slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));

@@ -40,33 +40,8 @@
         'auto-height': () => { if (element) this.change(() => { element.style.removeProperty('--h'); if (!element.getAttribute('style')) element.removeAttribute('style'); }); },
         up: () => { const before = this.previousBlock(element); if (before) this.change(() => before.before(element)); },
         down: () => { const after = this.nextBlock(element); if (after) this.change(() => after.after(element)); },
-        duplicate: () => (element && editorTools.group.length < 2 && element.matches('table.data-table :is(tr, td, th, thead, tbody)') ? showToast(ui('editor.tableUseButtons')) : editorTools.group.length > 1 ? editorTools.duplicateGroup() : editorLayers.refusesInto(element) ? null : this.change(() => {
-          const copy = editorCanvas.freshCopy(element);
-          this.placeBlock(copy, element);
-          // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
-          const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
-          const step = last && this.isFree(element) && last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath) ? { x: here.x - last.x, y: here.y - last.y } : null;
-          const next = step && { x: Math.round(here.x + step.x), y: Math.round(here.y + step.y) };
-          const onSlide = next && next.x >= 0 && next.y >= 0 && next.x + element.offsetWidth <= CONFIG.stage.width && next.y + element.offsetHeight <= CONFIG.stage.height;   // (off the slide: next to it as usual)
-          if (onSlide && (step.x || step.y)) ['x', 'y'].forEach(axis => copy.style.setProperty('--' + axis, next[axis] + 'px'));
-          else if (this.isFree(copy)) editorTools.moveOffOthers(copy);   // visible next to the original
-          this.selected = copy;
-          this.duplicateFrom = this.isFree(element) ? here : null;
-        }, { rerender: true, appear: true })),
-        delete: () => {
-          if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
-          if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
-            this.change(() => { element.textContent = ''; });
-            return;
-          }
-          if (!element || editorLayers.refusesRemoval([element])) return;
-          if (!editor.nextLabel || editor.nextLabel === ui('cmd.delete')) editor.nextLabel = ui('editor.historyDelete', { what: editorTools.labelOf(element) });   // ("Deleted “The numbers”")
-          const leave = this.leaving([element]);
-          this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
-          this.selectElement(null);
-          leave();
-          showToast(ui('editor.deletedUndo'));   // (how to get it back)
-        },
+        duplicate: () => this.duplicateSelected(element),
+        delete: () => this.deleteSelected(element),
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),
         'insert-date': () => this.insertDate(),
         'anim-after-previous': () => this.startAfterPrevious(element),
@@ -77,56 +52,11 @@
         'device-screen': () => this.pickFile('image/*,video/mp4,video/webm', file => this.readFile(file, dataUrl => this.useDeviceScreen(element, file, dataUrl), { kind: 'device-screen', slide: editor.selected.getAttribute('data-name') })),
         captions: () => editorCaptions.choose(editorCaptions.mediaOf(element)),
         'captions-remove': () => editorCaptions.remove(editorCaptions.mediaOf(element)),
-        'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),   // (round 23A)
+        'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),
         insert: () => this.insertBlock(editor.element.querySelector('[data-insert-kind]').value),
-        bold: () => {
-          // no words selected: the whole element bold (again: not bold), as Highlight does for its colour (v214)
-          const picked = window.getSelection();
-          const words = picked.rangeCount && !picked.isCollapsed && element && element.contains(picked.getRangeAt(0).commonAncestorContainer);
-          if (!words && element) {
-            if (editorLayers.refuses([element])) return;
-            const heavy = (parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650;
-            if (heavy && !element.style.fontWeight) { showToast(ui('editor.boldByDesign')); return; }   // (a heading: bold already)
-            editor.nextLabel = ui(heavy ? 'editor.historyBoldOff' : 'editor.historyBold');
-            this.change(() => {
-              if (!heavy) element.style.fontWeight = '700';
-              else { element.style.removeProperty('font-weight'); if ((parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650) element.style.fontWeight = '400'; }
-              if (!element.getAttribute('style')) element.removeAttribute('style');
-            });
-            editor.nextLabel = null;
-            showToast(ui(heavy ? 'editor.boldWholeOff' : 'editor.boldWhole'));
-            return;
-          }
-          // words in a text that is bold already (a heading): Bold shows no change, so say what does stand out there
-          const selection = window.getSelection(), anchor = selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
-          const heavy = !!anchor && !anchor.closest('b, strong') && (parseInt(getComputedStyle(anchor).fontWeight, 10) || 400) >= 650;
-          this.formatSelection('b');
-          editorCommands.hideTextBar();
-          if (heavy) showToast(ui('editor.boldAlready'));
-        },
-        accent: () => {
-          // words selected in it: those words; none: the whole element in the accent colour (again: its own colour back)
-          const selection = window.getSelection();
-          const words = selection.rangeCount && !selection.isCollapsed && element && element.contains(selection.getRangeAt(0).commonAncestorContainer);
-          if (words || !element) { this.formatSelection('highlight'); editorCommands.hideTextBar(); return; }
-          if (editorLayers.refuses([element])) return;   // (a locked element says so itself)
-          const on = element.style.color !== 'var(--color-accent)';
-          this.change(() => { element.style.color = on ? 'var(--color-accent)' : ''; if (!element.getAttribute('style')) element.removeAttribute('style'); });
-          showToast(ui(on ? 'editor.accentWhole' : 'editor.accentWholeOff'));
-        },
-        plain: () => {
-          // no words selected: the whole element's own colour and weight back (what Bold and Highlight did to all of it)
-          const picked = window.getSelection();
-          const words = picked.rangeCount && !picked.isCollapsed && element && element.contains(picked.getRangeAt(0).commonAncestorContainer);
-          if (!words && element && (element.style.color || element.style.fontWeight)) {
-            if (editorLayers.refuses([element])) return;
-            this.change(() => { element.style.removeProperty('color'); element.style.removeProperty('font-weight'); if (!element.getAttribute('style')) element.removeAttribute('style'); });
-            showToast(ui('editor.plainWhole'));
-            return;
-          }
-          if (!words && element) { showToast(ui('editor.plainAlready')); return; }   // (nothing of its own to take away)
-          this.formatSelection(null); editorCommands.hideTextBar();
-        },
+        bold: () => this.boldSelected(element),
+        accent: () => this.accentSelected(element),
+        plain: () => this.plainSelected(element),
         'add-keyframe': () => this.editKeyframes(frames => {
           const last = frames[frames.length - 1];
           const previous = frames[frames.length - 2] || last;
@@ -134,17 +64,103 @@
         }),
         'remove-keyframe': () => this.editKeyframes(frames => { if (frames.length > 2) frames.splice(Number(button.dataset.index), 1); }),
         'preview-animation': () => this.previewAnimation(),
-        'copy-animation': () => {
-          const definitions = editor.animations();
-          const name = element.getAttribute('data-animation');
-          let copyName = animationName(name + '-copy');
-          for (let n = 2; hasOwn(definitions, copyName); n++) copyName = animationName(name + '-copy-' + n);
-          definitions[copyName] = JSON.parse(JSON.stringify(definitions[name]));
-          this.change(() => { editor.saveAnimations(definitions); element.setAttribute('data-animation', copyName); }, { rerender: true });
-        },
+        'copy-animation': () => this.copyAnimation(element),
       };
       if (element && ['up', 'down'].includes(action) && editorLayers.refuses([element])) return;   // locked in the Layers tab
       if (actions[action] && (element || action === 'insert' || action === 'insert-date')) runSafely('editor: ' + action, actions[action]);   // (these need no selection)
+    },
+    /** True when words are selected inside `element` (else Bold, Highlight and Plain work on the whole element). */
+    wordsSelectedIn(element) {
+      const selection = window.getSelection();
+      return !!(selection.rangeCount && !selection.isCollapsed && element && element.contains(selection.getRangeAt(0).commonAncestorContainer));
+    },
+    /** Duplicate: a copy after the element (Ctrl+D again on a moved copy goes as far again), a group as a group; table parts use their buttons. */
+    duplicateSelected(element) {
+      if (element && editorTools.group.length < 2 && element.matches('table.data-table :is(tr, td, th, thead, tbody)')) { showToast(ui('editor.tableUseButtons')); return; }
+      if (editorTools.group.length > 1) { editorTools.duplicateGroup(); return; }
+      if (editorLayers.refusesInto(element)) return;
+      this.change(() => {
+        const copy = editorCanvas.freshCopy(element);
+        this.placeBlock(copy, element);
+        // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
+        const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
+        const step = last && this.isFree(element) && last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath) ? { x: here.x - last.x, y: here.y - last.y } : null;
+        const next = step && { x: Math.round(here.x + step.x), y: Math.round(here.y + step.y) };
+        const onSlide = next && next.x >= 0 && next.y >= 0 && next.x + element.offsetWidth <= CONFIG.stage.width && next.y + element.offsetHeight <= CONFIG.stage.height;   // (off the slide: next to it as usual)
+        if (onSlide && (step.x || step.y)) ['x', 'y'].forEach(axis => copy.style.setProperty('--' + axis, next[axis] + 'px'));
+        else if (this.isFree(copy)) editorTools.moveOffOthers(copy);   // visible next to the original
+        this.selected = copy;
+        this.duplicateFrom = this.isFree(element) ? here : null;
+      }, { rerender: true, appear: true });
+    },
+    /** Delete: a table row goes as − Row, a cell loses its text, anything else is removed (with a toast on how to undo it). */
+    deleteSelected(element) {
+      if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
+      if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
+        this.change(() => { element.textContent = ''; });
+        return;
+      }
+      if (!element || editorLayers.refusesRemoval([element])) return;
+      if (!editor.nextLabel || editor.nextLabel === ui('cmd.delete')) editor.nextLabel = ui('editor.historyDelete', { what: editorTools.labelOf(element) });   // ("Deleted “The numbers”")
+      const leave = this.leaving([element]);
+      this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
+      this.selectElement(null);
+      leave();
+      showToast(ui('editor.deletedUndo'));   // (how to get it back)
+    },
+    /** Bold: the selected words, or the whole element when no words are selected (again: not bold). */
+    boldSelected(element) {
+      const words = this.wordsSelectedIn(element);
+      if (!words && element) {
+        if (editorLayers.refuses([element])) return;
+        const heavy = (parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650;
+        if (heavy && !element.style.fontWeight) { showToast(ui('editor.boldByDesign')); return; }   // (a heading: bold already)
+        editor.nextLabel = ui(heavy ? 'editor.historyBoldOff' : 'editor.historyBold');
+        this.change(() => {
+          if (!heavy) element.style.fontWeight = '700';
+          else { element.style.removeProperty('font-weight'); if ((parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650) element.style.fontWeight = '400'; }
+          if (!element.getAttribute('style')) element.removeAttribute('style');
+        });
+        editor.nextLabel = null;
+        showToast(ui(heavy ? 'editor.boldWholeOff' : 'editor.boldWhole'));
+        return;
+      }
+      // words in a text that is bold already (a heading): Bold shows no change, so say what does stand out there
+      const selection = window.getSelection(), anchor = selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
+      const heavy = !!anchor && !anchor.closest('b, strong') && (parseInt(getComputedStyle(anchor).fontWeight, 10) || 400) >= 650;
+      this.formatSelection('b');
+      editorCommands.hideTextBar();
+      if (heavy) showToast(ui('editor.boldAlready'));
+    },
+    /** Highlight: the selected words, or the whole element in the accent colour (again: its own colour back). */
+    accentSelected(element) {
+      const words = this.wordsSelectedIn(element);
+      if (words || !element) { this.formatSelection('highlight'); editorCommands.hideTextBar(); return; }
+      if (editorLayers.refuses([element])) return;   // (a locked element says so itself)
+      const on = element.style.color !== 'var(--color-accent)';
+      this.change(() => { element.style.color = on ? 'var(--color-accent)' : ''; if (!element.getAttribute('style')) element.removeAttribute('style'); });
+      showToast(ui(on ? 'editor.accentWhole' : 'editor.accentWholeOff'));
+    },
+    /** Plain: the selected words lose their formatting, or the whole element its own colour and weight. */
+    plainSelected(element) {
+      const words = this.wordsSelectedIn(element);
+      if (!words && element && (element.style.color || element.style.fontWeight)) {
+        if (editorLayers.refuses([element])) return;
+        this.change(() => { element.style.removeProperty('color'); element.style.removeProperty('font-weight'); if (!element.getAttribute('style')) element.removeAttribute('style'); });
+        showToast(ui('editor.plainWhole'));
+        return;
+      }
+      if (!words && element) { showToast(ui('editor.plainAlready')); return; }   // (nothing of its own to take away)
+      this.formatSelection(null); editorCommands.hideTextBar();
+    },
+    /** A copy of the element's own animation under a new name, used by this element only. */
+    copyAnimation(element) {
+      const definitions = editor.animations();
+      const name = element.getAttribute('data-animation');
+      let copyName = animationName(name + '-copy');
+      for (let n = 2; hasOwn(definitions, copyName); n++) copyName = animationName(name + '-copy-' + n);
+      definitions[copyName] = JSON.parse(JSON.stringify(definitions[name]));
+      this.change(() => { editor.saveAnimations(definitions); element.setAttribute('data-animation', copyName); }, { rerender: true });
     },
     /** The row of section colours of a chart: a swatch per series (its colour as drawn); a press opens that section's choices (the theme's chart colours, its own, a colour picker). */
     chartColoursHtml(figure, series) {
