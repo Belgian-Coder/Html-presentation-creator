@@ -174,7 +174,7 @@
 /* a click: everything stops, the chosen item grows */
 .fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }
 .fx-orbit.fx-frozen .fx-items > li { animation: none !important; }   /* a jump (Back, less motion): the same fixed places every time */
-.fx-orbit.fx-paused:not(.fx-done) .fx-items > li:not(.fx-on) { opacity: var(--dim-opacity, .5); }   /* (after the last click every item is back at full strength) */
+.fx-orbit.fx-paused:not(.is-done) .fx-items > li:not(.fx-on) { opacity: var(--dim-opacity, .5); }   /* (after the last click every item is back at full strength) */
 .fx-orbit .fx-items > li.fx-on {
   scale: 1.3; z-index: 3; border-color: var(--color-accent);
   box-shadow: 0 0 30px color-mix(in srgb, var(--color-accent) 45%, transparent);
