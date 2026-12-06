@@ -199,8 +199,8 @@
     },
     /** What kind of file an element wants from its asset attribute: 'image', 'video', 'audio' or '' (any). */
     expectedKind(element, attribute) {
-      if (attribute === 'data-narration') return 'audio';   // (a slide's narration, round 24B)
-      if (attribute === 'data-narration-captions') return '';
+      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language: round 171)
+      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration, round 24B)
       if (attribute === 'data-background-video') return 'video';   // (a slide's background clip, round 163)
       if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
       const tag = element.tagName.toLowerCase();

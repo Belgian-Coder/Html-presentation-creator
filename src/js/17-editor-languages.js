@@ -1,5 +1,5 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields).
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state)
 //@ where: editor-only
   /* ---- Languages of the slides (Round 25A; the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
@@ -281,8 +281,10 @@
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
+        const narrated = new Set(deckLanguages.showNarration(copy.getElementById('stage'), code));   // (only this language's narration stays: round 171)
+        copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => { if (!narrated.has(scene)) deckLanguages.NARRATION.forEach(name => scene.removeAttribute(name)); });
       }
-      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
       // the layouts of + Slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });

@@ -247,7 +247,8 @@ class Deck:
         uses = {}
         for node in self.nodes:
             for name, value in node.attrs.items():
-                if name == 'data-asset' or name.startswith('data-asset-') or name in ('data-narration', 'data-narration-captions', 'data-background-video', 'data-background-poster'):   # (a slide's narration sound and its captions)
+                found = NARRATION_LANGUAGE.match(name)   # (a slide's narration in another language: data-narration-nl, data-narration-captions-nl)
+                if name == 'data-asset' or name.startswith('data-asset-') or name in ('data-narration', 'data-narration-captions', 'data-background-video', 'data-background-poster') or (found and found.group(1) in ('data-narration', 'data-narration-captions')):   # (a slide's narration sound and its captions)
                     if value:
                         slide = None if node.in_template else self.slide_of(node)
                         uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
@@ -459,10 +460,47 @@ def reusable_blocks(deck, errors):
     return names
 
 
+NARRATION_LANGUAGE = re.compile(r'^(data-narration(?:-(?:length|steps|captions|tts|voice))?)-(?!(?:length|steps|captions|tts|voice|media)(?:-|$))([a-z]{2,3}(?:-[a-z0-9]{2,8})?)$')
+
+
+def check_narration(slide, suffix, where, narration_assets, errors, warnings):
+    """The narration of a slide in one language (suffix '' for the original, '-nl' for Dutch): sound, length, click times, captions."""
+    name = lambda part: part + suffix
+    narration = slide.get(name('data-narration'))
+    for attribute in (name('data-narration-length'), name('data-narration-steps'), name('data-narration-captions')):
+        if slide.get(attribute) is not None and not narration:
+            warnings.append(where + ': %s without %s has no effect' % (attribute, name('data-narration')))
+    if narration and narration in narration_assets and not str(narration_assets[narration]).startswith('data:audio/'):
+        errors.append(where + ': %s="%s" is not a sound (audio) in the assets block' % (name('data-narration'), narration))
+    captions = slide.get(name('data-narration-captions'))
+    if captions and captions in narration_assets and not str(narration_assets[captions]).startswith('data:text/vtt'):
+        errors.append(where + ': %s="%s" is not a WebVTT file in the assets block' % (name('data-narration-captions'), captions))
+    length = slide.get(name('data-narration-length'))
+    if length not in (None, ''):
+        try:
+            if float(length) <= 0:
+                raise ValueError
+        except ValueError:
+            errors.append(where + ': %s="%s" is not a number of seconds above 0' % (name('data-narration-length'), length))
+    times = slide.get(name('data-narration-steps'))
+    if times not in (None, ''):
+        try:
+            numbers = [float(part) for part in times.split(',')]
+            if any(number < 0 for number in numbers) or numbers != sorted(numbers):
+                raise ValueError
+        except ValueError:
+            errors.append(where + ': %s="%s" must be seconds, smallest first, like "1.2,4.8"' % (name('data-narration-steps'), times))
+
+
 def check_slides(deck, slides, errors, warnings):
     """Each slide: its name, title, speaker, production cues, numbers, narration, and what must not be inside it."""
     names = [s.get('data-name') for s in slides]
     narration_assets = deck.assets()   # (the sounds and captions the slides' narration names)
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    try:
+        deck_languages = [entry.get('code', '').lower() for entry in json.loads(deck_node.get('data-languages') or '[]') if isinstance(entry, dict)] if deck_node else []
+    except ValueError:
+        deck_languages = []
     for index, slide in enumerate(slides, 1):
         name = slide.get('data-name')
         where = 'slide %d (%s)' % (index, name or 'no name')
@@ -495,31 +533,14 @@ def check_slides(deck, slides, errors, warnings):
                         raise ValueError
                 except ValueError:
                     errors.append(where + ': %s="%s" is not a number' % (attribute, value))
-        # the narration of a slide (round 24B): a sound in the assets block, its length, the times of its click steps, its captions
-        narration = slide.get('data-narration')
-        for attribute in ('data-narration-length', 'data-narration-steps', 'data-narration-captions'):
-            if slide.get(attribute) is not None and not narration:
-                warnings.append(where + ': %s without data-narration has no effect' % attribute)
-        if narration and narration in narration_assets and not str(narration_assets[narration]).startswith('data:audio/'):
-            errors.append(where + ': data-narration="%s" is not a sound (audio) in the assets block' % narration)
-        captions = slide.get('data-narration-captions')
-        if captions and captions in narration_assets and not str(narration_assets[captions]).startswith('data:text/vtt'):
-            errors.append(where + ': data-narration-captions="%s" is not a WebVTT file in the assets block' % captions)
-        length = slide.get('data-narration-length')
-        if length not in (None, ''):
-            try:
-                if float(length) <= 0:
-                    raise ValueError
-            except ValueError:
-                errors.append(where + ': data-narration-length="%s" is not a number of seconds above 0' % length)
-        times = slide.get('data-narration-steps')
-        if times not in (None, ''):
-            try:
-                numbers = [float(part) for part in times.split(',')]
-                if any(number < 0 for number in numbers) or numbers != sorted(numbers):
-                    raise ValueError
-            except ValueError:
-                errors.append(where + ': data-narration-steps="%s" must be seconds, smallest first, like "1.2,4.8"' % times)
+        # the narration of a slide (round 24B): a sound in the assets block, its length, the times of its click steps, its captions;
+        # each language of the slides may have its own, the same names plus "-<code>" (round 171)
+        codes = sorted(set(found.group(2) for found in (NARRATION_LANGUAGE.match(attribute) for attribute in slide.attrs) if found))
+        for code in codes:
+            if code not in deck_languages:
+                warnings.append(where + ': narration in "%s" but "%s" is not in data-languages on #deck (it is never played)' % (code, code))
+        for suffix in [''] + ['-' + code for code in codes]:
+            check_narration(slide, suffix, where, narration_assets, errors, warnings)
         if slide.end == len(deck.text) and not deck.text[slide.start:].rstrip().endswith('</section>'):
             errors.append(where + ': the <section> is never closed')
         for node in walk(slide):

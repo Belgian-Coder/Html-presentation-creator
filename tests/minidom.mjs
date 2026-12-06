@@ -26,6 +26,7 @@ class El {
   get firstChild() { return this.children[0] || null; }
   get childNodes() { return this.children; }
   get nodeType() { return 1; }
+  get attributes() { return [...this.attrs].map(([name, value]) => ({ name, value })); }
   get parentElement() { return this.parent && !this.parent.tag.startsWith('#') ? this.parent : null; }
   closest(selectors) { for (let node = this; node && !node.tag.startsWith('#'); node = node.parent) if (selectors.split(',').some(selector => node.matches(selector))) return node; return null; }
   contains(node) { for (; node; node = node.parent) if (node === this) return true; return false; }

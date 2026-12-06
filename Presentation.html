@@ -6173,8 +6173,8 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-tts { display: grid; gap: 10px; }
 .narr-tts h4, .narr-tts p { margin: 0; }
 .narr-tts-text { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; font: inherit; }
-.narr-tts-voice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.narr-tts-voice select { max-width: 100%; }
+.narr-tts-voice, .narr-lang { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.narr-tts-voice select, .narr-lang select { max-width: 100%; }
 /* the slide switcher: previous and next slide around "Slide 7 of 38" and its title */
 .narr-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .narr .narr-nav button { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
@@ -11610,6 +11610,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "transcript.noMatches": "No line matches.",
   "transcript.empty": "This presentation has no transcript.",
   "transcript.slide": "Slide {number}: {title}",
+  "transcript.otherLanguage": "(original narration: {language})",
   "editor.sectionLesson": "Quiz answer",
   "editor.sectionNarrated": "Narrated lesson",
   "editor.lessonFeedback": "Feedback when this answer is chosen",
@@ -11884,6 +11885,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.themeUndo": "Undo",
   "editor.narrationTitle": "Narration of this slide",
   "editor.narrationIntro": "Record your voice for this slide. While you speak, press Next click (or the Right arrow key) when a click step should appear.",
+  "editor.narrationLanguage": "Narration in",
   "editor.narrationNone": "No recording yet. Press the red button and speak.",
   "editor.narrationInfo": "Recorded: {length}.",
   "editor.narrationStepsInfo": "Click steps marked: {done} of {total} ({times}). Steps without a time are spread over the narration.",
@@ -11951,6 +11953,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "narrated.stopped": "Narrated play stopped.",
   "narrated.blocked": "The browser blocked the sound. Press Start to try again.",
   "narrated.none": "No slide has a narration.",
+  "narrated.otherLanguage": "No narration in this language on this slide: you hear the original ({language}).",
   "media.shrink": "Make smaller… ({count})",
   "media.shrinkTooltip": "Save large PNG, JPEG and WebP pictures at a smaller size",
   "menu.ai": "AI",
@@ -13340,6 +13343,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.ttsIntro": "No recording? The browser's voice can say these words when the slide plays narrated. A line that starts with @2 belongs to click 2. The voice speaks live: the words are kept, not a sound file, and each viewer's browser uses its own voices.",
   "editor.ttsVoice": "Voice",
   "editor.ttsTest": "Test",
+  "editor.ttsTranslate": "Translate the script",
+  "editor.ttsTranslating": "Translating…",
+  "editor.ttsTranslated": "Translated on this computer. Check the words, then press Keep these words.",
+  "editor.ttsTranslateNone": "The original has no spoken words or notes to translate on this slide.",
   "editor.ttsStop": "Stop",
   "editor.ttsSave": "Keep these words",
   "editor.ttsFromNotes": "Make narration from notes",
@@ -16300,6 +16307,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.noMatches": "Geen enkele regel past.",
 "transcript.empty": "Deze presentatie heeft geen transcript.",
 "transcript.slide": "Dia {number}: {title}",
+"transcript.otherLanguage": "(originele uitleg: {language})",
 "review.pick": "Kies een onderdeel",
 "review.pickHint": "Tab of de pijltoetsen gaan naar de delen van de dia. Enter hangt de opmerking aan het deel met de focus. Esc stopt.",
 "review.pickEmpty": "Deze dia heeft geen deel om aan te hangen. De opmerking is voor de hele dia.",
@@ -16326,6 +16334,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.stopped": "Afspelen met stem gestopt.",
 "narrated.blocked": "De browser hield het geluid tegen. Druk op Start om het opnieuw te proberen.",
 "narrated.none": "Geen enkele dia heeft ingesproken uitleg.",
+"narrated.otherLanguage": "Geen uitleg in deze taal op deze dia: je hoort het origineel ({language}).",
 "review.badge": "Kopie om na te lezen",
 "review.open": "Opmerkingen ({count})",
 "review.openTooltip": "Zet een opmerking bij deze dia, of bekijk de opmerkingen die je schreef",
@@ -17724,6 +17733,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.noMatches": "Aucune ligne ne correspond.",
 "transcript.empty": "Cette présentation n’a pas de transcription.",
 "transcript.slide": "Diapositive {number} : {title}",
+"transcript.otherLanguage": "(commentaire original : {language})",
 "review.pick": "Choisir un élément",
 "review.pickHint": "Tab ou les flèches passent d’une partie de la diapositive à l’autre. Entrée attache le commentaire à la partie active. Esc arrête.",
 "review.pickEmpty": "Cette diapositive n’a pas de partie où l’attacher. Le commentaire vaut pour toute la diapositive.",
@@ -17750,6 +17760,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.stopped": "Lecture commentée arrêtée.",
 "narrated.blocked": "Le navigateur a bloqué le son. Appuyez sur Démarrer pour réessayer.",
 "narrated.none": "Aucune diapositive n’a de commentaire.",
+"narrated.otherLanguage": "Pas de commentaire dans cette langue sur cette diapositive : vous entendez l’original ({language}).",
 "review.badge": "Copie à relire",
 "review.open": "Commentaires ({count})",
 "review.openTooltip": "Ajouter un commentaire sur cette diapositive, ou voir vos commentaires",
@@ -20237,6 +20248,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      into the slides once, at start-up (init), before anything reads them. A change of language reloads the page; the
      other window (presenter and audience) is told with the message 'lang' and does the same, and the snapshot of the
      presenter carries the language too. A text without a translation shows the original, quietly.
+     Narration (round 171): each narration attribute of a slide has a counterpart per language, its name plus "-<code>"
+     (data-narration-nl, data-narration-length-nl, data-narration-steps-nl, data-narration-captions-nl, data-narration-tts-nl,
+     data-narration-voice-nl). A slide with a narration in the language shown plays that one (init writes it into the plain
+     names); a slide without one plays the original's.
      =========================================================================== */
   const LANGUAGE_NAMES = {
     en: 'English', nl: 'Nederlands', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', pt: 'Português', 'pt-br': 'Português (Brasil)',
@@ -20246,10 +20261,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hi: 'हिन्दी', bn: 'বাংলা', th: 'ไทย', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', ja: '日本語', ko: '한국어',
     zh: '中文', 'zh-tw': '繁體中文', af: 'Afrikaans', sw: 'Kiswahili',
   };
+  /** A narration attribute of another language (round 171): "data-narration-captions-nl" gives the plain name and the code. */
+  const NARRATION_LANGUAGE = /^(data-narration(?:-(?:length|steps|captions|tts|voice))?)-(?!(?:length|steps|captions|tts|voice|media)(?:-|$))([a-z]{2,3}(?:-[a-z0-9]{2,8})?)$/;
+  /** The narration attributes of an element in other languages: [{ name, part ("data-narration-captions"), code }]. */
+  function narrationLanguagesOf(element) {
+    return Array.from(element.attributes || []).map(attribute => NARRATION_LANGUAGE.exec(attribute.name)).filter(Boolean).map(found => ({ name: found[0], part: found[1], code: found[2] }));
+  }
   const deckLanguages = {
     PATTERN: /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/,
     originalCode: (root.getAttribute('lang') || 'en').toLowerCase(),   // the language the slides are written in
     code: '',   // the language this page shows ('' = the original)
+    NARRATION: ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions', 'data-narration-tts', 'data-narration-voice'],
+    narrated: new Set(),   // the slides that play a narration in the language shown (the others play the original's)
 
     /** The languages written on a deck element (the page's, or the editor's model): [{ code, name }], checked, never throws. */
     parse(deckElement) {
@@ -20310,6 +20333,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (mark && !element.matches('section.scene') && !element.hasAttribute('lang')) element.setAttribute('lang', code);
       });
     },
+    /** The narration attribute `name` in language `code` ("data-narration-tts-nl"); the name itself for the original (''). */
+    narrationName(name, code) { return code ? name + '-' + code : name; },
+    /** True when a slide has a narration (recorded or spoken) in language `code` ('' = the original). */
+    hasNarration(scene, code) { return scene.hasAttribute(this.narrationName('data-narration', code)) || scene.hasAttribute(this.narrationName('data-narration-tts', code)); },
+    /** Each slide of `container` with a narration in `code` gets it in the plain names (in place of the original's); returns those slides. */
+    showNarration(container, code) {
+      const found = Array.from(container.querySelectorAll('section.scene')).filter(scene => this.hasNarration(scene, code));
+      found.forEach(scene => this.NARRATION.forEach(name => {
+        const value = scene.getAttribute(name + '-' + code);
+        if (value === null) scene.removeAttribute(name); else scene.setAttribute(name, value);
+      }));
+      return found;
+    },
+    /** The language a slide's narration speaks on this page. */
+    narrationCode(scene) { return this.narrated.has(scene) ? this.code : this.originalCode; },
+    /** True when the page shows another language but this slide's narration is the original's. */
+    narrationFallback(scene) { return !!this.code && !this.narrated.has(scene) && this.hasNarration(scene, ''); },
     /** What the address and Settings ask for: a text, or '' when neither says. The address wins. */
     asked() {
       const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);
@@ -20325,6 +20365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.code = code;
       if (!code) return;
       this.showIn(stage, code, true);
+      this.narrated = new Set(this.showNarration(stage, code));
       root.setAttribute('lang', code);
       // mixed languages (round 26B): the slides stay in the original language, each translated part says its own (showIn),
       // and the interface is English: a screen reader speaks every part with the right voice
@@ -42904,7 +42945,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The attributes that name a file of the ASSETS block (the last three: a slide's narration, its captions and its background clip). */
   const ASSET_ATTRIBUTES = ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions', 'data-background-video'];
-  const ASSET_SELECTOR = ASSET_ATTRIBUTES.map(name => '[' + name + ']').join(', ');
+  const ASSET_SELECTOR = ASSET_ATTRIBUTES.map(name => '[' + name + ']').join(', ') + ', section.scene';   // (a slide: also its narration in other languages)
 
   /** Every reference to a file of the ASSETS block in `root` (an element and what is inside it, or a whole document), as
       [{ name, attribute, element, where }]. The ONE walk that pruning, the media count, the checklist, the inventory and the
@@ -42912,10 +42953,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ('block') and the recordings kept in it ('recording'); those two have no element. */
   function assetRefsOf(root) {
     const refs = [];
-    const add = (element, where) => ASSET_ATTRIBUTES.forEach(attribute => {
-      const name = element.getAttribute(attribute);
-      if (name) refs.push({ name, attribute, element, where });
-    });
+    const add = (element, where) => {
+      const names = ASSET_ATTRIBUTES.concat(narrationLanguagesOf(element).filter(item => item.part === 'data-narration' || item.part === 'data-narration-captions').map(item => item.name));
+      names.forEach(attribute => {
+        const name = element.getAttribute(attribute);
+        if (name) refs.push({ name, attribute, element, where });
+      });
+    };
     const walk = (container, where) => container.querySelectorAll(ASSET_SELECTOR).forEach(element => add(element, where));
     if (root.getAttribute) add(root, 'slide');
     walk(root, 'slide');
@@ -43266,6 +43310,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A spoken narration (round 66): data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
      data-narration-voice a voice name; with no recorded sound the browser's voice says them (speech, section 16c) sentence by sentence:
      a sentence's start shows its click step and its words as the caption. A recorded narration wins over spoken words.
+     Each language of the slides may have its own narration (round 171, deckLanguages.showNarration): the voice speaks that language.
      Nothing here is saved: the file only holds the data-narration marks. */
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
@@ -43359,6 +43404,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.originalName() }));   // (no narration in the language shown: the original's plays, round 171)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -43386,7 +43432,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = this.scene, sentences = this.tts.slice(from);
       this.ttsDone = false;
       this.ttsToken = speech.say(sentences.map(sentence => sentence.text), {
-        lang: deckLanguages.originalCode,
+        lang: deckLanguages.narrationCode(scene),
         voice: scene.getAttribute('data-narration-voice') || '',
         onSentence: at => {
           if (this.scene !== scene || !this.tts) return;
@@ -44185,6 +44231,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
+        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.originalName() });   // (its narration is the original's: round 171)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
@@ -48392,6 +48439,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', '');   // "Play from here": no editor there
+      if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (round 25A; before the unused files go: round 171)
       const assetsBlock = copy.getElementById('deckAssets');
       if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
         const marker = held.find(item => item.element.id === 'deckAssets').marker;
@@ -48408,7 +48456,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (view) copyDeck.setAttribute('data-no-editor', '');
       if (view && showPack) copyDeck.setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
       if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
-      if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (round 25A)
       let html = serializeDocument(copy);
       if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) part[1] = usedFontFaces(part[1], copy); });   // (only the fonts it uses; the icons go with the editor)
       if (parts.length) {   // the big texts go back in (one pass, joined as they are used)
@@ -53439,8 +53486,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
+        const narrated = new Set(deckLanguages.showNarration(copy.getElementById('stage'), code));   // (only this language's narration stays: round 171)
+        copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => { if (!narrated.has(scene)) deckLanguages.NARRATION.forEach(name => scene.removeAttribute(name)); });
       }
-      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
       // the layouts of + Slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });
@@ -54169,8 +54218,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** What kind of file an element wants from its asset attribute: 'image', 'video', 'audio' or '' (any). */
     expectedKind(element, attribute) {
-      if (attribute === 'data-narration') return 'audio';   // (a slide's narration, round 24B)
-      if (attribute === 'data-narration-captions') return '';
+      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language: round 171)
+      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration, round 24B)
       if (attribute === 'data-background-video') return 'video';   // (a slide's background clip, round 163)
       if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
       const tag = element.tagName.toLowerCase();
@@ -54551,7 +54600,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
      kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy.
      Spoken by the computer (round 66): words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
-     voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays. */
+     voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays.
+     Languages (round 171): when the deck has languages, a switch at the top picks the language the window works on; every change then
+     goes to that language's attributes (deckLanguages.narrationName: data-narration-tts-nl, ...). Translate the script fills the words
+     box with the original's words translated on this computer (the browser's Translator); Keep these words keeps them. */
   const editorNarration = {
     ALLOWED: { 'audio/webm': 'audio/webm', 'audio/ogg': 'audio/ogg', 'audio/mp4': 'audio/mp4', 'audio/mpeg': 'audio/mpeg', 'audio/mp3': 'audio/mpeg', 'audio/wav': 'audio/wav', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav', 'audio/x-m4a': 'audio/x-m4a', 'audio/aac': 'audio/aac' },
     state: 'idle',        // 'idle', 'counting' (the 3-2-1 before the recording) or 'recording'
@@ -54576,14 +54628,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     peaks: {},            // the waveform of each narration sound by file name (read once)
     ttsFor: '',           // the slide whose spoken words the text box holds (typed words stay while the window draws again)
     ttsTest: 0,           // the speech token of Test while it speaks
+    translating: false,   // Translate the script is at work
+    lang: '',             // the language the window works on ('' = the original)
 
+    /** The narration attribute `name` in the language the window works on. */
+    at(name) { return deckLanguages.narrationName(name, this.lang); },
     /** "12.4 s". */
     secondsText(seconds) { return ui('editor.narrationSeconds', { seconds: (Math.round(seconds * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); },
     /** The times written in data-narration-steps as numbers. */
-    markedTimes(scene) { return String(scene.getAttribute('data-narration-steps') || '').split(',').map(text => parseFloat(text)).filter(time => Number.isFinite(time) && time >= 0); },
+    markedTimes(scene) { return String(scene.getAttribute(this.at('data-narration-steps')) || '').split(',').map(text => parseFloat(text)).filter(time => Number.isFinite(time) && time >= 0); },
     /** The number of captions lines of the slide's narration. */
     captionCount(scene) {
-      const name = scene.getAttribute('data-narration-captions');
+      const name = scene.getAttribute(this.at('data-narration-captions'));
       return name ? mediaCaptions.parse(mediaCaptions.textOfUrl(editor.modelAssets()[name])).length : 0;
     },
 
@@ -54597,11 +54653,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.name = editor.selected.getAttribute('data-name');
       this.note = '';
       this.peaks = {};
+      const languages = editorLanguages.list();
+      this.lang = languages.some(entry => entry.code === editorLanguages.code()) ? editorLanguages.code() : '';
       const dialog = editor.openDialog(ui('editor.narrationTitle'), { done: true, icon: 'mic' });
       const grid = dialog.querySelector('.editor-template-grid');
       const text = key => escapeHtml(ui(key));
       const button = (name, key, icon, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + (icon ? uiIcon(icon) : '') + '<span>' + text(key) + '</span></button>';
       grid.innerHTML = '<div class="narr"><div class="narr-nav"><button type="button" data-narr="prev-slide" aria-label="' + text('editor.narrationPrevSlide') + '">' + uiIcon('back') + '</button><p class="narr-slide" aria-live="polite"><b></b><span></span></p><button type="button" data-narr="next-slide" aria-label="' + text('editor.narrationNextSlide') + '">' + uiIcon('chevron') + '</button></div>' +
+        (languages.length ? '<label class="narr-lang"><span>' + text('editor.narrationLanguage') + '</span> <select data-narr-lang>' + [{ code: '', name: editorLanguages.originalName() }].concat(languages).map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === this.lang ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '') +
         '<p class="editor-note narr-intro">' + text('editor.narrationIntro') + '</p>' +
         '<div class="narr-studio"><div class="narr-rec-wrap"><button type="button" class="narr-rec" data-narr="record"></button><span class="narr-rec-label"></span>' +
         '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label><span class="narr-mic"></span></div>' +
@@ -54617,7 +54676,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<textarea class="text-field narr-tts-text" rows="4" spellcheck="true" aria-label="' + text('editor.ttsHeading') + '"></textarea>' +
         '<label class="narr-tts-voice"><span>' + text('editor.ttsVoice') + '</span> <select data-narr-voice></select></label>' +
         '<p class="editor-note narr-tts-state" role="status"></p>' +
-        '<div class="editor-buttons narr-buttons">' + button('tts-test', 'editor.ttsTest', 'play') + button('tts-save', 'editor.ttsSave', 'check') + button('tts-notes', 'editor.ttsFromNotes') + button('tts-all', 'editor.ttsAll') + button('tts-remove', 'editor.ttsRemove', 'trash') + '</div></div></div>';
+        '<div class="editor-buttons narr-buttons">' + button('tts-test', 'editor.ttsTest', 'play') + button('tts-translate', 'editor.ttsTranslate', 'globe') + button('tts-save', 'editor.ttsSave', 'check') + button('tts-notes', 'editor.ttsFromNotes') + button('tts-all', 'editor.ttsAll') + button('tts-remove', 'editor.ttsRemove', 'trash') + '</div></div></div>';
       this.box = grid.querySelector('.narr');
       this.box.querySelector('.narr-mic').replaceWith(microphone.picker(true));   // the microphone to record with (shared with the captions)
       this.box.addEventListener('click', event => {
@@ -54628,6 +54687,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.box.addEventListener('change', event => {
         if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value);
         else if (event.target.matches('[data-narr-countin]')) this.countIn = event.target.checked;
+        else if (event.target.matches('[data-narr-lang]')) this.setLanguage(event.target.value);
       });
       this.ttsFor = '';
       speech.ready().then(() => { this.ttsFor = ''; this.draw(); });   // (the voices come a moment later)
@@ -54642,8 +54702,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     draw() {
       const box = this.box, scene = this.sceneNow();
       if (!box || !box.isConnected || !scene) return;
-      const has = scene.hasAttribute('data-narration'), recording = this.state === 'recording', counting = this.state === 'counting', busy = recording || counting, total = stepsOf(scene);
-      const length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
+      const has = scene.hasAttribute(this.at('data-narration')), recording = this.state === 'recording', counting = this.state === 'counting', busy = recording || counting, total = stepsOf(scene);
+      const length = parseFloat(scene.getAttribute(this.at('data-narration-length'))) || 0;
       const marked = recording ? this.steps : this.markedTimes(scene);
       const set = (selector, text) => { box.querySelector(selector).textContent = text; };
       box.querySelector('.narr-studio').dataset.state = this.state;
@@ -54670,10 +54730,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('.narr-take').hidden = !has && !recording;
       setButton('delete', '', busy || !has);
       setButton('import', '', busy);
-      const cues = this.captionCount(scene), name = scene.getAttribute('data-narration');
+      const cues = this.captionCount(scene), name = scene.getAttribute(this.at('data-narration'));
       set('.narr-captions', cues ? ui('editor.narrationCaptionsCount', { count: cues }) : ui('editor.narrationCaptionsNone'));
       setButton('captions-add', '', busy || !has);
-      setButton('captions-remove', '', busy || !scene.hasAttribute('data-narration-captions'));
+      setButton('captions-remove', '', busy || !scene.hasAttribute(this.at('data-narration-captions')));
       const hasClips = !!scene.querySelector(MEDIA_PLAYED), policy = box.querySelector('[data-narr-media]');   // (the slide's own video or sound: how it shares the sound with the voice)
       policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
       policy.disabled = busy;
@@ -54689,8 +54749,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     paintWave() {
       const canvas = this.box && this.box.querySelector('.narr-wave'), scene = this.sceneNow();
       if (!canvas || !scene || !canvas.clientWidth) return;
-      const busy = this.state !== 'idle', length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
-      const peaks = busy ? this.history : this.peaks[scene.getAttribute('data-narration')] || [];
+      const busy = this.state !== 'idle', length = parseFloat(scene.getAttribute(this.at('data-narration-length'))) || 0;
+      const peaks = busy ? this.history : this.peaks[scene.getAttribute(this.at('data-narration'))] || [];
       const played = !busy && this.player ? this.player.currentTime : 0;
       const marks = busy || !length ? [] : this.markedTimes(scene).map(time => time / length);
       const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight, colours = getComputedStyle(canvas);
@@ -54717,7 +54777,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A click on the waveform: play from there. */
     seek(event) {
-      const scene = this.sceneNow(), length = scene ? parseFloat(scene.getAttribute('data-narration-length')) || 0 : 0;
+      const scene = this.sceneNow(), length = scene ? parseFloat(scene.getAttribute(this.at('data-narration-length'))) || 0 : 0;
       if (this.state !== 'idle' || !length || !this.readyPlayer()) return;
       const box = event.target.getBoundingClientRect();
       this.player.currentTime = Math.min(length, Math.max(0, (event.clientX - box.left) / box.width * length));
@@ -54754,31 +54814,48 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
       else if (what === 'tts-test') this.testSpoken();
+      else if (what === 'tts-translate') this.translateSpoken();
       else if (what === 'tts-save') this.saveSpoken(this.box.querySelector('.narr-tts-text').value);
       else if (what === 'tts-notes') this.spokenFromNotes();
       else if (what === 'tts-all') this.spokenForAll();
       else if (what === 'tts-remove') this.saveSpoken('');
     },
 
+    /** The language switch: the window works on another language of the slides (the take, captions and words of that language). */
+    setLanguage(code) {
+      if (this.state !== 'idle') return;
+      this.stopPlayer();
+      if (speech.speaking(this.ttsTest)) speech.stop();
+      this.lang = code;
+      this.note = '';
+      this.ttsFor = '';
+      this.draw();
+    },
+
     /* ---- Spoken by the computer (data-narration-tts) ---- */
-    /** The language the slides are written in (the voices of that language). */
-    spokenLang() { return (editor.model.documentElement.getAttribute('lang') || deckLanguages.originalCode || 'en').toLowerCase(); },
+    /** The language the window works on (the voices of that language). */
+    spokenLang() { return this.lang || editorLanguages.originalCode(); },
     /** The spoken part of the window: the words and voice of the slide (once per slide), the voices on this device, the buttons. */
     drawSpoken(scene, busy) {
       const box = this.box, area = box.querySelector('.narr-tts-text'), select = box.querySelector('[data-narr-voice]'), lang = this.spokenLang();
       if (this.ttsFor !== this.name) {
         this.ttsFor = this.name;
-        area.value = scene.getAttribute('data-narration-tts') || '';
-        speech.fillSelect(select, lang, scene.getAttribute('data-narration-voice') || '');
+        area.value = scene.getAttribute(this.at('data-narration-tts')) || '';
+        speech.fillSelect(select, lang, scene.getAttribute(this.at('data-narration-voice')) || '');
       }
-      const can = speech.supported(), has = scene.hasAttribute('data-narration-tts'), testing = speech.speaking(this.ttsTest);
+      const can = speech.supported(), has = scene.hasAttribute(this.at('data-narration-tts')), testing = speech.speaking(this.ttsTest);
       const notes = [speech.supported() ? speech.summary(lang) : editorUi('speech.unsupported')];
-      if (has && scene.hasAttribute('data-narration')) notes.push(ui('editor.ttsRecordedWins'));
+      if (has && scene.hasAttribute(this.at('data-narration'))) notes.push(ui('editor.ttsRecordedWins'));
+      if (this.translating) notes.unshift(ui('editor.ttsTranslating'));
       box.querySelector('.narr-tts-state').textContent = notes.join(' ');
       const test = box.querySelector('[data-narr="tts-test"]');
       test.disabled = busy || !can;
       test.querySelector('span').textContent = ui(testing ? 'editor.ttsStop' : 'editor.ttsTest');
       box.querySelector('[data-narr="tts-remove"]').disabled = busy || !has;
+      const translate = box.querySelector('[data-narr="tts-translate"]');
+      translate.hidden = !this.lang || !onDeviceAI.has('translator');   // (the original's words in this language, made on this computer)
+      translate.disabled = busy || this.translating;
+      if (!translate.hidden) setInternetBadge(translate, onDeviceAI.known('translator', this.translateFrom(), { source: this.translateFrom(), target: this.lang }) === 'available' ? '' : 'first');
       ['tts-save', 'tts-notes', 'tts-all'].forEach(name => { box.querySelector('[data-narr="' + name + '"]').disabled = busy; });
       select.disabled = busy || !can;
     },
@@ -54796,19 +54873,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const text = String(words || '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
       const voice = this.box ? this.box.querySelector('[data-narr-voice]').value : '';
       const slide = this.sceneNow();
-      if (!slide || (!text && !slide.hasAttribute('data-narration-tts'))) return;
+      if (!slide || (!text && !slide.hasAttribute(this.at('data-narration-tts')))) return;
       this.change(text ? 'editor.ttsHistorySave' : 'editor.ttsHistoryRemove', (assets, scene) => {
-        if (!text) { scene.removeAttribute('data-narration-tts'); scene.removeAttribute('data-narration-voice'); return; }
-        scene.setAttribute('data-narration-tts', text);
-        if (voice) scene.setAttribute('data-narration-voice', voice); else scene.removeAttribute('data-narration-voice');
+        if (!text) { scene.removeAttribute(this.at('data-narration-tts')); scene.removeAttribute(this.at('data-narration-voice')); return; }
+        scene.setAttribute(this.at('data-narration-tts'), text);
+        if (voice) scene.setAttribute(this.at('data-narration-voice'), voice); else scene.removeAttribute(this.at('data-narration-voice'));
       });
       this.ttsFor = '';
       showToast(ui(text ? 'editor.ttsSaved' : 'editor.ttsRemoved'), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
     },
-    /** The speaker notes of a slide as [{ text, step }]. */
-    notesOf(scene) {
-      const aside = scene.querySelector('aside.speaker-notes');
+    /** The language the original words are in, for the Translator ("nl" of "nl-be"). */
+    translateFrom() { return editorLanguages.originalCode().split('-')[0]; },
+    /** Translate the script: the original's spoken words (else its notes) in the language of the window, put in the words box to check;
+        Keep these words keeps them (one undo step). Each line is translated alone, so its "@2 " click mark stays. */
+    async translateSpoken() {
+      const scene = this.sceneNow(), lang = this.lang;
+      const source = scene && (scene.getAttribute('data-narration-tts') || narrationFromNotes(this.notesOf(scene, '')));
+      if (!source) { showToast(ui('editor.ttsTranslateNone')); return; }
+      this.translating = true;
+      this.draw();
+      try {
+        const lines = [];
+        for (const line of source.split('\n')) {
+          const found = /^(@\d+\s+)?([\s\S]*)$/.exec(line);
+          lines.push((found[1] || '') + (await onDeviceAI.translate(found[2], this.translateFrom(), lang.split('-')[0], { onProgress: share => { if (this.box) this.box.querySelector('.narr-tts-state').textContent = ui('editor.ttsTranslating') + ' ' + Math.round(share * 100) + '%'; } })).trim());
+        }
+        if (this.lang !== lang || this.sceneNow() !== scene || !this.box) return;
+        this.box.querySelector('.narr-tts-text').value = lines.join('\n');
+        showToast(ui('editor.ttsTranslated'));
+      } catch (error) {
+        showToast(aiFailedText(error));
+      } finally {
+        this.translating = false;
+        this.draw();
+      }
+    },
+    /** The speaker notes of a slide as [{ text, step }], in language `code` (default: the window's) when they are translated. */
+    notesOf(scene, code = this.lang) {
+      let aside = scene.querySelector('aside.speaker-notes');
       if (!aside) return [];
+      const translated = code ? deckLanguages.translationOf(aside, code) : null;
+      if (translated) { aside = document.createElement('div'); aside.innerHTML = translated; }
       const items = Array.from(aside.querySelectorAll('p, li')).filter(item => !item.querySelector('p, li'));
       return (items.length ? items : [aside]).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));
     },
@@ -54824,13 +54929,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const voice = this.box.querySelector('[data-narr-voice]').value;
       editor.whenModelFree().then(free => {
         if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-tts') && narrationFromNotes(this.notesOf(scene)));
+        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute(this.at('data-narration')) && !scene.hasAttribute(this.at('data-narration-tts')) && narrationFromNotes(this.notesOf(scene)));
         if (!slides.length) { showToast(ui('editor.ttsAllNone')); return; }
         editor.nextLabel = ui('editor.ttsHistoryAll');
         try {
           editor.edit(() => slides.forEach(scene => {
-            scene.setAttribute('data-narration-tts', narrationFromNotes(this.notesOf(scene)));
-            if (voice) scene.setAttribute('data-narration-voice', voice);
+            scene.setAttribute(this.at('data-narration-tts'), narrationFromNotes(this.notesOf(scene)));
+            if (voice) scene.setAttribute(this.at('data-narration-voice'), voice);
             editor.changedNodes.add(scene);
           }));
         } finally { editor.nextLabel = null; }
@@ -54989,7 +55094,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const scene = this.sceneNow();
         if (!scene) return;
         if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
-        const before = [scene.getAttribute('data-narration'), scene.getAttribute('data-narration-captions')];
+        const before = [scene.getAttribute(this.at('data-narration')), scene.getAttribute(this.at('data-narration-captions'))];
         editor.nextLabel = ui(labelKey);
         try {
           editor.edit(() => {
@@ -55007,11 +55112,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stopPlayer();
       this.peaks = {};   // (a new take may reuse a freed file name)
       this.change(labelKey, (assets, scene) => {
-        const hint = 'narration-' + scene.getAttribute('data-name');
-        scene.removeAttribute('data-narration-captions');   // (the words belonged to the old sound)
-        scene.setAttribute('data-narration', addAsset(assets, dataUrl, hint));
-        scene.setAttribute('data-narration-length', String(length));
-        if (steps.length) scene.setAttribute('data-narration-steps', steps.join(',')); else scene.removeAttribute('data-narration-steps');
+        const hint = 'narration-' + scene.getAttribute('data-name') + (this.lang ? '-' + this.lang : '');
+        scene.removeAttribute(this.at('data-narration-captions'));   // (the words belonged to the old sound)
+        scene.setAttribute(this.at('data-narration'), addAsset(assets, dataUrl, hint));
+        scene.setAttribute(this.at('data-narration-length'), String(length));
+        if (steps.length) scene.setAttribute(this.at('data-narration-steps'), steps.join(',')); else scene.removeAttribute(this.at('data-narration-steps'));
       });
       this.note = '';
       showToast(ui('editor.narrationSaved', { length: this.secondsText(length) }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.draw(); } });
@@ -55019,9 +55124,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Delete narration: the sound, its times and its captions leave the slide (one undo step). */
     remove() {
       const slide = this.sceneNow();
-      if (!slide || !slide.hasAttribute('data-narration')) return;
+      if (!slide || !slide.hasAttribute(this.at('data-narration'))) return;
       this.stopPlayer();
-      this.change('editor.narrationHistoryDelete', (assets, scene) => ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions', 'data-narration-media'].forEach(name => scene.removeAttribute(name)));
+      this.change('editor.narrationHistoryDelete', (assets, scene) => [this.at('data-narration'), this.at('data-narration-length'), this.at('data-narration-steps'), this.at('data-narration-captions'), this.lang ? '' : 'data-narration-media'].forEach(name => name && scene.removeAttribute(name)));   // (how the slide's clips share the sound is for every language)
       this.note = '';
       showToast(ui('editor.narrationDeleted'), null, { label: ui('editor.undo'), run: () => editor.undo() });
     },
@@ -55058,28 +55163,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- Captions ---- */
     addCaptions() {
       const slide = this.sceneNow();
-      if (!slide || !slide.hasAttribute('data-narration')) return;
+      if (!slide || !slide.hasAttribute(this.at('data-narration'))) return;
       editorCanvas.pickFile('.vtt,.srt,text/vtt,text/plain', file => {
         if (file.size > mediaCaptions.MAX_BYTES) { showToast(ui('editor.narrationCaptionsBad')); return; }
         file.text().then(text => {
           const cues = mediaCaptions.parse(text);
           if (!cues.length) { showToast(ui('editor.narrationCaptionsBad')); return; }
           this.change('editor.narrationHistoryCaptions', (assets, scene) => {
-            scene.setAttribute('data-narration-captions', addAsset(assets, mediaCaptions.dataUrlOf(mediaCaptions.toVtt(cues)), 'narration-' + scene.getAttribute('data-name') + '-captions'));
+            scene.setAttribute(this.at('data-narration-captions'), addAsset(assets, mediaCaptions.dataUrlOf(mediaCaptions.toVtt(cues)), 'narration-' + scene.getAttribute('data-name') + (this.lang ? '-' + this.lang : '') + '-captions'));
           });
         }).catch(() => showToast(ui('editor.narrationCaptionsBad')));
       });
     },
     removeCaptions() {
       const slide = this.sceneNow();
-      if (!slide || !slide.hasAttribute('data-narration-captions')) return;
-      this.change('editor.narrationHistoryCaptions', (assets, scene) => scene.removeAttribute('data-narration-captions'));
+      if (!slide || !slide.hasAttribute(this.at('data-narration-captions'))) return;
+      this.change('editor.narrationHistoryCaptions', (assets, scene) => scene.removeAttribute(this.at('data-narration-captions')));
     },
 
     /* ---- Preview ---- */
     /** The preview sound, made when first needed (null: the slide has none). */
     readyPlayer() {
-      const scene = this.sceneNow(), name = scene && scene.getAttribute('data-narration'), url = name ? editor.modelAssets()[name] : '';
+      const scene = this.sceneNow(), name = scene && scene.getAttribute(this.at('data-narration')), url = name ? editor.modelAssets()[name] : '';
       if (!url) return null;
       if (!this.player) {
         this.player = new Audio();

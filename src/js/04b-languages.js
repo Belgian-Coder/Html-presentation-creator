@@ -12,6 +12,10 @@
      into the slides once, at start-up (init), before anything reads them. A change of language reloads the page; the
      other window (presenter and audience) is told with the message 'lang' and does the same, and the snapshot of the
      presenter carries the language too. A text without a translation shows the original, quietly.
+     Narration (round 171): each narration attribute of a slide has a counterpart per language, its name plus "-<code>"
+     (data-narration-nl, data-narration-length-nl, data-narration-steps-nl, data-narration-captions-nl, data-narration-tts-nl,
+     data-narration-voice-nl). A slide with a narration in the language shown plays that one (init writes it into the plain
+     names); a slide without one plays the original's.
      =========================================================================== */
   const LANGUAGE_NAMES = {
     en: 'English', nl: 'Nederlands', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', pt: 'Português', 'pt-br': 'Português (Brasil)',
@@ -21,10 +25,18 @@
     hi: 'हिन्दी', bn: 'বাংলা', th: 'ไทย', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', ja: '日本語', ko: '한국어',
     zh: '中文', 'zh-tw': '繁體中文', af: 'Afrikaans', sw: 'Kiswahili',
   };
+  /** A narration attribute of another language (round 171): "data-narration-captions-nl" gives the plain name and the code. */
+  const NARRATION_LANGUAGE = /^(data-narration(?:-(?:length|steps|captions|tts|voice))?)-(?!(?:length|steps|captions|tts|voice|media)(?:-|$))([a-z]{2,3}(?:-[a-z0-9]{2,8})?)$/;
+  /** The narration attributes of an element in other languages: [{ name, part ("data-narration-captions"), code }]. */
+  function narrationLanguagesOf(element) {
+    return Array.from(element.attributes || []).map(attribute => NARRATION_LANGUAGE.exec(attribute.name)).filter(Boolean).map(found => ({ name: found[0], part: found[1], code: found[2] }));
+  }
   const deckLanguages = {
     PATTERN: /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/,
     originalCode: (root.getAttribute('lang') || 'en').toLowerCase(),   // the language the slides are written in
     code: '',   // the language this page shows ('' = the original)
+    NARRATION: ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions', 'data-narration-tts', 'data-narration-voice'],
+    narrated: new Set(),   // the slides that play a narration in the language shown (the others play the original's)
 
     /** The languages written on a deck element (the page's, or the editor's model): [{ code, name }], checked, never throws. */
     parse(deckElement) {
@@ -85,6 +97,23 @@
         if (mark && !element.matches('section.scene') && !element.hasAttribute('lang')) element.setAttribute('lang', code);
       });
     },
+    /** The narration attribute `name` in language `code` ("data-narration-tts-nl"); the name itself for the original (''). */
+    narrationName(name, code) { return code ? name + '-' + code : name; },
+    /** True when a slide has a narration (recorded or spoken) in language `code` ('' = the original). */
+    hasNarration(scene, code) { return scene.hasAttribute(this.narrationName('data-narration', code)) || scene.hasAttribute(this.narrationName('data-narration-tts', code)); },
+    /** Each slide of `container` with a narration in `code` gets it in the plain names (in place of the original's); returns those slides. */
+    showNarration(container, code) {
+      const found = Array.from(container.querySelectorAll('section.scene')).filter(scene => this.hasNarration(scene, code));
+      found.forEach(scene => this.NARRATION.forEach(name => {
+        const value = scene.getAttribute(name + '-' + code);
+        if (value === null) scene.removeAttribute(name); else scene.setAttribute(name, value);
+      }));
+      return found;
+    },
+    /** The language a slide's narration speaks on this page. */
+    narrationCode(scene) { return this.narrated.has(scene) ? this.code : this.originalCode; },
+    /** True when the page shows another language but this slide's narration is the original's. */
+    narrationFallback(scene) { return !!this.code && !this.narrated.has(scene) && this.hasNarration(scene, ''); },
     /** What the address and Settings ask for: a text, or '' when neither says. The address wins. */
     asked() {
       const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);
@@ -100,6 +129,7 @@
       this.code = code;
       if (!code) return;
       this.showIn(stage, code, true);
+      this.narrated = new Set(this.showNarration(stage, code));
       root.setAttribute('lang', code);
       // mixed languages (round 26B): the slides stay in the original language, each translated part says its own (showIn),
       // and the interface is English: a screen reader speaks every part with the right voice

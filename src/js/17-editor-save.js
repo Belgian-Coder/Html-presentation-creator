@@ -38,6 +38,7 @@
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', '');   // "Play from here": no editor there
+      if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (round 25A; before the unused files go: round 171)
       const assetsBlock = copy.getElementById('deckAssets');
       if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
         const marker = held.find(item => item.element.id === 'deckAssets').marker;
@@ -54,7 +55,6 @@
       if (view) copyDeck.setAttribute('data-no-editor', '');
       if (view && showPack) copyDeck.setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
       if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
-      if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (round 25A)
       let html = serializeDocument(copy);
       if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) part[1] = usedFontFaces(part[1], copy); });   // (only the fonts it uses; the icons go with the editor)
       if (parts.length) {   // the big texts go back in (one pass, joined as they are used)

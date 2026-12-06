@@ -75,6 +75,15 @@ class Validate(DeckFile):
         self.assertTrue(any('offline' in error for error in errors))
 
 
+    def test_narration_in_other_languages(self):
+        text = page(['<section class="scene" data-name="one" data-title="T" data-narration-tts="Hi" data-narration-tts-nl="Hoi" data-narration-length-nl="0" data-narration-captions-fr="x.vtt"></section>'])
+        text = text.replace('<div id="deck">', '<div id="deck" data-languages=\'[{"code":"nl","name":"Nederlands"}]\'>')
+        errors, warnings = deckpy.validate(self.open(text))
+        self.assertTrue(any('data-narration-length-nl="0"' in error for error in errors))
+        self.assertTrue(any('"fr" is not in data-languages' in warning for warning in warnings))
+        self.assertTrue(any('data-narration-captions-fr without data-narration-fr' in warning for warning in warnings))
+        self.assertFalse(any('data-narration-tts' in line and 'nl' in line and 'not in data-languages' in line for line in warnings))
+
 class PackedBlocks(DeckFile):
     """A block the build packed (gzip in base64) is read and written as its JSON, and stays packed."""
 

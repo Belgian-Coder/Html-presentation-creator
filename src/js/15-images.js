@@ -1,5 +1,5 @@
 //@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
-//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2 (from 02-state, 03-helpers, 10-timer, 03c-interface)
+//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE
@@ -61,7 +61,7 @@
 
   /** The attributes that name a file of the ASSETS block (the last three: a slide's narration, its captions and its background clip). */
   const ASSET_ATTRIBUTES = ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions', 'data-background-video'];
-  const ASSET_SELECTOR = ASSET_ATTRIBUTES.map(name => '[' + name + ']').join(', ');
+  const ASSET_SELECTOR = ASSET_ATTRIBUTES.map(name => '[' + name + ']').join(', ') + ', section.scene';   // (a slide: also its narration in other languages)
 
   /** Every reference to a file of the ASSETS block in `root` (an element and what is inside it, or a whole document), as
       [{ name, attribute, element, where }]. The ONE walk that pruning, the media count, the checklist, the inventory and the
@@ -69,10 +69,13 @@
       ('block') and the recordings kept in it ('recording'); those two have no element. */
   function assetRefsOf(root) {
     const refs = [];
-    const add = (element, where) => ASSET_ATTRIBUTES.forEach(attribute => {
-      const name = element.getAttribute(attribute);
-      if (name) refs.push({ name, attribute, element, where });
-    });
+    const add = (element, where) => {
+      const names = ASSET_ATTRIBUTES.concat(narrationLanguagesOf(element).filter(item => item.part === 'data-narration' || item.part === 'data-narration-captions').map(item => item.name));
+      names.forEach(attribute => {
+        const name = element.getAttribute(attribute);
+        if (name) refs.push({ name, attribute, element, where });
+      });
+    };
     const walk = (container, where) => container.querySelectorAll(ASSET_SELECTOR).forEach(element => add(element, where));
     if (root.getAttribute) add(root, 'slide');
     walk(root, 'slide');

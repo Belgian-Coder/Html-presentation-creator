@@ -115,6 +115,7 @@
      A spoken narration (round 66): data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
      data-narration-voice a voice name; with no recorded sound the browser's voice says them (speech, section 16c) sentence by sentence:
      a sentence's start shows its click step and its words as the caption. A recorded narration wins over spoken words.
+     Each language of the slides may have its own narration (round 171, deckLanguages.showNarration): the voice speaks that language.
      Nothing here is saved: the file only holds the data-narration marks. */
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
@@ -208,6 +209,7 @@
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.originalName() }));   // (no narration in the language shown: the original's plays, round 171)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -235,7 +237,7 @@
       const scene = this.scene, sentences = this.tts.slice(from);
       this.ttsDone = false;
       this.ttsToken = speech.say(sentences.map(sentence => sentence.text), {
-        lang: deckLanguages.originalCode,
+        lang: deckLanguages.narrationCode(scene),
         voice: scene.getAttribute('data-narration-voice') || '',
         onSentence: at => {
           if (this.scene !== scene || !this.tts) return;

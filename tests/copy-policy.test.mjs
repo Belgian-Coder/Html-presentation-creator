@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const { applyCopyPolicy, copyDestinations, assetRefsOf, pruneAssetsOf, keepSpeakers } = load(
-  ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
+  ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
   { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 
 const FIXTURE = `
@@ -21,7 +21,7 @@ const FIXTURE = `
       <p data-from-table="MARK-private">12</p>
       <aside class="speaker-notes"><p data-note-step="1">NOTES-private</p></aside>
     </section>
-    <section class="scene" data-name="b" data-narration-tts="TTS-kept"></section>
+    <section class="scene" data-name="b" data-narration-tts="TTS-kept" data-narration-captions-nl="audio/nl.vtt" data-narration-tts-nl="words"></section>
   </div>
   <template id="slideTemplates"><section data-name="template-title"><img data-asset="img/layout.png"></section></template>
   <script id="deckTables">{"t":"TABLE-private"}</script>
@@ -68,19 +68,19 @@ for (const [name, options] of Object.entries(DESTINATIONS)) {
   });
 }
 
-const FILES = () => ({ 'audio/rehearsal.webm': 'r', 'audio/narration.webm': 'n', 'img/slide.png': 's', 'img/layout.png': 'l', 'img/block.png': 'b', 'img/unused.png': 'u' });
+const FILES = () => ({ 'audio/rehearsal.webm': 'r', 'audio/narration.webm': 'n', 'img/slide.png': 's', 'img/layout.png': 'l', 'img/block.png': 'b', 'img/unused.png': 'u', 'audio/nl.vtt': 'v' });
 const kept = options => plain(Object.keys(pruneAssetsOf(copyFor(options), FILES())).sort());
 
 test('asset walk: every kind of reference, and nothing else', () => {
   const names = plain(assetRefsOf(parseDocument(FIXTURE)).map(ref => ref.name + ':' + ref.where).sort());
-  assert.deepEqual(names, ['audio/narration.webm:slide', 'audio/rehearsal.webm:recording', 'img/block.png:block', 'img/layout.png:template', 'img/slide.png:slide']);
+  assert.deepEqual(names, ['audio/narration.webm:slide', 'audio/nl.vtt:slide', 'audio/rehearsal.webm:recording', 'img/block.png:block', 'img/layout.png:template', 'img/slide.png:slide']);
 });
 
 test('pruning follows the policy: a file only a removed thing used leaves with it', () => {
-  assert.deepEqual(kept({}), ['audio/narration.webm', 'audio/rehearsal.webm', 'img/block.png', 'img/layout.png', 'img/slide.png']);
-  assert.deepEqual(kept({ withoutEditor: true }), ['audio/narration.webm', 'img/slide.png']);   // (the recording, the block master and the layout picture go)
-  assert.deepEqual(kept({ newDeck: true }), ['audio/narration.webm', 'img/layout.png', 'img/slide.png']);   // (New presentation: no recording, no block master)
-  assert.deepEqual(kept({ previewCopy: true }), ['audio/narration.webm', 'img/block.png', 'img/layout.png', 'img/slide.png']);
+  assert.deepEqual(kept({}), ['audio/narration.webm', 'audio/nl.vtt', 'audio/rehearsal.webm', 'img/block.png', 'img/layout.png', 'img/slide.png']);
+  assert.deepEqual(kept({ withoutEditor: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/slide.png']);   // (the recording, the block master and the layout picture go)
+  assert.deepEqual(kept({ newDeck: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/layout.png', 'img/slide.png']);   // (New presentation: no recording, no block master)
+  assert.deepEqual(kept({ previewCopy: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/block.png', 'img/layout.png', 'img/slide.png']);
 });
 
 test('a talk version that starts after the speaker was named keeps the speaker', () => {
@@ -92,4 +92,10 @@ test('a talk version that starts after the speaker was named keeps the speaker',
   assert.equal(scenes[1].getAttribute('data-speaker'), 'Anna');
   assert.equal(scenes[2].getAttribute('data-speaker'), null);   // (the name is written once, where it first speaks)
   assert.equal(scenes[3].getAttribute('data-speaker'), null);   // (a backup slide has no speaker)
+});
+
+test('narration in another language: the plain names are not a language, the others give part and code', () => {
+  const { narrationLanguagesOf: of } = load(['NARRATION_LANGUAGE', 'narrationLanguagesOf']);
+  const scene = parseDocument('<section data-narration="a" data-narration-tts="b" data-narration-media="pause" data-narration-voice="v" data-narration-nl="c" data-narration-tts-nl="d" data-narration-steps-pt-br="1" data-narration-captions-fr="e"></section>').children[0];
+  assert.deepEqual(plain(of(scene).map(item => item.part + '|' + item.code)), ['data-narration|nl', 'data-narration-tts|nl', 'data-narration-steps|pt-br', 'data-narration-captions|fr']);
 });
