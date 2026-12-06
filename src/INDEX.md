@@ -106,7 +106,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/06-behaviours.js, 307 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
 - js/07-chart-helpers.js, 176 lines: Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures
 - js/07-components-charts.js, 334 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
-- js/07-qr-code.js, 239 lines: Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing
+- js/07-qr-code.js, 241 lines: Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing
 - js/07-components-charts-2.js, 370 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
 - js/07-components-charts-3.js, 265 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 209 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
@@ -157,9 +157,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-operator-desk.js [presenter], 324 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
 - js/12c-screens.js [presenter], 395 lines: Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers
 - js/12c-broadcast-overlay.js [presenter], 229 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
-- js/12d-phone-remote-codec.js, 162 lines: Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked
-- js/12d-phone-remote.js, 361 lines: Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel)
-- js/12d-phone-remote-pad.js, 254 lines: Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init
+- js/12d-phone-remote-codec.js, 169 lines: Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked
+- js/12d-phone-remote.js, 360 lines: Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel)
+- js/12d-phone-remote-pad.js, 264 lines: Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init
 - js/12e-stream-deck.js [presenter], 369 lines: Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices)
 - js/12e-spotlight.js [presenter], 338 lines: Section 12e: the Logitech Spotlight and Spotlight 2 over WebHID (HID++ 2.0): messages, feature discovery, gestures, motion, the laser dot (devicePointer) and timed vibrations (spotlightRemote)
 - js/12e-connect-hub.js [presenter], 135 lines: Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step
@@ -191,9 +191,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-versions.js [editor], 397 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 379 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 267 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
-- js/17-editor-core.js [editor], 560 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts
+- js/17-editor-core.js [editor], 565 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts
 - js/17-editor-save.js [editor], 432 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
-- js/17-editor-new.js [editor], 432 lines: Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet
+- js/17-editor-new.js [editor], 433 lines: Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 285 lines: Section 17: editor methods for slides (select, insert, change layout, move)
 - js/17-editor-screen.js [editor], 194 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
 - js/17-editor-slides-2.js [editor], 406 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
@@ -247,9 +247,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-animations-2.js [editor], 381 lines: Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts
 - js/19-tools-style.js [editor], 255 lines: Section 19: editorTools methods for the Style section of the Element tab, arranging, copy to slides and fitting text
 - js/19-tools-style-picture.js [editor], 162 lines: Section 19: editorTools methods for a picture's fit, focus, adjustments, frame and zoom, and marking example texts
-- js/19-tools-check-fit.js [editor], 358 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
-- js/19-tools-check-findings.js [editor], 290 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings
-- js/19-tools-check-result.js [editor], 315 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts
+- js/19-tools-check-fit.js [editor], 365 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
+- js/19-tools-check-findings.js [editor], 292 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings
+- js/19-tools-check-result.js [editor], 362 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts
 - js/19-tools-panel.js [editor], 309 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 343 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 239 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks

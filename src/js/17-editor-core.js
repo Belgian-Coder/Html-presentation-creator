@@ -42,12 +42,17 @@
   }
 
   /** New planned seconds that make the slides last `minutes`: [{ name, seconds, fixed }] -> { name: seconds }. A slide with a
-      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s (down, so the sum fits), at least 5 s. */
+      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s, at least 5 s,
+      so that the sum lands on the talk length (the steps rounded away go to the slides that lost the most). */
   function fitEstimates(slides, minutes) {
     const fixed = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
     const free = slides.filter(slide => !slide.fixed && slide.seconds > 0), own = free.reduce((sum, slide) => sum + slide.seconds, 0);
-    const factor = own ? Math.max(0, minutes * 60 - fixed) / own : 1;
-    return Object.fromEntries(free.map(slide => [slide.name, Math.max(5, Math.floor(slide.seconds * factor / 5) * 5)]));
+    const room = Math.max(0, minutes * 60 - fixed), exact = free.map(slide => slide.seconds * room / own);
+    const seconds = exact.map(value => Math.max(5, Math.floor(value / 5) * 5));
+    let left = room - seconds.reduce((sum, value) => sum + value, 0);
+    const order = exact.map((value, at) => at).sort((a, b) => (exact[b] - seconds[b]) - (exact[a] - seconds[a]));
+    for (const at of order) { if (left < 5) break; seconds[at] += 5; left -= 5; }
+    return Object.fromEntries(free.map((slide, at) => [slide.name, seconds[at]]));
   }
 
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */

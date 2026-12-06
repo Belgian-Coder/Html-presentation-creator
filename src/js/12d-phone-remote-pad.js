@@ -63,7 +63,10 @@
       element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
       const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
       on('.remote-scan', () => remoteScanner.start(element.querySelector('.remote-video'), 'environment', text => this.takeOffer(text)).catch(() => this.say('remote.noCamera')));
-      on('.remote-use', () => String(element.querySelector('.remote-paste textarea').value).split(/\s+/).filter(Boolean).forEach(text => this.takeOffer(text)));
+      on('.remote-use', () => {   // QR chunks pasted, or the laptop's code typed
+        const value = String(element.querySelector('.remote-paste textarea').value), typed = !remoteCodec.parseChunk(value.trim().split(/\s+/)[0]) && remoteCodec.bodyOfTyped(value);
+        if (typed) this.takeTypedOffer(typed); else value.split(/\s+/).filter(Boolean).forEach(text => this.takeOffer(text));
+      });
       on('.remote-copy', () => { if (navigator.clipboard) navigator.clipboard.writeText(this.typed).then(() => this.say('remote.copied'), () => {}); });
       on('.remote-share', () => { navigator.share({ text: this.typed }).catch(() => {}); });
       on('.remote-again', () => { this.reset(); this.start(''); });
@@ -104,6 +107,13 @@
       const body = remoteCodec.join(this.chunks, 'O', chunk.id);
       if (!body) { this.say('remote.scanNext', { number: this.chunks.length, count: chunk.count }); return; }
       storage.write(this.storeKey(), null);
+      remoteScanner.stop();
+      this.answer(body);
+    },
+    /** The laptop's code typed on the phone: the whole offer at once (its id made from it, as the laptop does). */
+    takeTypedOffer(body) {
+      if (this.connection) return;
+      this.offerId = remoteCodec.pairId(body);
       remoteScanner.stop();
       this.answer(body);
     },

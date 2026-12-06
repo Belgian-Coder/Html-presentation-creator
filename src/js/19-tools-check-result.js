@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
-//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda (from 17-editor-core, 02-state, 04-texts, 03-helpers, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-components-media)
+//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink (from 17-editor-core, 02-state, 04-texts, 03-helpers, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-components-media, 07-qr-code)
 //@ where: editor-only
     CHECK_MAX_WORDS: 70,
     CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig' },
@@ -207,19 +207,66 @@
     },
     /** Example texts away (Check my slides' Remove): a whole part of the layout (a heading, a line, a free text box) is
         removed; a text inside a structure (a card, a list, a table) is only emptied, so the layout keeps its shape and
-        the empty text stays on the canvas, ready to type in. One change; { removed, emptied }, or null when refused. */
+        the empty text stays on the canvas, ready to type in. Its translations go with it; a text whose example words are
+        only in a translation loses them there; the link written beside a QR code that has its address shows that address.
+        One change; { removed, emptied }, or null when refused. */
     removeSampleTexts(targets, label) {
-      targets = Array.from(new Set(targets.map(target => this.soleLineOf(target) || target)));   // (a heading that is one highlighted phrase: the heading is emptied)
+      // (examples left only in a translation; a short heading among them is the lead-in of an example heading, "Voici": it is emptied)
+      const translated = targets.filter(target => !this.isSampleElement(target) && !(target.matches('h1, h2, h3') && target.textContent.trim().split(/\s+/).length <= 3));
+      const linked = targets.filter(target => !translated.includes(target) && this.qrCodeOfLink(target));
+      targets = Array.from(new Set(targets.filter(target => !translated.includes(target) && !linked.includes(target)).map(target => this.soleLineOf(target) || this.exampleHeadingOf(target) || target)));
       const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
       if (editorLayers.refusesRemoval(removed) || (emptied.length && editorLayers.refuses(emptied))) return null;
       if (label) editor.nextLabel = label;
       try {
         editorCanvas.change(() => {
-          emptied.forEach(target => { target.textContent = ''; target.setAttribute('data-empty-text', ''); });   // (the mark keeps it editable after a save; typing in it takes the mark away)
-          removed.forEach(target => { if (this.isPhraseInLine(target)) this.tidyLineAround(target); target.remove(); });
+          translated.forEach(target => this.dropSampleTranslations(target));
+          linked.forEach(target => { const code = this.qrCodeOfLink(target), address = code.getAttribute('data-qr'); followQrLink(code, '', address); this.dropSampleTranslations(target.parentElement, qrShortLink(address)); });
+          emptied.forEach(target => { target.textContent = ''; target.setAttribute('data-empty-text', ''); this.clearTranslations(target); });   // (the mark keeps it editable after a save; typing in it takes the mark away)
+          removed.forEach(target => { if (this.isPhraseInLine(target)) { this.tidyLineAround(target); this.dropSampleTranslations(target.parentElement); } target.remove(); });
         }, { rerender: true });
       } finally { if (label) editor.nextLabel = null; }
-      return { removed: removed.length, emptied: emptied.length };
+      return { removed: removed.length + translated.length + linked.length, emptied: emptied.length };
+    },
+    /** The QR code a written link (.qr-link) belongs to, when that code holds a real address; else null. */
+    qrCodeOfLink(element) {
+      const group = element.matches('.qr-link') && element.closest('.thanks-qr, .qr-block'), code = group && group.querySelector('[data-qr]');
+      return code && this.qrIsLink(code.getAttribute('data-qr').trim()) ? code : null;
+    },
+    /** The translation attributes of an element (data-tr-<code>, and the canvas's data-tr-orig). */
+    translationAttributesOf(element) { return Array.from(element.attributes).filter(attribute => attribute.name.startsWith('data-tr-') && attribute.name !== 'data-tr-marked'); },
+    /** An emptied text's translations go too (on a canvas showing a translation, its original becomes empty as well). */
+    clearTranslations(element) {
+      this.translationAttributesOf(element).forEach(attribute => { if (attribute.name === 'data-tr-orig') attribute.value = ''; else element.removeAttribute(attribute.name); });
+    },
+    /** The example parts (data-sample) out of an element's translations (a QR code's written link becomes `link`); a translation left without words goes. */
+    dropSampleTranslations(element, link) {
+      this.translationAttributesOf(element).forEach(attribute => {
+        if (!attribute.value.includes('data-sample')) return;
+        const box = document.createElement('template');
+        box.innerHTML = attribute.value;
+        box.content.querySelectorAll('[data-sample]').forEach(part => { if (link && part.matches('.qr-link')) { part.textContent = link; part.removeAttribute('data-sample'); } else part.remove(); });
+        const html = box.innerHTML.replace(/[\s\u00a0]{2,}/g, ' ').trim();
+        if (html || attribute.name === 'data-tr-orig') attribute.value = html; else element.removeAttribute(attribute.name);
+      });
+    },
+    /** The example words still in an element's translations (their data-sample parts), or '': Check my slides looks in every language. */
+    sampleInTranslation(element) {
+      for (const attribute of this.translationAttributesOf(element)) {
+        if (!attribute.value.includes('data-sample')) continue;
+        const box = document.createElement('template');
+        box.innerHTML = attribute.value;
+        const words = Array.from(box.content.querySelectorAll('[data-sample]')).map(part => part.textContent.trim()).join(' ').trim();
+        if (words) return words;
+      }
+      return '';
+    },
+    /** The heading an example phrase finishes ("Voici <l'équipe>", "Scannez pour les <diapos>"): with three words or fewer of
+        its own, the heading is one example and goes as a whole (the phrase alone would leave "Voici"); else null. */
+    exampleHeadingOf(element) {
+      const line = element.parentElement;
+      if (!this.isPhraseInLine(element) || !line.matches('h1, h2, h3')) return null;
+      return line.textContent.replace(element.textContent, '').trim().split(/\s+/).length <= 3 ? line : null;
     },
     /** True for an example text that keeps its place when it goes: a table cell, the slide's heading or quote, or a text
         inside a part of the layout (a card's title, a list's point); not an optional line (an eyebrow, a note) or a

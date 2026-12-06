@@ -208,12 +208,14 @@
     return String(link || '').trim().replace(/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)/i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
   }
 
-  /** The link written beside a QR code follows a new address (the editor's field and the Texts drawer): only while it still shows what the old address gave, so words typed on purpose stay. */
+  /** The link written beside a QR code follows a new address (the editor's field and the Texts drawer): while it is still the
+      layout's example (data-sample, "Votre lien") or shows what the old address gave, so words typed on purpose stay. */
   function followQrLink(element, oldAddress, newAddress) {
     const group = element.closest('.thanks-qr, .qr-block'), written = group && group.querySelector('.qr-link');
     if (!written) return;
     const shown = written.textContent.trim(), old = String(oldAddress || '');
-    if (shown !== '' && shown !== qrShortLink(old) && shown !== old.trim()) return;
+    if (!written.hasAttribute('data-sample') && shown !== '' && shown !== qrShortLink(old) && shown !== old.trim()) return;
+    written.removeAttribute('data-sample');
     const node = written.firstChild;
     if (node && node.nodeType === Node.TEXT_NODE && written.childNodes.length === 1) node.nodeValue = qrShortLink(newAddress);   // (the same text node: the Texts drawer's item keeps it)
     else written.textContent = qrShortLink(newAddress);

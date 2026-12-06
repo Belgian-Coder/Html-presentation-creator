@@ -238,7 +238,7 @@
         const frame = document.createElement('div');
         frame.className = Array.from(placeholder.classList).filter(name => name !== 'image-placeholder').concat('image-frame').join(' ');
         if (placeholder.getAttribute('style')) frame.setAttribute('style', placeholder.getAttribute('style'));
-        Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name)) frame.setAttribute(attribute.name, attribute.value); });
+        Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name) && attribute.name !== 'data-sample') frame.setAttribute(attribute.name, attribute.value); });   // (your own picture: no longer the layout's example)
         frame.innerHTML = '<img alt="">';
         frame.firstChild.setAttribute('alt', this.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);

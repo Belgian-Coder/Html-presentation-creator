@@ -87,6 +87,16 @@ test('remoteCodec.typedCode and bodyOfTyped: base32 in groups, typed in lower ca
   assert.equal(remoteCodec.bodyOfTyped('AAAA'), null);
 });
 
+test('remoteCodec.pairId: the same 2-letter id from the offer typed on the phone as on the laptop; a QR chunk carries it', async () => {
+  const body = await remoteCodec.encode(OFFER), typed = remoteCodec.typedCode(body);
+  const id = remoteCodec.pairId(body);
+  assert.match(id, /^[a-z2-9]{2}$/);
+  assert.equal(remoteCodec.pairId(remoteCodec.bodyOfTyped(typed)), id);
+  assert.equal(remoteCodec.parseChunk(remoteCodec.split('O', id, body, 400)[0]).id, id);
+  assert.equal(remoteCodec.parseChunk(typed.split(' ')[0]), null);   // (the phone tells a typed code from pasted chunks)
+  assert.ok(typed.replace(/ /g, '').length < 200, typed.length + ' characters to type');
+});
+
 test('remoteCodec.action maps the phone messages and refuses the rest', () => {
   assert.deepEqual(plain(remoteCodec.action({ t: 'next' }, 10, 1600, 900)), { kind: 'next' });
   assert.deepEqual(plain(remoteCodec.action({ t: 'prev' }, 10, 1600, 900)), { kind: 'back' });

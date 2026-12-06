@@ -264,9 +264,11 @@
         });
         scene.querySelectorAll('img[data-asset]').forEach(image => { const file = assets[image.getAttribute('data-asset')] || ''; if (file.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(file)) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkBig', { size: mediaInventory.megabytes(file.length) }), ['big'], 'big']); });   // (a picture that makes the file big: Make smaller…)
         scene.querySelectorAll('img').forEach(image => { const alt = (image.getAttribute('alt') || '').trim(); if ((!alt || alt === ui('editor.newImageAlt')) && !image.closest('.logo')) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkAlt'), ['alt'], 'alt']); });
-        scene.querySelectorAll('*').forEach(element => {   // every text with nothing inside it but words
-          if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
-          if (this.isSampleElement(element)) findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove'], 'sample']);   // (Insert's and the layouts' example texts)
+        scene.querySelectorAll('*').forEach(element => {   // every text with nothing inside it but words, and every translation with example words
+          if (element.closest('.speaker-notes, svg, script, style')) return;
+          if (!element.children.length && this.isSampleElement(element)) { findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove'], 'sample']); return; }   // (Insert's and the layouts' example texts)
+          const translated = !element.closest('[data-sample]') && !element.querySelector('[data-sample]') && this.sampleInTranslation(element);   // (an example only another language still has)
+          if (translated) findings.push([scene, element, ui('editor.checkPlaceholder', { text: translated }), ['remove'], 'sample']);
         });
         this.emptyTextsOf(scene).forEach(element => findings.push([scene, element, ui('editor.checkEmptyOne'), [this.emptyGoneOf(element) ? 'drop' : 'stay'], 'empty']));   // ('stay': nothing can go, said in the row instead of a button)   // (texts emptied and never typed in: they show as nothing)
       });

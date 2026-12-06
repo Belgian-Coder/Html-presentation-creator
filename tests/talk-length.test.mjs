@@ -38,6 +38,17 @@ test('fitEstimates: timers keep their length, the other slides share the rest in
   assert.deepEqual(plain(fitEstimates(slides, 5)), { a: 5, b: 5 });   // (less than the timers: the shortest that makes sense)
 });
 
+test('fitEstimates: Fit to N min lands exactly on N (the 5 s steps rounded away are shared out)', () => {
+  const { fitEstimates } = load(['fitEstimates']);
+  const seconds = [35, 50, 50, 35, 50, 50, 30, 50, 50, 25, 35, 50, 15, 35];   // (a 14-slide pitch, 9:20 planned)
+  const slides = seconds.map((value, at) => ({ name: 's' + at, seconds: value }));
+  [10, 7, 12, 15].forEach(minutes => {
+    const fitted = Object.values(fitEstimates(slides, minutes));
+    assert.equal(fitted.reduce((sum, value) => sum + value, 0), minutes * 60, minutes + ' min');
+    assert.ok(fitted.every(value => value % 5 === 0 && value >= 5));
+  });
+});
+
 test('translation progress: a part without words (a letter, a number, a symbol) counts as done and is not missing', () => {
   const translated = new Set(['title']);
   const { progress, missing, worthTranslating } = load([['progress', '17-editor-languages.js'], ['missing', '17-editor-languages.js'], ['worthTranslating', '17-editor-ai-deck.js']],
