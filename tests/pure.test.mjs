@@ -167,3 +167,11 @@ test('parseCountUpValue: whole numbers, decimals and negatives as written', () =
   assert.equal(dutch.parseCountUpValue('1,500'), '1.500');
   assert.equal(dutch.parseCountUpValue('1.500'), '1500');
 });
+
+test('particlesWrap: even lines, never a last word alone', () => {
+  const { particlesWrap } = load(['particlesWrap']);
+  const context = { measureText: text => ({ width: text.length * 10 }) };   // (10 px a letter)
+  assert.deepEqual(plain(particlesWrap(context, 'Ideas that move people', 160)), ['Ideas that', 'move people']);
+  assert.deepEqual(plain(particlesWrap(context, 'Short', 160)), ['Short']);
+  assert.deepEqual(plain(particlesWrap(context, 'one two three four five six seven', 120)), ['one two', 'three', 'four five', 'six seven']);
+});

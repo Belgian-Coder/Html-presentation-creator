@@ -35,6 +35,7 @@ h1, h2 { line-height: 1.04; }
 h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
 .card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
+.content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
 .stat .stat-label { font-size: 1.6rem; line-height: 1.3; }
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* round 30B: the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
@@ -68,46 +69,40 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* round 30B: the label of a middle node sits in a pill (no band under its words, any theme) */
 .fx-sankey .pill { fill: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); stroke: var(--color-line); stroke-width: 1.5px; }
 
-/* round 170: hero art. A title, chapter or closing slide marked .hero-art gets a calm shape in its right part, drawn by the theme: one
-   background per theme (the first rule serves a theme of your own). It sits under the slide's content, right of the words: the text column
-   stops 280 px short, the shapes start further right */
+/* round 170: hero art. A title or chapter slide marked .hero-art gets a calm shape at its right edge, drawn by the theme (the first
+   rules serve a theme of your own). It sits under the slide's content, in the last 340 px of the slide (from 1260 of 1600), right of the
+   words: the text column stops 280 px short. ::before holds the filled shapes, ::after the thin rings (SVG circles, stroke 2, as a mask
+   over the ring colour: smooth at any scale); both boxes are 340 x 900, so the SVG's numbers are slide pixels */
 .scene.hero-art { isolation: isolate; }
-.scene.hero-art > .content:not(.thanks-contact) { box-sizing: border-box; padding-right: 280px; }
-.scene.hero-art::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 44%; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle 360px at calc(100% + 80px) 50%, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
-    radial-gradient(circle 440px at calc(100% + 80px) 50%, transparent 99.4%, color-mix(in srgb, var(--color-teal) 40%, transparent) 99.6%, transparent),
-    radial-gradient(circle 14px at 62% 22%, var(--color-accent) 95%, transparent); }
+.scene.hero-art > .content { box-sizing: border-box; padding-right: 280px; }
+.scene.hero-art::before, .scene.hero-art::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 340px; z-index: -1; pointer-events: none; }
+.scene.hero-art::before { background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
+    radial-gradient(circle 12px at 100px 200px, var(--color-accent) 95%, transparent); }
+.scene.hero-art::after { background: color-mix(in srgb, var(--color-teal) 40%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 :root[data-theme="Light"] .scene.hero-art::before {
-  background: radial-gradient(circle 360px at calc(100% + 80px) 50%, color-mix(in srgb, var(--color-teal) 14%, transparent), color-mix(in srgb, var(--color-teal) 3%, transparent) 70%, transparent 71%),
-    radial-gradient(circle 440px at calc(100% + 80px) 50%, transparent 99.4%, color-mix(in srgb, var(--color-accent) 45%, transparent) 99.6%, transparent),
-    radial-gradient(circle 12px at 62% 22%, var(--color-accent) 95%, transparent); }
-:root[data-theme="High contrast"] .scene.hero-art::before {   /* (outlines only: nothing grey behind anything) */
-  background: radial-gradient(circle 360px at calc(100% + 80px) 50%, transparent 99.2%, var(--color-accent) 99.5%, transparent),
-    radial-gradient(circle 440px at calc(100% + 80px) 50%, transparent 99.4%, var(--color-teal) 99.6%, transparent); }
+  background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-teal) 14%, transparent), color-mix(in srgb, var(--color-teal) 3%, transparent) 70%, transparent 71%),
+    radial-gradient(circle 11px at 100px 200px, var(--color-accent) 95%, transparent); }
+:root[data-theme="Light"] .scene.hero-art::after { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+:root[data-theme="High contrast"] .scene.hero-art::before { background: none; }   /* (outlines only: nothing grey behind anything) */
+:root[data-theme="High contrast"] .scene.hero-art::after { background: radial-gradient(circle at 400px 450px, var(--color-accent) 330px, var(--color-teal) 330px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='300'/%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='300'/%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 :root[data-theme="Editorial"] .scene.hero-art::before {   /* (a printed half moon with a fine rule) */
-  background: radial-gradient(circle 330px at 100% 50%, color-mix(in srgb, var(--color-accent) 16%, transparent) 99%, transparent),
-    linear-gradient(var(--color-text), var(--color-text)) 60% 50% / 1px 62% no-repeat; opacity: .9; }
-:root[data-theme="Swiss"] .scene.hero-art::before {   /* (one flat red disc and a black ring: grid and geometry) */
-  background: radial-gradient(circle 250px at 78% 62%, color-mix(in srgb, var(--color-accent) 85%, transparent) 99%, transparent),
-    radial-gradient(circle 250px at 66% 42%, transparent 99%, var(--color-text) 99.4%, transparent 99.9%); }
-:root[data-theme="Boardroom"] .scene.hero-art::before {   /* (two fine gold rings) */
-  background: radial-gradient(circle 340px at calc(100% + 60px) 50%, transparent 99.4%, color-mix(in srgb, var(--color-accent) 70%, transparent) 99.6%, transparent),
-    radial-gradient(circle 400px at calc(100% + 60px) 50%, transparent 99.5%, color-mix(in srgb, var(--color-accent) 35%, transparent) 99.7%, transparent),
-    radial-gradient(circle 340px at calc(100% + 60px) 50%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent); }
-:root[data-theme="Studio"] .scene.hero-art::before {   /* (two warm paper shapes that overlap) */
-  background: radial-gradient(circle 260px at 88% 40%, color-mix(in srgb, var(--color-accent) 30%, transparent) 99%, transparent),
-    radial-gradient(circle 220px at 72% 66%, color-mix(in srgb, var(--color-teal) 26%, transparent) 99%, transparent); }
-:root[data-theme="Forest"] .scene.hero-art::before {   /* (tree rings) */
-  background: repeating-radial-gradient(circle at calc(100% + 40px) 50%, transparent 0 34px, color-mix(in srgb, var(--color-teal) 26%, transparent) 35px 36px, transparent 37px 42px);
-  -webkit-mask: radial-gradient(circle 420px at calc(100% + 40px) 50%, #000 60%, transparent); mask: radial-gradient(circle 420px at calc(100% + 40px) 50%, #000 60%, transparent); }
+  background: radial-gradient(circle 290px at 100% 50%, color-mix(in srgb, var(--color-accent) 16%, transparent) 99%, transparent),
+    linear-gradient(var(--color-text), var(--color-text)) 12px 50% / 1px 62% no-repeat; opacity: .9; }
+:root[data-theme="Editorial"] .scene.hero-art::after { content: none; }
+:root[data-theme="Swiss"] .scene.hero-art::before { background: radial-gradient(circle 150px at 250px 580px, color-mix(in srgb, var(--color-accent) 85%, transparent) 99%, transparent); }   /* (one flat red disc and a black ring: grid and geometry) */
+:root[data-theme="Swiss"] .scene.hero-art::after { background: var(--color-text); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='170' cy='400' r='150'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='170' cy='400' r='150'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+:root[data-theme="Boardroom"] .scene.hero-art::before { background: radial-gradient(circle 320px at 400px 450px, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent); }   /* (two fine gold rings) */
+:root[data-theme="Boardroom"] .scene.hero-art::after { background: radial-gradient(circle at 400px 450px, color-mix(in srgb, var(--color-accent) 70%, transparent) 350px, color-mix(in srgb, var(--color-accent) 35%, transparent) 350px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='320'/%3E%3Ccircle cx='400' cy='450' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='320'/%3E%3Ccircle cx='400' cy='450' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+:root[data-theme="Studio"] .scene.hero-art::before { background: radial-gradient(circle 210px at 300px 400px, color-mix(in srgb, var(--color-accent) 16%, transparent) 99%, transparent); }   /* (one warm paper disc and a fine ring) */
+:root[data-theme="Studio"] .scene.hero-art::after { background: color-mix(in srgb, var(--color-teal) 55%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='220' cy='580' r='180'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='220' cy='580' r='180'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+:root[data-theme="Forest"] .scene.hero-art::before { background: none; }   /* (tree rings, fading outwards) */
+:root[data-theme="Forest"] .scene.hero-art::after { background: color-mix(in srgb, var(--color-teal) 30%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='380' cy='450' r='36' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='78' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='120' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='162' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='204' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='246' stroke-opacity='0.8'/%3E%3Ccircle cx='380' cy='450' r='288' stroke-opacity='0.6'/%3E%3Ccircle cx='380' cy='450' r='330' stroke-opacity='0.4'/%3E%3Ccircle cx='380' cy='450' r='372' stroke-opacity='0.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='380' cy='450' r='36' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='78' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='120' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='162' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='204' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='246' stroke-opacity='0.8'/%3E%3Ccircle cx='380' cy='450' r='288' stroke-opacity='0.6'/%3E%3Ccircle cx='380' cy='450' r='330' stroke-opacity='0.4'/%3E%3Ccircle cx='380' cy='450' r='372' stroke-opacity='0.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 :root[data-theme="Nocturne"] .scene.hero-art::before {   /* (a moon with a soft glow) */
-  background: radial-gradient(circle 230px at 74% 46%, color-mix(in srgb, var(--color-violet) 34%, transparent), color-mix(in srgb, var(--color-rose) 18%, transparent) 98%, transparent),
-    radial-gradient(circle 420px at 74% 46%, color-mix(in srgb, var(--color-violet) 14%, transparent), transparent 70%); }
+  background: radial-gradient(circle 170px at 220px 410px, color-mix(in srgb, var(--color-violet) 34%, transparent), color-mix(in srgb, var(--color-rose) 18%, transparent) 98%, transparent),
+    radial-gradient(circle 300px at 220px 410px, color-mix(in srgb, var(--color-violet) 14%, transparent), transparent 70%); }
+:root[data-theme="Nocturne"] .scene.hero-art::after { content: none; }
 :root[data-theme="Launch"] .scene.hero-art::before {   /* (orbits and a planet) */
-  background: radial-gradient(circle 26px at 58% 30%, var(--color-accent) 95%, transparent),
-    radial-gradient(circle 300px at calc(100% + 60px) 55%, transparent 99.3%, color-mix(in srgb, var(--color-teal) 55%, transparent) 99.6%, transparent),
-    radial-gradient(circle 420px at calc(100% + 60px) 55%, transparent 99.5%, color-mix(in srgb, var(--color-violet) 40%, transparent) 99.7%, transparent),
-    radial-gradient(circle 300px at calc(100% + 60px) 55%, color-mix(in srgb, var(--color-violet) 16%, transparent), transparent); }
-.scene.hero-art:has(> .thanks-contact)::before { -webkit-mask: linear-gradient(90deg, transparent 69%, #000 82%); mask: linear-gradient(90deg, transparent 69%, #000 82%); }   /* (the thank-you slide: only right of its QR column, so the shapes never pass under its words) */
-:root[data-theme="Forest"] .scene.hero-art:has(> .thanks-contact)::before { -webkit-mask: linear-gradient(90deg, transparent 69%, #000 82%); mask: linear-gradient(90deg, transparent 69%, #000 82%); }   /* (Forest's own mask gives way to it) */
-@media print { .scene.hero-art::before { opacity: .35; } }   /* (light on paper) */
+  background: radial-gradient(circle 24px at 80px 230px, var(--color-accent) 95%, transparent),
+    radial-gradient(circle 300px at 400px 500px, color-mix(in srgb, var(--color-violet) 16%, transparent), transparent); }
+:root[data-theme="Launch"] .scene.hero-art::after { background: radial-gradient(circle at 400px 500px, color-mix(in srgb, var(--color-teal) 55%, transparent) 340px, color-mix(in srgb, var(--color-violet) 40%, transparent) 340px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+@media print { .scene.hero-art::before, .scene.hero-art::after { opacity: .35; } }   /* (light on paper) */

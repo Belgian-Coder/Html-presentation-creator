@@ -62,9 +62,10 @@
 
 /* ---- fx-kanban: a 3-lane board; each click lifts a card, slides it one lane on and drops it with a tilt ---- */
 .fx-kanban {
-  --pitch: 435px; position: relative; height: 500px;
+  --pitch: 435px; --row-pitch: 86px; position: relative; height: 492px;   /* (five cards fill a lane: 60 + 4 x 86 + 72 + 16) */
   display: grid; grid-template-columns: repeat(3, 410px); gap: 25px;
 }
+.fx-kanban:has(> .fx-cards > .fx-card:nth-child(6)) { height: 578px; }   /* (the sixth card: one row more) */
 .fx-kanban .fx-lane {
   background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale));
   padding: 18px 22px;
@@ -79,13 +80,13 @@
 .fx-kanban .fx-cards { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .fx-kanban :is(.fx-card, .fx-ghost) {
   --row: 0; --tone: var(--color-text-muted); --tilt: .8deg;
-  position: absolute; left: 16px; top: 66px; width: 378px; height: 58px; box-sizing: border-box;
+  position: absolute; left: 16px; top: 60px; width: 378px; height: 72px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px;
-  font-size: 1.6rem; line-height: 1.2; color: var(--color-text);
+  font-size: 2rem; line-height: 1.2; color: var(--color-text);
   background: var(--color-background); border-style: solid; border-width: 1px 1px 1px 5px; border-color: var(--color-line) var(--color-line) var(--color-line) var(--tone);
   border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text) 10%, transparent);
 }
-.fx-kanban .fx-card { --col: 0; top: calc(66px + var(--row) * 70px); translate: calc(var(--col) * var(--pitch)) 0; }
+.fx-kanban .fx-card { --col: 0; top: calc(60px + var(--row) * var(--row-pitch)); translate: calc(var(--col) * var(--pitch)) 0; }
 .fx-kanban .fx-card:nth-child(1) { --row: 0; }
 .fx-kanban .fx-card:nth-child(2) { --row: 1; --tilt: -.9deg; }
 .fx-kanban .fx-card:nth-child(3) { --row: 2; }
