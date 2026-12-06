@@ -416,6 +416,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ---- Generic building blocks, used by the slide templates (open the file with ?templates=1) ---- */
 .template-title { font-size: calc(8rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .95; }   /* (the theme's title spacing: big heavy letters never touch) */
 .section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
+.count-up { display: inline-block; font-variant-numeric: tabular-nums; text-align: right; }   /* (while it counts, js 5c holds the end number's width: the digits never jiggle) */
 .content:has(> .eyebrow:first-child + .section-number) { text-align: center; }   /* (one big number: the column in the middle of the slide, not only its left half) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
@@ -3642,16 +3643,28 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* black screen (B or .) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
 
-/* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out, or a fade with calm motion */
+/* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out (the tiles light up one by one
+   in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */
+.deck.is-talk-end .controls { display: none; }
 .talk-end { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--color-background); }
 .talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
-.talk-end-tile { position: absolute; overflow: hidden; transition: opacity 1.2s 1.6s, box-shadow 1.2s 1.6s; }
-.talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .3; }
-.talk-end.is-open .talk-end-tile.is-current { box-shadow: 0 0 0 3px var(--color-accent); }
+.talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer;
+  transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 1.6s, scale 1.2s 1.6s; }
+.talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .45; }
+.talk-end.is-open .talk-end-tile:not(.is-current):is(:hover, :focus-visible) { opacity: 1; transition-delay: 0s; }
+.talk-end.is-open .talk-end-tile.is-current { scale: 1.06; box-shadow: 0 0 0 1px var(--color-accent), 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.talk-end-tile:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
 .talk-end-slide { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.talk-end.is-zooming:not(.is-open) .talk-end-tile:not(.is-current) { opacity: 0; }   /* (they light up as the grid opens, and go as it closes) */
 .talk-end.is-zooming.is-open .talk-end-grid { transition: transform 2.4s var(--ease-in-out); }
-.talk-end.is-fading { opacity: 0; }
-.talk-end.is-fading.is-open { opacity: 1; transition: opacity 1.2s; }
+.talk-end.is-fading { background-color: transparent; }
+.talk-end.is-fading .talk-end-grid { opacity: 0; }
+.talk-end.is-fading.is-open { background-color: var(--color-background); transition: background-color .5s; }
+.talk-end.is-fading.is-open .talk-end-grid { opacity: 1; transition: opacity .8s .5s; }
+.talk-end.is-fading .talk-end-tile:not(.is-current) { opacity: .45; transition: none; }
+.talk-end.is-closing .talk-end-tile { transition: opacity .4s, box-shadow .4s, scale .4s; }
+.talk-end.is-zooming.is-closing .talk-end-grid { transition: transform .9s var(--ease-in-out); }
+.talk-end.is-fading.is-closing { opacity: 0; transition: opacity .25s; }
 
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
 /* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark */
@@ -3903,10 +3916,13 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools button:hover, .presenter-nav button:hover { border-color: var(--color-accent); }
 .presenter-tools button:active, .presenter-nav button:active { scale: .96; }
 /* round 166: Back, n / N, Next, Full screen (the audience bar is hidden in the presenter view) */
-.presenter-nav { flex: none; display: flex; align-items: center; gap: 4px; }
-.presenter-nav button { display: inline-grid; place-items: center; }
-.presenter-nav-count { min-width: 7ch; text-align: center; font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }.presenter-tools button:focus-visible, .presenter-nav button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.presenter-nav { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px; }   /* (the padding keeps the focus ring, outside the buttons, from being clipped by the column) */
+.presenter-nav button { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 32px; min-height: 32px; }
+.presenter-nav .presenter-exit { margin-left: auto; padding-inline: 12px; }
+.presenter-nav-count { min-width: 7ch; text-align: center; font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-tools button:focus-visible, .presenter-nav button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
+.deck .presenter-side .presenter-nav button:focus-visible { outline-offset: 2px; }   /* (the row's padding leaves room for it outside) */
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
 .presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; animation: rehearse-dot 1.6s ease-out infinite; }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
@@ -4110,7 +4126,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
   .deck.is-presenter .presenter-tools { gap: 8px; }
   .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom,
-  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
+  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
+  .deck.is-presenter .presenter-nav .presenter-exit { min-height: 44px; padding: 0 14px; font-size: 1rem; }
   .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
   /* More (round 32A): a sheet over the screen from the bottom (the notes keep their room), with its own Close */
@@ -4236,12 +4253,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-hold-row[hidden] { display: none; }   /* (only while Hold is on: js 12b audienceHold.render) */
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-@media (max-height: 760px) { .presenter-view:not(:has(.presenter-hold.is-on)) .presenter-hold-row:not(:focus-within) { display: none; } }   /* (a short window: the message field shows only while Hold is on or being typed in) */
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
-.presenter-hold-note[hidden] { display: block; visibility: hidden; }   /* (round 26B: its line stays reserved, so the next cue never moves) */
-@media (max-height: 760px) { .presenter-hold-note[hidden] { display: none; } }   /* (a short window needs that line for the notes) */
 .presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
 .presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
@@ -4398,8 +4413,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: none; min-height: min-content; }
 .presenter-view.is-crowded .presenter-next-row { flex: 0 1 calc(22vh + 3.5em); min-height: min-content; grid-template-rows: auto minmax(10vh, 1fr); }   /* (the next-slide preview row shrinks first: from 22vh down to 10vh) */
 .presenter-view.is-crowded .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: 22vh; min-height: 0; max-width: 100%; justify-self: center; }   /* (16:9 from its height; scaleNextSlidePreview follows the width) */
-.presenter-view.is-crowded .presenter-hold-note[hidden] { display: none; }   /* (with the speaker, recovery or cue box shown, the reserved hold line gives its room to the notes) */
-.presenter-view.is-crowded:not(:has(.presenter-hold.is-on)) .presenter-hold-row:not(:focus-within) { display: none; }   /* (and the hold message field shows only while Hold is on or being typed in, as in a short window) */
+@media (max-height: 760px) {   /* (a short window, as 1280 x 720: the same, so the notes keep their room without a scroll bar) */
+  .presenter-view .presenter-next-row { flex: 0 1 calc(22vh + 3.5em); min-height: min-content; grid-template-rows: auto minmax(10vh, 1fr); }
+  .presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: 22vh; min-height: 0; max-width: 100%; justify-self: center; }
+}
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
 .presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
@@ -4700,6 +4717,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
     color: var(--color-text); font-family: var(--font-body); font-size: 1.15rem; line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
+  .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: 1.15rem; line-height: 1.3; }
   .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
@@ -4720,7 +4738,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }
-  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; pointer-events: none; }   /* (the dots show the way through the talk: too small to aim at with a finger) */
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
   .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) ease; }
@@ -10767,8 +10785,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.lastSlide": "Last slide",
   "presenter.lastBackupSlide": "Last backup slide",
   "presenter.endOfPresentation": "End of the presentation",
-  "presenter.endOfTalk": "End of the talk",
+  "presenter.endOfTalk": "Talk ended",
   "presenter.talkTime": "Talk time: {time}",
+  "presenter.talkTimeOfPlan": "{time} of {plan}",
   "presenter.notesLabel": "Notes",
   "presenter.notesSmaller": "Smaller notes text",
   "presenter.notesBigger": "Bigger notes text",
@@ -15915,7 +15934,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.run5": "5. Geen projector, of start de presentatie niet? Open {file} en bewaar een pdf.",
 "controls.label": "Bediening van de presentatie",
 "stage.label": "Dia's",
-"stage.talkEndLabel": "Alle dia’s van je voordracht",
+"stage.talkEndLabel": "Alle dia’s van deze presentatie",
 "controls.previous": "Vorige",
 "controls.next": "Volgende",
 "controls.chapterBar": "Ga naar dia",
@@ -16738,7 +16757,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.clockTooltip": "Klok",
 "presenter.countdownTooltip": "Geplande tijd over: totaal van de tijdsplanning min de timer",
 "presenter.endOfPresentation": "Einde van de presentatie",
-"presenter.endOfTalk": "Einde van je voordracht",
+"presenter.endOfTalk": "Voordracht afgelopen",
 "presenter.exitButton": "Sluiten (Esc)",
 "presenter.holdShort": "Wachten",
 "presenter.lastBackupSlide": "Laatste reservedia",
@@ -16769,6 +16788,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.spotlightTooltip": "Spotlight (L) volgt de muis over de dia; muiswiel of + / −: grootte",
 "presenter.start": "Start",
 "presenter.talkTime": "Duur van je voordracht: {time}",
+"presenter.talkTimeOfPlan": "{time} van {plan}",
 "presenter.timerTooltip": "Verstreken tijd (klik om te pauzeren)",
 "presenter.windowTitle": "Presentator",
 "presenter.zoomButton": "Zoom",
@@ -18147,7 +18167,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.clockTooltip": "Horloge",
 "presenter.countdownTooltip": "Temps prévu restant : total du plan de temps moins le minuteur",
 "presenter.endOfPresentation": "Fin de la présentation",
-"presenter.endOfTalk": "Fin de l’exposé",
+"presenter.endOfTalk": "Exposé terminé",
 "presenter.exitButton": "Quitter (Échap)",
 "presenter.holdShort": "Attente",
 "presenter.lastBackupSlide": "Dernière diapositive de réserve",
@@ -18178,6 +18198,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.spotlightTooltip": "Spot (L) suit la souris sur la diapositive ; molette ou + / − : taille",
 "presenter.start": "Lancer",
 "presenter.talkTime": "Durée de l’exposé : {time}",
+"presenter.talkTimeOfPlan": "{time} sur {plan}",
 "presenter.timerTooltip": "Temps écoulé (cliquez pour mettre en pause)",
 "presenter.windowTitle": "Présentateur",
 "presenter.zoomButton": "Zoom",
@@ -20614,6 +20635,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const from = parseFloat(element.dataset.from);
     return { from: Number.isFinite(from) ? from : 0, target: parseFloat(element.dataset.to) };
   }
+  /** Keeps the room of the end number `text` while a count-up counts (a digit 1ch, a mark or space less), so the number never jiggles; '' gives it back. */
+  function holdCountUpRoom(element, text) {
+    const digits = text.replace(/\D/g, '').length;
+    if (text) element.style.minWidth = digits + (text.length - digits) * .4 + 'ch';
+    else element.style.removeProperty('min-width');
+    if (!element.getAttribute('style')) element.removeAttribute('style');   // (nothing of it stays in the slide)
+  }
   /** Starts a new run of a count-up, which stops a count that may still run; returns the run's number. */
   function stopCountUp(element) { return (element.countUpRun = (element.countUpRun || 0) + 1); }
 
@@ -20629,6 +20657,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
         stopCountUp(element);
+        holdCountUpRoom(element, '');
         element.textContent = countUpText(element, target);
         return;
       }
@@ -20639,6 +20668,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
       if (element.dataset.countStyle === 'roll' && !clipsTextBackground(element)) { rollCountUp(element, from, target, delay, duration, run); return; }
+      holdCountUpRoom(element, countUpText(element, target));
       let startTime = null;
 
       function tick(now) {
@@ -20649,6 +20679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         setPlainText(element, countUpText(element, from + (target - from) * easedProgress));
         if (progress < 1 && (element.closest('.scene') || scene).classList.contains('is-visible')) requestAnimationFrame(tick);
         else {
+          holdCountUpRoom(element, '');
           element.textContent = countUpText(element, target);
           if (progress >= 1) flashKeyFigure(element);
         }
@@ -30921,7 +30952,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
     index = clamp(index, 0, scenes.length - 1);
-    talkEnd.close();   // (a slide chosen from the closing grid's moment: the grid goes)
+    talkEnd.close(true);   // (a slide chosen from the closing grid's moment: the grid goes at once)
     if (index === state.currentIndex) return;
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
     sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
@@ -30946,6 +30977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (state.currentIndex >= 0) leaveScene(currentScene());
 
     state.currentIndex = index;
+    talkEnd.prepare();   // (the last slide of the talk: the closing grid's pictures are made ahead, in idle moments)
     ink.render();   // the lines drawn on this slide earlier in the talk (section 9)
     state.step = 0;
     const scene = currentScene();
@@ -31321,11 +31353,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return index < 0 ? firstSlideOfTalk() : index;
   }
 
-  /* ---- The end of the talk (round 166) ----
+  /* ---- The end of the talk (round 166, 167) ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
-     lit, the others dim. Calm motion or reduced motion fade it in instead. Back or Esc returns to the slide; another Next does
-     nothing. The other window follows (message `talkend`). Never in the editor, booth mode, a narrated copy, a loop or a slide
-     that moves on by itself: they end their own way. Made at run time, never saved. */
+     lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc zooms
+     back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.
+     The still pictures are made ahead, in idle moments, once the last slide is on show. The other window follows (message `talkend`).
+     Never in the editor, booth mode, a narrated copy, a loop or a slide that moves on by itself: they end their own way. Made at run
+     time, never saved. */
 
   /** True when slide `index` is the last slide of the talk: not a backup slide, and Next has no slide to go to (skipped ones passed over). */
   function endsTheTalk(index) { return index >= 0 && index < mainSlideCount && nextSlideIndex(index) < 0; }
@@ -31337,10 +31371,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const tileHeight = tileWidth * 9 / 16;
     return { columns, rows, tileWidth, tileHeight, left: (width - columns * tileWidth - (columns - 1) * gap) / 2, top: (height - rows * tileHeight - (rows - 1) * gap) / 2 };
   }
+  /** The left and top of tile `at` of `count` in `layout`: row by row, a last row that is not full centred under the others. */
+  function endGridPlace(layout, at, count, gap) {
+    const row = Math.floor(at / layout.columns), inRow = Math.min(layout.columns, count - row * layout.columns);
+    const shift = (layout.columns - inRow) * (layout.tileWidth + gap) / 2;
+    return { left: layout.left + shift + (at % layout.columns) * (layout.tileWidth + gap), top: layout.top + row * (layout.tileHeight + gap) };
+  }
 
   const talkEnd = {
     element: null,
-    talkMs: 0,   // the talk's time when it ended (the presenter view shows it)
+    talkMs: 0,      // the talk's time when it ended (the presenter view shows it)
+    built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles }
+    paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
+    GAP: 24,
 
     /** Next with nothing left on the slide: true when Next is taken here (the end opened, or it is open already). */
     takeNext(automatic) {
@@ -31349,55 +31392,126 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.open();
       return true;
     },
-    /** Shows every slide of the talk as a grid over the stage, zooming out from the last one (fading in with calm or reduced motion). */
-    open() {
-      if (this.element || state.currentIndex < 0) return;
-      this.talkMs = presenterTimer.elapsedMs();
+    /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by fill(). */
+    tiles() {
       const order = [];
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
-      const gap = 24, layout = endGridLayout(order.length, CONFIG.stage.width, CONFIG.stage.height, gap);
-      const view = document.createElement('div');
-      view.className = 'talk-end';
-      view.setAttribute('role', 'img');
-      view.setAttribute('aria-label', ui('stage.talkEndLabel'));
-      const grid = document.createElement('div');
-      grid.className = 'talk-end-grid';
-      let lit = null;
-      order.forEach((index, at) => {
-        const tile = document.createElement('div');
+      const key = order.join(',');
+      if (!this.built || this.built.key !== key) this.built = { key, order, layout: endGridLayout(order.length, CONFIG.stage.width, CONFIG.stage.height, this.GAP), tiles: [] };
+      return this.built;
+    },
+    /** Makes the missing tiles while `more()` says there is time. */
+    fill(built, more) {
+      while (built.tiles.length < built.order.length && more()) {
+        const at = built.tiles.length, index = built.order[at], layout = built.layout, place = endGridPlace(layout, at, built.order.length, this.GAP);
+        const tile = document.createElement('button');
+        tile.type = 'button';
         tile.className = 'talk-end-tile still-slide';
-        const left = layout.left + (at % layout.columns) * (layout.tileWidth + gap), top = layout.top + Math.floor(at / layout.columns) * (layout.tileHeight + gap);
-        Object.assign(tile.style, { left: left + 'px', top: top + 'px', width: layout.tileWidth + 'px', height: layout.tileHeight + 'px' });
+        tile.dataset.index = index;
+        tile.setAttribute('aria-label', (at + 1) + '. ' + (scenes[index].dataset.title || scenes[index].dataset.name));
+        Object.assign(tile.style, { left: place.left + 'px', top: place.top + 'px', width: layout.tileWidth + 'px', height: layout.tileHeight + 'px' });
+        tile.style.setProperty('--wave', at);   // (the tiles light one by one in talk order as the grid opens: css/controls)
         const slide = document.createElement('div');   // (a 1600 x 900 box, as the Slides drawer's pictures: the slide's own rules find it by data-slide)
         slide.className = 'talk-end-slide';
         slide.dataset.slide = scenes[index].dataset.name;
         slide.style.transform = 'scale(' + layout.tileWidth / CONFIG.stage.width + ')';
         slide.appendChild(makeStillCopy(index));
         tile.appendChild(slide);
-        if (index === state.currentIndex) { tile.classList.add('is-current'); lit = { left, top }; }
+        built.tiles.push(tile);
+      }
+    },
+    /** A slide was shown: on the last slide of the talk the tiles are made ahead, a few in each idle moment, so the grid opens at once. */
+    prepare() {
+      if (!endsTheTalk(state.currentIndex) || editorIsOpen()) { this.built = null; return; }
+      const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 50));
+      const work = deadline => {
+        if (this.element || !endsTheTalk(state.currentIndex)) return;
+        const built = this.tiles();
+        this.fill(built, () => deadline.timeRemaining() > 4);
+        if (built.tiles.length < built.order.length) idle(work);
+      };
+      idle(work);
+    },
+    /** Where the grid is scaled up so that `tile` fills the stage: the transform and its origin (none when the tile is the stage's size). */
+    zoomOn(tile) {
+      const zoom = CONFIG.stage.width / this.built.layout.tileWidth;
+      const left = parseFloat(tile.style.left), top = parseFloat(tile.style.top);
+      return zoom > 1 ? { origin: zoom * left / (zoom - 1) + 'px ' + zoom * top / (zoom - 1) + 'px', transform: 'scale(' + zoom + ')' } : null;
+    },
+    /** Shows every slide of the talk as a grid over the stage, zooming out from the last one (fading in with calm or reduced motion). */
+    open() {
+      if (this.element || state.currentIndex < 0) return;
+      this.talkMs = presenterTimer.elapsedMs();
+      this.paused = presenterTimer.initialized && !presenterTimer.paused;
+      if (this.paused) presenterTimer.togglePause();
+      const built = this.tiles();
+      this.fill(built, () => true);
+      const view = document.createElement('div');
+      view.className = 'talk-end';
+      view.setAttribute('role', 'group');
+      view.setAttribute('aria-label', ui('stage.talkEndLabel'));
+      const grid = document.createElement('div');
+      grid.className = 'talk-end-grid';
+      let lit = null;
+      built.tiles.forEach(tile => {
+        const current = Number(tile.dataset.index) === state.currentIndex;
+        tile.classList.toggle('is-current', current);
+        if (current) lit = tile;
         grid.appendChild(tile);
       });
+      grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
       view.appendChild(grid);
       const calm = motion.reduced || root.classList.contains('calm-motion');
       view.classList.add(calm ? 'is-fading' : 'is-zooming');
-      const zoom = CONFIG.stage.width / layout.tileWidth;
-      if (!calm && lit && zoom > 1) {   // (starts as the last slide, full size: a zoom around the one point that keeps it in place)
-        grid.style.transformOrigin = zoom * lit.left / (zoom - 1) + 'px ' + zoom * lit.top / (zoom - 1) + 'px';
-        grid.style.transform = 'scale(' + zoom + ')';
-      }
+      const zoom = !calm && lit && this.zoomOn(lit);
+      if (zoom) Object.assign(grid.style, { transformOrigin: zoom.origin, transform: zoom.transform });   // (starts as the last slide, full size: a zoom around the one point that keeps it in place)
       stage.appendChild(view);
+      deck.classList.add('is-talk-end');   // (the audience bar hides: css/controls)
       this.element = view;
       void view.offsetWidth;
       view.classList.add('is-open');
       grid.style.removeProperty('transform');
+      announce(ui('stage.talkEndLabel'), true);
       sendToPeer('talkend', { on: true });
     },
-    /** Back to the last slide: true when the end was open. */
-    close() {
-      if (!this.element) return false;
-      this.element.remove();
-      this.element = null;
+    /** Leaves the grid, zooming back into `tile` (or fading out), then `done()`. */
+    leave(tile, done) {
+      const view = this.element, grid = view.querySelector('.talk-end-grid');
       sendToPeer('talkend', { on: false });
+      view.querySelectorAll('.talk-end-tile').forEach(other => other.classList.toggle('is-current', other === tile));
+      const zoom = view.classList.contains('is-zooming') && this.zoomOn(tile);
+      if (zoom) grid.style.transformOrigin = zoom.origin;
+      view.classList.add('is-closing');
+      if (zoom) {   // (a fade keeps is-open: the whole grid fades out at once)
+        view.classList.remove('is-open');
+        grid.style.transform = zoom.transform;
+      }
+      let finished = false;
+      const finish = () => { if (!finished) { finished = true; done(); } };
+      view.addEventListener('transitionend', event => { if (event.target === view || event.target === grid) finish(); });
+      setTimeout(finish, 1200);   // (no transition ran: a hidden window, or nothing to zoom)
+    },
+    /** A press on a tile: zooms into that slide and goes there (the Q&A navigator). */
+    goTo(tile) {
+      if (this.element.classList.contains('is-closing')) return;
+      this.leave(tile, () => goToSlide(Number(tile.dataset.index)));
+    },
+    /** Back to the last slide: true when the end was open. Back and Esc zoom back into the lit slide; `instant` (another slide chosen) removes it at once. */
+    close(instant) {
+      const view = this.element;
+      if (!view) return false;
+      const remove = () => {
+        if (this.element !== view) return;
+        view.remove();
+        this.element = null;
+        deck.classList.remove('is-talk-end');
+        if (this.paused && presenterTimer.paused) presenterTimer.togglePause();
+        this.paused = false;
+        updatePresenterView();
+      };
+      if (view.classList.contains('is-closing')) remove();
+      else if (instant) { sendToPeer('talkend', { on: false }); remove(); }
+      else this.leave(view.querySelector('.talk-end-tile.is-current') || view.querySelector('.talk-end-tile'), remove);
       return true;
     },
   };
@@ -34511,6 +34625,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** The talk's total time `ms` against the plan: ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
+  function talkTimeText(ms) {
+    const plan = paceTracker.plannedTotalMs(), time = formatMinutesSeconds(ms / 1000);
+    if (!plan) return [ui('presenter.talkTime', { time })];
+    const off = ms - plan, status = paceTracker.status(off);
+    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('pace.onSchedule') : ui(off > 0 ? 'pace.behind' : 'pace.ahead', { amount: formatMinutesSeconds(Math.abs(off) / 1000) })];
+  }
+
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
   const nextPreviewCache = new Map();
 
@@ -34519,12 +34641,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const box = presenter.panel.querySelector('.presenter-preview');
     box.innerHTML = '';
     const label = presenter.panel.querySelector('.presenter-next-text .presenter-label > span[data-ui]');
-    const labelKey = step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so
+    const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
-      const text = isBackupSlide(state.currentIndex) ? ui('presenter.lastBackupSlide') : ui(talkEnd.element ? 'presenter.endOfTalk' : 'presenter.endOfPresentation');
-      const time = talkEnd.element ? '<span>' + escapeHtml(ui('presenter.talkTime', { time: formatDuration(talkEnd.talkMs) })) + '</span>' : '';   // (the closing grid is up: the talk's total time)
-      box.innerHTML = '<div class="presenter-preview-end"><b>' + escapeHtml(text) + '</b>' + time + '</div>';
+      const text = talkEnd.element ? talkTimeText(talkEnd.talkMs) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
+      box.innerHTML = '<div class="presenter-preview-end"><b>' + text.map(escapeHtml).join('</b><span>') + (text.length > 1 ? '</span>' : '</b>') + '</div>';
       return;
     }
     const key = index + ':' + (step || 0);
@@ -34642,7 +34763,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clicksBadge.title = isLastSlide ? ui('presenter.clicksLast', { clicks: shownClicks }) : clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
@@ -34823,6 +34944,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<span class="presenter-nav-count"></span>' +
           '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
           (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
+          '<button type="button" class="presenter-exit" data-ui="presenter.exitButton"></button>' +   // (its own button at the row's end: leaving is never hidden in a list)
         '</div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
         // round 26B: what the talk needs stays in view (Pause, Hold audience, Spotlight, Zoom, Find); setup and checks are behind More
@@ -34844,10 +34966,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-connect" data-ui="connect.button" data-ui-title="connect.tooltip"></button>' +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
           '</div>' +
-          '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +   // (its own button: leaving is never hidden in a list)
         '</div>' +
-        '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
-          '<span class="presenter-hold-note" hidden data-ui="hold.note"></span></div>' +   // (round 23A)
+        '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
+          '<span class="presenter-hold-note" data-ui="hold.note"></span></div>' +   // (round 23A)
         '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
           '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
@@ -36500,7 +36621,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('aria-pressed', String(this.on));
       button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       button.textContent = ui(button.dataset.ui);
-      panel.querySelector('.presenter-hold-note').hidden = !this.on;
+      panel.querySelector('.presenter-hold-row').hidden = !this.on;   // (the message field and its note show only while Hold is on)
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */
@@ -36514,7 +36635,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = document.activeElement;
       if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message')) return false;
       if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
-      if (event.key === 'Enter' && active.matches('.presenter-hold-message') && !audienceHold.on && active.value.trim()) audienceHold.set(true);   // (Enter with words typed and Hold off: holds with that message)
       if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) { event.preventDefault(); active.blur(); }
       return true;
     },
@@ -44870,11 +44990,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */
     blockHtml(element) {
-      if (this.hasBlocks(element)) return this.childrenHtml(element);
+      if (this.hasBlocks(element)) return this.pairHtml(element) || this.childrenHtml(element);
       const inner = this.inlineHtml(element);
       if (!inner) return '';
       const target = element.getAttribute('data-goto'), anchors = this.cx.anchors;
       return '<p>' + (target && anchors.has(target) ? '<a href="#' + anchors.get(target) + '">' + inner + '</a>' : inner) + '</p>\n';
+    },
+    /** A short first part over the words it names (a stat's number and its label, a quiz letter and its answer): one line, the first part bold; '' for any other container. */
+    pairHtml(element) {
+      if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return '';
+      const parts = Array.from(element.children).filter(part => !this.skipped(part));
+      if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
+      const lines = parts.map(part => this.inlineHtml(part));
+      if (lines.some(line => !line) || this.text(parts[0]).length > 12) return '';
+      return '<p><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
     inlineHtml(element) {
@@ -45886,6 +46015,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+      const eyebrow = scene.querySelector('.eyebrow'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
+      if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },

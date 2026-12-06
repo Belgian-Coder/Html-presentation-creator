@@ -156,11 +156,20 @@
     },
     /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */
     blockHtml(element) {
-      if (this.hasBlocks(element)) return this.childrenHtml(element);
+      if (this.hasBlocks(element)) return this.pairHtml(element) || this.childrenHtml(element);
       const inner = this.inlineHtml(element);
       if (!inner) return '';
       const target = element.getAttribute('data-goto'), anchors = this.cx.anchors;
       return '<p>' + (target && anchors.has(target) ? '<a href="#' + anchors.get(target) + '">' + inner + '</a>' : inner) + '</p>\n';
+    },
+    /** A short first part over the words it names (a stat's number and its label, a quiz letter and its answer): one line, the first part bold; '' for any other container. */
+    pairHtml(element) {
+      if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return '';
+      const parts = Array.from(element.children).filter(part => !this.skipped(part));
+      if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
+      const lines = parts.map(part => this.inlineHtml(part));
+      if (lines.some(line => !line) || this.text(parts[0]).length > 12) return '';
+      return '<p><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
     inlineHtml(element) {

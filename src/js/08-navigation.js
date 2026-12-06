@@ -122,7 +122,7 @@
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
     index = clamp(index, 0, scenes.length - 1);
-    talkEnd.close();   // (a slide chosen from the closing grid's moment: the grid goes)
+    talkEnd.close(true);   // (a slide chosen from the closing grid's moment: the grid goes at once)
     if (index === state.currentIndex) return;
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
     sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
@@ -147,6 +147,7 @@
     if (state.currentIndex >= 0) leaveScene(currentScene());
 
     state.currentIndex = index;
+    talkEnd.prepare();   // (the last slide of the talk: the closing grid's pictures are made ahead, in idle moments)
     ink.render();   // the lines drawn on this slide earlier in the talk (section 9)
     state.step = 0;
     const scene = currentScene();

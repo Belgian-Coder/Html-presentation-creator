@@ -12,7 +12,7 @@ function slide(name, attributes = {}) {
 function talk(names, main, skipped = [], left = []) {
   const scenes = names.map(name => slide(name, skipped.includes(name) ? { 'data-skip': '' } : {}));
   const runSkips = new Set(scenes.filter(scene => left.includes(scene.dataset.name)));
-  return load(['parseJsonOr', 'talkRoutes', 'isSkipped', 'talkPosition', 'nextSlideIndex', 'endsTheTalk', 'endGridLayout'], { scenes, mainSlideCount: main, runSkips });
+  return load(['parseJsonOr', 'talkRoutes', 'isSkipped', 'talkPosition', 'nextSlideIndex', 'endsTheTalk', 'endGridLayout', 'endGridPlace'], { scenes, mainSlideCount: main, runSkips });
 }
 
 test('endsTheTalk: the last slide of the talk, never a backup slide', () => {
@@ -37,4 +37,23 @@ test('endGridLayout: a square grid of 16:9 tiles that fits and is centred', () =
   assert.ok(layout.rows * layout.tileHeight + (layout.rows - 1) * 24 <= 900);
   assert.ok(Math.abs(2 * layout.left + layout.columns * layout.tileWidth + (layout.columns - 1) * 24 - 1600) < 1e-9);
   assert.equal(endGridLayout(1, 1600, 900, 24).columns, 1);
+});
+
+test('endGridPlace: row by row, a last row that is not full centred', () => {
+  const { endGridLayout, endGridPlace } = talk(['a'], 1);
+  const layout = endGridLayout(10, 1600, 900, 24), step = layout.tileWidth + 24;
+  assert.deepEqual({ ...endGridPlace(layout, 0, 10, 24) }, { left: layout.left, top: layout.top });
+  assert.equal(endGridPlace(layout, 5, 10, 24).left, layout.left + step);
+  assert.equal(endGridPlace(layout, 8, 10, 24).left, layout.left + step);   // (2 tiles in the last row of 4: one place in)
+  assert.equal(endGridPlace(layout, 9, 10, 24).top, layout.top + 2 * (layout.tileHeight + 24));
+});
+
+test('talkTimeText: the talk time against the plan, ahead or behind', () => {
+  const ui = (key, values = {}) => key + ' ' + Object.values(values).join(' ');
+  const status = off => (off > 30000 ? 'behind' : off < -30000 ? 'ahead' : 'on-time');
+  const text = plan => ms => Array.from(load(['formatMinutesSeconds', 'talkTimeText'], { ui, paceTracker: { plannedTotalMs: () => plan, status } }).talkTimeText(ms));   // (an array of the test's own realm)
+  assert.deepEqual(text(1200000)(1122000), ['presenter.talkTimeOfPlan 18:42 20:00', 'pace.ahead 1:18']);
+  assert.deepEqual(text(1200000)(1300000), ['presenter.talkTimeOfPlan 21:40 20:00', 'pace.behind 1:40']);
+  assert.deepEqual(text(1200000)(1210000), ['presenter.talkTimeOfPlan 20:10 20:00', 'pace.onSchedule ']);
+  assert.deepEqual(text(0)(1122000), ['presenter.talkTime 18:42']);
 });

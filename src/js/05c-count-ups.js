@@ -22,6 +22,13 @@
     const from = parseFloat(element.dataset.from);
     return { from: Number.isFinite(from) ? from : 0, target: parseFloat(element.dataset.to) };
   }
+  /** Keeps the room of the end number `text` while a count-up counts (a digit 1ch, a mark or space less), so the number never jiggles; '' gives it back. */
+  function holdCountUpRoom(element, text) {
+    const digits = text.replace(/\D/g, '').length;
+    if (text) element.style.minWidth = digits + (text.length - digits) * .4 + 'ch';
+    else element.style.removeProperty('min-width');
+    if (!element.getAttribute('style')) element.removeAttribute('style');   // (nothing of it stays in the slide)
+  }
   /** Starts a new run of a count-up, which stops a count that may still run; returns the run's number. */
   function stopCountUp(element) { return (element.countUpRun = (element.countUpRun || 0) + 1); }
 
@@ -37,6 +44,7 @@
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
         stopCountUp(element);
+        holdCountUpRoom(element, '');
         element.textContent = countUpText(element, target);
         return;
       }
@@ -47,6 +55,7 @@
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
       if (element.dataset.countStyle === 'roll' && !clipsTextBackground(element)) { rollCountUp(element, from, target, delay, duration, run); return; }
+      holdCountUpRoom(element, countUpText(element, target));
       let startTime = null;
 
       function tick(now) {
@@ -57,6 +66,7 @@
         setPlainText(element, countUpText(element, from + (target - from) * easedProgress));
         if (progress < 1 && (element.closest('.scene') || scene).classList.contains('is-visible')) requestAnimationFrame(tick);
         else {
+          holdCountUpRoom(element, '');
           element.textContent = countUpText(element, target);
           if (progress >= 1) flashKeyFigure(element);
         }
