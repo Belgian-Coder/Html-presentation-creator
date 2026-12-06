@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint.
-//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, authorUi, ui, addNode (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts)
+//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, authorUi, ui, addNode (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts)
 //@ where: shared
   /* ---- Presenter Coach (round 177) ----
      With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:
@@ -9,21 +9,26 @@
      much of the slide's text was read aloud; the words themselves are never kept. The counts go into the kept rehearsal (localStorage,
      like the times); the Rehearsals report shows words a minute against a calm band, fillers, slides read aloud, long pauses and slides
      without speech. "Show a pace hint" adds a small Slow down / A little faster note by the presenter timer. */
+  // Filler words. A hesitation (um, uh, eh, ehm, euh, uhm, hmm, also stretched: "ehhm", "hmmm") always counts, in any language.
+  // An ordinary word (so, dus, du coup...) counts only when it stands alone between pauses: a phrase of the recognition, or between signs, of just that word.
+  const COACH_HESITATION = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+e+u+|h+m+|m{2,}|e+r+m+)$/;
   const COACH_FILLERS = {
-    nl: ['eh', 'ehm', 'uhm', 'dus', 'eigenlijk', 'zeg maar', 'gewoon', 'weet je'],
-    fr: ['euh', 'ben', 'du coup', 'en fait', 'voila', 'genre'],
-    en: ['um', 'uh', 'like', 'you know', 'basically', 'actually', 'so'],
+    nl: ['dus', 'eigenlijk', 'zeg maar', 'gewoon', 'weet je', 'nou'],
+    fr: ['ben', 'bah', 'bon', 'du coup', 'en fait', 'voila', 'genre', 'quoi'],
+    en: ['so', 'like', 'you know', 'basically', 'actually', 'well', 'i mean'],
   };
   /** The words of a text: lower case, without accents or signs ("Voilà, l’idée!" -> voila, l'idee). */
   function coachWords(text) {
     return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
   }
-  /** The filler words of `language` ('nl-BE', 'fr', ...) in a spoken text: { filler: count }. */
+  /** The filler words of `language` ('nl-BE', 'fr', ...) in a spoken text whose phrases (pauses) are lines or signs: { filler: count }. */
   function coachFillers(text, language) {
-    const spoken = ' ' + coachWords(text).join(' ') + ' ', found = {};
-    (COACH_FILLERS[captionBase(language)] || []).forEach(filler => {
-      const count = (spoken.match(new RegExp('(?<= )' + filler + '(?= )', 'g')) || []).length;
-      if (count) found[filler] = count;
+    const found = {}, alone = COACH_FILLERS[captionBase(language)] || [], add = word => { found[word] = (found[word] || 0) + 1; };
+    String(text || '').split(/[\n,.;:!?…]+/).forEach(phrase => {
+      const rest = [];
+      coachWords(phrase).forEach(word => { if (COACH_HESITATION.test(word)) add(word.replace(/(.)\1+/g, '$1')); else rest.push(word); });   // ("ehhm" -> "ehm")
+      const said = rest.join(' ');
+      if (alone.includes(said)) add(said);
     });
     return found;
   }
@@ -100,6 +105,15 @@
       }
       showToast(authorUi('coach.listening', { language }));
     },
+    /** Live captions went on or off during a rehearsal: the coach reads their words, or listens itself again (never two recognitions, never none). */
+    async captionsChanged() {
+      if (!this.listening) return;
+      if (liveCaptions.on) { this.quiet(); releaseMicrophone(this.stream); this.stream = null; return; }
+      if (this.recognition) return;
+      if (microphone.forSpeech() && !this.stream) this.stream = await microphone.open();
+      if (!this.listening || liveCaptions.on || this.recognition) { if (!this.recognition) { releaseMicrophone(this.stream); this.stream = null; } return; }
+      this.listen();
+    },
     /** Downloads the language for this computer (a press on the message's button). */
     async install(Recognition, locale, language) {
       let done = false;
@@ -163,7 +177,7 @@
       const words = coachWords(added).length;
       if (!words) return;
       slide.words += words;
-      slide.text += ' ' + added.trim();
+      slide.text += '\n' + added.trim();   // (one line per phrase: a filler word alone on a line stood between pauses)
       this.recent.push([now, words]);
       this.renderHint();
     },
@@ -210,8 +224,11 @@
       this.recent = this.recent.filter(([at]) => now - at <= windowMs);
       const words = this.recent.reduce((sum, [, count]) => sum + count, 0), span = Math.min(windowMs, Math.max(10000, now - this.startedAt));
       const pace = this.listening && this.options().hint && now - this.heardAt < 5000 ? coachPace(Math.round(words * 60000 / span), words, CONFIG.coach.calmWpm, CONFIG.coach.hintWords) : '';
-      hint.hidden = !pace || pace === 'calm';
-      if (!hint.hidden) hint.textContent = ui(pace === 'fast' ? 'coach.hintFast' : 'coach.hintSlow');
+      const text = !pace || pace === 'calm' ? '' : ui(pace === 'fast' ? 'coach.hintFast' : 'coach.hintSlow');
+      hint.hidden = !text;
+      if (hint.textContent === text) return;
+      hint.textContent = text;
+      if (text) announce(text, true);   // (a screen reader says a new hint once, not every two seconds)
     },
 
     /* ---- The report (rehearsals.renderView) ---- */

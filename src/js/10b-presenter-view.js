@@ -333,7 +333,7 @@
     const isLastClick = isLastSlide && clicks <= 1;
     const shownClicks = isLastSlide ? clicks - 1 : clicks;   // (on the last slide no click goes on to a next slide)
     const clicksBadge = panel.querySelector('.presenter-clicks');
-    clicksBadge.hidden = isLastClick;
+    clicksBadge.hidden = isLastClick || (!isLastSlide && clicks <= 1);   // (only the slide change left: no "1 click left")
     clicksBadge.classList.toggle('is-many', shownClicks > 1);
     clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(shownClicks === 1 ? 'presenter.clicksLeftOne' : 'presenter.clicksLeftMany', { clicks: shownClicks });
     clicksBadge.title = isLastSlide ? ui('presenter.clicksLast', { clicks: shownClicks }) : clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });

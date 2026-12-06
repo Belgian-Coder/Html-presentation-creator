@@ -105,7 +105,7 @@
       if (!this.on && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }
       else {
         if (next.notice) this.notify(next.notice);
-        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); }
+        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); }
         else if (next.restart) this.listen();
         else if (next.mode === 'none') this.quiet();
         clearTimeout(this.retryTimer);
@@ -133,6 +133,7 @@
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
       this.on = true;
+      rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
       this.newLine();
       this.watchConnection();
       if (this.checkedFor !== this.language()) await this.checkLocal();
@@ -148,6 +149,7 @@
       this.quiet();
       this.dropMicrophone();
       this.show('');
+      rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach listens itself again)
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
     /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
