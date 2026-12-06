@@ -82,6 +82,26 @@
   }
   /** The pace of a recording: `seconds` a slide (0: planned), narrated or not. */
   function videoPace(seconds, narrated) { return { seconds: seconds || 0, defaultSeconds: narratedPlay.DEFAULT_SECONDS, minStepSeconds: 1.5, narrated: !!narrated, gapSeconds: narratedPlay.GAP_MS / 1000 }; }
+  /** Fills the Size and File type lists of a video window (Export as video, Record a take); returns the test of a file type (MediaRecorder.isTypeSupported). */
+  function videoFillChoices(size, format) {
+    Object.keys(VIDEO_SIZES).sort((a, b) => b - a).forEach(height => size.appendChild(new Option(ui('video.sizeOption', { height, mb: videoMegabytesPerMinute(Number(height)) }), height)));
+    const can = type => window.MediaRecorder && MediaRecorder.isTypeSupported(type);
+    format.appendChild(new Option(ui('video.formatAuto'), 'auto'));
+    if (videoMimeChoice(can, 'mp4', true) && videoMimeChoice(can, 'mp4', true).extension === 'mp4') format.appendChild(new Option(ui('video.formatMp4'), 'mp4'));
+    if (videoMimeChoice(can, 'webm', true) && videoMimeChoice(can, 'webm', true).extension === 'webm') format.appendChild(new Option(ui('video.formatWebm'), 'webm'));
+    return can;
+  }
+  /** Asks to share this tab (getDisplayMedia, straight from a click) at about width × height, with its sound: a promise of the stream. */
+  function videoShareThisTab(width, height) {
+    try {
+      return navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: 'browser', width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 30, max: 30 } },
+        audio: true, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude', systemAudio: 'exclude', monitorTypeSurfaces: 'exclude',
+      });
+    } catch (error) { return Promise.reject(error); }
+  }
+  /** True when a shared stream shows a browser tab (a window or a whole screen was not chosen). */
+  function videoIsTab(track) { return !!track && !(track.getSettings && track.getSettings().displaySurface && track.getSettings().displaySurface !== 'browser'); }
   /** True when this browser can share a tab and record it (Chrome and Edge on a computer). */
   function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && !matchMedia('(pointer: coarse)').matches); }
 
@@ -109,11 +129,7 @@
       box.querySelector('.vid-size-label').textContent = ui('video.size');
       box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.vid-limits').textContent = ui('video.limits');
-      Object.keys(VIDEO_SIZES).sort((a, b) => b - a).forEach(height => size.appendChild(new Option(ui('video.sizeOption', { height, mb: videoMegabytesPerMinute(Number(height)) }), height)));
-      const can = type => window.MediaRecorder && MediaRecorder.isTypeSupported(type);
-      format.appendChild(new Option(ui('video.formatAuto'), 'auto'));
-      if (videoMimeChoice(can, 'mp4', true) && videoMimeChoice(can, 'mp4', true).extension === 'mp4') format.appendChild(new Option(ui('video.formatMp4'), 'mp4'));
-      if (videoMimeChoice(can, 'webm', true) && videoMimeChoice(can, 'webm', true).extension === 'webm') format.appendChild(new Option(ui('video.formatWebm'), 'webm'));
+      const can = videoFillChoices(size, format);
       if (pace) {
         box.querySelector('.vid-pace-label').textContent = ui('video.pace');
         VIDEO_PACES.forEach(seconds => pace.appendChild(new Option(seconds ? ui('video.paceSeconds', { seconds }) : ui('video.pacePlanned'), String(seconds))));
@@ -242,14 +258,7 @@
       this.phase = 'asking';
       this.cancelled = false;
       this.recorder = null;
-      let asked;
-      try {
-        asked = navigator.mediaDevices.getDisplayMedia({
-          video: { displaySurface: 'browser', width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 30, max: 30 } },
-          audio: true, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude', systemAudio: 'exclude', monitorTypeSurfaces: 'exclude',
-        });
-      } catch (error) { asked = Promise.reject(error); }
-      asked.then(stream => this.record(stream, width, height), error => {
+      videoShareThisTab(width, height).then(stream => this.record(stream, width, height), error => {
         this.phase = 'idle';
         this.showCard(error && (error.name === 'NotAllowedError' || error.name === 'AbortError') ? 'denied' : error && error.name === 'NotSupportedError' ? 'unsupported' : 'failed', error && error.message);
       });
@@ -259,8 +268,7 @@
       this.stream = stream;
       if (this.cancelled) { this.release(); this.phase = 'done'; this.showCard('cancelled'); return; }   // (Esc while the share prompt was open)
       const track = stream.getVideoTracks()[0];
-      const surface = track && track.getSettings ? track.getSettings().displaySurface : '';
-      if (!track || (surface && surface !== 'browser')) { this.release(); this.phase = 'idle'; this.showCard('wrongSurface'); return; }
+      if (!videoIsTab(track)) { this.release(); this.phase = 'idle'; this.showCard('wrongSurface'); return; }
       this.mode = await this.narrow(track);
       try { await track.applyConstraints({ width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 30, max: 30 } }); } catch (e) { /* the browser keeps its own size */ }
       const can = type => MediaRecorder.isTypeSupported(type);
@@ -288,19 +296,24 @@
       this.timer = setInterval(() => runSafely('video export', () => this.tick()), 50);
       setTimeout(() => runSafely('video export', () => this.play()), this.LEAD_MS);
     },
-    /** Cuts the shared tab to the stage: Region Capture (the pixels under the stage: the glows behind it too), else Element Capture, else nothing ('tab'). */
-    async narrow(track) {
-      try {
-        if (window.CropTarget && track.cropTo) { await track.cropTo(await window.CropTarget.fromElement(stage)); return 'region'; }
-      } catch (e) { /* not this tab, or no Region Capture */ }
-      try {
-        if (window.RestrictionTarget && track.restrictTo) {
-          deck.classList.add('is-video-element');   // (only the stage is drawn: it gets the page's background)
-          await track.restrictTo(await window.RestrictionTarget.fromElement(stage));
-          return 'element';
-        }
-      } catch (e) { deck.classList.remove('is-video-element'); }
-      return 'tab';
+    /** Cuts the shared tab to the stage: Region Capture (the pixels under the stage: the glows behind it too), else Element Capture, else nothing ('tab').
+        elementFirst (Record a take): Element Capture first, so what lies over the stage outside it (the status bar, messages) stays out. */
+    async narrow(track, elementFirst) {
+      const region = async () => {
+        try { if (window.CropTarget && track.cropTo) { await track.cropTo(await window.CropTarget.fromElement(stage)); return 'region'; } } catch (e) { /* not this tab, or no Region Capture */ }
+        return '';
+      };
+      const element = async () => {
+        try {
+          if (window.RestrictionTarget && track.restrictTo) {
+            deck.classList.add('is-video-element');   // (only the stage is drawn: it gets the page's background)
+            await track.restrictTo(await window.RestrictionTarget.fromElement(stage));
+            return 'element';
+          }
+        } catch (e) { deck.classList.remove('is-video-element'); }
+        return '';
+      };
+      return (elementFirst ? (await element()) || (await region()) : (await region()) || (await element())) || 'tab';
     },
     /** The talk starts: the narration plays it, or the slides' own plan. */
     play() {
