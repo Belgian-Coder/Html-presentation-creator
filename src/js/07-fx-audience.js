@@ -706,7 +706,6 @@
       fx.last = 0;
       const layer = el.querySelector('.rain-layer');
       if (layer) layer.textContent = '';
-      el.classList.remove('is-used');
     },
     enter(el) { this.clear(el); },
     step(el, step, scene, info) {
@@ -715,7 +714,6 @@
       const before = fx.last;
       fx.last = step;
       if (step < 1) { this.clear(el); return; }
-      el.classList.add('is-used');
       if (info.showEndState || step <= before) return;
       if (info.reduced) { this.shower(el, 8, 0, true); return; }
       for (let wave = 0; wave < 3; wave++) {   // three small waves make it rain

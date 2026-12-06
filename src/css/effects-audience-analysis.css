@@ -139,14 +139,13 @@
 }
 
 /* ---- fx-emoji-rain: each click lets emoji float up from the bottom, wobbling and fading ---- */
-.fx-emoji-rain { position: relative; width: 100%; height: 500px; overflow: hidden; border-radius: calc(28px * var(--radius-scale)); border: 2px solid var(--color-line); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); display: grid; place-items: center; }
-.fx-emoji-rain .rain-caption { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-text-muted); }
+/* no box: a big prompt with the row of emoji under it, centred on the slide; the showers rise over both */
+.fx-emoji-rain { position: relative; width: 100%; height: 500px; display: grid; place-content: center; justify-items: center; gap: 40px; text-align: center; }
+.fx-emoji-rain .rain-caption { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: calc(6.4rem * var(--title-scale, 1)); line-height: 1.05; letter-spacing: var(--title-tracking); color: var(--color-text); text-wrap: balance; }
 .fx-emoji-rain .rain-go { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.fx-emoji-rain .rain-row { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 28px; font-size: 3.4rem; line-height: 1; pointer-events: none; }
+.fx-emoji-rain .rain-row { display: flex; justify-content: center; gap: 44px; font-size: 5rem; line-height: 1; pointer-events: none; }
 .fx-emoji-rain .rain-layer { position: absolute; inset: 0; pointer-events: none; }
 .fx-emoji-rain .rain-layer span { position: absolute; bottom: 0; line-height: 1; will-change: transform, opacity; opacity: 0; }
-.fx-emoji-rain.fx-live .rain-caption { transition: opacity .6s var(--ease-out); }
-.fx-emoji-rain.fx-live.is-used .rain-caption { opacity: 0; }
 
 /* ---- fx-checklist: a checklist that ticks itself, with a sparkle and a progress bar on top ---- */
 .fx-checklist { display: flex; flex-direction: column; gap: 34px; }
@@ -156,9 +155,6 @@
 .fx-checklist .cl-count { min-width: 4.5em; text-align: right; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .fx-checklist .cl-meter[data-complete] .cl-count { color: var(--color-accent); }
 .fx-checklist .big-list > li { position: relative; font-size: 2.6rem; }
-/* end state: every item done (greyed, lightly struck); while playing an item is plain until its click */
-.fx-checklist .big-list > li > span { color: var(--color-text-muted); background: linear-gradient(color-mix(in srgb, var(--color-text-muted) 80%, transparent), color-mix(in srgb, var(--color-text-muted) 80%, transparent)) no-repeat 0 58% / 100% 3px; transition: color .4s var(--ease-out), background-size .5s var(--ease-out); }
-.fx-checklist.fx-live .big-list > li:not(.is-revealed) > span { color: var(--color-text); background-size: 0 3px; }
 /* the little sparkle: six dots fly out from the box */
 .fx-checklist .big-list > li::after { content: ""; position: absolute; top: 50%; left: .31em; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; opacity: 0; pointer-events: none;
   box-shadow: 0 -30px var(--color-accent), 26px -15px var(--color-teal), 26px 15px var(--color-violet), 0 30px var(--color-accent), -26px 15px var(--color-teal), -26px -15px var(--color-rose); }
@@ -246,7 +242,7 @@
 /* markers for the three clicks: take no room */
 .fx-cube > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-cube .fx-cube-face { --tint: var(--color-accent); display: grid; align-content: start; justify-items: center; gap: 10px; padding: 28px; min-height: 190px; text-align: center;
-  background: color-mix(in srgb, var(--tint) 16%, var(--color-surface)); border: 2px solid color-mix(in srgb, var(--tint) 55%, var(--color-line)); border-radius: calc(18px * var(--radius-scale)); }
+  background: color-mix(in srgb, var(--tint) 22%, var(--color-surface)); border: 2px solid color-mix(in srgb, var(--tint) 60%, var(--color-surface)); border-radius: calc(18px * var(--radius-scale)); }
 .fx-cube .fx-cube-face:nth-child(2) { --tint: var(--color-teal); }
 .fx-cube .fx-cube-face:nth-child(3) { --tint: var(--color-violet); }
 .fx-cube .fx-cube-face:nth-child(4) { --tint: var(--color-rose); }
@@ -258,21 +254,20 @@
 
 /* live: the cube in 3D, turned by --face (0 to 3), set by the clicked markers in front of it */
 .fx-cube.fx-live { height: 400px; display: grid; place-items: center; }
-.fx-cube.fx-live .fx-cube-stage { position: relative; width: var(--cube); height: var(--cube); perspective: 1400px; perspective-origin: 50% 30%; --face: 0;
-  -webkit-box-reflect: below 14px linear-gradient(transparent 62%, color-mix(in srgb, var(--color-text) 24%, transparent)); }
+.fx-cube.fx-live .fx-cube-stage { position: relative; width: var(--cube); height: var(--cube); perspective: 1400px; --face: 0; }
 .fx-cube.fx-live > [data-reveal-step="1"].is-revealed ~ .fx-cube-stage { --face: 1; }
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: rotateX(-14deg) rotateY(calc(var(--face) * -90deg - 24deg)); transition: transform 1.2s var(--ease-drop);
+  transform: rotateY(calc(var(--face) * -90deg));   /* (at rest square-on; the turn between faces shows the depth) */ transition: transform 1.2s var(--ease-drop);
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
-/* the shadow on the floor under the cube; it shrinks as the cube floats up */
-.fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -6px; width: calc(var(--cube) * 1.15); height: 56px; margin-left: calc(var(--cube) * -.575); border-radius: 50%;
+/* the shadow on the floor below the cube (the front face reaches about 25px under the box); it shrinks as the cube floats up */
+.fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -40px; width: var(--cube); height: 36px; margin-left: calc(var(--cube) * -.5); border-radius: 50%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-text) 34%, transparent), transparent 70%); filter: blur(6px); animation: fx-cube-shadow 4.2s var(--ease-in-out) infinite alternate; pointer-events: none; }
 @keyframes fx-cube-float { from { translate: 0 0; } to { translate: 0 -14px; } }
 @keyframes fx-cube-shadow { from { scale: 1; opacity: 1; } to { scale: .88; opacity: .7; } }

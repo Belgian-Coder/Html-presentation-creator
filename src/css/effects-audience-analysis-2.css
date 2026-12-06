@@ -54,7 +54,7 @@
 .fx-fireworks { display: grid; justify-items: center; }
 .fx-fireworks .fx-fireworks-line { margin: 0; text-align: center; }
 .fx-fireworks .fx-fireworks-title { display: inline-block; font-family: var(--font-display); font-size: calc(12rem * var(--title-scale, 1)); font-weight: 800; line-height: 1.05; letter-spacing: var(--title-tracking); color: var(--color-text);
-  text-shadow: 0 0 .1em color-mix(in srgb, var(--color-accent) 75%, transparent), 0 0 .4em color-mix(in srgb, var(--color-accent) 45%, transparent); }
+  text-shadow: 0 0 .1em light-dark(transparent, color-mix(in srgb, var(--color-accent) 75%, transparent)), 0 0 .4em light-dark(transparent, color-mix(in srgb, var(--color-accent) 45%, transparent)); }   /* (no glow round dark text on a light theme: it blurs the letters; the ::before glow stays) */
 /* markers for the three clicks: take no room */
 .fx-fireworks > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 /* the canvas covers the whole slide, behind every text (z-index -1) */
