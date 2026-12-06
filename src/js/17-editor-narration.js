@@ -296,10 +296,10 @@
         showToast(ui('editor.ttsAllDone', { count: slides.length }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
       });
     },
-    /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
+    /** The window closed (replaced: another window took its place): a take in progress is thrown away, as with Esc; the preview stops. */
     finish(replaced) {
       if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
-      if (this.state !== 'idle') { if (replaced || this.state === 'counting') this.discard(); else this.stop(); }
+      if (this.state !== 'idle') { const recording = this.state === 'recording'; this.discard(); if (recording && !replaced) showToast(ui('editor.narrationDiscarded')); }
       if (speech.speaking(this.ttsTest)) speech.stop();
       this.stopPlayer();
       this.box = null;

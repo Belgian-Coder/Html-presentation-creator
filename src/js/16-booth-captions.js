@@ -15,6 +15,17 @@
      =========================================================================== */
 
   /* ---- Booth mode ---- */
+  /** True for a break slide (its live countdown): a show that plays by itself leaves it out or shows it still. */
+  function isBreakSlide(scene) { return !!scene && !!scene.querySelector('.break-timer'); }
+  /** The slide after `index` in a show that plays by itself (booth mode, video export): break slides left out; -1 at the end. */
+  function nextPlayedIndex(index) {
+    let next = nextSlideIndex(index);
+    while (next >= 0 && isBreakSlide(scenes[next])) next = nextSlideIndex(next);
+    return next;
+  }
+  /** True while the slides play by themselves (booth mode, Play narrated, a narrated copy, a video export): a break timer shows still. */
+  function playsByItself() { return boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.classList.contains('is-video-export'); }
+
   const boothMode = {
     on: false,
     timer: null,
@@ -47,36 +58,47 @@
       deck.classList.remove('is-booth');
       if (showMessage) showToast(ui('toast.boothStopped'));
     },
-    /** The next click comes after the slide time; clicks inside a slide (steps) come faster. */
-    planNext() {
+    /** The next click comes after the slide time (at least its narration's length); clicks inside a slide (steps) come faster. */
+    planNext(waiting) {
       clearTimeout(this.timer);
-      const hasClicksLeft = clicksLeft() > 1;
-      const delayMs = hasClicksLeft ? CONFIG.booth.stepSeconds * 1000 : this.settings().slideSeconds * 1000;
+      const scene = currentScene(), narration = parseFloat(scene.getAttribute('data-narration-length')) || 0;
+      const delayMs = waiting ? 1000 : clicksLeft() > 1 ? CONFIG.booth.stepSeconds * 1000 : Math.max(this.settings().slideSeconds, narration) * 1000;
       this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), delayMs);
     },
-    /** One step of booth mode: the next click or slide, from the end back to the first slide; then plans the next. */
+    /** One step of booth mode: the next click or slide (break slides left out), from the end back to the first slide; then plans the next.
+        A clip of the slide that still plays is waited for, a second at a time. */
     advance() {
       if (!this.on) return;
+      let waiting = false;
       try {
-        if (clicksLeft() <= 1 && nextSlideIndex(state.currentIndex) < 0) goToSlide(firstSlideOfTalk());   // the end: start again
-        else goNext(true);
+        waiting = narratedPlay.clipsOf(currentScene()).some(media => !media.paused && !media.ended && !media.loop);
+        if (waiting) return;
+        const next = nextPlayedIndex(state.currentIndex);
+        if (clicksLeft() > 1) goNext(true);
+        else goToSlide(next < 0 ? firstSlideOfTalk() : next);   // the end: start again
       } finally {
-        this.planNext();   // also after an error, so booth mode never stalls
+        this.planNext(waiting);   // also after an error, so booth mode never stalls
       }
     },
-    /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). */
+    /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). A kiosk (?booth=): the key that
+        stops it only pauses, E, P, S and Ctrl or Cmd keys never work (no editor, presenter view, settings or saving for visitors). */
     setUp() {
       let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
-      const stopOnInput = () => {
-        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
-        if (this.kiosk && !this.on) { clearTimeout(restart); restart = setTimeout(() => this.start(), CONFIG.booth.idleRestartSeconds * 1000); }
+      const stopOnInput = event => {
+        const pauses = this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs;
+        if (pauses) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
+        if (!this.kiosk) return;
+        if (event.type === 'keydown' && (pauses || event.ctrlKey || event.metaKey || ['editor', 'presenter', 'settings'].some(action => isKey(event, action)))) { event.preventDefault(); event.stopImmediatePropagation(); }
+        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
       };
-      ['keydown', 'pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
+      document.addEventListener('keydown', stopOnInput, true);
+      ['pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
       const fromAddress = new URLSearchParams(location.search).get('booth');
       if (fromAddress !== null && !sync.isAudience) {
         const seconds = parseInt(fromAddress, 10);
         if (Number.isFinite(seconds) && seconds > 0) this.saveSeconds(clamp(seconds, CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds));
         this.kiosk = true;
+        deck.classList.add('is-kiosk');   // (the bar's editor, presenter view and settings buttons are gone)
         this.start();
       }
     },
@@ -127,8 +149,10 @@
     ttsToken: 0,
     ttsDone: false,
 
-    /** True when some slide has a narration. */
-    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide (of `list`: the editor's model, else the shown deck) has a narration, recorded or spoken. */
+    hasAny(list) { return (list || scenes).some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide has only a spoken (computer) narration: a video records no sound of it. */
+    hasSpoken(list) { return (list || scenes).some(scene => !scene.hasAttribute('data-narration') && scene.hasAttribute('data-narration-tts')); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -219,6 +243,7 @@
           const sentence = this.tts[this.ttsAt];
           while (this.pressed < sentence.step && clicksLeft() > 1 && !(narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(scene))) this.pressStep();
           if (!this.captionsHidden) this.display(sentence.text);
+          narratedTranscript.speaking(scene, sentence.text);
         },
         onEnd: error => {
           if (this.scene !== scene || !this.tts) return;
@@ -282,8 +307,10 @@
         if (this.due >= this.pressed) this.pressStep();
         this.due++;
       }
-      narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
-      if (!this.tts) this.showCaptions(position);   // (a spoken narration shows each sentence as it starts)
+      if (!this.tts) {   // (a spoken narration shows each sentence and marks its line as it starts: speakFrom)
+        narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
+        this.showCaptions(position);
+      }
       if (this.tts ? this.ttsDone : this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
     /** The slide's own videos and sounds. */
@@ -331,7 +358,8 @@
       let guard = 0;
       while (clicksLeft() > 1 && guard++ < 60) goNext();
       const before = state.currentIndex;
-      goNext();
+      if (deck.classList.contains('is-video-export')) { const next = nextPlayedIndex(before); if (next >= 0) goToSlide(next); }   // (a video leaves break slides out)
+      else goNext();
       if (state.currentIndex === before) this.stop('narrated.done');
     },
     /** The browser refused to play the sound (no click before it): back to the Start screen. */

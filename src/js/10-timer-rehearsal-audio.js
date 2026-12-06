@@ -18,6 +18,7 @@
     asking: 0,            // counts the starts: a microphone request that answers after its rehearsal ended is dropped
     pending: null,        // where the rehearsal was while the microphone was being asked for: the first cue
     finishing: new Set(), // ids of recordings that are being finished (their sound is put together): not touched by a clean-up
+    saving: Promise.resolve(''),   // the last recording being stored: what to tell when it is done
     leaving: false,       // the page is being left (pagehide): what is stored so far is kept and marked partial
     dbPromise: null,
     player: null,         // the one sound element, kept between the redraws of the report
@@ -99,18 +100,19 @@
         this.journal(recording);   // (the last cues; the pieces already stored are the recording)
       }
       this.finishing.add(recording.id);
-      finished.then(() => this.store(recording, ms)).finally(() => this.finishing.delete(recording.id));
+      this.saving = finished.then(() => this.store(recording, ms)).finally(() => this.finishing.delete(recording.id));   // (its words: the rehearsal's own message says them)
       return recording.id;
     },
-    /** Puts a finished recording together and writes it to this browser's store (its pieces then go); one that holds no sound is dropped, with the id a rehearsal noted. */
+    /** Puts a finished recording together and writes it to this browser's store (its pieces then go); one that holds no sound is dropped, with the id a rehearsal noted.
+        Returns what to tell ('' for nothing). */
     async store(recording, ms) {
       await recording.writes;
       recording.done = true;
       const blob = new Blob(recording.chunks, { type: recording.mime || 'audio/webm' });
-      if (!blob.size) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); return; }
+      if (!blob.size) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); return ''; }
       const done = await this.ask('readwrite', store => store.put({ id: recording.id, at: recording.at, ms, size: blob.size, mime: blob.type, cues: recording.cues, blob, partial: false, updated: Date.now() }));
       if (done) await this.dropChunks(recording.id); else { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); }
-      showToast(done ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage'));
+      return done ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage');
     },
     /** Deletes the stored pieces of a recording. */
     dropChunks(id) { return this.ask('readwrite', store => store.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks'); },

@@ -1,5 +1,5 @@
 //@ Section 20e: videoExport, File › Export as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file.
-//@ uses: editor, editorCanvas, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextSlideIndex, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatDuration, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface)
+//@ uses: editor, editorCanvas, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface)
 //@ where: editor-only
   /* ---- Export as video (round 53A) ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
@@ -93,7 +93,7 @@
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('video.title'), { icon: 'video' });
       const grid = dialog.querySelector('.editor-template-grid');
-      const narrated = editor.modelScenes().some(scene => scene.hasAttribute('data-narration'));
+      const narrated = narratedPlay.hasAny(editor.modelScenes());
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
@@ -103,7 +103,7 @@
         '<div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), pace = box.querySelector('.vid-pace');
       const go = box.querySelector('.vid-go'), estimate = box.querySelector('.vid-estimate');
-      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro');
+      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes()) ? ' ' + ui('video.spokenNotRecorded') : '');
       box.querySelector('.vid-size-label').textContent = ui('video.size');
       box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.vid-limits').textContent = ui('video.limits');
@@ -122,9 +122,9 @@
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).map(videoSlideInfo);
+        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(videoSlideInfo);
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total;
-        estimate.textContent = ui('video.estimate', { length: formatDuration(total * 1000), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
+        estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
       };
       [size, format, pace].forEach(field => { if (field) field.addEventListener('change', update); });
       update();
@@ -194,7 +194,7 @@
       box.setAttribute('aria-label', ui('video.title'));
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const texts = {
-        start: [shownTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height })],
+        start: [shownTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
         denied: [ui('video.deniedTitle'), ui('video.denied')],
         wrongSurface: [ui('video.deniedTitle'), ui('video.wrongSurface')],
         unsupported: [ui('video.unsupportedTitle'), ui('video.unsupported')],
@@ -279,7 +279,7 @@
       this.phase = 'recording';
       this.startedAt = performance.now();
       const order = [];
-      for (let index = firstSlideOfTalk(), guard = 0; index >= 0 && guard <= scenes.length; index = nextSlideIndex(index), guard++) order.push(videoSlideInfo(scenes[index]));
+      for (let index = firstSlideOfTalk(), guard = 0; index >= 0 && guard <= scenes.length; index = nextPlayedIndex(index), guard++) order.push(videoSlideInfo(scenes[index]));
       this.timeline = videoTimeline(order, videoPace(this.options.pace, this.narrated));
       this.showBar();
       this.timer = setInterval(() => runSafely('video export', () => this.tick()), 50);
@@ -323,8 +323,8 @@
       if (seconds < this.plan.length) return;
       let guard = 0;
       while (clicksLeft() > 1 && guard++ < 60) goNext(true);
-      const before = state.currentIndex;
-      if (nextSlideIndex(before) >= 0) goNext(true);
+      const before = state.currentIndex, next = nextPlayedIndex(before);   // (break slides left out)
+      if (next >= 0) goToSlide(next);
       if (state.currentIndex === before) this.end(this.TAIL_MS);
       else this.enterSlide();
     },
@@ -360,7 +360,7 @@
       this.chunks = [];
       this.fileName = exportFileName('video', this.choice.extension);
       downloadFile(this.fileName, this.blob, this.blob.type);
-      const words = [ui('video.done', { name: this.fileName, mb: (this.blob.size / 1e6).toFixed(1), length: formatDuration(seconds * 1000) })];
+      const words = [ui('video.done', { name: this.fileName, mb: (this.blob.size / 1e6).toFixed(1), length: formatMinutesSeconds(seconds) })];
       if (!this.choice.asked) words.push(ui('video.otherFormat', { format: this.choice.extension.toUpperCase() }));
       if (this.reason) words.push(ui(this.reason));
       this.showCard('done', words.join(' '));
@@ -399,7 +399,7 @@
       if (this.phase !== 'recording' && this.phase !== 'ending') return;
       const total = (this.timeline ? this.timeline.total : 0) + (this.LEAD_MS + this.TAIL_MS) / 1000;
       const passed = (performance.now() - this.startedAt) / 1000, share = this.phase === 'ending' ? 1 : Math.min(.99, total ? passed / total : 0);
-      const left = formatDuration(Math.max(0, total - passed) * 1000), percent = Math.round(share * 100);
+      const left = formatMinutesSeconds(Math.max(0, total - passed)), percent = Math.round(share * 100);
       document.title = ui(document.hidden ? 'video.titleHidden' : 'video.titleRecording', { percent, left });
       if (!this.bar) return;
       this.bar.style.setProperty('--done', percent + '%');

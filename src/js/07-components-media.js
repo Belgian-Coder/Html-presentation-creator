@@ -11,11 +11,13 @@
     return { time, countdown: timer.querySelector('.break-countdown'), minutes: Math.max(0, parseFloat(time && time.getAttribute('data-minutes')) || 0) };
   }
 
-  /** Starts (or goes on with) a break timer: keeps its end time (also one that is over, with `keepEnded`), tells the audience window, writes "Back at" and counts down each second. */
+  /** Starts (or goes on with) a break timer: keeps its end time (also one that is over, with `keepEnded`), tells the audience window, writes "Back at" and counts down each second.
+      A show that plays by itself (playsByItself, section 16) shows it still: nobody is there to start the break. */
   function startBreakTimer(timer, scene, keepEnded) {
     const { time, countdown, minutes } = breakTimerParts(timer);
     if (!time || !countdown) return;
     clearTimeout(timer.breakTick);   // one countdown per timer, also when it is started again
+    if (playsByItself()) { stillBreakTimer(timer); return; }
     if (!timer.breakEndsAt || (timer.breakEndsAt <= Date.now() && !keepEnded) || timer.breakMinutes !== minutes) {
       // whole seconds, so both windows (which start the slide together) count the same
       timer.breakEndsAt = Math.ceil((Date.now() + minutes * 60000) / 1000) * 1000;

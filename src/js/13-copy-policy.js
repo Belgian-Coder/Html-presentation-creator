@@ -56,7 +56,7 @@
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
        notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
-     A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
+     A row: [destinations that drop it, kind, what, only on (a selector, 'attr' rows)]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
@@ -69,6 +69,7 @@
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
     ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
+    ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
@@ -101,10 +102,10 @@
   /** Takes everything COPY_POLICY lists for these destinations out of `copy`. */
   function applyCopyPolicy(copy, destinations) {
     const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)];
-    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what]) => {
+    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what, only = '']) => {
       const list = what.split(' ');
       const inAll = selector => scopes().flatMap(scope => Array.from(scope.querySelectorAll(selector)));   // (the layouts a copy keeps are part of it: the policy reaches into them too)
-      if (kind === 'attr') inAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
+      if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
       else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else if (kind === 'remove') inAll(what).forEach(element => element.remove());
       else {

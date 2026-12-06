@@ -43,9 +43,9 @@ class El {
   }
   all() { return this.children.filter(child => child.tag).flatMap(child => [child, ...child.all()]); }
   matches(selector) {
-    const [, tag, id, cls, attr, value] = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(selector.trim());
+    const [, tag, id, cls, attrs] = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?((?:\[[\w-]+(?:="[^"]*")?\])*)$/.exec(selector.trim());
     return (!tag || this.tag === tag) && (!id || this.getAttribute('id') === id) && (!cls || (this.getAttribute('class') || '').split(' ').includes(cls)) &&
-      (!attr || (value === undefined ? this.hasAttribute(attr) : this.getAttribute(attr) === value));
+      [...attrs.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, attr, value]) => value === undefined ? this.hasAttribute(attr) : this.getAttribute(attr) === value);
   }
   querySelectorAll(selectors) { const list = selectors.split(','); return this.all().filter(element => list.some(selector => element.matches(selector))); }
   querySelector(selectors) { return this.querySelectorAll(selectors)[0] || null; }

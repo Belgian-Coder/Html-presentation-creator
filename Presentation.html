@@ -3760,6 +3760,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* booth mode: no controls and no mouse cursor while the deck plays by itself */
 .deck.is-booth .controls { opacity: 0 !important; pointer-events: none !important; }
 .deck.is-booth:not(.is-presenter) { cursor: none; }   /* the presenter view keeps its pointer, to stop it */
+.deck.is-kiosk :is(#btnEditor, #btnPresenter, #btnSettings) { display: none; }   /* a kiosk (?booth=): visitors never reach the editor, the presenter view or the settings */
 
 /* live captions: a bar at the bottom of the slide (inside the stage, so it scales with it) */
 .live-captions { position: absolute; left: 50%; bottom: 46px; z-index: 7; max-width: 1360px; transform: translateX(-50%); padding: 12px 26px; border-radius: 16px;
@@ -5007,6 +5008,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-recordings button:hover { border-color: var(--color-accent); }
 .rehearsal-voice-note { font-size: .8rem; color: var(--color-text-muted); }
 .presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
+/* the REC pill by the presenter timer while the voice is recorded (round 170): a press stops the rehearsal */
+.presenter-rec { align-self: center; padding: 3px 10px; border: 1px solid var(--color-rose); border-radius: 999px; background: transparent; color: var(--color-rose); font: 700 .85rem/1.2 var(--font-mono); white-space: nowrap; cursor: pointer; }
+.presenter-rec[hidden] { display: none; }
+.presenter-rec::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: .02em; animation: rehearse-dot 1.6s ease-out infinite; }
 .presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; box-shadow: 0 0 0 calc(var(--level, 0) * 6px) color-mix(in srgb, var(--color-rose) 40%, transparent); }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
 .settings-card button:disabled { opacity: var(--disabled-opacity); cursor: default; border-color: var(--color-line); }
@@ -11397,6 +11402,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.voiceNoMic": "The microphone could not be used. The rehearsal goes on without your voice.",
   "rehearse.voiceNoRecorder": "This browser cannot record sound. The rehearsal goes on without your voice.",
   "rehearse.voiceSaved": "Your voice was kept: {length}, {size}.",
+  "rehearse.recPill": "REC {time}",
+  "rehearse.recStop": "Your voice is being recorded. Press to stop the rehearsal.",
   "rehearse.hear": "Hear what you said here",
   "rehearse.hearButton": "Hear",
   "rehearse.hearRun": "Hear what you said here in the run of {when}",
@@ -15159,6 +15166,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "pictures.tooBig": "The zip file would be larger than 4 GB: save fewer slides, or a smaller size.",
   "video.title": "Export as video",
   "video.intro": "The talk plays by itself in a new tab and is recorded there: each slide shows its clicks spread over its planned time (or the pace below). It is a real recording, so it takes as long as the talk.",
+  "video.spokenNotRecorded": "Spoken (computer) narration is not in the video: the browser's voice is not part of the tab's sound. Record a narration to have a voice.",
   "video.introNarrated": "The talk plays with your narration in a new tab and is recorded there, voice included: the clicks come at their narration times. It is a real recording, so it takes as long as the talk.",
   "video.size": "Size",
   "video.sizeOption": "{height}p (about {mb} MB a minute)",
@@ -16954,7 +16962,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.recMissing": "Die opname is niet meer beschikbaar.",
 "rehearse.recNoStorage": "Deze browser kan geen opnames bewaren.",
 "rehearse.recPartial": "onvolledig (de pagina werd gesloten tijdens de opname)",
+"rehearse.recPill": "REC {time}",
 "rehearse.recPlay": "Afspelen",
+"rehearse.recStop": "Je stem wordt opgenomen. Druk om de repetitie te stoppen.",
 "rehearse.recTitle": "Stemopnames",
 "rehearse.recTotal": "{count} opnames in deze browser gebruiken {size}.",
 "rehearse.recTotalOne": "1 opname in deze browser gebruikt {size}.",
@@ -18374,7 +18384,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.recMissing": "Cet enregistrement n’est plus disponible.",
 "rehearse.recNoStorage": "Ce navigateur ne peut pas stocker d’enregistrements.",
 "rehearse.recPartial": "partiel (la page a été fermée pendant l’enregistrement)",
+"rehearse.recPill": "REC {time}",
 "rehearse.recPlay": "Lire",
+"rehearse.recStop": "Votre voix est enregistrée. Appuyez pour arrêter la répétition.",
 "rehearse.recTitle": "Enregistrements vocaux",
 "rehearse.recTotal": "{count} enregistrements dans ce navigateur occupent {size}.",
 "rehearse.recTotalOne": "1 enregistrement dans ce navigateur occupe {size}.",
@@ -22745,11 +22757,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { time, countdown: timer.querySelector('.break-countdown'), minutes: Math.max(0, parseFloat(time && time.getAttribute('data-minutes')) || 0) };
   }
 
-  /** Starts (or goes on with) a break timer: keeps its end time (also one that is over, with `keepEnded`), tells the audience window, writes "Back at" and counts down each second. */
+  /** Starts (or goes on with) a break timer: keeps its end time (also one that is over, with `keepEnded`), tells the audience window, writes "Back at" and counts down each second.
+      A show that plays by itself (playsByItself, section 16) shows it still: nobody is there to start the break. */
   function startBreakTimer(timer, scene, keepEnded) {
     const { time, countdown, minutes } = breakTimerParts(timer);
     if (!time || !countdown) return;
     clearTimeout(timer.breakTick);   // one countdown per timer, also when it is started again
+    if (playsByItself()) { stillBreakTimer(timer); return; }
     if (!timer.breakEndsAt || (timer.breakEndsAt <= Date.now() && !keepEnded) || timer.breakMinutes !== minutes) {
       // whole seconds, so both windows (which start the slide together) count the same
       timer.breakEndsAt = Math.ceil((Date.now() + minutes * 60000) / 1000) * 1000;
@@ -33293,7 +33307,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.rehearsing) {
         this.rehearsing = false;
         const kept = this.stop();
-        showToast(kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort'), null, kept ? { label: ui('rehearse.seeReport'), run: () => { settingsPanel.open(); const tab = byId('settingsNav').querySelector('[data-group="time"]'); if (tab) tab.click(); } } : null);
+        const text = kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
+        const report = kept ? { label: ui('rehearse.seeReport'), run: () => { settingsPanel.open(); const tab = byId('settingsNav').querySelector('[data-group="time"]'); if (tab) tab.click(); } } : null;
+        this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)
@@ -33315,6 +33331,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('aria-pressed', String(this.rehearsing));
       const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal, round 33B)
       if (voice) { voice.setAttribute('aria-pressed', String(rehearsalAudio.wanted())); voice.classList.toggle('is-recording', !!rehearsalAudio.current); }
+      this.renderRec();
+    },
+    /** The "REC 0:12" pill by the presenter timer while the voice is recorded (a press stops the rehearsal). */
+    renderRec() {
+      const pill = presenter.panel && presenter.panel.querySelector('.presenter-rec'), recording = rehearsalAudio.current;
+      if (!pill) return;
+      pill.hidden = !recording;
+      if (recording) pill.textContent = ui('rehearse.recPill', { time: formatMinutesSeconds((performance.now() - recording.started) / 1000) });
     },
     /** The presenter view opened: a run is recorded when you said yes once. */
     onPresenterOpen() {
@@ -33324,12 +33348,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The presenter view closes (or the page is left): the run so far is kept. */
     onPresenterClose() {
       this.rehearsing = false;
-      this.stop();
+      this.voiceSaid(this.stop()).then(voice => { if (voice) showToast(voice); });
     },
+    /** What the voice recording of a kept run (`kept`) says once it is stored ('' without one). */
+    voiceSaid(kept) { return kept && kept.audio ? rehearsalAudio.saving : Promise.resolve(''); },
     /** The presenter timer is reset (`reset` does it): the run so far is kept first, then a new one starts. */
     onTimerReset(reset) {
       const kind = this.run && this.run.kind;
-      this.stop();
+      this.voiceSaid(this.stop()).then(voice => { if (voice) showToast(voice); });
       reset();
       if (kind) this.start(kind);
     },
@@ -33653,6 +33679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     asking: 0,            // counts the starts: a microphone request that answers after its rehearsal ended is dropped
     pending: null,        // where the rehearsal was while the microphone was being asked for: the first cue
     finishing: new Set(), // ids of recordings that are being finished (their sound is put together): not touched by a clean-up
+    saving: Promise.resolve(''),   // the last recording being stored: what to tell when it is done
     leaving: false,       // the page is being left (pagehide): what is stored so far is kept and marked partial
     dbPromise: null,
     player: null,         // the one sound element, kept between the redraws of the report
@@ -33734,18 +33761,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.journal(recording);   // (the last cues; the pieces already stored are the recording)
       }
       this.finishing.add(recording.id);
-      finished.then(() => this.store(recording, ms)).finally(() => this.finishing.delete(recording.id));
+      this.saving = finished.then(() => this.store(recording, ms)).finally(() => this.finishing.delete(recording.id));   // (its words: the rehearsal's own message says them)
       return recording.id;
     },
-    /** Puts a finished recording together and writes it to this browser's store (its pieces then go); one that holds no sound is dropped, with the id a rehearsal noted. */
+    /** Puts a finished recording together and writes it to this browser's store (its pieces then go); one that holds no sound is dropped, with the id a rehearsal noted.
+        Returns what to tell ('' for nothing). */
     async store(recording, ms) {
       await recording.writes;
       recording.done = true;
       const blob = new Blob(recording.chunks, { type: recording.mime || 'audio/webm' });
-      if (!blob.size) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); return; }
+      if (!blob.size) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); return ''; }
       const done = await this.ask('readwrite', store => store.put({ id: recording.id, at: recording.at, ms, size: blob.size, mime: blob.type, cues: recording.cues, blob, partial: false, updated: Date.now() }));
       if (done) await this.dropChunks(recording.id); else { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); }
-      showToast(done ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage'));
+      return done ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage');
     },
     /** Deletes the stored pieces of a recording. */
     dropChunks(id) { return this.ask('readwrite', store => store.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks'); },
@@ -35167,6 +35195,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenter.refreshTimer = setInterval(() => {
       panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
       panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
+      rehearsals.renderRec();
       audienceConnection.ping();
       updatePresenterView();
     }, CONFIG.presenter.refreshMs);
@@ -35183,6 +35212,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       '<div class="presenter-main"></div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
+          '<button type="button" class="presenter-rec" hidden data-ui-title="rehearse.recStop" data-ui-aria-label="rehearse.recStop"></button>' +   // "REC 0:12" while the voice is recorded (rehearsals.renderRec)
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
         '<div class="presenter-pace"></div>' +
@@ -35367,6 +35397,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     presenterMore.setUp(panel);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
+    panel.querySelector('.presenter-rec').addEventListener('click', () => { if (rehearsals.rehearsing) rehearsals.toggle(); });   // (the REC pill stops the rehearsal)
   }
 
   /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
@@ -41273,7 +41304,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
        notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
-     A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
+     A row: [destinations that drop it, kind, what, only on (a selector, 'attr' rows)]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
@@ -41286,6 +41317,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
     ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
+    ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
@@ -41318,10 +41350,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Takes everything COPY_POLICY lists for these destinations out of `copy`. */
   function applyCopyPolicy(copy, destinations) {
     const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)];
-    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what]) => {
+    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what, only = '']) => {
       const list = what.split(' ');
       const inAll = selector => scopes().flatMap(scope => Array.from(scope.querySelectorAll(selector)));   // (the layouts a copy keeps are part of it: the policy reaches into them too)
-      if (kind === 'attr') inAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
+      if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
       else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else if (kind === 'remove') inAll(what).forEach(element => element.remove());
       else {
@@ -43013,6 +43045,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      =========================================================================== */
 
   /* ---- Booth mode ---- */
+  /** True for a break slide (its live countdown): a show that plays by itself leaves it out or shows it still. */
+  function isBreakSlide(scene) { return !!scene && !!scene.querySelector('.break-timer'); }
+  /** The slide after `index` in a show that plays by itself (booth mode, video export): break slides left out; -1 at the end. */
+  function nextPlayedIndex(index) {
+    let next = nextSlideIndex(index);
+    while (next >= 0 && isBreakSlide(scenes[next])) next = nextSlideIndex(next);
+    return next;
+  }
+  /** True while the slides play by themselves (booth mode, Play narrated, a narrated copy, a video export): a break timer shows still. */
+  function playsByItself() { return boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.classList.contains('is-video-export'); }
+
   const boothMode = {
     on: false,
     timer: null,
@@ -43045,36 +43088,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.classList.remove('is-booth');
       if (showMessage) showToast(ui('toast.boothStopped'));
     },
-    /** The next click comes after the slide time; clicks inside a slide (steps) come faster. */
-    planNext() {
+    /** The next click comes after the slide time (at least its narration's length); clicks inside a slide (steps) come faster. */
+    planNext(waiting) {
       clearTimeout(this.timer);
-      const hasClicksLeft = clicksLeft() > 1;
-      const delayMs = hasClicksLeft ? CONFIG.booth.stepSeconds * 1000 : this.settings().slideSeconds * 1000;
+      const scene = currentScene(), narration = parseFloat(scene.getAttribute('data-narration-length')) || 0;
+      const delayMs = waiting ? 1000 : clicksLeft() > 1 ? CONFIG.booth.stepSeconds * 1000 : Math.max(this.settings().slideSeconds, narration) * 1000;
       this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), delayMs);
     },
-    /** One step of booth mode: the next click or slide, from the end back to the first slide; then plans the next. */
+    /** One step of booth mode: the next click or slide (break slides left out), from the end back to the first slide; then plans the next.
+        A clip of the slide that still plays is waited for, a second at a time. */
     advance() {
       if (!this.on) return;
+      let waiting = false;
       try {
-        if (clicksLeft() <= 1 && nextSlideIndex(state.currentIndex) < 0) goToSlide(firstSlideOfTalk());   // the end: start again
-        else goNext(true);
+        waiting = narratedPlay.clipsOf(currentScene()).some(media => !media.paused && !media.ended && !media.loop);
+        if (waiting) return;
+        const next = nextPlayedIndex(state.currentIndex);
+        if (clicksLeft() > 1) goNext(true);
+        else goToSlide(next < 0 ? firstSlideOfTalk() : next);   // the end: start again
       } finally {
-        this.planNext();   // also after an error, so booth mode never stalls
+        this.planNext(waiting);   // also after an error, so booth mode never stalls
       }
     },
-    /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). */
+    /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). A kiosk (?booth=): the key that
+        stops it only pauses, E, P, S and Ctrl or Cmd keys never work (no editor, presenter view, settings or saving for visitors). */
     setUp() {
       let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
-      const stopOnInput = () => {
-        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
-        if (this.kiosk && !this.on) { clearTimeout(restart); restart = setTimeout(() => this.start(), CONFIG.booth.idleRestartSeconds * 1000); }
+      const stopOnInput = event => {
+        const pauses = this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs;
+        if (pauses) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
+        if (!this.kiosk) return;
+        if (event.type === 'keydown' && (pauses || event.ctrlKey || event.metaKey || ['editor', 'presenter', 'settings'].some(action => isKey(event, action)))) { event.preventDefault(); event.stopImmediatePropagation(); }
+        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
       };
-      ['keydown', 'pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
+      document.addEventListener('keydown', stopOnInput, true);
+      ['pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
       const fromAddress = new URLSearchParams(location.search).get('booth');
       if (fromAddress !== null && !sync.isAudience) {
         const seconds = parseInt(fromAddress, 10);
         if (Number.isFinite(seconds) && seconds > 0) this.saveSeconds(clamp(seconds, CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds));
         this.kiosk = true;
+        deck.classList.add('is-kiosk');   // (the bar's editor, presenter view and settings buttons are gone)
         this.start();
       }
     },
@@ -43125,8 +43179,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ttsToken: 0,
     ttsDone: false,
 
-    /** True when some slide has a narration. */
-    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide (of `list`: the editor's model, else the shown deck) has a narration, recorded or spoken. */
+    hasAny(list) { return (list || scenes).some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide has only a spoken (computer) narration: a video records no sound of it. */
+    hasSpoken(list) { return (list || scenes).some(scene => !scene.hasAttribute('data-narration') && scene.hasAttribute('data-narration-tts')); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -43217,6 +43273,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const sentence = this.tts[this.ttsAt];
           while (this.pressed < sentence.step && clicksLeft() > 1 && !(narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(scene))) this.pressStep();
           if (!this.captionsHidden) this.display(sentence.text);
+          narratedTranscript.speaking(scene, sentence.text);
         },
         onEnd: error => {
           if (this.scene !== scene || !this.tts) return;
@@ -43280,8 +43337,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.due >= this.pressed) this.pressStep();
         this.due++;
       }
-      narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
-      if (!this.tts) this.showCaptions(position);   // (a spoken narration shows each sentence as it starts)
+      if (!this.tts) {   // (a spoken narration shows each sentence and marks its line as it starts: speakFrom)
+        narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
+        this.showCaptions(position);
+      }
       if (this.tts ? this.ttsDone : this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
     /** The slide's own videos and sounds. */
@@ -43329,7 +43388,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let guard = 0;
       while (clicksLeft() > 1 && guard++ < 60) goNext();
       const before = state.currentIndex;
-      goNext();
+      if (deck.classList.contains('is-video-export')) { const next = nextPlayedIndex(before); if (next >= 0) goToSlide(next); }   // (a video leaves break slides out)
+      else goNext();
       if (state.currentIndex === before) this.stop('narrated.done');
     },
     /** The browser refused to play the sound (no click before it): back to the Start screen. */
@@ -43979,7 +44039,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const plan = narratedPlay.planOf(scene, length);
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
-      const baked = scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines)
+      const spoken = scene.hasAttribute('data-narration') ? null : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines; a recording wins over it)
+      const baked = scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
         : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
@@ -44004,15 +44065,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
         const sub = document.createElement('ul');
+        const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
           const row = document.createElement('li');
           const button = line.button = document.createElement('button');
           button.type = 'button';
           button.className = 'transcript-line';
           button.tabIndex = -1;
-          const time = document.createElement('time');   // (a line from the notes has no time: an empty one keeps the words in line)
-          if (line.start !== null) time.textContent = Math.floor(line.start / 60) + ':' + String(Math.floor(line.start % 60)).padStart(2, '0'); else time.setAttribute('aria-hidden', 'true');
-          button.appendChild(time);
+          if (timed) {
+            const time = document.createElement('time');   // (a line without a time among timed ones: an empty one keeps the words in line)
+            if (line.start !== null) time.textContent = formatMinutesSeconds(Math.floor(line.start)); else time.setAttribute('aria-hidden', 'true');
+            button.appendChild(time);
+          }
           const words = document.createElement('span');
           this.mark(words, line.text, query);
           button.appendChild(words);
@@ -44067,6 +44131,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let found = null;
       if (entry) entry.lines.forEach(line => { if (line.start !== null && line.start <= position + 0.02) found = line; });
       this.setCurrent(found);
+    },
+    /** A spoken narration began `text` on `scene` (its onSentence): the line that holds that sentence is the current one. */
+    speaking(scene, text) {
+      const entry = this.entries && this.entries.find(one => one.scene === scene), words = text.replace(/\s+/g, ' ').trim();
+      if (entry) this.setCurrent(entry.lines.find(line => line.text.includes(words)) || null);
     },
     /** Marks a line as the current one (aria-current) and keeps it in view. */
     setCurrent(line) {
@@ -54589,10 +54658,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         showToast(ui('editor.ttsAllDone', { count: slides.length }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
       });
     },
-    /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
+    /** The window closed (replaced: another window took its place): a take in progress is thrown away, as with Esc; the preview stops. */
     finish(replaced) {
       if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
-      if (this.state !== 'idle') { if (replaced || this.state === 'counting') this.discard(); else this.stop(); }
+      if (this.state !== 'idle') { const recording = this.state === 'recording'; this.discard(); if (recording && !replaced) showToast(ui('editor.narrationDiscarded')); }
       if (speech.speaking(this.ttsTest)) speech.stop();
       this.stopPlayer();
       this.box = null;
@@ -75245,7 +75314,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('video.title'), { icon: 'video' });
       const grid = dialog.querySelector('.editor-template-grid');
-      const narrated = editor.modelScenes().some(scene => scene.hasAttribute('data-narration'));
+      const narrated = narratedPlay.hasAny(editor.modelScenes());
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
@@ -75255,7 +75324,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), pace = box.querySelector('.vid-pace');
       const go = box.querySelector('.vid-go'), estimate = box.querySelector('.vid-estimate');
-      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro');
+      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes()) ? ' ' + ui('video.spokenNotRecorded') : '');
       box.querySelector('.vid-size-label').textContent = ui('video.size');
       box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.vid-limits').textContent = ui('video.limits');
@@ -75274,9 +75343,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).map(videoSlideInfo);
+        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(videoSlideInfo);
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total;
-        estimate.textContent = ui('video.estimate', { length: formatDuration(total * 1000), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
+        estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
       };
       [size, format, pace].forEach(field => { if (field) field.addEventListener('change', update); });
       update();
@@ -75346,7 +75415,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.setAttribute('aria-label', ui('video.title'));
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const texts = {
-        start: [shownTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height })],
+        start: [shownTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
         denied: [ui('video.deniedTitle'), ui('video.denied')],
         wrongSurface: [ui('video.deniedTitle'), ui('video.wrongSurface')],
         unsupported: [ui('video.unsupportedTitle'), ui('video.unsupported')],
@@ -75431,7 +75500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.phase = 'recording';
       this.startedAt = performance.now();
       const order = [];
-      for (let index = firstSlideOfTalk(), guard = 0; index >= 0 && guard <= scenes.length; index = nextSlideIndex(index), guard++) order.push(videoSlideInfo(scenes[index]));
+      for (let index = firstSlideOfTalk(), guard = 0; index >= 0 && guard <= scenes.length; index = nextPlayedIndex(index), guard++) order.push(videoSlideInfo(scenes[index]));
       this.timeline = videoTimeline(order, videoPace(this.options.pace, this.narrated));
       this.showBar();
       this.timer = setInterval(() => runSafely('video export', () => this.tick()), 50);
@@ -75475,8 +75544,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (seconds < this.plan.length) return;
       let guard = 0;
       while (clicksLeft() > 1 && guard++ < 60) goNext(true);
-      const before = state.currentIndex;
-      if (nextSlideIndex(before) >= 0) goNext(true);
+      const before = state.currentIndex, next = nextPlayedIndex(before);   // (break slides left out)
+      if (next >= 0) goToSlide(next);
       if (state.currentIndex === before) this.end(this.TAIL_MS);
       else this.enterSlide();
     },
@@ -75512,7 +75581,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.chunks = [];
       this.fileName = exportFileName('video', this.choice.extension);
       downloadFile(this.fileName, this.blob, this.blob.type);
-      const words = [ui('video.done', { name: this.fileName, mb: (this.blob.size / 1e6).toFixed(1), length: formatDuration(seconds * 1000) })];
+      const words = [ui('video.done', { name: this.fileName, mb: (this.blob.size / 1e6).toFixed(1), length: formatMinutesSeconds(seconds) })];
       if (!this.choice.asked) words.push(ui('video.otherFormat', { format: this.choice.extension.toUpperCase() }));
       if (this.reason) words.push(ui(this.reason));
       this.showCard('done', words.join(' '));
@@ -75551,7 +75620,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.phase !== 'recording' && this.phase !== 'ending') return;
       const total = (this.timeline ? this.timeline.total : 0) + (this.LEAD_MS + this.TAIL_MS) / 1000;
       const passed = (performance.now() - this.startedAt) / 1000, share = this.phase === 'ending' ? 1 : Math.min(.99, total ? passed / total : 0);
-      const left = formatDuration(Math.max(0, total - passed) * 1000), percent = Math.round(share * 100);
+      const left = formatMinutesSeconds(Math.max(0, total - passed)), percent = Math.round(share * 100);
       document.title = ui(document.hidden ? 'video.titleHidden' : 'video.titleRecording', { percent, left });
       if (!this.bar) return;
       this.bar.style.setProperty('--done', percent + '%');

@@ -74,7 +74,8 @@
         const plan = narratedPlay.planOf(scene, length);
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
-      const baked = scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines)
+      const spoken = scene.hasAttribute('data-narration') ? null : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines; a recording wins over it)
+      const baked = scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
         : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
@@ -99,15 +100,18 @@
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
         const sub = document.createElement('ul');
+        const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
           const row = document.createElement('li');
           const button = line.button = document.createElement('button');
           button.type = 'button';
           button.className = 'transcript-line';
           button.tabIndex = -1;
-          const time = document.createElement('time');   // (a line from the notes has no time: an empty one keeps the words in line)
-          if (line.start !== null) time.textContent = Math.floor(line.start / 60) + ':' + String(Math.floor(line.start % 60)).padStart(2, '0'); else time.setAttribute('aria-hidden', 'true');
-          button.appendChild(time);
+          if (timed) {
+            const time = document.createElement('time');   // (a line without a time among timed ones: an empty one keeps the words in line)
+            if (line.start !== null) time.textContent = formatMinutesSeconds(Math.floor(line.start)); else time.setAttribute('aria-hidden', 'true');
+            button.appendChild(time);
+          }
           const words = document.createElement('span');
           this.mark(words, line.text, query);
           button.appendChild(words);
@@ -162,6 +166,11 @@
       let found = null;
       if (entry) entry.lines.forEach(line => { if (line.start !== null && line.start <= position + 0.02) found = line; });
       this.setCurrent(found);
+    },
+    /** A spoken narration began `text` on `scene` (its onSentence): the line that holds that sentence is the current one. */
+    speaking(scene, text) {
+      const entry = this.entries && this.entries.find(one => one.scene === scene), words = text.replace(/\s+/g, ' ').trim();
+      if (entry) this.setCurrent(entry.lines.find(line => line.text.includes(words)) || null);
     },
     /** Marks a line as the current one (aria-current) and keeps it in view. */
     setCurrent(line) {

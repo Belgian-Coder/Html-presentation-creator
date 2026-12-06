@@ -139,7 +139,9 @@
       if (this.rehearsing) {
         this.rehearsing = false;
         const kept = this.stop();
-        showToast(kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort'), null, kept ? { label: ui('rehearse.seeReport'), run: () => { settingsPanel.open(); const tab = byId('settingsNav').querySelector('[data-group="time"]'); if (tab) tab.click(); } } : null);
+        const text = kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
+        const report = kept ? { label: ui('rehearse.seeReport'), run: () => { settingsPanel.open(); const tab = byId('settingsNav').querySelector('[data-group="time"]'); if (tab) tab.click(); } } : null;
+        this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)
@@ -161,6 +163,14 @@
       button.setAttribute('aria-pressed', String(this.rehearsing));
       const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal, round 33B)
       if (voice) { voice.setAttribute('aria-pressed', String(rehearsalAudio.wanted())); voice.classList.toggle('is-recording', !!rehearsalAudio.current); }
+      this.renderRec();
+    },
+    /** The "REC 0:12" pill by the presenter timer while the voice is recorded (a press stops the rehearsal). */
+    renderRec() {
+      const pill = presenter.panel && presenter.panel.querySelector('.presenter-rec'), recording = rehearsalAudio.current;
+      if (!pill) return;
+      pill.hidden = !recording;
+      if (recording) pill.textContent = ui('rehearse.recPill', { time: formatMinutesSeconds((performance.now() - recording.started) / 1000) });
     },
     /** The presenter view opened: a run is recorded when you said yes once. */
     onPresenterOpen() {
@@ -170,12 +180,14 @@
     /** The presenter view closes (or the page is left): the run so far is kept. */
     onPresenterClose() {
       this.rehearsing = false;
-      this.stop();
+      this.voiceSaid(this.stop()).then(voice => { if (voice) showToast(voice); });
     },
+    /** What the voice recording of a kept run (`kept`) says once it is stored ('' without one). */
+    voiceSaid(kept) { return kept && kept.audio ? rehearsalAudio.saving : Promise.resolve(''); },
     /** The presenter timer is reset (`reset` does it): the run so far is kept first, then a new one starts. */
     onTimerReset(reset) {
       const kind = this.run && this.run.kind;
-      this.stop();
+      this.voiceSaid(this.stop()).then(voice => { if (voice) showToast(voice); });
       reset();
       if (kind) this.start(kind);
     },

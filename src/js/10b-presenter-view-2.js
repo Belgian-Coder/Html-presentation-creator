@@ -30,6 +30,7 @@
     presenter.refreshTimer = setInterval(() => {
       panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
       panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());
+      rehearsals.renderRec();
       audienceConnection.ping();
       updatePresenterView();
     }, CONFIG.presenter.refreshMs);
@@ -46,6 +47,7 @@
       '<div class="presenter-main"></div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
+          '<button type="button" class="presenter-rec" hidden data-ui-title="rehearse.recStop" data-ui-aria-label="rehearse.recStop"></button>' +   // "REC 0:12" while the voice is recorded (rehearsals.renderRec)
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
         '<div class="presenter-pace"></div>' +
@@ -230,6 +232,7 @@
     });
     presenterMore.setUp(panel);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
+    panel.querySelector('.presenter-rec').addEventListener('click', () => { if (rehearsals.rehearsing) rehearsals.toggle(); });   // (the REC pill stops the rehearsal)
   }
 
   /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
