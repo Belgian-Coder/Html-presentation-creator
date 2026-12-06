@@ -20,8 +20,8 @@
       { translate: move(10) + ' ' + move(-7), rotate: (0.4 * strength) + 'deg', offset: .45 },
       { translate: move(-5) + ' ' + move(3), rotate: '0deg', offset: .7 },
       { translate: '0 0', rotate: '0deg' },
-    ], { duration: 340, easing: 'ease-out' }));
-    el._fx.anims.push(el.animate([{ filter: 'brightness(' + (1 + 0.5 * strength) + ')' }, { filter: 'none' }], { duration: 280, easing: 'ease-out' }));
+    ], { duration: 340, easing: CONFIG.ease.out }));
+    el._fx.anims.push(el.animate([{ filter: 'brightness(' + (1 + 0.5 * strength) + ')' }, { filter: 'none' }], { duration: 280, easing: CONFIG.ease.out }));
   }
   effects.push({
     name: 'kinetic',
@@ -195,11 +195,11 @@
       { transform: 'rotateX(0deg)', opacity: 1 },
       { transform: 'rotateX(-90deg)', opacity: 1, offset: .98 },
       { transform: 'rotateX(-90deg)', opacity: 0 },
-    ], { duration: half, easing: 'ease-in', fill: 'forwards' }));
+    ], { duration: half, easing: CONFIG.ease.in, fill: 'forwards' }));
     cell.anims.push(cell.flapBottom.element.animate([
       { transform: 'rotateX(90deg)' },
       { transform: 'rotateX(0deg)' },
-    ], { duration: half, delay: half, easing: 'ease-out', fill: 'both' }));
+    ], { duration: half, delay: half, easing: CONFIG.ease.out, fill: 'both' }));
     cell.shown = character;
   }
   /** The little clack when a letter lands. */
@@ -208,7 +208,7 @@
       { transform: 'translateY(0)' },
       { transform: 'translateY(3px) scaleY(.96)', offset: .4 },
       { transform: 'none' },
-    ], { duration: 160, delay: FLAP_STEP_MS, easing: 'ease-out' }));
+    ], { duration: 160, delay: FLAP_STEP_MS, easing: CONFIG.ease.out }));
   }
   /** Ends the run: every cell shows its letter and the timer is gone. */
   function flapFinish(el) {
@@ -297,10 +297,6 @@
     el._fx.anims = [];
   }
   /** The theme's easing curve (a CSS variable), or a plain one. */
-  function cloudEasing(name, fallback) {
-    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return value || fallback;
-  }
   effects.push({
     name: 'word-cloud',
     selector: '.fx-word-cloud',
@@ -315,7 +311,7 @@
       cloudStop(el);
       el.classList.add('is-shown');
       const seed = el.textContent.replace(/\s+/g, ' ').trim();
-      const ease = cloudEasing('--ease-out', 'ease-out');
+      const ease = CONFIG.ease.out;
       Array.from(el.querySelectorAll(':scope > li')).forEach((word, index) => {
         const random = number => seededRandom(seed + ':' + index + ':' + number);
         const flyMs = 750 + random(1) * 350;

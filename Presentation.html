@@ -620,13 +620,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-dot { fill: var(--color-teal); stroke: var(--color-background); stroke-width: 4; paint-order: stroke; }
 .chart-slice { stroke: var(--color-background); stroke-width: 4; transform-box: view-box; transform-origin: 200px 200px; }   /* a ring (data-chart="pie") */
 .chart-label.chart-legend { text-anchor: start; }
-.scene.is-visible .chart-slice { animation: rise-in .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
+.scene.is-visible .chart-slice { animation: rise-in .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * var(--reveal-stagger)); }
 .chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
 .chart-value.is-highlight { fill: var(--color-accent); }
 .chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
-.scene.is-visible .chart-bar { animation: chart-grow .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
-.scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
-.scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .7s + var(--i, 0) * 110ms); }
+.scene.is-visible .chart-bar { animation: chart-grow .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * var(--reveal-stagger)); }
+.scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * var(--reveal-stagger)); }
+.scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .98s + var(--i, 0) * var(--reveal-stagger)); }   /* (a number comes when its bar is 85 % grown: .3 s + 85 % of .8 s) */
 .scene.is-visible .chart-line { animation: chart-draw 1.2s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s); }
 .scene.is-visible :is(.chart-grid, .chart-axis, .chart-tick) { animation: chart-fade .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + var(--i, 0) * 70ms); }
 .scene.is-visible .chart-area { animation: chart-fade .9s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .9s); }
@@ -3627,7 +3627,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
 .controls .chapter-bar button.is-off-route { display: none; }
 :is(.slide-jump button, .estimate-table tr).is-off-route { opacity: .55; }
-.chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); transition: background var(--duration-fast) ease, height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) ease; }
+.chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); transition: background var(--duration-fast) var(--ease-out), height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 @media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
@@ -3710,7 +3710,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .talk-end { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--color-background); }
 .talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
 .talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; text-align: start; cursor: pointer;
-  transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 1.6s, scale 1.2s 1.6s, border-color 1.2s 1.6s, border-radius 1.2s 1.6s, background-color 1.2s 1.6s; }
+  transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 2.4s, scale 1.2s 2.4s, border-color 1.2s 2.4s, border-radius 1.2s 2.4s, background-color 1.2s 2.4s;
+  content-visibility: auto; contain: strict; will-change: opacity; }   /* (no long frames: a tile out of view is not drawn, each fades on its own layer, the lit one glows once the 2.4 s zoom is done) */
+.talk-end-tile.is-current { will-change: opacity, scale; }
 .talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .45; }
 .talk-end.is-open .talk-end-tile:not(.is-current):is(:hover, :focus-visible) { opacity: 1; transition-delay: 0s; }
 .talk-end.is-open .talk-end-tile.is-current { scale: 1.06; box-shadow: 0 0 0 1px var(--color-accent), 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
@@ -4839,7 +4841,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-menu button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
   .phone-menu .ic { width: 20px; height: 20px; flex: none; }
   .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
-  .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) ease; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out); }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current::before { width: min(18px, 100%); box-shadow: none; }
 }
 /* ===========================================================================
@@ -4874,7 +4876,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
    10. SETTINGS PANEL (gear button or S): theme, times, spotlight, export, print
    Colour pickers and the estimated time per slide. Saved in this browser.
    =========================================================================== */
-.settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(4px); user-select: text; -webkit-user-select: text; }
+.settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.62); user-select: text; -webkit-user-select: text; }
 /* the panel reads in any colours: its text and accent are the theme's, moved until they read on the card (js panelColors sets --panel-*);
    the previews of the theme (mini slide, font tiles) keep the theme's own (--theme-*, taken on the page root) */
 :root { --panel-text: var(--color-text); --panel-text-muted: var(--color-text-muted); --panel-accent: var(--color-accent); --panel-accent-text: var(--color-accent-text, var(--color-accent));
@@ -19242,6 +19244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      =========================================================================== */
   const CONFIG = {
     stage: { width: 1600, height: 900 },              // design size of a slide, in px
+    ease: { out: 'cubic-bezier(.2,.75,.2,1)', in: 'cubic-bezier(.5,0,.75,0)', inOut: 'cubic-bezier(.5,0,.2,1)' },   // the curves of css/base (--ease-out, --ease-in, --ease-in-out) for the script's own animations (element.animate)
     stepZoomLevel: 1.6, stepZoomMs: 900,             // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise); stepZoomMs: how long the glide takes (as in css/04)
     stepZoomMin: 1.1, stepZoomMax: 4,                // the least and most a data-zoom-in can magnify
     printWaitMs: 600,                                 // a copy opened for printing prints this long after its fonts are in
@@ -21279,14 +21282,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         element.textContent = countUpText(element, target);
         return;
       }
-      element.textContent = countUpText(element, from);
+      // the room of the end number is kept before the start number is written, and a shorter number is padded with figure spaces (as wide
+      // as a digit): neither the number nor anything beside it moves while it counts, nor while it waits for its click
+      const endText = countUpText(element, target), padded = value => countUpText(element, value).padStart(endText.length, '\u2007');
+      holdCountUpRoom(element, endText);
+      element.textContent = padded(from);
       if (waiting) { stopCountUp(element); return; }
       const run = stopCountUp(element);
       const duration = parseFloat(element.dataset.duration) > 0 ? parseFloat(element.dataset.duration) : CONFIG.countUp.durationMs;
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
       if (element.dataset.countStyle === 'roll' && !clipsTextBackground(element)) { rollCountUp(element, from, target, delay, duration, run); return; }
-      holdCountUpRoom(element, countUpText(element, target));
       let startTime = null;
 
       function tick(now) {
@@ -21294,11 +21300,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const progress = clamp((now - startTime - delay) / duration, 0, 1);
         const easedProgress = 1 - Math.pow(1 - progress, 3);   // ease out: fast first, slow at the end
         if (run !== element.countUpRun) return;                // a newer visit (or a changed number) owns this number
-        setPlainText(element, countUpText(element, from + (target - from) * easedProgress));
+        setPlainText(element, padded(from + (target - from) * easedProgress));
         if (progress < 1 && (element.closest('.scene') || scene).classList.contains('is-visible')) requestAnimationFrame(tick);
         else {
           holdCountUpRoom(element, '');
-          element.textContent = countUpText(element, target);
+          element.textContent = endText;
           if (progress >= 1) flashKeyFigure(element);
         }
       }
@@ -21354,6 +21360,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { duration: duration * (.7 + .3 * position / count), delay, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'both' }));
     Promise.all(animations.map(animation => animation.finished)).then(() => {
       if (run !== element.countUpRun) return;   // a newer visit (or a changed number) owns this number
+      holdCountUpRoom(element, '');
       element.textContent = endText;
       flashKeyFigure(element);
     }).catch(() => {});   // (cancelled: the element was rewritten)
@@ -21374,7 +21381,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { transform: 'none', boxShadow: `0 0 0 0 ${amber(0)}` },
       { transform: 'scale(1.045)', boxShadow: `0 0 0 3px ${amber(.65)}`, offset: .35 },
       { transform: 'none', boxShadow: `0 0 0 0 ${amber(0)}` },
-    ], { duration: 650, easing: 'ease-out' });
+    ], { duration: 650, easing: CONFIG.ease.out });
   }
 
   /* ===========================================================================
@@ -21677,6 +21684,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!Number.isFinite(target)) return;
       const waiting = target !== from && cueAccess.hidden(element);
       stopCountUp(element);
+      if (!waiting) holdCountUpRoom(element, '');   // (a count stopped half-way gives its room back)
       element.textContent = countUpText(element, waiting ? from : target);
     });
   }
@@ -22667,7 +22675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         avoid.push({ x: barX(i, s), y: Math.min(y, zeroY), w: barWidth, h: Math.abs(zeroY - y) });
         mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
         anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, axisText(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
-        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .4).toFixed(2) + 's');
+        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .68).toFixed(2) + 's');   // (its number when the bar is 85 % grown)
         const delta = s === chartDeltaSeries(setup) && setup.delta(i);
         if (delta) {
           const at = [barX(i, setup.lead) + barWidth / 2, yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)];
@@ -22755,7 +22763,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         avoid.push({ x, y, w: barWidth, h: barHeight });
         mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
         anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end, y + barHeight / 2, 'right') : null });
-        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + (i * stagger + .4).toFixed(2) + 's; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
+        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + (i * stagger + .68).toFixed(2) + 's; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
         if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
           const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);
           const box = chartLabelBox(figure, deltaTexts[i], 20, endOf(i, setup.lead) + room, rowOf(i, setup.lead) + barHeight / 2, 'right');
@@ -23927,6 +23935,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- An agenda card opens into its chapter (round 175) ----
+     A slide change with a named morph pair whose old part sits in an agenda card (.agenda-item): the new slide grows out of that card's
+     frame to the whole stage, over the old one, while the pair glides and the chapter title rises in as usual. Back to the agenda
+     closes the slide into its card. Calm or reduced motion: the slide's own transition. */
+  const cardOpening = {
+    durationMs: 600,
+    easing: 'cubic-bezier(.65,0,.35,1)',
+    /** The card a slide change opens from or closes into, from the morph pairs (slideMorph.plan): { card, opens }, or null. */
+    plan(morphPlan) {
+      if (!morphPlan || isCalmMotion()) return null;   // (reduced motion makes no plan)
+      for (const [i, j, rule] of morphPlan.pairs) {
+        const from = morphPlan.from[i].closest('.agenda-item'), to = morphPlan.to[j].closest('.agenda-item');
+        if (rule === 'name' && !from !== !to) return { card: from || to, opens: !!from };
+      }
+      return null;
+    },
+    /** Grows slide `scene` out of the card over `leaving` (opens), or shrinks `leaving` into the card over `scene`. */
+    play({ card, opens }, leaving, scene) {
+      if (!leaving) return;
+      const box = stageBoxOf(card), cardStyle = getComputedStyle(card);
+      const frame = 'inset(' + box.top + 'px ' + (CONFIG.stage.width - box.left - box.width) + 'px ' + (CONFIG.stage.height - box.top - box.height) + 'px ' + box.left + 'px round ' + cardStyle.borderTopLeftRadius + ')';
+      const small = { clipPath: frame, backgroundColor: cardStyle.backgroundColor };
+      const big = { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: getComputedStyle(scene).getPropertyValue('--color-background').trim() || cardStyle.backgroundColor };
+      const shown = { opacity: 1, visibility: 'visible', zIndex: 2 };
+      const timing = { duration: this.durationMs, easing: this.easing };
+      if (opens) {   // (the old slide stays under it until the frame fills the stage; then the frame gives way to the page's own background in 150 ms)
+        const grown = this.durationMs / (this.durationMs + 150);
+        scene.animate([{ ...shown, ...small, easing: this.easing }, { ...shown, ...big, offset: grown }, { ...shown, ...big, backgroundColor: 'transparent' }], { duration: this.durationMs + 150 });
+        leaving.animate([{ opacity: 1, visibility: 'visible' }, { opacity: 1, visibility: 'visible' }], { duration: this.durationMs });
+      } else {
+        leaving.animate([{ ...shown, ...big }, { ...shown, offset: .7 }, { ...shown, ...small, opacity: 0 }], timing);
+      }
+    },
+  };
+
   /** The box of an element in stage pixels, from the layout (not the animations). */
   function stageBoxOf(element) {
     let left = 0, top = 0, current = element;
@@ -23951,7 +23994,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      (without it: the middle); only the animation turns there, the element's own rotation keeps its middle.
      An element uses one with data-animation="pulse". The script turns the block into CSS @keyframes
      when the page opens (a <style id="deckAnimationStyles">), so the animations are plain CSS. */
-  const EASINGS = { linear: 'linear', ease: 'ease', 'ease-in': 'ease-in', 'ease-out': 'var(--ease-out)', 'ease-in-out': 'ease-in-out', elastic: 'var(--ease-elastic)' };
+  const EASINGS = { linear: 'linear', ease: 'ease', 'ease-in': 'var(--ease-in)', 'ease-out': 'var(--ease-out)', 'ease-in-out': 'var(--ease-in-out)', elastic: 'var(--ease-elastic)' };   // (the deck's own curves, css/base)
+  /** The easing of an animation (its name in EASINGS) as a value element.animate takes (no var()). */
+  function animationEasing(name) {
+    const css = EASINGS[name] || EASINGS['ease-out'], token = css.match(/^var\((--[\w-]+)\)$/);
+    return token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() || 'ease-out' : css;
+  }
   const KEYFRAME_DEFAULTS = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, blur: 0, scaleX: 1, scaleY: 1, skew: 0, brightness: 1, hue: 0 };   // brightness: × (1 = as it is), hue: a colour shift in degrees   // scaleX / scaleY: stretched (× the scale), skew: slanted (degrees)
   /** Easing of one segment (a keyframe's "ease"): named curves; springs (by how much they bounce); hold (jumps at the end). */
   const SEGMENT_EASINGS = { smooth: 'cubic-bezier(.4, 0, .2, 1)', 'ease-out': 'cubic-bezier(0, 0, .2, 1)', 'ease-in': 'cubic-bezier(.4, 0, 1, 1)', linear: 'linear',
@@ -26244,8 +26292,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { translate: move(10) + ' ' + move(-7), rotate: (0.4 * strength) + 'deg', offset: .45 },
       { translate: move(-5) + ' ' + move(3), rotate: '0deg', offset: .7 },
       { translate: '0 0', rotate: '0deg' },
-    ], { duration: 340, easing: 'ease-out' }));
-    el._fx.anims.push(el.animate([{ filter: 'brightness(' + (1 + 0.5 * strength) + ')' }, { filter: 'none' }], { duration: 280, easing: 'ease-out' }));
+    ], { duration: 340, easing: CONFIG.ease.out }));
+    el._fx.anims.push(el.animate([{ filter: 'brightness(' + (1 + 0.5 * strength) + ')' }, { filter: 'none' }], { duration: 280, easing: CONFIG.ease.out }));
   }
   effects.push({
     name: 'kinetic',
@@ -26419,11 +26467,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { transform: 'rotateX(0deg)', opacity: 1 },
       { transform: 'rotateX(-90deg)', opacity: 1, offset: .98 },
       { transform: 'rotateX(-90deg)', opacity: 0 },
-    ], { duration: half, easing: 'ease-in', fill: 'forwards' }));
+    ], { duration: half, easing: CONFIG.ease.in, fill: 'forwards' }));
     cell.anims.push(cell.flapBottom.element.animate([
       { transform: 'rotateX(90deg)' },
       { transform: 'rotateX(0deg)' },
-    ], { duration: half, delay: half, easing: 'ease-out', fill: 'both' }));
+    ], { duration: half, delay: half, easing: CONFIG.ease.out, fill: 'both' }));
     cell.shown = character;
   }
   /** The little clack when a letter lands. */
@@ -26432,7 +26480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { transform: 'translateY(0)' },
       { transform: 'translateY(3px) scaleY(.96)', offset: .4 },
       { transform: 'none' },
-    ], { duration: 160, delay: FLAP_STEP_MS, easing: 'ease-out' }));
+    ], { duration: 160, delay: FLAP_STEP_MS, easing: CONFIG.ease.out }));
   }
   /** Ends the run: every cell shows its letter and the timer is gone. */
   function flapFinish(el) {
@@ -26521,10 +26569,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     el._fx.anims = [];
   }
   /** The theme's easing curve (a CSS variable), or a plain one. */
-  function cloudEasing(name, fallback) {
-    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return value || fallback;
-  }
   effects.push({
     name: 'word-cloud',
     selector: '.fx-word-cloud',
@@ -26539,7 +26583,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       cloudStop(el);
       el.classList.add('is-shown');
       const seed = el.textContent.replace(/\s+/g, ' ').trim();
-      const ease = cloudEasing('--ease-out', 'ease-out');
+      const ease = CONFIG.ease.out;
       Array.from(el.querySelectorAll(':scope > li')).forEach((word, index) => {
         const random = number => seededRandom(seed + ':' + index + ':' + number);
         const flyMs = 750 + random(1) * 350;
@@ -31721,7 +31765,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
     const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index)), null);
-    const transition = pickTransition(index, morphPlan);
+    const opening = runSafely('morph', () => cardOpening.plan(morphPlan), null);   // an agenda card that opens into its chapter, or closes again (section 7)
+    const transition = opening ? 'none' : pickTransition(index, morphPlan);
     const morphPlaces = runSafely('morph', () => slideMorph.capture(morphPlan, transition === 'morph'), null);   // parts that glide (section 7): measured once
     stage.dataset.transition = transition;
     if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
@@ -31755,6 +31800,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
     narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
+    if (opening) runSafely('morph', () => cardOpening.play(opening, leaving, scene));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
     screenReader.slide(scene, index);   // (title and place, said once)
@@ -42300,6 +42346,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     estimateTitles: [],   // the slide title next to each time field
 
     isOpen() { return !this.element.hidden; },
+    /** Lays the panel out once, unseen, in an idle moment after start-up: the first opening then plays without long frames. */
+    warmUp() {
+      whenIdle(() => {
+        if (!this.element.hidden) return;
+        this.render();
+        Object.assign(this.element.style, { visibility: 'hidden', transition: 'none' });   // (no exit transition: it is gone again at once)
+        this.element.hidden = false;
+        void this.element.offsetWidth;
+        this.element.hidden = true;
+        void this.element.offsetWidth;
+        this.element.removeAttribute('style');
+      });
+    },
     open() { authorWindow.open(this, () => this.show()); },
     /** Shows the panel (open: in English when the editor opened it). */
     show() {
@@ -58433,32 +58492,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const INLINE_TAGS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'SMALL', 'BR', 'SUP', 'SUB', 'MARK', 'CODE', 'A', 'S', 'U']);
 
-  /** Ready-made animations; choosing one copies it into the ANIMATIONS block, where it can be changed. */
+  const ENTER_DELAY = 220;   // (a preset with the slide starts with the slide's own items: --scene-enter-delay of css/base)
+  /** Ready-made animations; choosing one copies it into the ANIMATIONS block, where it can be changed. Their easings are the deck's own (EASINGS). */
   const ANIMATION_PRESETS = {
-    'pop-in': { trigger: 'slide', duration: 650, delay: 300, easing: 'elastic', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.6 }, { at: 100, opacity: 1, scale: 1 }] },
+    'pop-in': { trigger: 'slide', duration: 650, delay: ENTER_DELAY, easing: 'elastic', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.6 }, { at: 100, opacity: 1, scale: 1 }] },
     'fade-out': { trigger: 'click', duration: 600, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1 }, { at: 100, opacity: 0 }] },
     'sink-out': { trigger: 'click', duration: 700, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, y: 0 }, { at: 100, opacity: 0, y: 60 }] },
     'zoom-out': { trigger: 'click', duration: 600, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, scale: 1 }, { at: 100, opacity: 0, scale: 0.6 }] },
     'wobble': { trigger: 'click', duration: 800, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0, rotate: 0 }, { at: 25, rotate: -6 }, { at: 50, rotate: 5 }, { at: 75, rotate: -3 }, { at: 100, rotate: 0 }] },
-    'fade-in': { trigger: 'slide', duration: 800, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0 }, { at: 100, opacity: 1 }] },
-    'rise': { trigger: 'slide', duration: 800, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, y: 40 }, { at: 100, opacity: 1, y: 0 }] },
-    'zoom-in': { trigger: 'slide', duration: 900, delay: 300, easing: 'elastic', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.5 }, { at: 100, opacity: 1, scale: 1 }] },
-    'slide-from-left': { trigger: 'slide', duration: 800, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, x: -240 }, { at: 100, opacity: 1, x: 0 }] },
-    'slide-from-right': { trigger: 'slide', duration: 800, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, x: 240 }, { at: 100, opacity: 1, x: 0 }] },
-    'spin-in': { trigger: 'slide', duration: 1000, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.3, rotate: -180 }, { at: 100, opacity: 1, scale: 1, rotate: 0 }] },
-    'bounce-in': { trigger: 'slide', duration: 1100, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, y: -160 }, { at: 60, opacity: 1, y: 14 }, { at: 80, y: -6 }, { at: 100, y: 0 }] },
-    'blur-in': { trigger: 'slide', duration: 900, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, blur: 18 }, { at: 100, opacity: 1, blur: 0 }] },
+    'fade-in': { trigger: 'slide', duration: 800, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0 }, { at: 100, opacity: 1 }] },
+    'rise': { trigger: 'slide', duration: 800, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, y: 40 }, { at: 100, opacity: 1, y: 0 }] },
+    'zoom-in': { trigger: 'slide', duration: 900, delay: ENTER_DELAY, easing: 'elastic', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.5 }, { at: 100, opacity: 1, scale: 1 }] },
+    'slide-from-left': { trigger: 'slide', duration: 800, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, x: -240 }, { at: 100, opacity: 1, x: 0 }] },
+    'slide-from-right': { trigger: 'slide', duration: 800, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, x: 240 }, { at: 100, opacity: 1, x: 0 }] },
+    'spin-in': { trigger: 'slide', duration: 1000, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.3, rotate: -180 }, { at: 100, opacity: 1, scale: 1, rotate: 0 }] },
+    'bounce-in': { trigger: 'slide', duration: 1100, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, y: -160 }, { at: 60, opacity: 1, y: 14 }, { at: 80, y: -6 }, { at: 100, y: 0 }] },
+    'blur-in': { trigger: 'slide', duration: 900, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, blur: 18 }, { at: 100, opacity: 1, blur: 0 }] },
     'pulse': { trigger: 'slide', duration: 1400, delay: 0, easing: 'ease-in-out', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, scale: 1 }, { at: 50, scale: 1.06 }, { at: 100, scale: 1 }] },
     // orbit: a small circle around where it is, over and over · rock: tilts to and fro · blink: fades out a little and back
     'orbit': { trigger: 'slide', duration: 3200, delay: 0, easing: 'linear', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, x: 0, y: 0 }, { at: 13, x: 17, y: 7 }, { at: 25, x: 24, y: 24 }, { at: 38, x: 17, y: 41 }, { at: 50, x: 0, y: 48 }, { at: 63, x: -17, y: 41 }, { at: 75, x: -24, y: 24 }, { at: 88, x: -17, y: 7 }, { at: 100, x: 0, y: 0 }] },
     'rock': { trigger: 'slide', duration: 2400, delay: 0, easing: 'ease-in-out', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, rotate: 0 }, { at: 25, rotate: -6 }, { at: 75, rotate: 6 }, { at: 100, rotate: 0 }] },
     'blink': { trigger: 'slide', duration: 1600, delay: 0, easing: 'ease-in-out', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, opacity: 1 }, { at: 50, opacity: 0.25 }, { at: 100, opacity: 1 }] },
     'float': { trigger: 'slide', duration: 3000, delay: 0, easing: 'ease-in-out', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, y: 0 }, { at: 50, y: -14 }, { at: 100, y: 0 }] },
-    'grow-right': { trigger: 'slide', duration: 900, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, origin: 'left center', keyframes: [{ at: 0, opacity: 0, scaleX: 0 }, { at: 30, opacity: 1, scaleX: 0.3 }, { at: 100, opacity: 1, scaleX: 1 }] },   // out of its left side
-    'swing': { trigger: 'slide', duration: 1400, delay: 300, easing: 'ease-in-out', repeat: 1, alternate: false, origin: 'center top', keyframes: [{ at: 0, rotate: 0 }, { at: 20, rotate: 14 }, { at: 40, rotate: -10 }, { at: 60, rotate: 6 }, { at: 80, rotate: -3 }, { at: 100, rotate: 0 }] },   // hanging from its top
-    'flash': { trigger: 'slide', duration: 900, delay: 300, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0, brightness: 1 }, { at: 25, brightness: 2.2 }, { at: 50, brightness: 1 }, { at: 75, brightness: 2.2 }, { at: 100, brightness: 1 }] },   // lights up twice
-    'unfold': { trigger: 'slide', duration: 800, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, origin: 'center top', keyframes: [{ at: 0, opacity: 0, scaleY: 0 }, { at: 40, opacity: 1, scaleY: 0.4 }, { at: 100, opacity: 1, scaleY: 1 }] },   // folds open from its top
-    'swing-in': { trigger: 'slide', duration: 1100, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, origin: 'center top', keyframes: [{ at: 0, opacity: 0, rotate: -40 }, { at: 40, opacity: 1, rotate: 18 }, { at: 65, rotate: -8 }, { at: 85, rotate: 3 }, { at: 100, opacity: 1, rotate: 0 }] },
+    'grow-right': { trigger: 'slide', duration: 900, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, origin: 'left center', keyframes: [{ at: 0, opacity: 0, scaleX: 0 }, { at: 30, opacity: 1, scaleX: 0.3 }, { at: 100, opacity: 1, scaleX: 1 }] },   // out of its left side
+    'swing': { trigger: 'slide', duration: 1400, delay: ENTER_DELAY, easing: 'ease-in-out', repeat: 1, alternate: false, origin: 'center top', keyframes: [{ at: 0, rotate: 0 }, { at: 20, rotate: 14 }, { at: 40, rotate: -10 }, { at: 60, rotate: 6 }, { at: 80, rotate: -3 }, { at: 100, rotate: 0 }] },   // hanging from its top
+    'flash': { trigger: 'slide', duration: 900, delay: ENTER_DELAY, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0, brightness: 1 }, { at: 25, brightness: 2.2 }, { at: 50, brightness: 1 }, { at: 75, brightness: 2.2 }, { at: 100, brightness: 1 }] },   // lights up twice
+    'unfold': { trigger: 'slide', duration: 800, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, origin: 'center top', keyframes: [{ at: 0, opacity: 0, scaleY: 0 }, { at: 40, opacity: 1, scaleY: 0.4 }, { at: 100, opacity: 1, scaleY: 1 }] },   // folds open from its top
+    'swing-in': { trigger: 'slide', duration: 1100, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, origin: 'center top', keyframes: [{ at: 0, opacity: 0, rotate: -40 }, { at: 40, opacity: 1, rotate: 18 }, { at: 65, rotate: -8 }, { at: 85, rotate: 3 }, { at: 100, opacity: 1, rotate: 0 }] },
     'heartbeat': { trigger: 'slide', duration: 1300, delay: 0, easing: 'ease-in-out', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, scale: 1 }, { at: 14, scale: 1.14 }, { at: 28, scale: 1 }, { at: 42, scale: 1.1 }, { at: 70, scale: 1 }, { at: 100, scale: 1 }] },
     'tada': { trigger: 'click', duration: 1000, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0, scale: 1, rotate: 0 }, { at: 10, scale: 0.9, rotate: -3 }, { at: 30, scale: 1.1, rotate: 3 }, { at: 50, scale: 1.1, rotate: -3 }, { at: 70, scale: 1.1, rotate: 3 }, { at: 90, scale: 1.1, rotate: -3 }, { at: 100, scale: 1, rotate: 0 }] },
     'glow': { trigger: 'slide', duration: 2200, delay: 0, easing: 'ease-in-out', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, brightness: 1 }, { at: 50, brightness: 1.6 }, { at: 100, brightness: 1 }] },
@@ -58466,16 +58526,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'slide-out-right': { trigger: 'click', duration: 700, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, x: 0 }, { at: 100, opacity: 0, x: 240 }] },
     'blur-out': { trigger: 'click', duration: 800, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, blur: 0 }, { at: 100, opacity: 0, blur: 18 }] },
     'shrink-out': { trigger: 'click', duration: 700, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, scale: 1, rotate: 0 }, { at: 100, opacity: 0, scale: 0.1, rotate: 90 }] },
-    'jelly': { trigger: 'slide', duration: 900, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, scaleX: 1, scaleY: 1 }, { at: 30, scaleX: 1.25, scaleY: 0.75 }, { at: 45, scaleX: 0.78, scaleY: 1.22 }, { at: 60, scaleX: 1.12, scaleY: 0.88 }, { at: 78, scaleX: 0.96, scaleY: 1.04 }, { at: 100, scaleX: 1, scaleY: 1 }] },   // squash and stretch
-    'drop-in': { trigger: 'slide', duration: 800, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, y: -60 }, { at: 100, opacity: 1, y: 0 }] },
-    'roll-in': { trigger: 'slide', duration: 900, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, x: -240, rotate: -120 }, { at: 100, opacity: 1, x: 0, rotate: 0 }] },
-    'stretch-in': { trigger: 'slide', duration: 700, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scaleX: 0 }, { at: 60, opacity: 1, scaleX: 1.08 }, { at: 100, opacity: 1, scaleX: 1 }] },
+    'jelly': { trigger: 'slide', duration: 900, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, scaleX: 1, scaleY: 1 }, { at: 30, scaleX: 1.25, scaleY: 0.75 }, { at: 45, scaleX: 0.78, scaleY: 1.22 }, { at: 60, scaleX: 1.12, scaleY: 0.88 }, { at: 78, scaleX: 0.96, scaleY: 1.04 }, { at: 100, scaleX: 1, scaleY: 1 }] },   // squash and stretch
+    'drop-in': { trigger: 'slide', duration: 800, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, y: -60 }, { at: 100, opacity: 1, y: 0 }] },
+    'roll-in': { trigger: 'slide', duration: 900, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, x: -240, rotate: -120 }, { at: 100, opacity: 1, x: 0, rotate: 0 }] },
+    'stretch-in': { trigger: 'slide', duration: 700, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scaleX: 0 }, { at: 60, opacity: 1, scaleX: 1.08 }, { at: 100, opacity: 1, scaleX: 1 }] },
     'nod': { trigger: 'click', duration: 700, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0, rotate: 0 }, { at: 25, rotate: -7 }, { at: 50, rotate: 6 }, { at: 75, rotate: -3 }, { at: 100, rotate: 0 }] },
     'spin-forever': { trigger: 'slide', duration: 2400, delay: 0, easing: 'linear', repeat: 'infinite', alternate: false, keyframes: [{ at: 0, rotate: 0 }, { at: 100, rotate: 360 }] },   // a loader: turns slowly, again and again
     'spin': { trigger: 'click', duration: 900, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0, rotate: 0 }, { at: 100, rotate: 360 }] },
     'rise-out': { trigger: 'click', duration: 700, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, y: 0 }, { at: 100, opacity: 0, y: -60 }] },
     'spin-out': { trigger: 'click', duration: 800, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, scale: 1, rotate: 0 }, { at: 100, opacity: 0, scale: 0.4, rotate: 270 }] },
-    'land-in': { trigger: 'slide', duration: 650, delay: 300, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 1.8 }, { at: 70, opacity: 1, scale: 0.96 }, { at: 100, opacity: 1, scale: 1 }] },   // comes down onto the slide from big
+    'land-in': { trigger: 'slide', duration: 650, delay: ENTER_DELAY, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 1.8 }, { at: 70, opacity: 1, scale: 0.96 }, { at: 100, opacity: 1, scale: 1 }] },   // comes down onto the slide from big
     'bounce': { trigger: 'click', duration: 900, delay: 0, easing: 'ease-out', repeat: 1, alternate: false, keyframes: [{ at: 0, y: 0 }, { at: 25, y: -40 }, { at: 50, y: 0 }, { at: 68, y: -16 }, { at: 84, y: 0 }, { at: 93, y: -5 }, { at: 100, y: 0 }] },
     'fall-out': { trigger: 'click', duration: 800, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, y: 0, rotate: 0 }, { at: 100, opacity: 0, y: 140, rotate: 14 }] },   // drops off the slide, tipping over
     'pop-out': { trigger: 'click', duration: 500, delay: 0, easing: 'ease-in', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 1, scale: 1 }, { at: 35, opacity: 1, scale: 1.15 }, { at: 100, opacity: 0, scale: 0 }] },
@@ -58508,7 +58568,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const PLACEHOLDER_IMAGE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000"><rect width="1600" height="1000" fill="#24424b"/><path d="M560 640l180-220 140 160 100-110 180 170z" fill="#9bb5b8"/><circle cx="1010" cy="380" r="60" fill="#9bb5b8"/><text x="800" y="820" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="60" fill="#cfe0e2">Double-click to choose a picture</text></svg>');   // (what to do, on the picture itself)
 
   /** A design token's value ("--ease-out"), for the animation preview; `fallback` when it is not set. */
-  function cssToken(name, fallback) { return getComputedStyle(root).getPropertyValue(name).trim() || fallback; }
   /** An animation as Web Animations keyframes and timing (the canvas preview and the demos in the animation list).
       `opacity` is the element's own opacity, which every keyframe's opacity is multiplied by. */
   function webAnimation(definition, opacity = 1) {
@@ -58526,7 +58585,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     const timing = {
       duration: Math.max(1, Number(definition.duration) || 800),
-      easing: { elastic: cssToken('--ease-elastic', 'ease-out'), 'ease-out': cssToken('--ease-out', 'ease-out') }[definition.easing] || definition.easing || 'ease-out',
+      easing: animationEasing(definition.easing),
       direction: definition.alternate ? 'alternate' : 'normal',
     };
     return { keyframes, timing };
@@ -75182,9 +75241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     easeCss(frame, definition) {
       const own = segmentEasing(frame.ease);
       if (own) return own;
-      const css = EASINGS[definition.easing] || EASINGS['ease-out'];
-      const token = css.match(/^var\((--[\w-]+)\)$/);
-      return token ? getComputedStyle(root).getPropertyValue(token[1]).trim() || 'ease-out' : css;
+      return animationEasing(definition.easing);
     },
     /** What dragging this row's bar and its ends changes. */
     whatDragDoes(row) {
@@ -79863,6 +79920,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     root.classList.remove('is-reopening');
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
+    settingsPanel.warmUp();
     if (hasEditor()) prepareEditorSoon();   // the editor's copy of the file, made ahead in a free moment (17)
   }
 

@@ -4,10 +4,20 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 const KEYFRAME_DEFAULTS = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, blur: 0, scaleX: 1, scaleY: 1, skew: 0, brightness: 1, hue: 0 };
-const EASINGS = { linear: 'linear', ease: 'ease', 'ease-in': 'ease-in', 'ease-out': 'var(--ease-out)', 'ease-in-out': 'ease-in-out', elastic: 'var(--ease-elastic)' };
+const TOKENS = { '--ease-out': 'cubic-bezier(.2,.75,.2,1)', '--ease-in': 'cubic-bezier(.5,0,.75,0)', '--ease-in-out': 'cubic-bezier(.5,0,.2,1)' };
+const page = { document: { documentElement: {} }, getComputedStyle: () => ({ getPropertyValue: name => TOKENS[name] || '' }) };
 // (the source of SEGMENT_EASINGS runs on to the next closing brace, so it also brings SPRING_DAMPING and springEasing)
-const ctx = load(['hasOwn', 'clamp', 'SEGMENT_EASINGS', 'segmentEasing', 'animationName', 'usedProperties', 'negate', 'originShift', 'keyframeCss', 'sortedKeyframes', 'animationCss', 'seededRandom'],
-  { KEYFRAME_DEFAULTS, EASINGS });
+const ctx = load(['hasOwn', 'clamp', 'EASINGS', 'animationEasing', 'SEGMENT_EASINGS', 'segmentEasing', 'animationName', 'usedProperties', 'negate', 'originShift', 'keyframeCss', 'sortedKeyframes', 'animationCss', 'seededRandom'],
+  { KEYFRAME_DEFAULTS, ...page });
+
+test('EASINGS: the named easings are the deck\'s own curves; animationEasing gives element.animate their values', () => {
+  assert.equal(ctx.EASINGS['ease-in'], 'var(--ease-in)');
+  assert.equal(ctx.EASINGS['ease-in-out'], 'var(--ease-in-out)');
+  assert.equal(ctx.animationEasing('ease-in'), TOKENS['--ease-in']);
+  assert.equal(ctx.animationEasing('nothing'), TOKENS['--ease-out']);
+  assert.equal(ctx.animationEasing('linear'), 'linear');
+  assert.equal(ctx.animationEasing('elastic'), 'ease-out');   // (a token the page does not have)
+});
 
 test('animationName: lower-case letters, digits and dashes, at most 40 characters', () => {
   assert.equal(ctx.animationName('My Anim!!'), 'my-anim');

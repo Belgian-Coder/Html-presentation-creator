@@ -139,7 +139,8 @@
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
     const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index)), null);
-    const transition = pickTransition(index, morphPlan);
+    const opening = runSafely('morph', () => cardOpening.plan(morphPlan), null);   // an agenda card that opens into its chapter, or closes again (section 7)
+    const transition = opening ? 'none' : pickTransition(index, morphPlan);
     const morphPlaces = runSafely('morph', () => slideMorph.capture(morphPlan, transition === 'morph'), null);   // parts that glide (section 7): measured once
     stage.dataset.transition = transition;
     if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
@@ -173,6 +174,7 @@
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
     narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
+    if (opening) runSafely('morph', () => cardOpening.play(opening, leaving, scene));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
     screenReader.slide(scene, index);   // (title and place, said once)

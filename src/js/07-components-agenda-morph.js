@@ -176,6 +176,41 @@
     },
   };
 
+  /* ---- An agenda card opens into its chapter (round 175) ----
+     A slide change with a named morph pair whose old part sits in an agenda card (.agenda-item): the new slide grows out of that card's
+     frame to the whole stage, over the old one, while the pair glides and the chapter title rises in as usual. Back to the agenda
+     closes the slide into its card. Calm or reduced motion: the slide's own transition. */
+  const cardOpening = {
+    durationMs: 600,
+    easing: 'cubic-bezier(.65,0,.35,1)',
+    /** The card a slide change opens from or closes into, from the morph pairs (slideMorph.plan): { card, opens }, or null. */
+    plan(morphPlan) {
+      if (!morphPlan || isCalmMotion()) return null;   // (reduced motion makes no plan)
+      for (const [i, j, rule] of morphPlan.pairs) {
+        const from = morphPlan.from[i].closest('.agenda-item'), to = morphPlan.to[j].closest('.agenda-item');
+        if (rule === 'name' && !from !== !to) return { card: from || to, opens: !!from };
+      }
+      return null;
+    },
+    /** Grows slide `scene` out of the card over `leaving` (opens), or shrinks `leaving` into the card over `scene`. */
+    play({ card, opens }, leaving, scene) {
+      if (!leaving) return;
+      const box = stageBoxOf(card), cardStyle = getComputedStyle(card);
+      const frame = 'inset(' + box.top + 'px ' + (CONFIG.stage.width - box.left - box.width) + 'px ' + (CONFIG.stage.height - box.top - box.height) + 'px ' + box.left + 'px round ' + cardStyle.borderTopLeftRadius + ')';
+      const small = { clipPath: frame, backgroundColor: cardStyle.backgroundColor };
+      const big = { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: getComputedStyle(scene).getPropertyValue('--color-background').trim() || cardStyle.backgroundColor };
+      const shown = { opacity: 1, visibility: 'visible', zIndex: 2 };
+      const timing = { duration: this.durationMs, easing: this.easing };
+      if (opens) {   // (the old slide stays under it until the frame fills the stage; then the frame gives way to the page's own background in 150 ms)
+        const grown = this.durationMs / (this.durationMs + 150);
+        scene.animate([{ ...shown, ...small, easing: this.easing }, { ...shown, ...big, offset: grown }, { ...shown, ...big, backgroundColor: 'transparent' }], { duration: this.durationMs + 150 });
+        leaving.animate([{ opacity: 1, visibility: 'visible' }, { opacity: 1, visibility: 'visible' }], { duration: this.durationMs });
+      } else {
+        leaving.animate([{ ...shown, ...big }, { ...shown, offset: .7 }, { ...shown, ...small, opacity: 0 }], timing);
+      }
+    },
+  };
+
   /** The box of an element in stage pixels, from the layout (not the animations). */
   function stageBoxOf(element) {
     let left = 0, top = 0, current = element;

@@ -1,5 +1,5 @@
 //@ Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2).
-//@ uses: printOnWhite, byId, CONFIG, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
+//@ uses: printOnWhite, byId, whenIdle, CONFIG, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- The settings panel ---- */
   /** The groups of cards of the panel, in the order of the tasks: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left.
@@ -21,6 +21,19 @@
     estimateTitles: [],   // the slide title next to each time field
 
     isOpen() { return !this.element.hidden; },
+    /** Lays the panel out once, unseen, in an idle moment after start-up: the first opening then plays without long frames. */
+    warmUp() {
+      whenIdle(() => {
+        if (!this.element.hidden) return;
+        this.render();
+        Object.assign(this.element.style, { visibility: 'hidden', transition: 'none' });   // (no exit transition: it is gone again at once)
+        this.element.hidden = false;
+        void this.element.offsetWidth;
+        this.element.hidden = true;
+        void this.element.offsetWidth;
+        this.element.removeAttribute('style');
+      });
+    },
     open() { authorWindow.open(this, () => this.show()); },
     /** Shows the panel (open: in English when the editor opened it). */
     show() {

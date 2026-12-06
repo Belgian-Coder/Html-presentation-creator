@@ -53,14 +53,17 @@
         element.textContent = countUpText(element, target);
         return;
       }
-      element.textContent = countUpText(element, from);
+      // the room of the end number is kept before the start number is written, and a shorter number is padded with figure spaces (as wide
+      // as a digit): neither the number nor anything beside it moves while it counts, nor while it waits for its click
+      const endText = countUpText(element, target), padded = value => countUpText(element, value).padStart(endText.length, '\u2007');
+      holdCountUpRoom(element, endText);
+      element.textContent = padded(from);
       if (waiting) { stopCountUp(element); return; }
       const run = stopCountUp(element);
       const duration = parseFloat(element.dataset.duration) > 0 ? parseFloat(element.dataset.duration) : CONFIG.countUp.durationMs;
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
       if (element.dataset.countStyle === 'roll' && !clipsTextBackground(element)) { rollCountUp(element, from, target, delay, duration, run); return; }
-      holdCountUpRoom(element, countUpText(element, target));
       let startTime = null;
 
       function tick(now) {
@@ -68,11 +71,11 @@
         const progress = clamp((now - startTime - delay) / duration, 0, 1);
         const easedProgress = 1 - Math.pow(1 - progress, 3);   // ease out: fast first, slow at the end
         if (run !== element.countUpRun) return;                // a newer visit (or a changed number) owns this number
-        setPlainText(element, countUpText(element, from + (target - from) * easedProgress));
+        setPlainText(element, padded(from + (target - from) * easedProgress));
         if (progress < 1 && (element.closest('.scene') || scene).classList.contains('is-visible')) requestAnimationFrame(tick);
         else {
           holdCountUpRoom(element, '');
-          element.textContent = countUpText(element, target);
+          element.textContent = endText;
           if (progress >= 1) flashKeyFigure(element);
         }
       }
@@ -128,6 +131,7 @@
       { duration: duration * (.7 + .3 * position / count), delay, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'both' }));
     Promise.all(animations.map(animation => animation.finished)).then(() => {
       if (run !== element.countUpRun) return;   // a newer visit (or a changed number) owns this number
+      holdCountUpRoom(element, '');
       element.textContent = endText;
       flashKeyFigure(element);
     }).catch(() => {});   // (cancelled: the element was rewritten)
@@ -148,6 +152,6 @@
       { transform: 'none', boxShadow: `0 0 0 0 ${amber(0)}` },
       { transform: 'scale(1.045)', boxShadow: `0 0 0 3px ${amber(.65)}`, offset: .35 },
       { transform: 'none', boxShadow: `0 0 0 0 ${amber(0)}` },
-    ], { duration: 650, easing: 'ease-out' });
+    ], { duration: 650, easing: CONFIG.ease.out });
   }
 
