@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slides (select, insert, change layout, move).
 //@ inside: const editor = { ... } (from 17-editor-new)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, placeSlide, designIdeas (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 13-copy-policy, 17-editor-design-ideas)
 //@ where: editor-only
     /* ---- Slides ---- */
     select(scene, redrawLater) {
@@ -25,8 +25,8 @@
       while (walker.nextNode()) { const text = walker.currentNode.nodeValue.replace(/\s+/g, ' ').trim(); if (text) texts.push(text); }
       return texts.length > 0 && texts.every(text => known.has(text) || editorTools.isSampleText(text));
     },
-    /** Puts a copy of `source` (a layout or a slide) after `after` in the model; returns the new slide. */
-    insertSlide(source, after) {
+    /** Puts a copy of `source` (a layout or a slide) after `after` in the model; returns the new slide. `detached`: made the same way but not put in (a design idea's preview). */
+    insertSlide(source, after, detached) {
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
       if (/^template-/.test(source.getAttribute('data-name') || '')) scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });
@@ -55,7 +55,7 @@
         if (target) ref.node.setAttribute('data-goto', target.getAttribute('data-name')); else ref.node.removeAttribute(ref.attribute);
       });
       if (/^template-/.test(source.getAttribute('data-name') || '')) editorTools.markLayoutSamples(scene);   // (its example texts: until typed over)
-      placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
+      if (!detached) placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
     /** The END OF THE SLIDES comment: new slides go above it. */
@@ -67,69 +67,84 @@
         layout's places; texts with no place go into its list (extra points) or else into the speaker notes; places left
         over in a list go; its free text boxes, tables and charts move along unchanged. The slide keeps its name (links to it still work), its title, time, transition, background
         and speaker notes. One undo step. */
-    changeLayout(source) {
+    changeLayout(source, finish) {
       const old = this.selected;
       this.layoutChange = false;
       if (!old) return;
-      const content = scene => scene.querySelector(':scope > .content') || scene;
-      const heading = scene => content(scene).querySelector('h1, h2');
-      // the texts of the content in order: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons)
-      const pieces = scene => editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
-        .filter(node => content(scene).contains(node) && node !== heading(scene) && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
-      let made = null;
-      let pictured = 0;
-      const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
+      let made = null, pictured = 0, unplaced = [];
       this.edit(() => {
-        made = this.insertSlide(source, old);
-        // the title, the small label, then the texts in order
-        const oldHeading = heading(old), newHeading = heading(made);
-        if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
-        else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
-        const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
-        if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
-        else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
-        else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
-        // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
-        // fewer: the rest keep their example), so one point's words never become the next point's line
-        const groups = list => list.reduce((all, node) => { const key = node.closest('li, .card, .agenda-item') || node; const last = all[all.length - 1]; if (last && last.key === key && key !== node) last.parts.push(node); else all.push({ key, parts: [node] }); return all; }, []);
-        const from = groups(pieces(old)), to = groups(pieces(made)), used = new Set();
-        from.slice(0, to.length).forEach((group, at) => {
-          const spots = to[at].parts, buckets = [];
-          group.parts.forEach((source, k) => { const index = Math.min(k, spots.length - 1); (buckets[index] = buckets[index] || []).push(source); });
-          buckets.forEach((list, index) => { const place = spots[index]; editorLanguages.join(place, list, index === 0 && !group.parts.includes(group.key) ? group.key : null); editorTools.unmarkSample(place); used.add(place); });
-        });
-        const list = content(made).querySelector('ul, ol');
-        const extra = from.slice(to.length);
-        if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(list.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-          const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
-        else extra.forEach(group => unplaced.push(...group.parts));
-        if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
-        pictured = this.carryPictures(old, made, content(made));
-        // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
-        if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
-        Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
-          .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
-        // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
-        const name = old.getAttribute('data-name');
-        Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
-        old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
-        this.carryNotes(old, made, unplaced);
-        // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
-        const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
-        const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
-        const target = heading(made) || content(made);
-        if (lost.length) editorLanguages.joinNotes(target, [target, ...lost]);
+        ({ made, pictured, unplaced } = this.remakeSlide(old, source, finish));
+        placeSlide(old.parentNode, made, old.nextSibling);
         this.detachSlide(old);   // (the old slide goes, with its banner comment)
-        made.setAttribute('data-name', name);
-        editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       }, { render: false });
       this.select(made);
       this.closeDialog();
       showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
     },
+    /** The layout column of a slide (the slide itself when it has none). */
+    layoutContent(scene) { return scene.querySelector(':scope > .content') || scene; },
+    /** The texts of a slide's content in order, its heading and small label left out: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons). */
+    layoutPieces(scene) {
+      const content = this.layoutContent(scene), heading = content.querySelector('h1, h2');
+      return editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
+        .filter(node => content.contains(node) && node !== heading && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
+    },
+    /** Texts grouped by point: the parts of one list item, card or agenda item together, any other text alone ({ key, parts }). */
+    layoutGroups(list) {
+      return list.reduce((all, node) => { const key = node.closest('li, .card, .agenda-item') || node; const last = all[all.length - 1]; if (last && last.key === key && key !== node) last.parts.push(node); else all.push({ key, parts: [node] }); return all; }, []);
+    },
+    /** Change layout's work: a new slide from `source` holding the words, pictures, notes and attributes of `old`, not yet in the
+        model (`old` is left as it is). `finish` (a design idea): its example words that got no text go and its numbers are filled in. */
+    remakeSlide(old, source, finish) {
+      const content = scene => this.layoutContent(scene);
+      const heading = scene => content(scene).querySelector('h1, h2');
+      const pieces = scene => this.layoutPieces(scene);
+      const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
+      const made = this.insertSlide(source, old, true);
+      if (finish) made.querySelectorAll('.stat-value > small').forEach(unit => unit.remove());   // (a design idea writes its own units: the layout's example unit takes no point's words)
+      // the title, the small label, then the texts in order
+      const oldHeading = heading(old), newHeading = heading(made);
+      if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
+      else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
+      const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
+      if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
+      else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
+      else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
+      // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
+      // fewer: the rest keep their example), so one point's words never become the next point's line
+      const from = this.layoutGroups(pieces(old)), to = this.layoutGroups(pieces(made)), used = new Set();
+      from.slice(0, to.length).forEach((group, at) => {
+        const spots = to[at].parts, buckets = [];
+        group.parts.forEach((source, k) => { const index = Math.min(k, spots.length - 1); (buckets[index] = buckets[index] || []).push(source); });
+        buckets.forEach((list, index) => { const place = spots[index]; editorLanguages.join(place, list, index === 0 && !group.parts.includes(group.key) ? group.key : null); editorTools.unmarkSample(place); used.add(place); });
+      });
+      const list = content(made).querySelector('ul, ol');
+      const extra = from.slice(to.length);
+      if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(list.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
+        const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
+      else extra.forEach(group => unplaced.push(...group.parts));
+      if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
+      const pictured = this.carryPictures(old, made, content(made));
+      // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
+      if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
+      Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
+        .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
+      // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
+      Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
+      old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
+      this.carryNotes(old, made, unplaced);
+      // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
+      const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
+      const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
+      const target = heading(made) || content(made);
+      if (lost.length) editorLanguages.joinNotes(target, [target, ...lost]);
+      if (finish) designIdeas.finish(made, to, used, finish);   // (a design idea: no example words left, its numbers filled in)
+      editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
+      return { made, pictured, unplaced };
+    },
     /** Change layout: each picture frame (or bare picture) of the old slide fills a placeholder of the new layout in order; leftovers go into its content. How many there were. */
     carryPictures(old, made, content) {
-      const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+      const pictures = this.layoutPictures(old);
       const spots = Array.from(content.querySelectorAll('.image-placeholder'));
       pictures.forEach((picture, at) => {
         let frame = picture.cloneNode(true);
@@ -141,6 +156,10 @@
         spot.replaceWith(frame);
       });
       return pictures.length;
+    },
+    /** The pictures of a slide's layout in order: each picture frame, or a bare picture (not a freely placed one, nor one in the notes). */
+    layoutPictures(scene) {
+      return Array.from(scene.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
     },
     /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
     carryNotes(old, made, unplaced) {

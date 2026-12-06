@@ -39,6 +39,7 @@ css/editor-dialogs-2.css
 css/editor-ai.css
 css/editor-panels.css
 css/editor-gallery-tour.css
+css/editor-design-ideas.css
 css/editor-panels-2.css
 css/editor-code-textbar.css
 css/editor-element.css
@@ -178,6 +179,7 @@ js/17-editor-panel-2.js
 js/17-editor-keys.js
 js/17-editor-layouts.js
 js/17-editor-layout-finder.js
+js/17-editor-design-ideas.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-pptx.js

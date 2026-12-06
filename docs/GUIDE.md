@@ -517,6 +517,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Slide › Reset the layout* puts moved parts back in place.
 
+**Design ideas.** *Design ideas for this slide…* (**Ctrl+K**, *design ideas*) opens a panel with up to six finished versions of the open slide: your own title, points, numbers and pictures as cards, steps, numbers, one big number, picture and text, a checklist and more. Plain rules pick them from what the slide holds (how many points, how long, a number, a picture), and a version whose words would not fit is left out; nothing is sent anywhere. Click one (or choose it with the arrow keys and press Enter) to use it: one undo step, and the slide keeps its name, notes and translations.
+
 **Effects.** Many layouts play an effect: rolling numbers, a gauge, a chat, a spinning wheel, a 3D cube, fireworks. The HTML as written is the end state; the script plays the effect while presenting. In the editor an effect shows its texts as written, with a faint outline and a small label (*Gauge · plays when presenting*). **Present from this slide** or the slide thumbnail shows the effect itself.
 
 **Effect settings.** Select an effect or something inside it. The Element tab shows an **Effect** section: the gauge's value, the wheel's names and spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. **Play effect** shows the slide playing in a small box and follows your changes.

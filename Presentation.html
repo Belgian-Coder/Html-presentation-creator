@@ -7001,6 +7001,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--kind) 40%, transparent); }
 .anim-segment.is-hold { background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--color-text) 35%, transparent) 4px 6px); }
 .keyframe-ease { padding: 2px 6px; font-size: var(--fs-xs); white-space: nowrap; }
+/* ==== Design ideas panel (js 17 designIdeas): it lies over the right panel, as a designer pane; Esc or × closes it ==== */
+.editor .design-ideas { grid-row: 2; grid-column: 3; z-index: 42; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 14px 12px; box-sizing: border-box; overflow: auto;
+  border-left: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: var(--color-presenter-background); box-shadow: -12px 0 32px -18px rgb(0 0 0 / .45); outline: none; }
+.editor .design-ideas[hidden] { display: none; }
+.design-ideas.is-entering { animation: ui-in var(--motion-base) var(--ease-out); }
+.design-ideas-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.design-ideas-head b { font-size: var(--fs-md); font-weight: 700; color: var(--color-text); }
+.editor .design-ideas-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--color-text-muted); cursor: pointer; transition: var(--state-transition); }
+.editor .design-ideas-head button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+.design-ideas-hint, .design-ideas-status { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--color-text-muted); }
+.design-ideas-status:empty { display: none; }
+.design-ideas-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; align-content: start; }
+.editor .design-idea { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--color-text); text-align: left; cursor: pointer; font: inherit; }
+.design-idea .editor-thumb { display: block; width: 100%; transition: border-color var(--motion-quick) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
+.design-idea:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); box-shadow: 0 6px 18px -8px rgb(0 0 0 / .5); translate: 0 -1px; }
+.design-idea:focus-visible { outline: none; }
+.design-idea:focus-visible .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.design-idea:active .editor-thumb { scale: .98; }
+.design-idea-name { font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.design-idea:hover .design-idea-name, .design-idea:focus-visible .design-idea-name { color: var(--color-text); }
+.design-idea.is-new { animation: ui-in var(--motion-base) var(--ease-out) both; animation-delay: calc(var(--at, 0) * 40ms); }
+.design-idea.is-pending .editor-thumb { background: linear-gradient(100deg, color-mix(in srgb, var(--color-text) 6%, transparent) 30%, color-mix(in srgb, var(--color-text) 12%, transparent) 50%, color-mix(in srgb, var(--color-text) 6%, transparent) 70%) 0 0 / 300% 100%; animation: design-idea-wait 1.4s linear infinite; }
+.design-idea.is-pending .design-idea-name { display: block; width: 60%; height: .8em; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+@keyframes design-idea-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { :root:not(.force-motion) :is(.design-ideas.is-entering, .design-idea.is-new, .design-idea.is-pending .editor-thumb) { animation: none; } :root:not(.force-motion) .design-idea .editor-thumb { transition: none; } }
+.calm-motion :is(.design-ideas.is-entering, .design-idea.is-new, .design-idea.is-pending .editor-thumb) { animation: none; }
+.calm-motion .design-idea .editor-thumb { transition: none; }
+.editor.is-narrow .design-ideas { grid-column: 1 / -1; justify-self: end; width: min(360px, 100%); }
+.editor.is-touch .design-ideas-head button { min-width: 44px; min-height: 44px; }
+
 /* quick animations (section 20b): In / Emphasis / Out for the selected element */
 .anim-quick { display: grid; gap: 6px; margin-bottom: 10px; }
 .anim-quick button { padding: 3px 9px; font-size: var(--fs-xs); border-radius: var(--r-pill); }
@@ -15243,6 +15273,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.changeLayout": "Change layout…",
   "editor.changeLayoutTooltip": "Make this slide again in another layout: its title and texts go along",
   "cmd.changeLayout": "Change the layout of this slide…",
+  "cmd.designIdeas": "Design ideas for this slide…",
+  "editor.designIdeasTitle": "Design ideas",
+  "editor.designIdeasHint": "Your own words in other layouts. Click one to use it; Ctrl+Z takes it back.",
+  "editor.designIdeasClose": "Close design ideas (Esc)",
+  "editor.designIdeasLooking": "Looking for ideas…",
+  "editor.designIdeasCount": "Ideas that fit this slide: {count}",
+  "editor.designIdeasNone": "No other layout fits these words. Try fewer or shorter points, or use Change layout.",
+  "editor.designIdeasNoSlide": "Open a slide to see ideas for it.",
+  "editor.designIdeaUse": "Use this design: {name}",
+  "editor.designIdeaUndo": "Design idea: {name}",
+  "editor.designIdea.list": "List",
+  "editor.designIdea.cards": "Cards with icons",
+  "editor.designIdea.steps": "Steps",
+  "editor.designIdea.numbers": "Numbers",
+  "editor.designIdea.bigNumber": "One big number",
+  "editor.designIdea.picture": "Picture and text",
+  "editor.designIdea.checklist": "Checklist",
+  "editor.designIdea.pyramid": "Pyramid",
+  "editor.designIdea.cover": "Title slide",
   "editor.chooseNewLayout": "Change layout: choose a new layout for this slide",
   "editor.layoutChanged": "New layout: its title and texts came along (Ctrl+Z: the old layout).",
   "editor.layoutChangedNotes": "New layout. {count} texts had no place: they are in the speaker notes now (Ctrl+Z: the old layout).",
@@ -51363,8 +51412,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       while (walker.nextNode()) { const text = walker.currentNode.nodeValue.replace(/\s+/g, ' ').trim(); if (text) texts.push(text); }
       return texts.length > 0 && texts.every(text => known.has(text) || editorTools.isSampleText(text));
     },
-    /** Puts a copy of `source` (a layout or a slide) after `after` in the model; returns the new slide. */
-    insertSlide(source, after) {
+    /** Puts a copy of `source` (a layout or a slide) after `after` in the model; returns the new slide. `detached`: made the same way but not put in (a design idea's preview). */
+    insertSlide(source, after, detached) {
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
       if (/^template-/.test(source.getAttribute('data-name') || '')) scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });
@@ -51393,7 +51442,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (target) ref.node.setAttribute('data-goto', target.getAttribute('data-name')); else ref.node.removeAttribute(ref.attribute);
       });
       if (/^template-/.test(source.getAttribute('data-name') || '')) editorTools.markLayoutSamples(scene);   // (its example texts: until typed over)
-      placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
+      if (!detached) placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
     /** The END OF THE SLIDES comment: new slides go above it. */
@@ -51405,69 +51454,84 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         layout's places; texts with no place go into its list (extra points) or else into the speaker notes; places left
         over in a list go; its free text boxes, tables and charts move along unchanged. The slide keeps its name (links to it still work), its title, time, transition, background
         and speaker notes. One undo step. */
-    changeLayout(source) {
+    changeLayout(source, finish) {
       const old = this.selected;
       this.layoutChange = false;
       if (!old) return;
-      const content = scene => scene.querySelector(':scope > .content') || scene;
-      const heading = scene => content(scene).querySelector('h1, h2');
-      // the texts of the content in order: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons)
-      const pieces = scene => editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
-        .filter(node => content(scene).contains(node) && node !== heading(scene) && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
-      let made = null;
-      let pictured = 0;
-      const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
+      let made = null, pictured = 0, unplaced = [];
       this.edit(() => {
-        made = this.insertSlide(source, old);
-        // the title, the small label, then the texts in order
-        const oldHeading = heading(old), newHeading = heading(made);
-        if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
-        else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
-        const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
-        if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
-        else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
-        else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
-        // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
-        // fewer: the rest keep their example), so one point's words never become the next point's line
-        const groups = list => list.reduce((all, node) => { const key = node.closest('li, .card, .agenda-item') || node; const last = all[all.length - 1]; if (last && last.key === key && key !== node) last.parts.push(node); else all.push({ key, parts: [node] }); return all; }, []);
-        const from = groups(pieces(old)), to = groups(pieces(made)), used = new Set();
-        from.slice(0, to.length).forEach((group, at) => {
-          const spots = to[at].parts, buckets = [];
-          group.parts.forEach((source, k) => { const index = Math.min(k, spots.length - 1); (buckets[index] = buckets[index] || []).push(source); });
-          buckets.forEach((list, index) => { const place = spots[index]; editorLanguages.join(place, list, index === 0 && !group.parts.includes(group.key) ? group.key : null); editorTools.unmarkSample(place); used.add(place); });
-        });
-        const list = content(made).querySelector('ul, ol');
-        const extra = from.slice(to.length);
-        if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(list.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-          const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
-        else extra.forEach(group => unplaced.push(...group.parts));
-        if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
-        pictured = this.carryPictures(old, made, content(made));
-        // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
-        if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
-        Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
-          .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
-        // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
-        const name = old.getAttribute('data-name');
-        Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
-        old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
-        this.carryNotes(old, made, unplaced);
-        // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
-        const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
-        const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
-        const target = heading(made) || content(made);
-        if (lost.length) editorLanguages.joinNotes(target, [target, ...lost]);
+        ({ made, pictured, unplaced } = this.remakeSlide(old, source, finish));
+        placeSlide(old.parentNode, made, old.nextSibling);
         this.detachSlide(old);   // (the old slide goes, with its banner comment)
-        made.setAttribute('data-name', name);
-        editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       }, { render: false });
       this.select(made);
       this.closeDialog();
       showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
     },
+    /** The layout column of a slide (the slide itself when it has none). */
+    layoutContent(scene) { return scene.querySelector(':scope > .content') || scene; },
+    /** The texts of a slide's content in order, its heading and small label left out: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons). */
+    layoutPieces(scene) {
+      const content = this.layoutContent(scene), heading = content.querySelector('h1, h2');
+      return editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
+        .filter(node => content.contains(node) && node !== heading && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
+    },
+    /** Texts grouped by point: the parts of one list item, card or agenda item together, any other text alone ({ key, parts }). */
+    layoutGroups(list) {
+      return list.reduce((all, node) => { const key = node.closest('li, .card, .agenda-item') || node; const last = all[all.length - 1]; if (last && last.key === key && key !== node) last.parts.push(node); else all.push({ key, parts: [node] }); return all; }, []);
+    },
+    /** Change layout's work: a new slide from `source` holding the words, pictures, notes and attributes of `old`, not yet in the
+        model (`old` is left as it is). `finish` (a design idea): its example words that got no text go and its numbers are filled in. */
+    remakeSlide(old, source, finish) {
+      const content = scene => this.layoutContent(scene);
+      const heading = scene => content(scene).querySelector('h1, h2');
+      const pieces = scene => this.layoutPieces(scene);
+      const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
+      const made = this.insertSlide(source, old, true);
+      if (finish) made.querySelectorAll('.stat-value > small').forEach(unit => unit.remove());   // (a design idea writes its own units: the layout's example unit takes no point's words)
+      // the title, the small label, then the texts in order
+      const oldHeading = heading(old), newHeading = heading(made);
+      if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
+      else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
+      const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
+      if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
+      else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
+      else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
+      // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
+      // fewer: the rest keep their example), so one point's words never become the next point's line
+      const from = this.layoutGroups(pieces(old)), to = this.layoutGroups(pieces(made)), used = new Set();
+      from.slice(0, to.length).forEach((group, at) => {
+        const spots = to[at].parts, buckets = [];
+        group.parts.forEach((source, k) => { const index = Math.min(k, spots.length - 1); (buckets[index] = buckets[index] || []).push(source); });
+        buckets.forEach((list, index) => { const place = spots[index]; editorLanguages.join(place, list, index === 0 && !group.parts.includes(group.key) ? group.key : null); editorTools.unmarkSample(place); used.add(place); });
+      });
+      const list = content(made).querySelector('ul, ol');
+      const extra = from.slice(to.length);
+      if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(list.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
+        const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
+      else extra.forEach(group => unplaced.push(...group.parts));
+      if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
+      const pictured = this.carryPictures(old, made, content(made));
+      // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
+      if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
+      Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
+        .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
+      // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
+      Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
+      old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
+      this.carryNotes(old, made, unplaced);
+      // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
+      const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
+      const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
+      const target = heading(made) || content(made);
+      if (lost.length) editorLanguages.joinNotes(target, [target, ...lost]);
+      if (finish) designIdeas.finish(made, to, used, finish);   // (a design idea: no example words left, its numbers filled in)
+      editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
+      return { made, pictured, unplaced };
+    },
     /** Change layout: each picture frame (or bare picture) of the old slide fills a placeholder of the new layout in order; leftovers go into its content. How many there were. */
     carryPictures(old, made, content) {
-      const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+      const pictures = this.layoutPictures(old);
       const spots = Array.from(content.querySelectorAll('.image-placeholder'));
       pictures.forEach((picture, at) => {
         let frame = picture.cloneNode(true);
@@ -51479,6 +51543,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         spot.replaceWith(frame);
       });
       return pictures.length;
+    },
+    /** The pictures of a slide's layout in order: each picture frame, or a bare picture (not a freely placed one, nor one in the notes). */
+    layoutPictures(scene) {
+      return Array.from(scene.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
     },
     /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
     carryNotes(old, made, unplaced) {
@@ -52553,7 +52621,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
-    renderPanel() { this.redrawParts.delete('panel'); inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
+    renderPanel() { this.redrawParts.delete('panel'); inEnglish(() => this.drawPanel()); designIdeas.followSoon(); },   // (the editor is English, also in a Dutch or French deck)
     /** Draws the open tab of the panel (renderPanel calls it in English). */
     drawPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
@@ -53724,6 +53792,296 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ===========================================================================
+     DESIGN IDEAS (designIdeas; css "Design ideas panel")
+     A side panel over the right panel shows up to six finished versions of the open slide: its own title, points, numbers and
+     pictures in other layouts (cards, steps, numbers, one big number, picture and text, ...). The rules are plain and work on
+     the computer alone: designShapeOf reads the shape of the words (how many points, how long, a number, a picture),
+     rankDesignIdeas scores the layouts of DESIGN_IDEAS for it. Each idea is made by Change layout's own work (editor.remakeSlide)
+     on a copy that never goes into the file, shown as a still copy, and dropped when Check my slides' fit measure finds a text that
+     does not fit. The previews are built one at a time after the panel shows. A click applies one through editor.changeLayout:
+     one undo step; the slide keeps its name, notes and translations.
+     =========================================================================== */
+  /** The layouts Design ideas may offer, one per family; `marker` tells that a slide already has that layout. */
+  const DESIGN_IDEAS = [
+    { name: 'template-cards', family: 'cards', marker: '.cards' },
+    { name: 'template-process', family: 'steps', marker: '.process-steps' },
+    { name: 'template-stats', family: 'numbers', marker: '.stats' },
+    { name: 'template-big-number', family: 'bigNumber', marker: '.section-number .count-up' },
+    { name: 'template-image', family: 'picture', marker: '.two-columns' },
+    { name: 'template-title-bullets', family: 'list', marker: ':scope > .content > ul.big-list' },
+    { name: 'template-checklist', family: 'checklist', marker: '.fx-checklist' },
+    { name: 'template-pyramid', family: 'pyramid', marker: '.fx-pyramid' },
+    { name: 'template-title', family: 'cover', marker: ':scope > .content > h1' },
+  ];
+  /** Words (stems, in English, Dutch and French) that hint at a family: steps, a checklist, levels. */
+  const DESIGN_HINT_WORDS = {
+    sequence: ['step', 'stap', 'étape', 'etape', 'process', 'proces', 'how', 'hoe', 'comment', 'first', 'eerst', 'then', 'daarna', 'ensuite', 'phase', 'fase', 'stage'],
+    tasks: ['todo', 'checklist', 'check', 'ready', 'klaar', 'prêt', 'done', 'gedaan', 'task', 'taak', 'taken', 'tâche', 'before', 'voordat', 'avant'],
+    levels: ['level', 'niveau', 'layer', 'laag', 'lagen', 'couche', 'hierarch', 'hiërarch', 'hiérarch', 'pyramid', 'piramide', 'foundation', 'fundament', 'basis'],
+  };
+
+  /** The first number in a text that a big number can show ("87%", "€1,200", "3,5"), as { value, decimals, unit, text }; a year (2026) or a
+      number glued to letters ("Q1", "3x") is none. Null when there is none. */
+  function designNumberOf(text) {
+    const pattern = /(^|[^\p{L}\p{N}])([€$£])?\s?(\d+(?:[.,   ]\d{3})*(?:[.,]\d+)?)(\s?(?:%|€|\$|£))?(?![\p{L}\p{N}])/gu;
+    for (let found; (found = pattern.exec(String(text || ''))); ) {
+      const digits = found[3].replace(/[\u00a0\u202f ]/g, ''), unit = found[2] || (found[4] || '').trim();
+      if (!unit && /^(19|20)\d\d$/.test(digits)) continue;   // (a year is a date, not a figure)
+      const kinds = Array.from(new Set(digits.match(/[.,]/g) || []));
+      let decimal = -1;   // (where the decimal mark is: the last of two kinds of mark; one mark used once, unless it is followed by three digits as in 1,200 or 1.200)
+      if (kinds.length === 2) decimal = Math.max(digits.lastIndexOf('.'), digits.lastIndexOf(','));
+      else if (kinds.length === 1 && digits.split(kinds[0]).length === 2 && !/^\d{1,3}[.,]\d{3}$/.test(digits)) decimal = digits.indexOf(kinds[0]);
+      const whole = (decimal >= 0 ? digits.slice(0, decimal) : digits).replace(/\D/g, ''), fraction = decimal >= 0 ? digits.slice(decimal + 1) : '';
+      return { value: parseFloat(whole + (fraction ? '.' + fraction : '')), decimals: fraction.length, unit, text: (found[2] || '') + found[3] + (found[4] || '') };
+    }
+    return null;
+  }
+  /** The shape of a slide's words for the ranking: from { heading, points: [[parts of a point]], pictures, media (tables, charts, videos), counted (counting numbers), clicks, current }. */
+  function designShapeOf(slide) {
+    const count = text => (String(text).match(/[\p{L}\p{N}]+/gu) || []).length;
+    const points = (slide.points || []).map(parts => parts.join(' ').replace(/\s+/g, ' ').trim());
+    const numbers = points.map(designNumberOf), heading = String(slide.heading || '').replace(/\s+/g, ' ').trim();
+    const tokens = (heading + ' ' + points.join(' ')).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    const hints = kind => tokens.some(token => DESIGN_HINT_WORDS[kind].some(stem => (stem.length >= 4 ? token.startsWith(stem) : token === stem)));
+    return {
+      points: points.length,
+      parts: Math.max(0, ...(slide.points || []).map(parts => parts.length)),
+      longest: Math.max(0, ...points.map(count)),
+      words: count(heading) + points.reduce((sum, point) => sum + count(point), 0),
+      heading: heading.length,
+      numbers: numbers.filter(Boolean).length,
+      lead: !!(designNumberOf(heading) || numbers[0]),
+      pictures: slide.pictures || 0,
+      media: slide.media || 0,
+      counted: slide.counted || 0,
+      clicks: !!slide.clicks,
+      current: slide.current || '',
+      sequence: hints('sequence') || (points.length > 1 && points.every(point => /^\d+[.)]\s/.test(point))),
+      tasks: hints('tasks'),
+      levels: hints('levels'),
+    };
+  }
+  /** The design ideas for a slide's shape, best first, one per family, at most `limit`: [{ name, family, score }]. `candidates`:
+      [{ name, family, slots (points it has room for), extendable (a list that takes more points) }]; a layout the slide has already,
+      or one that would send points to the notes, is left out. A title slide, or one with counting numbers (no layout here carries them), gets none. */
+  function rankDesignIdeas(shape, candidates, limit = 6) {
+    if (shape.counted || shape.current === 'cover') return [];
+    const p = shape.points, short = shape.longest <= 12;
+    const rules = {
+      list: () => (p >= 2 ? 3 + (short ? 0 : 2) + (p >= 6 ? 2 : 0) : 0),
+      cards: () => (p >= 2 && p <= 4 && shape.longest <= 18 ? 5 + (p === 3 ? 1 : 0) + (shape.parts >= 2 ? 1 : 0) - (short ? 0 : 2) : 0),
+      steps: () => (p >= 3 && p <= 5 && shape.longest <= 16 ? 3 + (shape.sequence ? 4 : 0) + (shape.clicks ? 1 : 0) : 0),
+      numbers: () => (p >= 2 && p <= 4 && shape.numbers === p ? 7 + p : 0),
+      bigNumber: () => (shape.lead && p <= 2 ? 8 + (p === 0 ? 1 : 0) : 0),
+      picture: () => (shape.pictures >= 1 && p <= 5 ? 9 : 0),
+      checklist: () => (p >= 2 && p <= 6 && shape.longest <= 10 ? 2 + (shape.tasks ? 5 : 0) : 0),
+      pyramid: () => (p >= 3 && p <= 5 && shape.longest <= 8 ? 1 + (shape.levels ? 6 : 0) : 0),
+      cover: () => (p <= 1 && !shape.pictures && !shape.media && shape.heading > 0 && shape.heading <= 90 && shape.words <= 30 ? 3 + (p === 0 ? 2 : 0) : 0),
+    };
+    const seen = new Set();
+    return candidates
+      .filter(item => rules[item.family] && item.family !== shape.current && (p <= item.slots || item.extendable))
+      .map((item, order) => ({ name: item.name, family: item.family, score: rules[item.family](), order }))
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score || a.order - b.order)
+      .filter(item => !seen.has(item.family) && seen.add(item.family))
+      .slice(0, limit)
+      .map(({ name, family, score }) => ({ name, family, score }));
+  }
+
+  const designIdeas = {
+    element: null,
+    key: '',          // the open slide's HTML the shown ideas were made for
+    job: 0,           // the build that is running (a newer one stops the older)
+    timer: 0,
+    room: new WeakMap(),   // layout -> { slots, extendable }
+    MAX: 6,
+
+    /** True while the panel shows. */
+    isOpen() { return !!this.element && this.element.isConnected && !this.element.hidden; },
+    /** Design ideas (Ctrl+K "design ideas"): opens the panel, or closes it when it is open. */
+    toggle() { if (this.isOpen()) this.close(); else this.open(); },
+    /** Shows the panel with ideas for the open slide; the keyboard goes into it. */
+    open() {
+      if (!editor.isOpen()) return;
+      if (!this.element || !this.element.isConnected) this.build();
+      const wasOpen = this.isOpen();
+      this.element.hidden = false;
+      if (!wasOpen && !motion.reduced) playAgain(this.element, 'is-entering');
+      this.refresh(true);
+      this.element.focus({ preventScroll: true });
+    },
+    /** Hides the panel; a build still running stops; the keyboard goes back to the slide. */
+    close() {
+      if (!this.isOpen()) return;
+      this.element.hidden = true;
+      this.job++;
+      clearTimeout(this.timer);
+      this.element.querySelector('.design-ideas-grid').replaceChildren();
+      this.key = '';
+      editor.focusRegion(0, true);
+    },
+    /** Once: the panel's box and what it listens to. */
+    build() {
+      const element = this.element = document.createElement('aside');
+      element.className = 'design-ideas';
+      element.hidden = true;
+      element.tabIndex = -1;
+      element.setAttribute('data-ui-aria-label', 'editor.designIdeasTitle');
+      element.innerHTML = '<header class="design-ideas-head"><b data-ui="editor.designIdeasTitle"></b>' +
+        '<button type="button" data-design="close" data-ui-title="editor.designIdeasClose" data-ui-aria-label="editor.designIdeasClose">' + uiIcon('close') + '</button></header>' +
+        '<p class="design-ideas-hint" data-ui="editor.designIdeasHint"></p><div class="design-ideas-grid" role="list"></div><p class="design-ideas-status" role="status" aria-live="polite"></p>';
+      applyEditorTexts(element);
+      editor.element.append(element);
+      element.addEventListener('click', event => {
+        if (event.target.closest('[data-design="close"]')) { this.close(); return; }
+        const tile = event.target.closest('.design-idea[data-template]');
+        if (tile && !tile.disabled) this.apply(tile);
+      });
+      element.addEventListener('keydown', event => this.onKey(event));
+    },
+    /** Esc closes; arrows, Home and End move between the ideas. */
+    onKey(event) {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
+      const tiles = Array.from(this.element.querySelectorAll('.design-idea[data-template]')), at = tiles.indexOf(document.activeElement);
+      if (at < 0 || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      const next = gridNeighbour(tiles, at, event.key);
+      event.preventDefault();
+      event.stopPropagation();
+      if (next) next.focus();
+    },
+    /** After the panel of the editor is drawn (a change, another slide, Undo): the ideas follow the open slide a moment later. */
+    followSoon() {
+      if (!this.isOpen()) return;
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => runSafely('design ideas', () => this.refresh()), 450);
+    },
+    /** Ranks the ideas for the open slide and builds their pictures (again only when the slide changed, or `force`). */
+    refresh(force) {
+      const scene = editor.selected, key = scene ? scene.outerHTML : '';
+      if (!this.isOpen() || (!force && key === this.key)) return;
+      this.key = key;
+      const job = ++this.job, grid = this.element.querySelector('.design-ideas-grid'), status = this.element.querySelector('.design-ideas-status');
+      grid.replaceChildren();
+      if (!scene) { status.textContent = ui('editor.designIdeasNoSlide'); return; }
+      const ideas = this.ideasFor(scene);
+      grid.innerHTML = ideas.slice(0, this.MAX).map(() => '<div class="design-idea is-pending" role="listitem" aria-hidden="true"><span class="editor-thumb"></span><span class="design-idea-name"></span></div>').join('');
+      status.textContent = ideas.length ? ui('editor.designIdeasLooking') : ui('editor.designIdeasNone');
+      const shown = [], assets = editor.modelAssets(), numbers = this.numbersOf(scene);
+      const step = index => {
+        if (job !== this.job || !this.isOpen()) return;
+        if (index >= ideas.length || shown.length >= this.MAX) { this.done(grid, status, shown.length); return; }
+        runSafely('design idea', () => { const tile = this.tileFor(scene, ideas[index], assets, numbers); if (tile) { shown.push(tile); this.place(grid, tile, shown.length - 1); } });
+        this.timer = setTimeout(() => requestAnimationFrame(() => step(index + 1)), 0);   // (one picture a frame: the editor stays quick)
+      };
+      requestAnimationFrame(() => step(0));
+    },
+    /** The ranked ideas for a model slide: its shape against the layouts the presentation has. */
+    ideasFor(scene) {
+      const templates = new Map(editor.templateScenes().map(template => [template.getAttribute('data-name'), template]));
+      const candidates = DESIGN_IDEAS.filter(item => templates.has(item.name)).map(item => Object.assign({ template: templates.get(item.name) }, item, this.roomOf(templates.get(item.name))));
+      const ranked = rankDesignIdeas(designShapeOf(this.slideInput(scene)), candidates, this.MAX + 3);   // (a few more: some may not fit)
+      return ranked.map(idea => Object.assign({ template: templates.get(idea.name) }, idea));
+    },
+    /** How many points a layout has room for, and whether its list takes more (measured once per layout). */
+    roomOf(template) {
+      if (!this.room.has(template)) this.room.set(template, { slots: editor.layoutGroups(editor.layoutPieces(template)).length, extendable: !!editor.layoutContent(template).querySelector('ul, ol') });
+      return this.room.get(template);
+    },
+    /** What designShapeOf reads from a model slide: its heading, its points (their texts in parts), pictures, clicks and present layout. */
+    slideInput(scene) {
+      const heading = editor.layoutContent(scene).querySelector('h1, h2'), current = DESIGN_IDEAS.find(item => scene.querySelector(item.marker));
+      return {
+        heading: heading ? heading.textContent : '',
+        points: editor.layoutGroups(editor.layoutPieces(scene)).map(group => group.parts.map(node => node.textContent)),
+        pictures: editor.layoutPictures(scene).length,
+        media: scene.querySelectorAll('table, figure.chart, .video-frame, .sound-badge').length,
+        counted: editor.layoutContent(scene).querySelectorAll('.count-up').length,
+        clicks: !!scene.querySelector(':scope > .content [data-reveal-step]'),
+        current: current ? current.family : '',
+      };
+    },
+    /** The numbers a design idea fills in: `lead` (the heading's, else the first point's) and `each` (one per point, or null). */
+    numbersOf(scene) {
+      const heading = editor.layoutContent(scene).querySelector('h1, h2');
+      const each = editor.layoutGroups(editor.layoutPieces(scene)).map(group => designNumberOf(group.parts.map(node => node.textContent).join(' ')));
+      return { lead: designNumberOf(heading ? heading.textContent : '') || each[0] || null, each };
+    },
+    /** One idea's tile, or null when its words do not fit: the slide made again in the idea's layout (never put in the file), measured, then shown small. */
+    tileFor(scene, idea, assets, numbers) {
+      const { made } = editor.remakeSlide(scene, idea.template, numbers);
+      const box = editorTools.measureBox();
+      try {
+        const copy = editorCanvas.stillCopyOf(made, assets);
+        box.firstChild.replaceChildren(copy);
+        fitHeroTitles(copy);
+        if (!this.fits(copy)) return null;
+        const label = ui('editor.designIdea.' + idea.family);
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'design-idea';
+        tile.dataset.template = idea.name;
+        tile.setAttribute('role', 'listitem');
+        tile.setAttribute('aria-label', ui('editor.designIdeaUse', { name: label }));
+        tile.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="design-idea-name">' + escapeHtml(label) + '</span>';
+        tile.querySelector('.editor-thumb-stage').appendChild(copy);   // (the measured copy itself: made once)
+        return tile;
+      } finally { box.remove(); }
+    },
+    /** True when Check my slides would find nothing that does not fit: no text past its box or the slide, no cover title too big, no block off the slide. */
+    fits(copy) {
+      if (Array.from(copy.querySelectorAll(':scope > .is-free, :scope > .content > *')).some(block => editorTools.misfitOf(block))) return false;
+      if (Array.from(copy.querySelectorAll('.hero h1')).some(title => heroTitleTooBig(title))) return false;
+      return !editorTools.blockOffSlide(copy);
+    },
+    /** Puts a finished tile in the place of the `at`-th waiting one. */
+    place(grid, tile, at) {
+      const waiting = grid.querySelectorAll('.design-idea.is-pending')[0];
+      if (waiting) waiting.replaceWith(tile); else grid.appendChild(tile);
+      if (!motion.reduced) { tile.style.setProperty('--at', at); tile.classList.add('is-new'); }
+      scaleThumbnails(grid);
+    },
+    /** The build is over: waiting tiles that got no idea go, and the status says how many there are. */
+    done(grid, status, count) {
+      grid.querySelectorAll('.design-idea.is-pending').forEach(tile => tile.remove());
+      status.textContent = count ? ui('editor.designIdeasCount', { count }) : ui('editor.designIdeasNone');
+    },
+    /** Applies an idea: Change layout to its layout with the same finishing (one undo step); the panel then shows ideas for the new look. */
+    apply(tile) {
+      const template = editor.templateScenes().find(scene => scene.getAttribute('data-name') === tile.dataset.template);
+      if (!template || !editor.selected) return;
+      const label = tile.querySelector('.design-idea-name').textContent;
+      editor.nextLabel = ui('editor.designIdeaUndo', { name: label });
+      try { editor.changeLayout(template, this.numbersOf(editor.selected)); } finally { editor.nextLabel = null; }
+      announce(ui('editor.designIdeaUndo', { name: label }), true);
+      this.refresh(true);
+      this.element.focus({ preventScroll: true });   // (the keyboard stays in the panel)
+    },
+    /** Change layout for a design idea: example words that got none of the slide's words go (a point or card left empty with them), and the numbers of the slide fill the layout's count-ups. */
+    finish(made, to, used, numbers) {
+      const content = editor.layoutContent(made);
+      to.forEach(group => {
+        if (group.parts.some(part => used.has(part))) group.parts.filter(part => !used.has(part) && part.isConnected).forEach(part => part.remove());
+        else { const holder = group.key.closest('li, .card, .stat, .agenda-item') || group.key; if (content.contains(holder)) holder.remove(); }
+      });
+      content.querySelectorAll('[data-sample]:not(h1, h2)').forEach(element => element.remove());   // (any other example words of the layout)
+      const big = content.querySelector('.section-number .count-up');
+      if (big && numbers.lead) this.fillNumber(big, numbers.lead);
+      const stats = Array.from(content.querySelectorAll('.stat .count-up'));
+      if (stats.length && numbers.each.filter(Boolean).length >= stats.length) numbers.each.filter(Boolean).forEach((number, at) => { if (stats[at]) this.fillNumber(stats[at], number); });
+    },
+    /** Writes a number ({ value, decimals, unit, text }) into a layout's count-up; the layout's own unit beside it goes. */
+    fillNumber(element, number) {
+      element.setAttribute('data-to', String(number.value));
+      if (number.decimals) element.setAttribute('data-decimals', String(number.decimals)); else element.removeAttribute('data-decimals');
+      if (number.unit) element.setAttribute('data-unit', number.unit); else element.removeAttribute('data-unit');
+      element.removeAttribute('data-from');
+      element.textContent = number.text;
+      const beside = element.parentElement && element.parentElement.matches('.stat-value') ? element.parentElement.querySelector(':scope > small') : null;
+      if (beside) beside.remove();
+    },
+  };
   /* ---- Slide › Slides from an outline… ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
      and a label ("42% fewer errors") a big number, "notes:" speaker notes; other lines are points. Each block becomes
@@ -74933,6 +75291,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
     ['change-layout', 'cmd.changeLayout', '', { action: 'change-layout' }],
+    ['design-ideas', 'cmd.designIdeas', '', () => designIdeas.toggle()],   // the Design ideas panel (17-editor-design-ideas)
     ['transition-all', 'cmd.transitionAll', '', { action: 'transition-all' }],
     // (found missing in a findability test: a break timer, guides and the check had no command of their own)
     ['insert-break', 'cmd.insertBreak', '', { insert: 'break' }],
@@ -75068,7 +75427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'add-slide': 'new slide page', 'outline-slides': 'outline markdown paste text bullets import many slides', 'duplicate-slide': 'copy slide', 'delete-slide': 'remove slide', 'slide-up': 'move slide earlier reorder', 'slide-down': 'move slide later reorder',
     'insert-image': 'picture photo logo screenshot', 'insert-video': 'movie film clip', 'insert-sound': 'audio music sound mp3 voice voiceover background music song', 'insert-list': 'bullet points bullets', 'insert-textbox': 'text box write type',
     'insert-chart': 'graph diagram bars', 'insert-table': 'rows columns cells', 'play': 'present presentation slideshow start show run',
-    'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
+    'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'design-ideas': 'designer design ideas suggestions looks layouts my words make it look good', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
     'slide-advance': 'auto advance automatic next by itself timer seconds kiosk autoplay auto play loop repeat forever slideshow unattended', 'slide-skip': 'hide hidden skip slide', 'slide-background': 'background picture image wallpaper photo',
     'line-up-top': 'align top side by side', 'line-up-centre': 'center centre horizontally middle of the slide', 'line-up-middle': 'center centre vertically middle of the slide',
     'copy-style': 'format painter copy format formatting look', 'paste-style': 'format painter paste format formatting look', 'lock': 'lock freeze fix in place pin',
@@ -75112,7 +75471,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'insert-chart': 'chart', 'insert-table': 'table', 'insert-cards': 'deck', 'insert-numbers': 'lineChart', 'insert-steps': 'list', 'insert-roadmap': 'timeline', 'insert-agenda': 'list', 'insert-break': 'timer', 'insert-progress': 'sliders', 'insert-footer': 'footer',
     'style-title': 'heading', 'style-heading': 'heading', 'style-body': 'text', bold: 'bold', accent: 'highlighter', 'align-left': 'alignLeft', 'align-centre': 'alignCenter', 'align-right': 'alignRight', 'list-bullets': 'list', 'list-numbers': 'list',
     'theme-colours': 'palette', 'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',
-    'add-slide': 'plus', 'skip-slide': 'eyeOff', 'duplicate-slide': 'copy', 'delete-slide': 'trash', 'change-layout': 'layoutTemplate', 'reset-layout': 'rotateCcw', 'slide-background': 'image', 'slide-notes': 'pen', 'slide-transition': 'next', 'preview-transition': 'play',
+    'add-slide': 'plus', 'skip-slide': 'eyeOff', 'duplicate-slide': 'copy', 'delete-slide': 'trash', 'change-layout': 'layoutTemplate', 'design-ideas': 'palette', 'reset-layout': 'rotateCcw', 'slide-background': 'image', 'slide-notes': 'pen', 'slide-transition': 'next', 'preview-transition': 'play',
     'slide-up': 'arrowUp', 'slide-down': 'arrowDown', 'slide-move-to': 'move', overview: 'deck', 'slide-time': 'clock', narration: 'mic', rehearsals: 'timer', 'slide-skip': 'eyeOff', translations: 'globe', 'language-add': 'globe', 'tab-slide': 'slide',
     'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
     group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
