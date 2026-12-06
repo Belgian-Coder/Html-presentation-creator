@@ -23,7 +23,7 @@
     return lines;
   }
 
-  /** Draws a text on a hidden canvas and returns PARTICLE_COUNT resting places inside its letters (canvas pixels). */
+  /** Draws a text on a hidden canvas and returns PARTICLE_COUNT resting places inside its letters (canvas pixels), with `.draw(context)` for the solid text. */
   function particlesTargets(lineElement, width, height) {
     const style = getComputedStyle(lineElement);
     const text = style.textTransform === 'uppercase' ? lineElement.textContent.toUpperCase() : lineElement.textContent;
@@ -65,6 +65,14 @@
       targets[index] = targets[other];
       targets[other] = kept;
     }
+    const font = context.font;
+    targets.draw = target => {   // the same text, solid, on the visible canvas (shifted by the padding)
+      target.font = font;
+      if ('letterSpacing' in target) target.letterSpacing = context.letterSpacing || '0px';
+      target.textAlign = 'center';
+      target.textBaseline = 'middle';
+      lines.forEach((line, index) => target.fillText(line, width / 2 + PARTICLE_PAD, firstY + index * lineHeight + PARTICLE_PAD));
+    };
     return targets;
   }
 
@@ -85,6 +93,7 @@
     fx.colors = [style.getPropertyValue('--color-accent').trim() || '#e8a33d', style.getPropertyValue('--color-text').trim() || '#ffffff'];
     fx.sets = [particlesTargets(lines[0], width, height), particlesTargets(lines[1] || lines[0], width, height)];
     fx.which = fx.wanted;
+    fx.solid = jump ? 1 : 0;
     const rest = fx.sets[fx.which];
     const now = performance.now();
     fx.particles = [];
@@ -126,8 +135,10 @@
     const rest = fx.sets[fx.which];
     const pointer = fx.pointer;
     const context = fx.context;
+    let moving = false;
     for (let index = 0; index < fx.particles.length; index++) {
       const particle = fx.particles[index];
+      if (now < particle.wake || Math.abs(rest[index][0] - particle.x) > 1.5 || Math.abs(rest[index][1] - particle.y) > 1.5) moving = true;
       if (now >= particle.wake) {
         particle.vx += (rest[index][0] - particle.x) * particle.k * speed;
         particle.vy += (rest[index][1] - particle.y) * particle.k * speed;
@@ -150,13 +161,21 @@
       particle.x += particle.vx * speed;
       particle.y += particle.vy * speed;
     }
+    fx.solid = clamp(fx.solid + (moving ? -0.12 : 0.05) * speed, 0, 1);   // once the particles rest the word fills in solid; a push or a burst melts it again
     context.clearRect(0, 0, fx.cssWidth, fx.cssHeight);
+    context.globalAlpha = 1 - fx.solid * 0.7;
     for (let tone = 0; tone < 2; tone++) {
       context.fillStyle = fx.colors[tone];
       fx.particles.forEach(particle => {
         if (particle.tone === tone) context.fillRect(particle.x - particle.size / 2, particle.y - particle.size / 2, particle.size, particle.size);
       });
     }
+    if (fx.solid > 0) {
+      context.globalAlpha = fx.solid;
+      context.fillStyle = fx.colors[fx.which];   // (the first line in the accent, the second in the text colour, as written)
+      fx.sets[fx.which].draw(context);
+    }
+    context.globalAlpha = 1;
   }
 
   /** Sends the particles to the first (0) or second (1) text: a burst outward, then they gather again. */
@@ -168,6 +187,7 @@
     const now = performance.now();
     const centerX = fx.cssWidth / 2;
     const centerY = fx.cssHeight / 2;
+    if (jump) fx.solid = 1;
     fx.particles.forEach((particle, index) => {
       if (jump) {
         particle.x = rest[index][0];
@@ -254,7 +274,7 @@
     settled(el) {
       const fx = el._fx;
       if (!fx || !fx.running) return true;
-      if (fx.which !== fx.wanted) return false;
+      if (fx.which !== fx.wanted || fx.solid < 1) return false;
       const rest = fx.sets[fx.which], now = performance.now();
       return !!rest && fx.particles.every((particle, index) => now >= particle.wake && Math.abs(particle.x - rest[index][0]) < 1 && Math.abs(particle.y - rest[index][1]) < 1);
     },

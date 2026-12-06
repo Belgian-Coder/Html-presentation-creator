@@ -490,6 +490,7 @@
       const chosen = step >= 1 ? items[Math.min(step, items.length) - 1] : null;
       items.forEach(item => item.classList.toggle('fx-on', item === chosen));
       element.classList.toggle('fx-paused', !!chosen);
+      element.classList.toggle('fx-done', step >= items.length);
       if (instant || !chosen) element.classList.toggle('fx-frozen', instant && !!chosen);   // a jump to the end stands still in fixed places
       const caption = element.querySelector('.fx-caption');
       if (chosen && caption) {

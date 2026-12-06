@@ -36,7 +36,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-boards.css, 245 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
 - css/effects-text-compare.css, 310 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
 - css/effects-text-compare-2.css, 293 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
-- css/effects-audience-analysis.css, 283 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (its END mark is in effects-audience-analysis-2.css)
+- css/effects-audience-analysis.css, 278 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (its END mark is in effects-audience-analysis-2.css)
 - css/effects-compare-charts.css, 84 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-live-screen.css, 52 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 319 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
@@ -111,11 +111,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effects-registry.js, 278 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 651 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
 - js/07-fx-charts-2.js, 461 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
-- js/07-fx-diagrams.js, 568 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
+- js/07-fx-diagrams.js, 569 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js, 554 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
 - js/07-fx-compare-media.js, 416 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
-- js/07-fx-audience.js, 777 lines: Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction)
-- js/07-fx-special.js, 575 lines: Effects: particles, parallax, cube, zoom detail, fireworks
+- js/07-fx-audience.js, 775 lines: Effects: timer, wheel, scratch, poll, emoji rain, checklist (audience interaction)
+- js/07-fx-special.js, 595 lines: Effects: particles, parallax, cube, zoom detail, fireworks
 - js/07-fx-analysis.js, 261 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 414 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 270 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)

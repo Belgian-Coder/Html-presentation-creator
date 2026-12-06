@@ -1716,7 +1716,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* the two rings */
 .fx-orbit::before, .fx-orbit::after {
   content: ""; position: absolute; left: 50%; box-sizing: border-box; translate: -50% -50%;
-  border: 2px dashed var(--color-line); border-radius: 50%; pointer-events: none;
+  border: 2px dashed color-mix(in srgb, var(--color-text) 30%, transparent); border-radius: 50%; pointer-events: none;
 }
 .fx-orbit::before { top: 240px; width: 1000px; height: 380px; }
 .fx-orbit::after { top: 240px; width: 540px; height: 216px; }
@@ -1764,7 +1764,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a click: everything stops, the chosen item grows */
 .fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }
 .fx-orbit.fx-frozen .fx-items > li { animation: none !important; }   /* a jump (Back, less motion): the same fixed places every time */
-.fx-orbit.fx-paused .fx-items > li:not(.fx-on) { opacity: var(--dim-opacity, .5); }
+.fx-orbit.fx-paused:not(.fx-done) .fx-items > li:not(.fx-on) { opacity: var(--dim-opacity, .5); }   /* (after the last click every item is back at full strength) */
 .fx-orbit .fx-items > li.fx-on {
   scale: 1.3; z-index: 3; border-color: var(--color-accent);
   box-shadow: 0 0 30px color-mix(in srgb, var(--color-accent) 45%, transparent);
@@ -2568,14 +2568,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 
 /* ---- fx-emoji-rain: each click lets emoji float up from the bottom, wobbling and fading ---- */
-.fx-emoji-rain { position: relative; width: 100%; height: 500px; overflow: hidden; border-radius: calc(28px * var(--radius-scale)); border: 2px solid var(--color-line); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); display: grid; place-items: center; }
-.fx-emoji-rain .rain-caption { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-text-muted); }
+/* no box: a big prompt with the row of emoji under it, centred on the slide; the showers rise over both */
+.fx-emoji-rain { position: relative; width: 100%; height: 500px; display: grid; place-content: center; justify-items: center; gap: 40px; text-align: center; }
+.fx-emoji-rain .rain-caption { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: calc(6.4rem * var(--title-scale, 1)); line-height: 1.05; letter-spacing: var(--title-tracking); color: var(--color-text); text-wrap: balance; }
 .fx-emoji-rain .rain-go { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.fx-emoji-rain .rain-row { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 28px; font-size: 3.4rem; line-height: 1; pointer-events: none; }
+.fx-emoji-rain .rain-row { display: flex; justify-content: center; gap: 44px; font-size: 5rem; line-height: 1; pointer-events: none; }
 .fx-emoji-rain .rain-layer { position: absolute; inset: 0; pointer-events: none; }
 .fx-emoji-rain .rain-layer span { position: absolute; bottom: 0; line-height: 1; will-change: transform, opacity; opacity: 0; }
-.fx-emoji-rain.fx-live .rain-caption { transition: opacity .6s var(--ease-out); }
-.fx-emoji-rain.fx-live.is-used .rain-caption { opacity: 0; }
 
 /* ---- fx-checklist: a checklist that ticks itself, with a sparkle and a progress bar on top ---- */
 .fx-checklist { display: flex; flex-direction: column; gap: 34px; }
@@ -2585,9 +2584,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-checklist .cl-count { min-width: 4.5em; text-align: right; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .fx-checklist .cl-meter[data-complete] .cl-count { color: var(--color-accent); }
 .fx-checklist .big-list > li { position: relative; font-size: 2.6rem; }
-/* end state: every item done (greyed, lightly struck); while playing an item is plain until its click */
-.fx-checklist .big-list > li > span { color: var(--color-text-muted); background: linear-gradient(color-mix(in srgb, var(--color-text-muted) 80%, transparent), color-mix(in srgb, var(--color-text-muted) 80%, transparent)) no-repeat 0 58% / 100% 3px; transition: color .4s var(--ease-out), background-size .5s var(--ease-out); }
-.fx-checklist.fx-live .big-list > li:not(.is-revealed) > span { color: var(--color-text); background-size: 0 3px; }
 /* the little sparkle: six dots fly out from the box */
 .fx-checklist .big-list > li::after { content: ""; position: absolute; top: 50%; left: .31em; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; opacity: 0; pointer-events: none;
   box-shadow: 0 -30px var(--color-accent), 26px -15px var(--color-teal), 26px 15px var(--color-violet), 0 30px var(--color-accent), -26px 15px var(--color-teal), -26px -15px var(--color-rose); }
@@ -2675,7 +2671,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* markers for the three clicks: take no room */
 .fx-cube > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-cube .fx-cube-face { --tint: var(--color-accent); display: grid; align-content: start; justify-items: center; gap: 10px; padding: 28px; min-height: 190px; text-align: center;
-  background: color-mix(in srgb, var(--tint) 16%, var(--color-surface)); border: 2px solid color-mix(in srgb, var(--tint) 55%, var(--color-line)); border-radius: calc(18px * var(--radius-scale)); }
+  background: color-mix(in srgb, var(--tint) 22%, var(--color-surface)); border: 2px solid color-mix(in srgb, var(--tint) 60%, var(--color-surface)); border-radius: calc(18px * var(--radius-scale)); }
 .fx-cube .fx-cube-face:nth-child(2) { --tint: var(--color-teal); }
 .fx-cube .fx-cube-face:nth-child(3) { --tint: var(--color-violet); }
 .fx-cube .fx-cube-face:nth-child(4) { --tint: var(--color-rose); }
@@ -2687,21 +2683,20 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* live: the cube in 3D, turned by --face (0 to 3), set by the clicked markers in front of it */
 .fx-cube.fx-live { height: 400px; display: grid; place-items: center; }
-.fx-cube.fx-live .fx-cube-stage { position: relative; width: var(--cube); height: var(--cube); perspective: 1400px; perspective-origin: 50% 30%; --face: 0;
-  -webkit-box-reflect: below 14px linear-gradient(transparent 62%, color-mix(in srgb, var(--color-text) 24%, transparent)); }
+.fx-cube.fx-live .fx-cube-stage { position: relative; width: var(--cube); height: var(--cube); perspective: 1400px; --face: 0; }
 .fx-cube.fx-live > [data-reveal-step="1"].is-revealed ~ .fx-cube-stage { --face: 1; }
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: rotateX(-14deg) rotateY(calc(var(--face) * -90deg - 24deg)); transition: transform 1.2s var(--ease-drop);
+  transform: rotateY(calc(var(--face) * -90deg));   /* (at rest square-on; the turn between faces shows the depth) */ transition: transform 1.2s var(--ease-drop);
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
-/* the shadow on the floor under the cube; it shrinks as the cube floats up */
-.fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -6px; width: calc(var(--cube) * 1.15); height: 56px; margin-left: calc(var(--cube) * -.575); border-radius: 50%;
+/* the shadow on the floor below the cube (the front face reaches about 25px under the box); it shrinks as the cube floats up */
+.fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -40px; width: var(--cube); height: 36px; margin-left: calc(var(--cube) * -.5); border-radius: 50%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-text) 34%, transparent), transparent 70%); filter: blur(6px); animation: fx-cube-shadow 4.2s var(--ease-in-out) infinite alternate; pointer-events: none; }
 @keyframes fx-cube-float { from { translate: 0 0; } to { translate: 0 -14px; } }
 @keyframes fx-cube-shadow { from { scale: 1; opacity: 1; } to { scale: .88; opacity: .7; } }
@@ -2893,7 +2888,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-fireworks { display: grid; justify-items: center; }
 .fx-fireworks .fx-fireworks-line { margin: 0; text-align: center; }
 .fx-fireworks .fx-fireworks-title { display: inline-block; font-family: var(--font-display); font-size: calc(12rem * var(--title-scale, 1)); font-weight: 800; line-height: 1.05; letter-spacing: var(--title-tracking); color: var(--color-text);
-  text-shadow: 0 0 .1em color-mix(in srgb, var(--color-accent) 75%, transparent), 0 0 .4em color-mix(in srgb, var(--color-accent) 45%, transparent); }
+  text-shadow: 0 0 .1em light-dark(transparent, color-mix(in srgb, var(--color-accent) 75%, transparent)), 0 0 .4em light-dark(transparent, color-mix(in srgb, var(--color-accent) 45%, transparent)); }   /* (no glow round dark text on a light theme: it blurs the letters; the ::before glow stays) */
 /* markers for the three clicks: take no room */
 .fx-fireworks > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 /* the canvas covers the whole slide, behind every text (z-index -1) */
@@ -25605,6 +25600,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const chosen = step >= 1 ? items[Math.min(step, items.length) - 1] : null;
       items.forEach(item => item.classList.toggle('fx-on', item === chosen));
       element.classList.toggle('fx-paused', !!chosen);
+      element.classList.toggle('fx-done', step >= items.length);
       if (instant || !chosen) element.classList.toggle('fx-frozen', instant && !!chosen);   // a jump to the end stands still in fixed places
       const caption = element.querySelector('.fx-caption');
       if (chosen && caption) {
@@ -27350,7 +27346,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.last = 0;
       const layer = el.querySelector('.rain-layer');
       if (layer) layer.textContent = '';
-      el.classList.remove('is-used');
     },
     enter(el) { this.clear(el); },
     step(el, step, scene, info) {
@@ -27359,7 +27354,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const before = fx.last;
       fx.last = step;
       if (step < 1) { this.clear(el); return; }
-      el.classList.add('is-used');
       if (info.showEndState || step <= before) return;
       if (info.reduced) { this.shower(el, 8, 0, true); return; }
       for (let wave = 0; wave < 3; wave++) {   // three small waves make it rain
@@ -27441,7 +27435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return lines;
   }
 
-  /** Draws a text on a hidden canvas and returns PARTICLE_COUNT resting places inside its letters (canvas pixels). */
+  /** Draws a text on a hidden canvas and returns PARTICLE_COUNT resting places inside its letters (canvas pixels), with `.draw(context)` for the solid text. */
   function particlesTargets(lineElement, width, height) {
     const style = getComputedStyle(lineElement);
     const text = style.textTransform === 'uppercase' ? lineElement.textContent.toUpperCase() : lineElement.textContent;
@@ -27483,6 +27477,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       targets[index] = targets[other];
       targets[other] = kept;
     }
+    const font = context.font;
+    targets.draw = target => {   // the same text, solid, on the visible canvas (shifted by the padding)
+      target.font = font;
+      if ('letterSpacing' in target) target.letterSpacing = context.letterSpacing || '0px';
+      target.textAlign = 'center';
+      target.textBaseline = 'middle';
+      lines.forEach((line, index) => target.fillText(line, width / 2 + PARTICLE_PAD, firstY + index * lineHeight + PARTICLE_PAD));
+    };
     return targets;
   }
 
@@ -27503,6 +27505,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fx.colors = [style.getPropertyValue('--color-accent').trim() || '#e8a33d', style.getPropertyValue('--color-text').trim() || '#ffffff'];
     fx.sets = [particlesTargets(lines[0], width, height), particlesTargets(lines[1] || lines[0], width, height)];
     fx.which = fx.wanted;
+    fx.solid = jump ? 1 : 0;
     const rest = fx.sets[fx.which];
     const now = performance.now();
     fx.particles = [];
@@ -27544,8 +27547,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const rest = fx.sets[fx.which];
     const pointer = fx.pointer;
     const context = fx.context;
+    let moving = false;
     for (let index = 0; index < fx.particles.length; index++) {
       const particle = fx.particles[index];
+      if (now < particle.wake || Math.abs(rest[index][0] - particle.x) > 1.5 || Math.abs(rest[index][1] - particle.y) > 1.5) moving = true;
       if (now >= particle.wake) {
         particle.vx += (rest[index][0] - particle.x) * particle.k * speed;
         particle.vy += (rest[index][1] - particle.y) * particle.k * speed;
@@ -27568,13 +27573,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       particle.x += particle.vx * speed;
       particle.y += particle.vy * speed;
     }
+    fx.solid = clamp(fx.solid + (moving ? -0.12 : 0.05) * speed, 0, 1);   // once the particles rest the word fills in solid; a push or a burst melts it again
     context.clearRect(0, 0, fx.cssWidth, fx.cssHeight);
+    context.globalAlpha = 1 - fx.solid * 0.7;
     for (let tone = 0; tone < 2; tone++) {
       context.fillStyle = fx.colors[tone];
       fx.particles.forEach(particle => {
         if (particle.tone === tone) context.fillRect(particle.x - particle.size / 2, particle.y - particle.size / 2, particle.size, particle.size);
       });
     }
+    if (fx.solid > 0) {
+      context.globalAlpha = fx.solid;
+      context.fillStyle = fx.colors[fx.which];   // (the first line in the accent, the second in the text colour, as written)
+      fx.sets[fx.which].draw(context);
+    }
+    context.globalAlpha = 1;
   }
 
   /** Sends the particles to the first (0) or second (1) text: a burst outward, then they gather again. */
@@ -27586,6 +27599,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const now = performance.now();
     const centerX = fx.cssWidth / 2;
     const centerY = fx.cssHeight / 2;
+    if (jump) fx.solid = 1;
     fx.particles.forEach((particle, index) => {
       if (jump) {
         particle.x = rest[index][0];
@@ -27672,7 +27686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     settled(el) {
       const fx = el._fx;
       if (!fx || !fx.running) return true;
-      if (fx.which !== fx.wanted) return false;
+      if (fx.which !== fx.wanted || fx.solid < 1) return false;
       const rest = fx.sets[fx.which], now = performance.now();
       return !!rest && fx.particles.every((particle, index) => now >= particle.wake && Math.abs(particle.x - rest[index][0]) < 1 && Math.abs(particle.y - rest[index][1]) < 1);
     },
