@@ -54,8 +54,6 @@
       const state = api ? onDeviceAI.known(api, onDeviceAI.language(), image ? { image: true } : onDeviceAI.wantFor(api)) : '';
       return state === 'downloadable' || state === 'downloading' ? 'first' : '';
     },
-    /** True when a tool needing `needs` (or any) may show. */
-    anyFor(needs) { return Object.keys(this.TOOLS).some(id => (!needs || this.TOOLS[id].needs === needs) && !this.leftOut(id)); },
     /** The language of the texts as a name for the model ("Dutch"). */
     languageName() { const code = onDeviceAI.language(); return { en: 'English', nl: 'Dutch', fr: 'French', de: 'German', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ja: 'Japanese' }[code] || LANGUAGE_NAMES[code] || code; },
 
