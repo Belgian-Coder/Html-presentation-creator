@@ -85,12 +85,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
-- data/fonts.html, 2.4 MB, 58 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
+- data/fonts.html, 1.2 MB, 41 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 16 KB, 15 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 191 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/02-state.js, 86 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
-- js/03-helpers.js, 334 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
+- js/03-helpers.js, 374 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 133 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 263 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys)
 - js/04-texts.js, 118 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
@@ -178,9 +178,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-versions.js [editor], 397 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 377 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 263 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
-- js/17-editor-core.js [editor], 472 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts
+- js/17-editor-core.js [editor], 476 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts
 - js/17-editor-save.js [editor], 427 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
-- js/17-editor-new.js [editor], 403 lines: Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet
+- js/17-editor-new.js [editor], 402 lines: Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 437 lines: Section 17: editor methods for slides (select, insert, change layout), the screen
 - js/17-editor-slides-2.js [editor], 332 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
 - js/17-editor-panel.js [editor], 437 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys

@@ -1,5 +1,5 @@
 //@ Section 19b: icon library window (Insert > Icon from the library).
-//@ uses: editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
+//@ uses: packedJsonNow, editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
 //@ where: editor-only
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)
@@ -41,9 +41,9 @@
     /** The built-in icons (read once from the JSON block; none if it is missing). */
     load() {
       if (this.library) return this.library;
-      let data = {};
-      try { data = JSON.parse(document.getElementById('deckIconLibrary').textContent); } catch (error) { data = {}; }
-      this.library = data;
+      const found = packedJsonNow('deckIconLibrary', document, null);   // (packed: unpacked when the editor opened)
+      const data = found && typeof found === 'object' ? found : {};
+      if (found) this.library = data;   // (not unpacked yet: asked again next time)
       try { this.recent = JSON.parse(localStorage.getItem('presentation-editor.recent-icons') || '[]').filter(name => typeof name === 'string'); } catch (error) { this.recent = []; }
       this.names = Object.keys(data).sort();
       this.names.forEach(name => { this.haystack[name] = (name + ' ' + name.replace(/-/g, ' ') + ' ' + (data[name].tags || []).join(' ')).toLowerCase(); });
