@@ -176,8 +176,8 @@
         const button = document.createElement('button');
         button.dataset.action = 'add-template';
         button.dataset.template = name;
-        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
-        button.querySelector('span').textContent = label;
+        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' + layoutGlyphHtml(name) + '</div><span></span>';
+        button.querySelector(':scope > span').textContent = label;
         button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
         pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
         button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does; round 32A)
@@ -329,7 +329,6 @@
       layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
       const grid = dialog.querySelector('.editor-template-grid');
-      if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
       const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes, written before the window goes)
       grid.whenClosed = null;
       const back = closed ? closed() : null;   // (it may answer where the keyboard goes: the panel was drawn again)

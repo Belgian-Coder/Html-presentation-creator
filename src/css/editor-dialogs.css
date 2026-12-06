@@ -157,6 +157,11 @@
 .layout-tile:is(:hover, :focus-within) > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 40%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 5%, var(--color-surface)); box-shadow: var(--shadow-pop); }
 .layout-tile:is(:hover, :focus-within) .editor-thumb { scale: 1.03; box-shadow: var(--shadow-pop); }
 .layout-tile[hidden] { display: none; }
+/* a layout of words only carries a sign of what it is (js 17 layoutGlyphHtml), in the theme's accent, in the empty lower right of its picture */
+.layout-glyph { position: absolute; right: 6%; bottom: 9%; width: 21%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
+.layout-glyph svg { width: 52%; height: 52%; }
+.layout-glyph text { fill: currentColor; font: 700 26px/1 var(--font-display); }
+.is-previewing .layout-glyph { display: none; }
 .layout-tile.is-suggested > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 70%, transparent); }   /* (+ Slide: the layout most likely next, 17 layoutFinder.suggestion) */
 .layout-suggested-tag { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-background); background: var(--color-text); pointer-events: none; }
 .layout-suggested-tag[hidden] { display: none; }

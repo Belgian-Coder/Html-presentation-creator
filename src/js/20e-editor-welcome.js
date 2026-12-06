@@ -45,7 +45,7 @@
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
-      layer.querySelector('.welcome-tile[data-welcome="continue"]').focus({ preventScroll: true });
+      layer.querySelector('.welcome-tile[data-welcome="template"]').focus({ preventScroll: true });   // (the first choice, with the editor's usual ring)
     },
     /** Takes the start screen away. */
     end() {
@@ -55,7 +55,7 @@
       if (hadFocus) this.focusSlide();
     },
 
-    /** Coach mark `index`: a ring on the part and a small bubble beside it; a part that is not on screen is skipped. */
+    /** Coach mark `index`: a ring on the part and a small bubble beside it, with an arrow to it, step dots, Skip and Next; a part that is not on screen is skipped. */
     showCoach(index) {
       this.endCoach();
       if (index >= COACH_MARKS.length || !editor.isOpen()) return;
@@ -68,8 +68,9 @@
       bubble.setAttribute('role', 'dialog');
       bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
       const last = index === COACH_MARKS.length - 1;
-      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
-        (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui('welcome.coachNext')) + '</button></div>';
+      const dots = COACH_MARKS.map((mark, at) => '<i' + (at === index ? ' class="is-on"' : '') + '></i>').join('');
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span class="coach-dots" role="img" aria-label="' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '">' + dots + '</span>' +
+        (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui(last ? 'welcome.coachDone' : 'welcome.coachNext')) + '</button></div>';
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
       editor.element.append(ring, bubble);
@@ -80,22 +81,28 @@
       onResize();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
-    /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window. */
+    /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window; its arrow points at the part's middle. */
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
       Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
       const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
       bubble.style.width = dock && dock.contains(target) ? Math.min(290, dock.getBoundingClientRect().width - 16) + 'px' : '';
       if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
+        const top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12));
         bubble.style.left = clamp(box.right - area.left + gap, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
-        bubble.style.top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12)) + 'px';
+        bubble.style.top = top + 'px';
         bubble.classList.remove('is-above');
+        bubble.classList.add('is-right');
+        bubble.style.setProperty('--arrow', clamp(box.top + box.height / 2 - area.top - top, 16, bubble.offsetHeight - 16) + 'px');
         return;
       }
       const below = box.top + box.height / 2 < area.top + area.height / 2;   // (a part in the top half: the bubble goes under it)
-      bubble.style.left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
+      const left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12));
+      bubble.style.left = left + 'px';
       bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';
       bubble.classList.toggle('is-above', !below);
+      bubble.classList.remove('is-right');
+      bubble.style.setProperty('--arrow', clamp(box.left + box.width / 2 - area.left - left, 16, bubble.offsetWidth - 16) + 'px');
     },
     /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
     focusSlide() {

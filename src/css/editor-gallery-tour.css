@@ -158,7 +158,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 @keyframes welcome-twinkle { 50% { transform: scale(1.5) rotate(20deg); opacity: .6; } }
 .welcome-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; text-align: left; }
 .editor .welcome-tile { display: grid; align-content: start; gap: 4px; padding: 14px; height: auto; border-radius: var(--r-lg); text-align: left; background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(.25s + var(--n) * 70ms); }
-.editor .welcome-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: var(--shadow-pop); }
+.editor .welcome-tile:hover { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: var(--shadow-pop); }
+.editor .welcome-tile:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }   /* (the keyboard: the editor's one ring, no second accent edge) */
 .welcome-tile > .ic { width: 20px; height: 20px; padding: 8px; margin-bottom: 6px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .welcome-tile > b { font-size: var(--fs-base); }
 .welcome-tile > small { color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; white-space: normal; }
@@ -169,6 +170,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach-ring { position: absolute; z-index: 91; pointer-events: none; border-radius: var(--r-lg); box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px 2px color-mix(in srgb, var(--color-accent) 45%, transparent); animation: tour-fade var(--motion-slow) var(--ease-out), tour-ring 2.2s var(--ease-out) infinite; }
 .editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: var(--shadow-pop); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-coach.is-above { --ui-shift: -8px; }
+.editor-coach::before { content: ""; position: absolute; left: calc(var(--arrow, 24px) - 6px); top: -7px; width: 12px; height: 12px; rotate: 45deg; background: inherit; border: inherit; border-right: 0; border-bottom: 0; border-radius: 3px 0 0; }   /* the small arrow to the part */
+.editor-coach.is-above::before { top: auto; bottom: -7px; rotate: 225deg; }
+.editor-coach.is-right::before { left: -7px; top: calc(var(--arrow, 24px) - 6px); rotate: -45deg; }
+.editor-coach .coach-dots { display: flex; gap: 5px; }
+.editor-coach .coach-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 25%, transparent); transition: width var(--motion-base) var(--ease-out); }
+.editor-coach .coach-dots i.is-on { width: 16px; background: var(--color-accent); }
 .editor-coach p { margin: 0 0 10px; line-height: 1.45; }
 .editor-coach > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: var(--fs-sm); }
