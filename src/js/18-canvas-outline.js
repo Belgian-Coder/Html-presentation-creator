@@ -1,0 +1,188 @@
+//@ Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout).
+//@ inside: const editorCanvas = { ... } (from 18-canvas-select)
+//@ uses: runSafely, editorComments, editorCaptions, editorMotion, editorCommands, playAgain, editorLayers, editorTouch, CONFIG, editorTools, effectsIn, editor, effectTitle, effectFirstClick, effectTarget, ui, revealStepOf, stage, showToast, duotone (from 03-helpers, 20-editor-comments, 17-editor-captions, 20b-editor-motion, 20c-commands-menus, 03c-interface, 20-editor-extras, 20f-editor-touch, 01-config, 19-tools-animations-2, 07-effects-registry, 17-editor-core, 04-texts, 02-state, 13-themes)
+//@ where: editor-only
+    /** The outline of the selection and its drag handles (free elements only). */
+    drawSelection(typing) {   // `typing`: words were typed; the rest is drawn again only when the box changed
+      const outline = this.stageElement && this.stageElement.querySelector('.editor-selection');
+      if (!outline) return;
+      const drawHints = () => {
+        runSafely('effect hints', () => this.drawEffectHints());
+        runSafely('comment pins', () => editorComments.drawPins());
+        runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
+      };
+      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { drawHints(); this.typedBox = null; outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
+      let box = this.boxInStage(this.selected);
+      // a turned element: the outline is its own box, turned the same way (the handles turn with it)
+      const angle = parseFloat(this.selected.style.rotate) || 0;
+      if (angle) {
+        const width = this.selected.offsetWidth, height = this.selected.offsetHeight;
+        box = { left: box.left + box.width / 2 - width / 2, top: box.top + box.height / 2 - height / 2, width, height };
+      }
+      const boxKey = [this.selected, box.left, box.top, box.width, box.height, angle].join();
+      if (typing && boxKey === this.typedBox) return;
+      this.typedBox = boxKey;
+      drawHints();
+      outline.hidden = false;
+      if (this.arrivedAt !== this.selected) { this.arrivedAt = this.selected; playAgain(outline, 'is-arriving'); }   // (the outline and handles ease in once per selected element, not at every drag step)
+      Object.assign(outline.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', rotate: angle ? angle + 'deg' : '' });
+      outline.style.setProperty('--outline-turn', angle + 'deg');   // the angle label stays upright (css/13)
+      outline.classList.toggle('is-free', this.isFree(this.selected));
+      outline.classList.toggle('can-reorder', !this.isFree(this.selected) && this.canReorder(this.selected));
+      outline.classList.toggle('can-free-resize', this.canFreeResize(this.selected));   // a picture in the layout: its corners size it (css/13)
+      outline.classList.toggle('is-group', this.selected.hasAttribute('data-group'));   // a group: its members scale with it when it is resized   // a block in the layout: the move grip
+      outline.classList.toggle('is-locked', editorLayers.isLocked(this.selected));   // no drag handles (section 20)
+      const onScreen = { width: box.width * this.scale, height: box.height * this.scale };
+      outline.classList.toggle('is-small', editorTouch.on && ((onScreen.width < 80 && onScreen.height < 80) || Math.min(onScreen.width, onScreen.height) < 32));   // (a finger: a small element keeps one corner and the grip, css/13)
+      // near an edge of the slide the handles move inside, where they can be reached (the slide cuts off what is outside)
+      const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
+      outline.classList.toggle('is-near-top', box.top < handle * 3.2);
+      outline.classList.toggle('is-near-left', box.left < handle / 2);
+      outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
+      outline.classList.toggle('is-near-bottom', CONFIG.stage.height - (box.top + box.height) < handle * 2.2);
+      outline.style.setProperty('--off-left', Math.max(0, -box.left) + 'px');   // how far the outline sticks out of the slide (e.g. turned)
+      outline.style.setProperty('--off-top', Math.max(0, -box.top) + 'px');
+      outline.style.setProperty('--off-right', Math.max(0, box.left + box.width - CONFIG.stage.width) + 'px');
+      outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
+      editorMotion.drawPath();   // its way over the slide (section 20b)
+      editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c; once: round 30A)
+    },
+    /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
+        that plays gets a faint outline and a small label ("Gauge · plays when presenting", or for one that waits for a
+        click "Odometer · 1,284 · starts on click 1") in the overlay: aria-hidden,
+        no clicks, never saved (the overlay is not part of the slide). */
+    drawEffectHints() {
+      const overlay = this.stageElement.querySelector('.editor-overlay');
+      if (!overlay || !this.scene) return;
+      const seen = new Set();   // (a poll: one hint over its list, not one per bar)
+      const found = effectsIn(this.scene).filter(([effect, element]) => (effect.build || effect.enter || effect.step) && element.getClientRects().length)
+        .map(([effect, element]) => [effect, element.closest('.fx-poll-list') || element]).filter(([, element]) => !seen.has(element) && seen.add(element));
+      const hints = Array.from(overlay.querySelectorAll(':scope > .editor-fx-hint'));
+      while (hints.length > found.length) hints.pop().remove();
+      found.forEach(([effect, element], index) => {
+        let hint = hints[index];
+        if (!hint) {
+          hint = document.createElement('div');
+          hint.className = 'editor-fx-hint';
+          hint.setAttribute('aria-hidden', 'true');
+          hint.appendChild(document.createElement('span'));
+          overlay.insertBefore(hint, overlay.firstChild);   // (under the selection outline)
+          hints[index] = hint;
+        }
+        // one that waits for a click names it and what it shows: "Odometer · 1,284 · starts on click 1"
+        const name = effectTitle(effect), click = effectFirstClick(effect, element), target = effectTarget(effect, element);
+        const label = !click ? ui('editor.fxHint', { name }) : ui(target ? 'editor.fxHintClickTarget' : 'editor.fxHintClick', { name, target, step: click });
+        if (hint.firstChild.textContent !== label) hint.firstChild.textContent = label;
+        const box = this.boxInStage(element);
+        Object.assign(hint.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+        hint.classList.toggle('is-low', box.top < 28 / this.scale);
+      });
+      this.drawStepTags();
+    },
+    /** While the Animations tab is open: a small tag with its click number ("1", "2") at the corner of every element that appears on a click (overlay, never saved). */
+    drawStepTags() {
+      const overlay = this.stageElement && this.stageElement.querySelector('.editor-overlay');
+      if (!overlay) return;
+      const found = editor.panelTab === 'animations' && this.scene ? Array.from(this.scene.querySelectorAll('[data-reveal-step]')).filter(element => revealStepOf(element) > 0 && element.getClientRects().length) : [];
+      const tags = Array.from(overlay.querySelectorAll(':scope > .editor-step-tag'));
+      while (tags.length > found.length) tags.pop().remove();
+      found.forEach((element, index) => {
+        const tag = tags[index] || overlay.appendChild(Object.assign(document.createElement('span'), { className: 'editor-step-tag' }));
+        tag.setAttribute('aria-hidden', 'true');
+        tag.textContent = revealStepOf(element);
+        const box = this.boxInStage(element);
+        Object.assign(tag.style, { left: box.left + 'px', top: box.top + 'px' });
+      });
+    },
+    /** An element's box in stage pixels (the canvas is scaled). */
+    boxInStage(element) {
+      const stageBox = this.stageElement.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return { left: (box.left - stageBox.left) / this.scale, top: (box.top - stageBox.top) / this.scale, width: box.width / this.scale, height: box.height / this.scale };
+    },
+
+    /* ---- Free placement: drag, resize, guides ---- */
+    isFree(element) { return !!element && element.classList.contains('is-free'); },
+    /** The box a free element is placed in: its nearest positioned parent (the slide, or e.g. a card). */
+    freeParentOf(element) { return element.parentElement && this.scene.contains(element.parentElement) ? element.parentElement : this.scene; },
+    /** The box --x / --y count from: the padding box of the free element's parent, in stage pixels. */
+    freeOrigin(element) {
+      const parent = this.freeParentOf(element);
+      const box = this.boxInStage(parent);
+      return { left: box.left + parent.clientLeft, top: box.top + parent.clientTop, width: parent.clientWidth, height: parent.clientHeight };
+    },
+    setFree(element, on, measured) {
+      if (on) {
+        const rotation = element.style.rotate;
+        element.style.rotate = '';   // measure the element itself, not the box around its rotated shape
+        const box = measured ? measured.box : this.boxInStage(element);   // (measured: before others left the layout, freeTogether)
+        const contentWidth = measured ? measured.contentWidth : parseFloat(getComputedStyle(element).width) || box.width;
+        const parentBox = this.freeOrigin(element);
+        element.classList.add('is-free');
+        element.style.setProperty('--x', Math.round(box.left - parentBox.left) + 'px');
+        element.style.setProperty('--y', Math.round(box.top - parentBox.top) + 'px');
+        element.style.setProperty('--w', Math.round(contentWidth) + 'px');   // the CSS width (inside padding and border), as --w sets it
+        // taking it out of the layout can move its box (e.g. a card that centres its content): correct once
+        const moved = this.boxInStage(element);
+        element.style.setProperty('--x', Math.round(this.freeValue(element, '--x') + box.left - moved.left) + 'px');
+        element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + box.top - moved.top) + 'px');
+        element.style.rotate = rotation;
+      } else {
+        element.classList.remove('is-free');
+        ['--x', '--y', '--w', '--h'].forEach(name => element.style.removeProperty(name));
+      }
+      if (!element.getAttribute('style')) element.removeAttribute('style');
+    },
+    freeValue(element, name) { return parseFloat(element.style.getPropertyValue(name)) || 0; },
+    /** Slide › Reset the layout (as PowerPoint's Reset): every part of the layout that was dragged out of its place, sized
+        or turned goes back into the layout. What was put on the slide itself (a text box, a shape) stays where it is. */
+    resetLayout() {
+      if (!this.scene) return;
+      const moved = Array.from(this.scene.querySelectorAll('.is-free')).filter(element => element.parentElement !== this.scene && !element.closest('[data-group]') && !element.parentElement.closest('.is-free') && !editorLayers.isLocked(element));   // (a locked layer stays as it is)
+      // rows and columns whose order was changed by dragging (data-editor-home: each part's first place)
+      const homes = Array.from(this.scene.querySelectorAll('[data-editor-home]')).filter(element => !editorLayers.isLocked(element));
+      if (!moved.length && !homes.length) { showToast(ui('editor.resetNothing')); return; }
+      this.selectElement(null);
+      editor.nextLabel = ui('editor.historyResetLayout');
+      try {
+        // (its turn and its place in front of or behind the others go too: back in the layout, a z-index could hide it behind the slide)
+        this.change(() => {
+          moved.forEach(element => { this.setFree(element, false); ['rotate', 'z-index'].forEach(name => element.style.removeProperty(name)); if (!element.getAttribute('style')) element.removeAttribute('style'); });
+          new Set(homes.map(element => element.parentElement)).forEach(parent => {
+            const children = Array.from(parent.children);
+            if (children.every(child => child.hasAttribute('data-editor-home'))) children.sort((a, b) => Number(a.getAttribute('data-editor-home')) - Number(b.getAttribute('data-editor-home'))).forEach(child => parent.appendChild(child));
+          });
+          homes.forEach(element => element.removeAttribute('data-editor-home'));
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+      showToast(ui('editor.resetDone', { count: moved.length + new Set(homes.map(element => element.parentElement)).size }));
+    },
+    /** Where a text's size and line height go: a shape's text takes them from its shape (so they scale from its 28 px). */
+    /** Gets circled draws its ring as the element's ::after, outside its box: not on a picture, a frame that cuts what
+        sticks out (overflow), or an element whose ::after is already its own (a roadmap line, a quote mark, a date's stroke). */
+    /** A click effect that only some elements can have: Gets ticked (a point of a list), Gets circled (see below). */
+    effectFits(element, effect) {
+      if (effect === 'tick') return element.matches('.big-list > li');
+      if (effect === 'circled') return this.canBeCircled(element);
+      // a duotone image (an SVG filter in its look): Chrome cannot animate a filter list with one in it (kept if it has it already)
+      if (['blur', 'glow'].includes(effect) && effect !== element.getAttribute('data-reveal-effect') && element.style.getPropertyValue('--image-look').trim().startsWith('url(')) return false;
+      return true;
+    },
+    canBeCircled(element) {
+      if (element.getAttribute('data-reveal-effect') === 'circled') return true;
+      if (element.matches('img, video, .quote, .image-frame, .video-frame, .qr-code')) return false;
+      return getComputedStyle(element).overflow === 'visible' && getComputedStyle(element, '::after').content === 'none';
+    },
+    sizeHolderOf(element) { return element && element.matches('.shape > .shape-text') ? element.parentElement : element; },
+    /** Several selected (Shift+click) and one of them is dragged or nudged: they all move together. */
+    movesAsGroup() { return editorTools.group.length > 1 && editorTools.group.includes(this.selected); },
+    /** …and the selected one can move with them (free, or a layout item that can be placed freely; a table cell cannot). */
+    canMoveAsGroup() { return this.movesAsGroup() && (this.isFree(this.selected) || this.groupLayoutMembers().includes(this.selected)); },
+    /** The selection's items that are still in the layout and can be placed freely (not locked, not inside another
+        selected one, not a table's rows or cells): placed freely where they are first, so the whole selection moves. */
+    groupLayoutMembers() {
+      const group = editorTools.group;
+      if (group.some(item => editorLayers.isLocked(item) && !this.isFree(item))) return [];   // a locked one in the layout would slide into the others' places: none leave it
+      return group.filter(item => this.scene && item !== this.scene && this.scene.contains(item) && !this.isFree(item) && !editorLayers.isLocked(item) &&
+        !group.some(other => other !== item && other.contains(item)) && !item.matches('.speaker-notes, .slide-footer, table.data-table :is(thead, tbody, tr, td, th)'));
+    },

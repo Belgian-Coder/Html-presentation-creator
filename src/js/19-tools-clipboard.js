@@ -1,5 +1,5 @@
 //@ Section 19: editorTools methods for clipboard and keys.
-//@ inside: const editorTools = { ... } (from 19-tools-panel-2)
+//@ inside: const editorTools = { ... } (from 19-tools-buttons)
 //@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
 //@ where: editor-only
     /* ---- Clipboard and keys (called by editor.onKeyDown when no text has the keyboard) ---- */

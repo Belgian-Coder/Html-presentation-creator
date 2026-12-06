@@ -1,5 +1,5 @@
 //@ Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide.
-//@ inside: const editorTools = { ... } (from 19-tools-style)
+//@ inside: const editorTools = { ... } (from 19-tools-style-picture)
 //@ uses: editor, editorCanvas, showToast, stage, runSafely, escapeHtml, scenes, CONFIG (from 17-editor-core, 18-editor-canvas, 03c-interface, 02-state, 03-helpers, 01-config)
 //@ where: editor-only
     /* ---- ✓ Check my slides: loose ends, texts that do not fit or are hard to read, too many words, the talk length ----

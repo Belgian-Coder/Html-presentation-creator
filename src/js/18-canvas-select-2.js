@@ -1,5 +1,5 @@
 //@ Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout), second half of 18-canvas-select.
-//@ inside: const editorCanvas = { ... } (from 18-canvas-select)
+//@ inside: const editorCanvas = { ... } (from 18-canvas-outline)
 //@ uses: editor, editorTools, editorLayers, CONFIG, editorMotion, stage, showToast, editorCommands, clamp (from 17-editor-core, 19-tools-animations-2, 20-editor-extras, 01-config, 20b-editor-motion, 02-state, 03c-interface, 20c-commands-menus, 03-helpers)
 //@ where: editor-only
     /** Places several layout items freely at once, each exactly where it is now: all measured first (one leaving the

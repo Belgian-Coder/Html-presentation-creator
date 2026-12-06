@@ -1,5 +1,5 @@
 //@ Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours.
-//@ inside: const editorTools = { ... } (from 19-tools-check-findings)
+//@ inside: const editorTools = { ... } (from 19-tools-check-result)
 //@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage, viewBoxSides, wholePictureOf, showViewBox (from 17-editor-core, 13-themes, 18-editor-canvas, 03-helpers, 03c-interface, 03b-icons, 04-texts, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
     /** ✂ Crop (Image section, double-click a picture, right-click, Ctrl+K "crop"): crop mode on the slide itself. The whole

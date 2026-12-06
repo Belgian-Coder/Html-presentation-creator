@@ -1,0 +1,245 @@
+//@ Section 18: editorCanvas methods for files (pictures, videos, the logo, replacing media) and the start of Insert a block.
+//@ inside: const editorCanvas = { ... } (from 18-canvas-buttons)
+//@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, editorCaptions, motion, agenda, escapeHtml (from 01-config, 03c-interface, 04-texts, 17-editor-core, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync)
+//@ where: editor-only
+    /* ---- Files: images, videos, the logo ---- */
+    pickFile(accept, onFile) {
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = accept;
+      picker.addEventListener('change', () => { if (picker.files[0]) onFile(picker.files[0]); });
+      picker.click();
+    },
+    /** A chosen file becomes a data URL in the ASSETS block of the model; the element names it. `replay` ({ kind, slide, ... },
+        see replayImport) says where it goes: a file that finishes while a Save reloads the page is kept and put there after it. */
+    readFile(file, onDataUrl, replay) {
+      if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
+      const reader = new FileReader();
+      const take = () => editor.whenModelFree().then(free => {   // (not while a save writes)
+        if (free) onDataUrl(reader.result);
+        else editorHeldImports.hold(replay, file.name, reader.result);   // the page reloads: kept for after it
+      });
+      // a picture this browser cannot show (an iPhone HEIC, a damaged PNG) is refused with a message: the placeholder or old picture stays
+      reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => { if (shown) take(); }); else take(); };
+      reader.onerror = () => showToast(ui('editor.pictureCannotShow'));
+      reader.readAsDataURL(file);
+    },
+    /** True for a file that is a picture by its type or its name (also a HEIC the browser gives no type). */
+    isPictureFile(file) {
+      return /^image\//i.test(file.type || '') || /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tiff?)$/i.test(file.name || '');
+    },
+    /** Decodes a picture once: true when this browser can show it; false (and a message) when it cannot. */
+    decodePicture(dataUrl) {
+      const probe = new Image();
+      probe.src = dataUrl;
+      return probe.decode().then(() => probe.naturalWidth > 0, () => false).then(shown => {
+        if (!shown) showToast(ui('editor.pictureCannotShow'));
+        return shown;
+      });
+    },
+    /** A file held over a Save's reload ({ kind, slide, fileName, dataUrl, ... }, editorHeldImports) goes where it was meant, one undo
+        step. False when that place is gone (the slide, the picture or the file's name changed): the person picks it again. */
+    replayImport(entry) {
+      const slide = entry.slide ? editor.modelScenes().find(scene => scene.getAttribute('data-name') === entry.slide) : null;
+      if (entry.slide) {
+        if (!slide) return false;
+        if (editor.selected !== slide) editor.select(slide);
+      }
+      const file = { name: entry.fileName }, dataUrl = entry.dataUrl;
+      const places = entry.tag ? Array.from(this.scene ? this.scene.querySelectorAll(entry.tag) : []) : [];
+      const target = places[entry.index];
+      switch (entry.kind) {
+        case 'replace-everywhere': if (!hasOwn(editor.modelAssets(), entry.name)) return false; mediaInventory.replaceEverywhere(entry.name, dataUrl); return true;
+        case 'relink': mediaInventory.relink(entry.name, dataUrl); return true;
+        case 'replace-media': if (!target || (target.getAttribute('data-asset') || '') !== entry.asset) return false; this.useReplacementMedia(target, file, dataUrl, entry.captions ? { mode: entry.captions, fileName: entry.captionFile, cues: entry.captionCues } : undefined); return true;
+        case 'logo': if (!editor.modelStage().querySelector(':scope > .logo img')) return false; this.useLogoFile(dataUrl); return true;
+        case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl); return true;
+        case 'insert-media': this.insertMediaFile(entry.media, file, dataUrl, () => this.newBlock(entry.media)); return true;
+        case 'background': editorTools.setBackgroundPicture(editor.selected, dataUrl); return true;
+        case 'background-video': editorTools.setBackgroundVideo(editor.selected, dataUrl, entry.size); return true;
+        case 'paste': editorTools.pasteImageData(file, dataUrl); return true;
+        default: return false;
+      }
+    },
+    /** The replay of a media element on the slide: which one it is among its kind (a picture: img) and what it shows now. */
+    /** A screenshot or clip becomes the screen of the device around `element` (one undo step): of both screens, or of the one the
+        selection is in. A picture scrolls as the drawn page did; a clip fills the screen and loops without sound with the slide. */
+    useDeviceScreen(element, file, dataUrl) {
+      const device = element && (element.closest('.fx-device') || element.querySelector('.fx-device'));
+      if (!device) return;
+      const isClip = /^data:video\//i.test(dataUrl), only = element.closest('.fx-laptop, .fx-phone-wrap');
+      const put = () => this.change(() => {
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-screen-' + file.name.replace(/\.[^.]+$/, ''));
+        writeAssetsOf(editor.model, assets);
+        Array.from(device.querySelectorAll('.fx-screen')).filter(screen => !only || only.contains(screen)).forEach(screen => {
+          const page = screen.ownerDocument.createElement(isClip ? 'video' : 'img');
+          page.className = isClip ? 'fx-page slide-video' : 'fx-page';
+          page.setAttribute('data-asset', name);
+          page.setAttribute('src', dataUrl);
+          if (isClip) ['muted', 'loop', 'playsinline'].forEach(flag => page.setAttribute(flag, '')); else page.setAttribute('alt', '');
+          if (isClip) page.setAttribute('preload', 'auto');
+          screen.replaceChildren(page);
+        });
+      }, { rerender: true });
+      if (isClip) put(); else this.decodePicture(dataUrl).then(shown => { if (shown) put(); });
+    },
+    mediaReplay(media) {
+      const tag = media.tagName.toLowerCase();
+      return { kind: 'replace-media', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(media), asset: media.getAttribute('data-asset') || '' };
+    },
+    replaceMedia(media, file) {
+      if (!media) return;
+      const hasCaptions = media.matches('video, audio') && !!media.querySelector(':scope > track[data-asset]');
+      if (!hasCaptions) { this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl), this.mediaReplay(media)); return; }
+      // the old clip has captions: keep them, choose new ones, or clear them (asked first; the clip and the captions are one undo step)
+      this.askCaptionsOfReplaced(media, captions => {
+        const replay = Object.assign(this.mediaReplay(media), { captions: captions.mode, captionFile: captions.fileName || '', captionCues: captions.cues || null });
+        this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl, captions), replay);
+      });
+    },
+    /** A clip with captions is replaced: Keep, Choose new captions or Remove. `done` gets { mode: 'keep' | 'replace' | 'clear', fileName, cues }; closing the window cancels. */
+    askCaptionsOfReplaced(media, done) {
+      const dialog = editor.openDialog(ui('editor.captionsOldTitle'), { icon: 'alert' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const note = document.createElement('p');
+      note.className = 'editor-note';
+      note.style.gridColumn = '1 / -1';
+      note.textContent = ui('editor.captionsOldNote');
+      const buttons = document.createElement('div');
+      buttons.className = 'editor-buttons';
+      buttons.style.gridColumn = '1 / -1';
+      const choose = (mode, file) => {
+        if (mode !== 'replace') { editor.closeDialog(); done({ mode }); return; }
+        if (file.size > mediaCaptions.MAX_BYTES) { showToast(ui('editor.captionsTooBig', { file: file.name })); return; }
+        file.text().then(text => {
+          const cues = mediaCaptions.parse(text);
+          if (!cues.length) { showToast(ui('editor.captionsEmpty', { file: file.name })); return; }
+          editor.closeDialog();
+          done({ mode, fileName: file.name, cues });
+        }).catch(() => showToast(ui('editor.captionsEmpty', { file: file.name })));
+      };
+      [['keep', 'editor.captionsOldKeep'], ['replace', 'editor.captionsOldNew'], ['clear', 'editor.captionsOldClear']].forEach(([mode, key]) => {
+        const button = document.createElement('button');
+        button.dataset.captionsChoice = mode;
+        button.classList.toggle('is-primary', mode === 'keep');   // (the safe choice)
+        button.textContent = ui(key);
+        // (the new captions file is asked for straight from this click)
+        button.addEventListener('click', () => { if (mode === 'replace') this.pickFile('.vtt,.srt,text/vtt,application/x-subrip,text/plain', file => choose(mode, file)); else choose(mode); });
+        buttons.appendChild(button);
+      });
+      grid.append(note, buttons);
+    },
+    /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }.
+        A picture is decoded first, so its frame can fit the slide inside the same step; one over largePictureBytes offers Make smaller…. */
+    useReplacementMedia(media, file, dataUrl, captions) {
+      if (!media.matches('img')) { this.applyReplacement(media, file, dataUrl, captions); return; }
+      this.decodePicture(dataUrl).then(shown => {
+        if (!shown || !media.isConnected) return;
+        this.applyReplacement(media, file, dataUrl, captions);
+        mediaShrink.offerFor(dataUrl);
+      });
+    },
+    applyReplacement(media, file, dataUrl, captions) {
+      const isPicture = media.matches('img');
+      const crossfade = isPicture ? this.crossfadeFrom(media) : () => {};
+      const fitted = !this.contentOverflows();   // (a slide that was too full already keeps the picture's width)
+      const fresh = media.getAttribute('data-asset') === 'img/placeholder.svg';   // (a newly inserted picture, not one already chosen)
+      const ownAlt = isPicture && !this.altIsFileName(media);   // (an alt the author wrote stays; one made from the old file's name follows the new file)
+      const joins = fresh && editor.history[editor.history.length - 1] === this.placeholderStep;   // (Insert › Picture: the file joins the insert's undo step)
+      this.change(() => {
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
+        writeAssetsOf(editor.model, assets);
+        media.setAttribute('data-asset', name);
+        media.setAttribute('src', dataUrl);
+        if (isPicture && !ownAlt) media.setAttribute('alt', this.altOfFile(file));
+        if (isPicture) {   // the old picture's crop, zoom and shape do not fit the new one
+          ['object-view-box', '--view-box', 'aspect-ratio'].forEach(property => media.style.removeProperty(property));
+          media.removeAttribute('data-crop');
+          if (!media.getAttribute('style')) media.removeAttribute('style');
+        }
+        media.removeAttribute('data-asset-poster');   // the old video's still picture would not match
+        media.removeAttribute('poster');
+        if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
+        if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
+        const frame = isPicture && media.closest('.image-frame');
+        if (frame && ((fresh && this.isFree(frame)) || (fitted && frame.parentElement.matches('.content')))) this.fitNewPicture(frame);   // (a new free one: kept on the slide, at most half its height; one the person placed stays as it is)
+      }, { rerender: true, join: joins });
+      crossfade();
+    },
+    /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
+        old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
+    crossfadeFrom(image) {
+      if (motion.reduced || !this.scene) return () => {};
+      const index = Array.from(this.scene.querySelectorAll('img')).indexOf(image), box = this.boxInStage(image), look = getComputedStyle(image);
+      const ghost = image.cloneNode(true);
+      Object.assign(ghost.style, { position: 'absolute', margin: '0', left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', objectFit: look.objectFit, objectPosition: look.objectPosition, borderRadius: look.borderRadius, pointerEvents: 'none' });
+      ghost.setAttribute('data-fx-runtime', '');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.classList.remove('is-editor-selected');
+      return () => {
+        const fresh = this.scene && this.scene.querySelectorAll('img')[index];
+        if (!fresh) return;
+        this.scene.appendChild(ghost);
+        const timing = { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' };
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], Object.assign({ fill: 'forwards' }, timing)).onfinish = () => ghost.remove();
+        fresh.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+      };
+    },
+    replaceLogo(file) {
+      this.readFile(file, dataUrl => this.useLogoFile(dataUrl), { kind: 'logo' });
+    },
+    useLogoFile(dataUrl) {
+      editor.edit(() => {
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, dataUrl, 'logo');
+        writeAssetsOf(editor.model, assets);
+        const logo = editor.modelStage().querySelector(':scope > .logo img');
+        if (logo) { logo.setAttribute('data-asset', name); logo.removeAttribute('src'); }
+      }, { node: editor.modelStage().querySelector(':scope > .logo') });
+    },
+
+    /* ---- Insert a block ---- */
+    blockHtml(kind, at) {
+      const free = editorTools.freeBlockHtml(kind, at);   // text box and shapes: placed freely (at a point, or in the middle)
+      if (free) return free;
+      const order = this.nextOrder();
+      const reveal = n => 'class="reveal" style="--order:' + (order + n) + '"';
+      const fromTemplate = (templateName, selector) => {
+        const template = editor.templateScenes().find(scene => scene.getAttribute('data-name') === templateName);
+        const block = template && template.querySelector(selector);
+        return block ? block.outerHTML : '';
+      };
+      const allSlides = editor.modelScenes(), after = allSlides.slice(allSlides.indexOf(editor.selected) + 1);
+      const otherSlides = (after.length ? after : allSlides.filter(scene => scene !== editor.selected)).slice(0, 3);   // (the slides that follow the agenda)
+      const blocks = {
+        heading: '<h2 ' + reveal(0) + '>' + escapeHtml(ui('editor.newHeading')) + '</h2>',
+        text: '<p class="subtitle reveal" style="--order:' + order + '">' + escapeHtml(ui('editor.newText')) + '</p>',
+        eyebrow: '<div class="eyebrow reveal" style="--order:' + order + '">' + escapeHtml(ui('editor.newEyebrow')) + '</div>',
+        list: '<ul class="big-list">' + [0, 1, 2].map(n => '<li ' + reveal(n) + '>' + escapeHtml(ui('editor.newPoint', { number: n + 1 })) + '</li>').join('') + '</ul>',
+        cards: '<div class="cards">' + [0, 1, 2].map(n => '<div class="card ' + 'reveal" style="--order:' + (order + n) + '"><b>' + escapeHtml(ui('editor.newCardTitle')) + '</b><span>' + escapeHtml(ui('editor.newCardText')) + '</span></div>').join('') + '</div>',
+        numbers: '<div class="stats">' + [42, 7, 98].map((value, n) => '<div class="stat ' + (n === 0 ? 'key-figure ' : '') + 'reveal" style="--order:' + (order + n) + '"><div class="stat-value"><span class="count-up" data-to="' + value + '">' + value + '</span></div><div class="stat-label">' + escapeHtml(ui('editor.newNumberLabel')) + '</div></div>').join('') + '</div>',
+        chart: fromTemplate('template-chart', '.chart').replace(/ data-unit="[^"]*"/, ''),   // (no unit: plain numbers stay plain; Unit adds one)
+        columns: '<div class="columns">' + [0, 1].map(n => '<div class="column reveal" style="--order:' + (order + n) + '"><h3>' + escapeHtml(ui('editor.newColumnTitle', { number: n + 1 })) + '</h3><p>' + escapeHtml(ui('editor.newColumnText')) + '</p></div>').join('') + '</div>',
+        steps: '<ol class="process-steps">' + [1, 2, 3, 4].map(n => '<li class="reveal" style="--order:' + (order + n - 1) + '"><b>' + escapeHtml(ui('editor.newStep', { number: n })) + '</b><span>' + escapeHtml(ui('editor.newStepText')) + '</span></li>').join('') + '</ol>',
+        roadmap: '<ol class="roadmap">' + [['Q1', 1], ['Q2', 2], ['Q3', 3], ['Q4', 4]].map(([when, n]) => '<li class="reveal" style="--order:' + (order + n - 1) + '"><time>' + when + '</time><b>' + escapeHtml(ui('editor.newMilestone', { number: n })) + '</b><span>' + escapeHtml(ui('editor.newStepText')) + '</span></li>').join('') + '</ol>',
+        ring: '<div class="progress-ring reveal" style="--order:' + order + '; --value: 70"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52" pathLength="100"/>' +
+          '<circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="70 100"/></svg><span class="progress-value" data-no-edit>70 %</span><span class="progress-label">' + escapeHtml(ui('editor.newProgressLabel')) + '</span></div>',
+        table: '<table class="data-table reveal" style="--order:' + order + '"><thead><tr>' + [1, 2, 3].map(n => '<th>' + escapeHtml(ui('editor.newColumn', { number: n })) + '</th>').join('') + '</tr></thead><tbody>' +
+          [1, 2].map(row => '<tr>' + [1, 2, 3].map(n => '<td>' + escapeHtml(ui(n === 1 ? 'editor.newRow' : 'editor.newCell', { number: row })) + '</td>').join('') + '</tr>').join('') + '</tbody></table>',
+        progress: '<div class="progress reveal" style="--order:' + order + '; --value: 70%"><span class="progress-label">' + escapeHtml(ui('editor.newProgressLabel')) + '</span>' +
+          '<span class="progress-track"><span class="progress-fill"></span></span><span class="progress-value" data-no-edit>70 %</span></div>',   // (the number follows Filled (%), Element tab)
+        quote: '<blockquote class="quote reveal" style="--order:' + order + '">' + escapeHtml(ui('editor.newQuote')) + '</blockquote>',
+        qr: fromTemplate('template-qr', '.qr-block'),
+        break: fromTemplate('template-break', '.break-timer'),
+        agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
+          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
+        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" style="aspect-ratio: auto 1600 / 1000" alt=""></div>',
+        video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
+        // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
+        sound: '<div class="sound-badge reveal" style="--order:' + order + '"><span class="sound-icon" aria-hidden="true">🔊</span><span class="sound-name">' + escapeHtml(ui('editor.blockSound').replace(/…$/, '')) + '</span><audio class="slide-audio" data-asset="" preload="auto"></audio></div>',
+      };
+      return blocks[kind] || '';
+    },
