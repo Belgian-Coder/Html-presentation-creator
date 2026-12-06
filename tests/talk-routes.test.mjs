@@ -2,12 +2,7 @@
 // (talkPosition, nextSlideIndex, previousSlideIndex): skipped slides, backup slides, a route out of file order.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
-
-/** A slide stand-in: its name, and its attributes (data-skip and others). */
-function slide(name, attributes = {}) {
-  return { dataset: { name }, getAttribute: key => (key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes };
-}
+import { load, plain, slideStub as slide } from './helpers.mjs';
 
 /** A context with the talk's code, the slides `names` (the first `main` of them in the talk, the rest backup slides). */
 function talk(names, main = names.length, skipped = []) {

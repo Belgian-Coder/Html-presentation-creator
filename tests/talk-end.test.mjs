@@ -1,12 +1,7 @@
 // Unit tests of the closing grid after the last slide (08-talk-end.js): which slide ends the talk (backup and skipped slides, run skips) and the grid's layout.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './helpers.mjs';
-
-/** A slide stand-in: its name, and its attributes (data-skip). */
-function slide(name, attributes = {}) {
-  return { dataset: { name }, getAttribute: key => (key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes };
-}
+import { load, slideStub as slide } from './helpers.mjs';
 
 /** A context with the slides `names` (the first `main` in the talk, the rest backup slides), `skipped` marked Skip, `left` left out for this run. */
 function talk(names, main, skipped = [], left = []) {
