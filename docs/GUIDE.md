@@ -24,6 +24,7 @@ Each entry in this guide says what a feature is, where to find it, the key (if t
 14. [Keys](#14-keys)
 15. [Settings](#15-settings)
 16. [Troubleshooting](#16-troubleshooting)
+17. [On-device AI (Chrome and Edge)](#17-on-device-ai-chrome-and-edge)
 
 ## 1. Start here
 
@@ -794,3 +795,66 @@ While you present, the presenter view shows a **Live captions** row: *Works offl
 - **Everything works offline.** The fonts and pictures are inside the file.
 
 **Power editing keys.** In a list, **Tab** makes a point a smaller sub-point of the one above and **Shift+Tab** takes it out (one undo step each). In a slide's table, **Tab** and **Shift+Tab** move between cells; **Tab** in the last cell adds a row. With words selected, **Ctrl+K** puts a link on them and **Ctrl+Shift+>** / **<** make them bigger or smaller. With several elements selected, Arrange › Align, To the front and To the back act on all of them, arrow keys move them as one undo step, and the right-click menu offers Group and Align (Ungroup on a group, + Row and + Column on a table). A picture in a layout takes its frame on the first click (corners show) and the picture itself on the second.
+
+## 17. On-device AI (Chrome and Edge)
+
+Chrome and Edge have a small AI model built in. The editor uses it for writing help. It runs on your computer: your texts and pictures never leave it, and after a one-time download it works offline. A tool hides when your browser cannot do it. *Edit › On-device AI › On-device AI…* shows what works here.
+
+### Writing tools
+
+Select a text on the slide, or only some words in it. Then use the **On-device AI** buttons in the Element tab, the right-click menu, *Edit › On-device AI*, or **Ctrl+K** (type *shorter*, *proofread*, *alt*…).
+
+- **Make shorter, clearer, more formal, more energetic.** Rewrites the selected words. Formatting outside them stays.
+- **Write a draft…** Type a short instruction (*three reasons to start now*). The draft replaces the selected text, or comes as a new text box.
+- **Proofread.** Lists each mistake with the right words, and a reason when the browser gives one. **Accept** makes all corrections.
+- **Suggest a slide title, Key takeaway, Draft speaker notes.** Work on the whole slide. The title goes into the heading and the slide's title; the takeaway becomes a text box; the notes are added after the notes you have.
+- **Write alt text.** Select a picture. The model looks at it and writes a short description.
+- **Summary slide of the deck, Handout summary…** Read every slide (not backup or skipped ones). The summary slide goes after the current slide; the handout text is saved as a `.txt` file.
+
+Every result shows first in a window. Change it if you like, then **Accept** (one **Ctrl+Z** takes it back), **Try again** or **Cancel**. **Stop** ends a long answer.
+
+**Proofread every slide.** *Check my slides* has a part *Proofreading (on-device AI)*. **Proofread every slide** checks the slides one by one; each mistake gets **Go to** and **Fix**, and **Fix all** does them at once (one undo step).
+
+### AI assistant
+
+*Edit › On-device AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck** (then only the slide titles are sent to the model, to fit its memory).
+
+- **It knows the app.** Its instructions are made from this file: the layouts with what they are for, the themes, the rules (short texts, one idea a slide, quotes and spaces in English, Dutch and French) and an example. The list of layouts is cut to what fits the model's memory.
+- **It proposes changes, not chat.** New slide (in a layout), new words for a text, speaker notes, move a slide, split a slide, a chart slide, translate the deck. The editor checks each one; impossible ones are left out with the reason.
+- **It checks itself.** The new or changed slides are measured off screen as *Check my slides* does: text that does not fit, too many words, empty places of a layout, the wrong language. Problems go back to the model, at most twice. The window says what was fixed.
+- **You choose.** Tick the changes you want and press **Apply**. One **Ctrl+Z** takes them all back (Split slide is its own step).
+
+### AI on this computer
+
+Which browser and which computer the AI needs, checked against the Chrome and Microsoft documentation of November 2026. Browsers change fast: *On-device AI…* in the editor shows the real state in your browser.
+
+| Part | Used for | Chrome (Gemini Nano) | Edge (Aion Instruct) | Safari, Firefox |
+|---|---|---|---|---|
+| Prompt API (`LanguageModel`) | AI assistant, speaker notes, alt text, the other tools when their own part is missing, Slides from my notes | Stable from Chrome 148 | Preview from Edge 158: flag *Prompt API* in `edge://flags` | No |
+| Summarizer | Title, takeaway, summary slide, handout | Stable from Chrome 138 | Preview from Edge 158: flag *Summarizer API* | No |
+| Writer | Write a draft | Flag (developer trial) | Preview from Edge 158: flag *Writer API* | No |
+| Rewriter | Shorter, clearer, more formal, more energetic | Flag (developer trial) | Preview from Edge 158: flag *Rewriter API* | No |
+| Proofreader | Proofread, Proofread every slide | Flag (developer trial; an origin trial ran in Chrome 141–145) | Preview from Edge 158: flag *Proofreader API*; no reasons for corrections | No |
+| Translator | Translate the whole deck | Stable from Chrome 138 (its own small models per language pair) | In Edge, its own models per language pair (Microsoft names no version or flag) | No |
+| Language Detector | Checks the language of notes and slides | Stable from Chrome 138 | In Edge (Microsoft names no version or flag) | No |
+
+Without the flag, a tool that needs a missing part uses the Prompt API instead, when that one is there. Origin trials do not work in a file opened from your disk; use the flag there.
+
+**Specs**
+
+| | Chrome | Edge |
+|---|---|---|
+| Model | Gemini Nano (size changes with updates; see `chrome://on-device-internals`) | Aion Instruct, 2.3 billion parameters (see `edge://on-device-internals`) |
+| Operating system | Windows 10 or 11, macOS 13 or later, Linux, ChromeOS on Chromebook Plus | Windows 10 or 11, macOS 13.3 or later, Linux x64 with Vulkan drivers from Edge 159 |
+| Free disk space | At least 22 GB on the disk of your browser profile (the model is removed below 10 GB) | At least 20 GB (the model is removed below 5 GB) |
+| Graphics card or memory | A graphics card with more than 4 GB of memory, or 16 GB of memory and 4 processor cores | A graphics card with 3 GB of memory or more; `edge://on-device-internals` must say performance class *Medium* or higher |
+| Phones and tablets | No (Android, iPhone, iPad: not supported) | No |
+| First download | A few gigabytes (the exact size is not published), once per browser profile, shared by every website. Several minutes on a fast connection; not on a metered connection. Models unused for 45 days are removed from Chrome 160 | The same; turn on *Settings › Copilot and AI › On-device AI* (off by default in Canary, Dev and Beta; the flag turns it on) |
+| Memory of the model (input quota) | A few thousand words of instructions and text per request. The editor measures it (`inputQuota`, `measureInputUsage`), sends only the current slide or the titles, and reads long texts in parts of about 3,500 letters | The same way |
+| Languages | Prompt API: English, Spanish, Japanese, German and French. **Not Dutch**: a Dutch task is asked in English with the instruction to answer in Dutch, and may come out less well. Translator: Dutch, French and English (and many more) | Not listed by Microsoft. Try it: *On-device AI…* says *Not available … for Dutch* when a part refuses a language |
+| Speed | Not measured here (the test browser had no model). Expect a few seconds before the first answer (the model loads), then seconds for a short rewrite and about a minute to proofread a 40-slide deck; slower without a graphics card | Not measured |
+| Works from a local file | Yes: checked in Chrome 158 with a file opened from disk (`file://`): the Prompt API, Summarizer, Translator and Language Detector are there. The download itself was not tested | Not tested |
+
+**Quality limits.** These are small models. They make up facts, numbers and names, and miss mistakes. Read every result before you accept it. Edge marks its generated text with an invisible watermark. A model can refuse a task or answer in the wrong language: press **Try again**.
+
+**Privacy.** Everything runs in the browser on this computer. Nothing you select, type or show the AI is sent to Google, Microsoft or anyone else, and nothing is stored in the presentation except what you accept.
