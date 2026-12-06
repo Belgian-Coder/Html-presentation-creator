@@ -1,5 +1,5 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions)
+//@ uses: CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
 //@ where: shared
   /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
   const readingView = {
@@ -74,6 +74,7 @@
             '<label class="rv-field rv-caplang-field" hidden><span data-ui="readview.captionLanguage"></span> <select class="rv-caplang"></select></label>' +
             '<button type="button" class="rv-mark" aria-pressed="false"></button>' +
             '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
+            '<button type="button" class="rv-read" aria-pressed="false" data-ui="speech.readAloud"' + (speech.supported() ? '' : ' hidden') + '></button>' +
           '</div>' +
           '<p class="rv-state" role="status"></p>' +
           '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
@@ -99,6 +100,7 @@
       box.querySelector('.rv-bigger').addEventListener('click', () => this.resize(1));
       box.querySelector('.rv-mark').addEventListener('click', () => audienceNotebook.toggleBookmark());
       box.querySelector('.rv-notes').addEventListener('click', () => audienceNotebook.open(false));
+      box.querySelector('.rv-read').addEventListener('click', () => readAloud.togglePage(box.querySelector('.rv-page')));
       this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
       this.apply();
       this.update();
@@ -201,6 +203,7 @@
         (reading.html.trim() ? reading.html : '<p class="rv-empty">' + escapeHtml(ui('readview.empty')) + '</p>') +
         (more ? '<p class="rv-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
       page.classList.toggle('is-new-slide', changed);
+      if (changed || html !== this.pageHtml) readAloud.stop();   // (another slide or other words: reading stops)
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
       this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
       if (changed) page.scrollTop = this.box.scrollTop = 0;   // (on a phone the whole view scrolls)
@@ -268,7 +271,7 @@
       select.value = this.captionLangs.includes(this.captionOnly) ? this.captionOnly : '';
       this.box.querySelector('.rv-caplang-field').hidden = this.captionLangs.length < 2;
     },
-    /** The window's own keys: P pause or back to live, ← → (paused) one slide, + − text size, T colours, N notes, R bookmark. True when the key was used. */
+    /** The window's own keys: P pause or back to live, ← → (paused) one slide, + − text size, T colours, A read aloud, N notes, R bookmark. True when the key was used. */
     onKey(event) {
       if (!this.box || event.ctrlKey || event.altKey || event.metaKey) return false;
       if (event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"], .notebook')) return false;
@@ -280,6 +283,7 @@
       else if (key === '+' || key === '=') this.resize(1);
       else if (key === '-' || key === '_') this.resize(-1);
       else if (key === 't' || key === 'T') this.cycleTheme();
+      else if (key === 'a' || key === 'A') { if (!event.repeat && speech.supported()) readAloud.togglePage(this.box.querySelector('.rv-page')); }
       else if (isKey(event, 'notebook')) { if (!event.repeat) audienceNotebook.open(true); }
       else if (isKey(event, 'bookmark')) { if (!event.repeat) audienceNotebook.toggleBookmark(); }
       else used = false;

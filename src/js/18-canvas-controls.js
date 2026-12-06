@@ -1,5 +1,5 @@
 //@ Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups.
-//@ uses: uiIcon, escapeHtml, clamp, editorCanvas (from 03-helpers, 18-editor-canvas); also used by the form view (20g) for an effect's fields
+//@ uses: uiIcon, escapeHtml, clamp, editorCanvas, canPickScreenColour, pickScreenColour (from 03-helpers, 18-editor-canvas, 13-colour-picker); also used by the form view (20g) for an effect's fields
 //@ where: editor-only
   /* ===========================================================================
      PANEL CONTROLS: the panel's HTML keeps plain selects and number fields (so "find an action", the keys and the
@@ -36,6 +36,7 @@
         else if (select.dataset.slideField === 'transitionSpeed' || select.dataset.elementField === 'tableStyle') this.segments(select);   // (Slow, Normal, Fast: three buttons)
         else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
+      body.querySelectorAll('input[type="color"]').forEach(input => this.pipette(input));
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
@@ -130,6 +131,26 @@
         chosen = select.value = button.dataset.value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
         row.querySelectorAll('.ctl-swatch').forEach(other => other.setAttribute('aria-pressed', String(other === button)));   // (a panel that is not drawn again: the picked one shows)
+      });
+    },
+    /** A colour field gets an eyedropper button after it (Chrome and Edge on a computer): a colour from anywhere on screen goes into the field as if picked there. */
+    pipette(input) {
+      if (!canPickScreenColour() || (input.nextElementSibling && input.nextElementSibling.classList.contains('ctl-pipette'))) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ctl-pipette';
+      button.title = ui('editor.eyedropper');
+      button.setAttribute('aria-label', ui('editor.eyedropper'));
+      button.disabled = input.disabled;
+      button.innerHTML = uiIcon('pipette');
+      input.after(button);
+      button.addEventListener('click', event => {
+        event.stopPropagation();   // (in a row of swatches: not a swatch)
+        pickScreenColour().then(hex => {
+          if (!hex || !input.isConnected) return;
+          input.value = hex;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
       });
     },
     /** A number or time field with a minus and a plus button (the input stays first in its label, so a click on the name focuses it, not a button).

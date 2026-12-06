@@ -153,7 +153,8 @@
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
       readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
-      notebook: 'notebook',                           // the audience notebook's notes and bookmarks (round 34A)
+      notebook: 'notebook',
+      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } } (round 66)                           // the audience notebook's notes and bookmarks (round 34A)
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view

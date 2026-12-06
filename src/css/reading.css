@@ -28,6 +28,10 @@
 .rv-size { min-width: 4.6em; text-align: center; color: var(--rv-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
 .rv-field { display: inline-flex; align-items: center; gap: 6px; color: var(--rv-muted); font-size: .9rem; }
 .rv-state { flex: 1 0 100%; margin: 0; font-size: .9rem; }
+/* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
+.rv-page .is-read-aloud { border-radius: 6px; background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }
+::highlight(read-aloud) { background-color: color-mix(in srgb, var(--rv-link) 30%, transparent); color: inherit; }
+.reading-view.is-contrast ::highlight(read-aloud) { background-color: #ffe94d; color: #000; }
 .rv-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--rv-soft); }
 .rv-progress i { display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: var(--rv-link); transition: width var(--motion-slow) var(--ease-out); }
 .rv-page { flex: 1 1 auto; overflow: auto; padding: 36px clamp(16px, 5vw, 72px) 72px; font-size: calc(1.2rem * var(--rv-scale)); line-height: 1.65; outline: none; scroll-behavior: smooth; }
