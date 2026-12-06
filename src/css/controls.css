@@ -104,8 +104,9 @@
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
 .slide-jump button[aria-current] b { color: inherit; }
 
-/* black screen (B or .) */
+/* black screen (B or .), white screen (W) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
+.deck.is-blank.is-white::after { background: #fff; }
 
 /* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out (the tiles light up one by one
    in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */
@@ -143,6 +144,10 @@
 .spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) ease;
   background: radial-gradient(circle var(--spotlight-radius, 180px) at var(--pointer-x, 50%) var(--pointer-y, 50%), transparent 96%, rgba(0, 0, 0, var(--spotlight-dim, .78)) 100%); }
 .stage.is-spotlight .spotlight { opacity: 1; }
+/* the laser dot: Ctrl held or Ctrl+L with the mouse (js 9 pointerTools), or a Logitech Spotlight (js 12e devicePointer) */
+.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity .12s; }
+.stage:is(.is-device-laser, .is-laser) .device-laser { opacity: 1; }
+.stage.is-laser { cursor: none; }
 
 /* pop-up messages */
 .toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--color-line); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */

@@ -113,6 +113,7 @@ js/10-presenter-bridges.js
 js/10b-presenter-view.js
 js/10b-presenter-view-2.js
 js/10b-presenter-more.js
+js/10b-presenter-live.js
 js/11-presenter-drawers.js
 js/11b-private-preview.js
 js/12-checks.js

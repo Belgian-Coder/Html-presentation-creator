@@ -53,7 +53,7 @@
                               presenter's slide goes on
        go                     { slideIndex, showEndState }  go to a slide
        step                   { slideName, step }      show a step of a slide with data-steps
-       blank                  { on }  black screen on/off
+       blank                  { on, white }  black (or white) screen on/off
        fx-value               { slideName, index, value }  a number of an effect changed on the slide (section 7)
        fx-message             { slideName, index, data }  an effect tells its copy in the other window (section 7)
        motion                 { on }  animations forced on/off
@@ -246,7 +246,7 @@
           break;
         case 'blank':
           if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
-          deck.classList.toggle('is-blank', !!payload.on);
+          showBlank(payload.on, payload.white);
           break;
         case 'hold':   // the hold screen of the audience window (round 23A)
           if (sync.isAudience) applyAudienceHold(payload);
@@ -335,7 +335,7 @@
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     const send = onlyWindow ? (type, payload) => postToWindow(onlyWindow, type, payload) : sendToPeer;   // (an extra window that just said hello gets its own snapshot)
     send('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
+      blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
@@ -366,7 +366,7 @@
     // the slide comes as it is there (a click, the videos where they are): nothing is played again, and its animations are done
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
-    deck.classList.toggle('is-blank', !!payload.blank);
+    showBlank(payload.blank, payload.white);
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
@@ -386,7 +386,7 @@
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,

@@ -17,6 +17,7 @@
 .deck.is-presenter.is-blank::after { display: none; }
 .deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; inset: 0; z-index: 20; background: #000;
   display: grid; place-items: center; text-align: center; padding: 0 24px; color: #c4c4c4; font-family: var(--font-mono); font-size: 1.1rem; }
+.deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #555; }
 /* the ghost word does not keep flickering in the presenter view */
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
@@ -241,6 +242,15 @@
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
 .presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
 .presenter-preview-end span { font-size: .9rem; }   /* (the pace line under it, muted) */
+/* what the audience sees (js 10b audienceView, round 172): a small picture beside its label; black, white or the hold screen in words */
+.presenter-audience-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.presenter-audience-row .presenter-label { margin: 0; }
+.presenter-audience { position: relative; width: 40%; aspect-ratio: 16 / 9; flex: none; overflow: hidden; box-sizing: border-box; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
+  display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; }
+.presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
+.presenter-audience[data-shows="white"] { background: #fff; color: #555; }
+.presenter-audience[data-shows="held"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); }
+.presenter-audience-zoom { position: absolute; inset: 0; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
 @media (max-height: 640px) and (max-width: 1180px) { .presenter-preview { width: min(100%, calc(20vh * 16 / 9)); } }
 @media (max-height: 780px) {

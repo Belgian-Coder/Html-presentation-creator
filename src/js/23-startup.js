@@ -85,7 +85,7 @@
   function resumeKeptPlace(place) {
     if (place.hold) restoreAudienceHold(place.hold);   // (before the view: its message field starts with the words)
     if (place.presenter) { presenterView.restore(); if (place.clock) presenterTimer.restoreClock(place.clock, place.clock.goneMs); }   // (the presenter view that was open; its audience window finds it again by itself)
-    if (place.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
+    if (place.blank) showBlank(true, place.white);   // (the black screen; the audience window hears of it in the snapshot)
   }
 
   /** After Save the page opens the saved file again; the editor then comes back on the same slide.

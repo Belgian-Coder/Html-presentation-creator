@@ -1,4 +1,4 @@
-/*@ Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID) and the laser dot of a Spotlight. Whole file is PRESENTER-ONLY. */
+/*@ Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID). Whole file is PRESENTER-ONLY. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
 /* PRESENTER-ONLY-START: Settings › Devices and the device laser dot (section 12e) */
@@ -18,6 +18,4 @@
 .device-haptics legend { font-size: .85rem; font-weight: 600; }
 .device-haptics button { justify-self: start; }
 .device-log { max-height: 220px; overflow: auto; font: .72rem/1.35 var(--font-mono, monospace); background: color-mix(in srgb, var(--color-text) 7%, transparent); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin: 0 0 8px; }
-.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity .12s; }
-.stage.is-device-laser .device-laser { opacity: 1; }
 /* PRESENTER-ONLY-END */

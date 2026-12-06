@@ -155,14 +155,21 @@
     showCursorBriefly();
   }
 
-  /* ---- Black screen and full screen ---- */
+  /* ---- Black (or white) screen and full screen ---- */
   function isBlank() { return deck.classList.contains('is-blank'); }
+  /** True while the blank screen is white (W) rather than black. */
+  function isWhite() { return deck.classList.contains('is-white'); }
 
-  /** Black screen on or off, in both windows (and in the presenter's log). */
-  function setBlank(on) {
+  /** Black screen (white with `white`) on or off, in every window (and in the presenter's log). */
+  function setBlank(on, white) {
     if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
-    deck.classList.toggle('is-blank', on);
-    sendToPeer('blank', { on });
+    showBlank(on, white);
+    sendToPeer('blank', { on: !!on, white: !!on && !!white });
+  }
+  /** Shows the black or white screen here (a message, a snapshot, a resumed talk). */
+  function showBlank(on, white) {
+    deck.classList.toggle('is-blank', !!on);
+    deck.classList.toggle('is-white', !!on && !!white);
   }
 
   /** Smallest and largest spotlight radius in stage pixels, from the % limits in CONFIG.pointer. */
@@ -208,6 +215,8 @@
   const pointerTools = {
     spotlight: false,
     zoom: false,
+    laser: false,                // the red laser dot, kept on with Ctrl+L
+    laserHeld: false,            // ...or shown while Ctrl is held and the mouse moves over the slide
     x: CONFIG.stage.width / 2,
     y: CONFIG.stage.height / 2,
     spotlightRadius: 0,          // set from the settings by applySpotlightSettings()
@@ -219,10 +228,10 @@
     zoomLevel: CONFIG.pointer.zoomLevel,
     sendPending: false,
 
-    /** Spotlight or zoom turned on with L / Z (what Esc turns off first). */
-    isPinned() { return this.spotlight || this.zoom; },
+    /** Spotlight, zoom or laser turned on with L / Z / Ctrl+L (what Esc turns off first). */
+    isPinned() { return this.spotlight || this.zoom || this.laser; },
     /** Anything showing, including a follow spotlight (what the wheel and + / − resize). */
-    isOn() { return this.isPinned() || this.followVisible; },
+    isOn() { return this.spotlight || this.zoom || this.followVisible; },
     /** True while the spotlight is on or follows the moving mouse. */
     isSpotlightShown() { return this.spotlight || this.followVisible; },
     /** Reads the start size, darkness and "follow" setting (at start and when Settings change them). */
@@ -253,10 +262,19 @@
     toggleSpotlight() { this.spotlight = !this.spotlight; this.changed(true); },
     /** The zoom on or off (Z). */
     toggleZoom() { this.zoom = !this.zoom; this.changed(true); },
-    /** Esc: both off, in both windows. */
+    /** The laser dot kept on or off (Ctrl+L). */
+    toggleLaser() { this.laser = !this.laser; this.changed(true); },
+    /** Ctrl held (or let go) while the mouse moves: the laser dot shows only meanwhile. */
+    holdLaser(held) {
+      if (this.laserHeld === held) return;
+      this.laserHeld = held;
+      this.changed();
+    },
+    /** Esc: all off, in every window. */
     turnOff() {
       this.spotlight = false;
       this.zoom = false;
+      this.laser = false;
       this.hideFollow();
       this.changed(true);
     },
@@ -278,6 +296,8 @@
       stage.classList.toggle('is-spotlight', this.isSpotlightShown());
       stage.style.setProperty('--spotlight-dim', this.dimPercent / 100);
       stage.classList.toggle('is-zoomed', this.zoom);
+      stage.classList.toggle('is-laser', this.laser || this.laserHeld);
+      if (this.laser || this.laserHeld) laserDot();
       stage.style.setProperty('--pointer-x', this.x + 'px');
       stage.style.setProperty('--pointer-y', this.y + 'px');
       stage.style.setProperty('--spotlight-radius', this.spotlightRadius + 'px');
@@ -293,7 +313,7 @@
       const flush = () => {
         if (!this.sendPending) return;
         this.sendPending = false;
-        sendToPeer('pointer', { spotlight: this.spotlight, followVisible: this.followVisible, zoom: this.zoom, x: this.x, y: this.y,
+        sendToPeer('pointer', { spotlight: this.spotlight, followVisible: this.followVisible, zoom: this.zoom, laser: this.laser || this.laserHeld, x: this.x, y: this.y,
           spotlightRadius: this.spotlightRadius, dimPercent: this.dimPercent, zoomLevel: this.zoomLevel, version: this.version || 0 });
       };
       requestAnimationFrame(flush);
@@ -312,6 +332,7 @@
         this.version = version;
         this.spotlight = !!payload.spotlight;
         this.zoom = !!payload.zoom;
+        this.laser = !!payload.laser;
         this.spotlightRadius = clampedOrFallback(payload.spotlightRadius, spotlightRadiusMinPx(), spotlightRadiusMaxPx(), this.spotlightRadius);
         this.dimPercent = clampedOrFallback(payload.dimPercent, 0, pointer.maxSpotlightDimPercent, this.dimPercent);
         this.zoomLevel = clampedOrFallback(payload.zoomLevel, pointer.minZoomLevel, pointer.maxZoomLevel, this.zoomLevel);
@@ -323,7 +344,9 @@
     },
     /** The mouse moved: follow it while it is over the slide. */
     onMouseMove(event) {
-      if (!(this.isOn() || this.followEnabled) || !isOverSlide(event)) return;
+      if (!isOverSlide(event)) return;
+      this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves, round 172)
+      if (!(this.isOn() || this.followEnabled || this.laser || this.laserHeld)) return;
       if (this.followEnabled && !this.isPinned()) this.showFollow();   // never over a pinned spotlight or a zoom
       const box = stage.getBoundingClientRect();
       this.x = clamp((event.clientX - box.left) / box.width * CONFIG.stage.width, 0, CONFIG.stage.width);
@@ -352,6 +375,13 @@
       this.send();
     },
   };
+
+  /** The red laser dot on the stage (made once; the mouse's laser and a Logitech Spotlight's share it). */
+  function laserDot() {
+    let dot = stage.querySelector(':scope > .device-laser');
+    if (!dot) { dot = document.createElement('div'); dot.className = 'device-laser'; dot.setAttribute('aria-hidden', 'true'); stage.appendChild(dot); }
+    return dot;
+  }
 
   /* ---- Pen and highlighter while presenting (D, H; X wipes the slide; Esc stops drawing) ----
      Lines drawn on the slide with the mouse, a pen or a finger, as in PowerPoint's slide show. They belong to the slide
@@ -489,6 +519,8 @@
     ink.setUp();
     document.addEventListener('mousemove', event => pointerTools.onMouseMove(event), { passive: true });
     document.addEventListener('wheel', event => pointerTools.onWheel(event), { passive: false });
+    document.addEventListener('keyup', event => { if (event.key === 'Control') pointerTools.holdLaser(false); });   // (Ctrl let go: the held laser dot goes)
+    window.addEventListener('blur', () => pointerTools.holdLaser(false));
   }
 
   /** Full screen on or off. */

@@ -56,6 +56,15 @@
         if (scene.classList.contains('is-active')) startBreakTimer(timer, scene, true);   // (the presenting window's end time, also one that is over)
       });
     },
+    /** The presenter's live control (round 172): the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
+    shift(scene, ms) {
+      const now = Math.floor(Date.now() / 1000) * 1000;
+      scene.querySelectorAll('.break-timer').forEach(timer => {
+        if (!timer.breakEndsAt) return;
+        timer.breakEndsAt = ms === null ? now : Math.max(now, Math.max(timer.breakEndsAt, now) + ms);
+        startBreakTimer(timer, scene, true);   // (writes "Back at" again and tells the other windows)
+      });
+    },
   };
 
   /** In a still copy (preview, Slides drawer, print) the timer shows its full length. */

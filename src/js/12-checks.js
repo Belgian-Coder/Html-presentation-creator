@@ -57,7 +57,7 @@
       if (payload.waiting) { sendSnapshot(); return; }
       if (payload.slideIndex !== state.currentIndex) resyncAudienceWindow();
       else if (typeof payload.step === 'number' && payload.step !== state.step) sendToPeer('step', { slideName: currentScene().dataset.name, step: state.step, quiet: true });
-      if (typeof payload.blank === 'boolean' && payload.blank !== isBlank()) sendToPeer('blank', { on: isBlank() });
+      if (typeof payload.blank === 'boolean' && payload.blank !== isBlank()) sendToPeer('blank', { on: isBlank(), white: isWhite() });
     },
     /** 'closed', 'connecting', 'not-responding', 'other-slide' or 'connected'. */
     status() {

@@ -3698,8 +3698,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
 .slide-jump button[aria-current] b { color: inherit; }
 
-/* black screen (B or .) */
+/* black screen (B or .), white screen (W) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
+.deck.is-blank.is-white::after { background: #fff; }
 
 /* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out (the tiles light up one by one
    in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */
@@ -3737,6 +3738,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) ease;
   background: radial-gradient(circle var(--spotlight-radius, 180px) at var(--pointer-x, 50%) var(--pointer-y, 50%), transparent 96%, rgba(0, 0, 0, var(--spotlight-dim, .78)) 100%); }
 .stage.is-spotlight .spotlight { opacity: 1; }
+/* the laser dot: Ctrl held or Ctrl+L with the mouse (js 9 pointerTools), or a Logitech Spotlight (js 12e devicePointer) */
+.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity .12s; }
+.stage:is(.is-device-laser, .is-laser) .device-laser { opacity: 1; }
+.stage.is-laser { cursor: none; }
 
 /* pop-up messages */
 .toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--color-line); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
@@ -3932,6 +3937,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-presenter.is-blank::after { display: none; }
 .deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; inset: 0; z-index: 20; background: #000;
   display: grid; place-items: center; text-align: center; padding: 0 24px; color: #c4c4c4; font-family: var(--font-mono); font-size: 1.1rem; }
+.deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #555; }
 /* the ghost word does not keep flickering in the presenter view */
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
@@ -4156,6 +4162,15 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
 .presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
 .presenter-preview-end span { font-size: .9rem; }   /* (the pace line under it, muted) */
+/* what the audience sees (js 10b audienceView, round 172): a small picture beside its label; black, white or the hold screen in words */
+.presenter-audience-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.presenter-audience-row .presenter-label { margin: 0; }
+.presenter-audience { position: relative; width: 40%; aspect-ratio: 16 / 9; flex: none; overflow: hidden; box-sizing: border-box; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
+  display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; }
+.presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
+.presenter-audience[data-shows="white"] { background: #fff; color: #555; }
+.presenter-audience[data-shows="held"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); }
+.presenter-audience-zoom { position: absolute; inset: 0; }
 /* short laptop windows: a tighter panel so the chapter list keeps a few rows */
 @media (max-height: 640px) and (max-width: 1180px) { .presenter-preview { width: min(100%, calc(20vh * 16 / 9)); } }
 @media (max-height: 780px) {
@@ -4185,7 +4200,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .deck.is-presenter .presenter-timer { font-size: 1.8rem; }
   .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
   .deck.is-presenter .presenter-tools { gap: 8px; }
-  .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom,
+  .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom, .deck.is-presenter .presenter-tools :is(.presenter-white, .presenter-pen),
   .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
   .deck.is-presenter .presenter-nav .presenter-exit { min-height: 44px; padding: 0 14px; font-size: 1rem; }
   .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
@@ -4552,6 +4567,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
 .op-slide { font: 700 clamp(1.1rem, 3vmin, 2rem) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: 99px; color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.op-flag.audience-flag { border-color: var(--op-amber); color: var(--op-amber); }   /* (what the audience sees: amber, not the red of a lost connection; round 172) */
 .op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
 .op-beep input { accent-color: var(--op-green); }
 .op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -4628,7 +4644,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-white, .presenter-pen, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
 .screen-picker h3 { margin: 0 0 4px; font-size: 1rem; }
@@ -4658,8 +4674,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .device-haptics legend { font-size: .85rem; font-weight: 600; }
 .device-haptics button { justify-self: start; }
 .device-log { max-height: 220px; overflow: auto; font: .72rem/1.35 var(--font-mono, monospace); background: color-mix(in srgb, var(--color-text) 7%, transparent); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin: 0 0 8px; }
-.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity .12s; }
-.stage.is-device-laser .device-laser { opacity: 1; }
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
@@ -10933,6 +10947,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.next": "Next (also a clicker's Next button)",
   "keys.back": "Back (also a clicker's Back button)",
   "keys.blank": "Black screen",
+  "keys.white": "White screen",
+  "keys.laser": "Laser pointer: hold Ctrl and move the mouse, or Ctrl+L to keep it on",
+  "keys.stop": "Stop drawing, spotlight, zoom or laser",
+  "presenter.blackButton": "Black",
+  "presenter.blackTooltip": "Black screen for the audience (B)",
+  "presenter.whiteButton": "White",
+  "presenter.whiteTooltip": "White screen for the audience (W)",
+  "presenter.penButton": "Pen",
+  "presenter.penTooltip": "Draw on the slide (D); Esc stops drawing",
+  "presenter.whiteScreen": "Audience screen is white · press W to show it",
+  "conf.white": "Audience sees white",
+  "presenter.audienceSees": "Audience sees",
+  "presenter.breakLabel": "Break",
+  "presenter.breakMinutes": "{n} min",
+  "presenter.breakEnd": "End break now",
   "keys.spotlight": "Spotlight",
   "keys.zoom": "Zoom",
   "keys.bigger": "Spotlight or zoom bigger",
@@ -16097,6 +16126,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.next": "Volgende (ook de knop Volgende van een clicker)",
 "keys.back": "Terug (ook de knop Terug van een clicker)",
 "keys.blank": "Zwart scherm",
+"keys.white": "Wit scherm",
+"keys.laser": "Laserpointer: houd Ctrl ingedrukt en beweeg de muis, of Ctrl+L om hem aan te laten",
+"keys.stop": "Tekenen, spotlight, zoom of laser stoppen",
+"presenter.blackButton": "Zwart",
+"presenter.blackTooltip": "Zwart scherm voor het publiek (B)",
+"presenter.whiteButton": "Wit",
+"presenter.whiteTooltip": "Wit scherm voor het publiek (W)",
+"presenter.penButton": "Pen",
+"presenter.penTooltip": "Teken op de dia (D); Esc stopt het tekenen",
+"presenter.whiteScreen": "Publieksscherm is wit · druk op W om het te tonen",
+"conf.white": "Publiek ziet wit",
+"presenter.audienceSees": "Publiek ziet",
+"presenter.breakLabel": "Pauze",
+"presenter.breakMinutes": "{n} min",
+"presenter.breakEnd": "Pauze nu beëindigen",
 "keys.spotlight": "Spotlight",
 "keys.zoom": "Zoom",
 "keys.bigger": "Spotlight of zoom groter",
@@ -17523,6 +17567,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.next": "Suivante (aussi le bouton Suivant d’un présentateur sans fil)",
 "keys.back": "Retour (aussi le bouton Retour d’un présentateur sans fil)",
 "keys.blank": "Écran noir",
+"keys.white": "Écran blanc",
+"keys.laser": "Pointeur laser : maintenez Ctrl et bougez la souris, ou Ctrl+L pour le garder",
+"keys.stop": "Arrêter le dessin, le spot, le zoom ou le laser",
+"presenter.blackButton": "Noir",
+"presenter.blackTooltip": "Écran noir pour le public (B)",
+"presenter.whiteButton": "Blanc",
+"presenter.whiteTooltip": "Écran blanc pour le public (W)",
+"presenter.penButton": "Stylo",
+"presenter.penTooltip": "Dessinez sur la diapositive (D) ; Échap arrête le dessin",
+"presenter.whiteScreen": "L’écran du public est blanc · appuyez sur W pour l’afficher",
+"conf.white": "Le public voit du blanc",
+"presenter.audienceSees": "Le public voit",
+"presenter.breakLabel": "Pause",
+"presenter.breakMinutes": "{n} min",
+"presenter.breakEnd": "Terminer la pause maintenant",
 "keys.spotlight": "Spot",
 "keys.zoom": "Zoom",
 "keys.bigger": "Spot ou zoom plus grand",
@@ -20464,7 +20523,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                               presenter's slide goes on
        go                     { slideIndex, showEndState }  go to a slide
        step                   { slideName, step }      show a step of a slide with data-steps
-       blank                  { on }  black screen on/off
+       blank                  { on, white }  black (or white) screen on/off
        fx-value               { slideName, index, value }  a number of an effect changed on the slide (section 7)
        fx-message             { slideName, index, data }  an effect tells its copy in the other window (section 7)
        motion                 { on }  animations forced on/off
@@ -20657,7 +20716,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'blank':
           if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
-          deck.classList.toggle('is-blank', !!payload.on);
+          showBlank(payload.on, payload.white);
           break;
         case 'hold':   // the hold screen of the audience window (round 23A)
           if (sync.isAudience) applyAudienceHold(payload);
@@ -20746,7 +20805,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     const send = onlyWindow ? (type, payload) => postToWindow(onlyWindow, type, payload) : sendToPeer;   // (an extra window that just said hello gets its own snapshot)
     send('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
+      blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
@@ -20777,7 +20836,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // the slide comes as it is there (a click, the videos where they are): nothing is played again, and its animations are done
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
-    deck.classList.toggle('is-blank', !!payload.blank);
+    showBlank(payload.blank, payload.white);
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
@@ -20797,7 +20856,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -22937,6 +22996,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         timer.breakEndsAt = payload.endsAt;
         timer.breakMinutes = breakTimerParts(timer).minutes;
         if (scene.classList.contains('is-active')) startBreakTimer(timer, scene, true);   // (the presenting window's end time, also one that is over)
+      });
+    },
+    /** The presenter's live control (round 172): the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
+    shift(scene, ms) {
+      const now = Math.floor(Date.now() / 1000) * 1000;
+      scene.querySelectorAll('.break-timer').forEach(timer => {
+        if (!timer.breakEndsAt) return;
+        timer.breakEndsAt = ms === null ? now : Math.max(now, Math.max(timer.breakEndsAt, now) + ms);
+        startBreakTimer(timer, scene, true);   // (writes "Back at" again and tells the other windows)
       });
     },
   };
@@ -32033,14 +32101,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showCursorBriefly();
   }
 
-  /* ---- Black screen and full screen ---- */
+  /* ---- Black (or white) screen and full screen ---- */
   function isBlank() { return deck.classList.contains('is-blank'); }
+  /** True while the blank screen is white (W) rather than black. */
+  function isWhite() { return deck.classList.contains('is-white'); }
 
-  /** Black screen on or off, in both windows (and in the presenter's log). */
-  function setBlank(on) {
+  /** Black screen (white with `white`) on or off, in every window (and in the presenter's log). */
+  function setBlank(on, white) {
     if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
-    deck.classList.toggle('is-blank', on);
-    sendToPeer('blank', { on });
+    showBlank(on, white);
+    sendToPeer('blank', { on: !!on, white: !!on && !!white });
+  }
+  /** Shows the black or white screen here (a message, a snapshot, a resumed talk). */
+  function showBlank(on, white) {
+    deck.classList.toggle('is-blank', !!on);
+    deck.classList.toggle('is-white', !!on && !!white);
   }
 
   /** Smallest and largest spotlight radius in stage pixels, from the % limits in CONFIG.pointer. */
@@ -32086,6 +32161,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const pointerTools = {
     spotlight: false,
     zoom: false,
+    laser: false,                // the red laser dot, kept on with Ctrl+L
+    laserHeld: false,            // ...or shown while Ctrl is held and the mouse moves over the slide
     x: CONFIG.stage.width / 2,
     y: CONFIG.stage.height / 2,
     spotlightRadius: 0,          // set from the settings by applySpotlightSettings()
@@ -32097,10 +32174,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     zoomLevel: CONFIG.pointer.zoomLevel,
     sendPending: false,
 
-    /** Spotlight or zoom turned on with L / Z (what Esc turns off first). */
-    isPinned() { return this.spotlight || this.zoom; },
+    /** Spotlight, zoom or laser turned on with L / Z / Ctrl+L (what Esc turns off first). */
+    isPinned() { return this.spotlight || this.zoom || this.laser; },
     /** Anything showing, including a follow spotlight (what the wheel and + / − resize). */
-    isOn() { return this.isPinned() || this.followVisible; },
+    isOn() { return this.spotlight || this.zoom || this.followVisible; },
     /** True while the spotlight is on or follows the moving mouse. */
     isSpotlightShown() { return this.spotlight || this.followVisible; },
     /** Reads the start size, darkness and "follow" setting (at start and when Settings change them). */
@@ -32131,10 +32208,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     toggleSpotlight() { this.spotlight = !this.spotlight; this.changed(true); },
     /** The zoom on or off (Z). */
     toggleZoom() { this.zoom = !this.zoom; this.changed(true); },
-    /** Esc: both off, in both windows. */
+    /** The laser dot kept on or off (Ctrl+L). */
+    toggleLaser() { this.laser = !this.laser; this.changed(true); },
+    /** Ctrl held (or let go) while the mouse moves: the laser dot shows only meanwhile. */
+    holdLaser(held) {
+      if (this.laserHeld === held) return;
+      this.laserHeld = held;
+      this.changed();
+    },
+    /** Esc: all off, in every window. */
     turnOff() {
       this.spotlight = false;
       this.zoom = false;
+      this.laser = false;
       this.hideFollow();
       this.changed(true);
     },
@@ -32156,6 +32242,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.classList.toggle('is-spotlight', this.isSpotlightShown());
       stage.style.setProperty('--spotlight-dim', this.dimPercent / 100);
       stage.classList.toggle('is-zoomed', this.zoom);
+      stage.classList.toggle('is-laser', this.laser || this.laserHeld);
+      if (this.laser || this.laserHeld) laserDot();
       stage.style.setProperty('--pointer-x', this.x + 'px');
       stage.style.setProperty('--pointer-y', this.y + 'px');
       stage.style.setProperty('--spotlight-radius', this.spotlightRadius + 'px');
@@ -32171,7 +32259,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const flush = () => {
         if (!this.sendPending) return;
         this.sendPending = false;
-        sendToPeer('pointer', { spotlight: this.spotlight, followVisible: this.followVisible, zoom: this.zoom, x: this.x, y: this.y,
+        sendToPeer('pointer', { spotlight: this.spotlight, followVisible: this.followVisible, zoom: this.zoom, laser: this.laser || this.laserHeld, x: this.x, y: this.y,
           spotlightRadius: this.spotlightRadius, dimPercent: this.dimPercent, zoomLevel: this.zoomLevel, version: this.version || 0 });
       };
       requestAnimationFrame(flush);
@@ -32190,6 +32278,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.version = version;
         this.spotlight = !!payload.spotlight;
         this.zoom = !!payload.zoom;
+        this.laser = !!payload.laser;
         this.spotlightRadius = clampedOrFallback(payload.spotlightRadius, spotlightRadiusMinPx(), spotlightRadiusMaxPx(), this.spotlightRadius);
         this.dimPercent = clampedOrFallback(payload.dimPercent, 0, pointer.maxSpotlightDimPercent, this.dimPercent);
         this.zoomLevel = clampedOrFallback(payload.zoomLevel, pointer.minZoomLevel, pointer.maxZoomLevel, this.zoomLevel);
@@ -32201,7 +32290,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The mouse moved: follow it while it is over the slide. */
     onMouseMove(event) {
-      if (!(this.isOn() || this.followEnabled) || !isOverSlide(event)) return;
+      if (!isOverSlide(event)) return;
+      this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves, round 172)
+      if (!(this.isOn() || this.followEnabled || this.laser || this.laserHeld)) return;
       if (this.followEnabled && !this.isPinned()) this.showFollow();   // never over a pinned spotlight or a zoom
       const box = stage.getBoundingClientRect();
       this.x = clamp((event.clientX - box.left) / box.width * CONFIG.stage.width, 0, CONFIG.stage.width);
@@ -32230,6 +32321,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.send();
     },
   };
+
+  /** The red laser dot on the stage (made once; the mouse's laser and a Logitech Spotlight's share it). */
+  function laserDot() {
+    let dot = stage.querySelector(':scope > .device-laser');
+    if (!dot) { dot = document.createElement('div'); dot.className = 'device-laser'; dot.setAttribute('aria-hidden', 'true'); stage.appendChild(dot); }
+    return dot;
+  }
 
   /* ---- Pen and highlighter while presenting (D, H; X wipes the slide; Esc stops drawing) ----
      Lines drawn on the slide with the mouse, a pen or a finger, as in PowerPoint's slide show. They belong to the slide
@@ -32367,6 +32465,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ink.setUp();
     document.addEventListener('mousemove', event => pointerTools.onMouseMove(event), { passive: true });
     document.addEventListener('wheel', event => pointerTools.onWheel(event), { passive: false });
+    document.addEventListener('keyup', event => { if (event.key === 'Control') pointerTools.holdLaser(false); });   // (Ctrl let go: the held laser dot goes)
+    window.addEventListener('blur', () => pointerTools.holdLaser(false));
   }
 
   /** Full screen on or off. */
@@ -32616,6 +32716,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     back: ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'],
     startShow: ['F5'],                  // F5 / Shift+F5 like PowerPoint: full screen
     blank: ['.', 'b', 'B'],
+    white: ['w', 'W'],                   // white screen (round 172); again: the slide
     presenter: ['p', 'P'],
     settings: ['s', 'S'],
     exitPresenter: ['Escape'],
@@ -32624,6 +32725,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     last: ['End'],
     fullscreen: ['f', 'F'],
     spotlight: ['l', 'L'],
+    laser: ['Ctrl', 'Ctrl+L'],           // the laser dot: while Ctrl is held and the mouse moves, or kept on with Ctrl+L (checked by hand: pointerTools.onMouseMove, handleKeyDown)
+    stop: ['Escape'],                    // the viewer's list: Esc ends drawing, spotlight, zoom and laser (the presenter's list says it as exitPresenter)
     pen: ['d', 'D'],                     // draw on the slide (pen); again: off
     highlighter: ['h', 'H'],             // draw with a highlighter
     wipeInk: ['x', 'X'],                 // the lines on this slide go
@@ -32976,6 +33079,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (settingsPanelKey(event)) return;
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
+    if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return; }   // Ctrl+L: the laser dot stays on (round 172)
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
     if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
@@ -32985,9 +33089,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!document.fullscreenElement) toggleFullscreen();
       return;
     }
-    if (isKey(event, 'blank')) {
+    if (isKey(event, 'blank') || isKey(event, 'white')) {   // (B on a white screen makes it black, W on a black one white)
       event.preventDefault();
-      setBlank(!isBlank());
+      const white = isKey(event, 'white');
+      setBlank(!isBlank() || isWhite() !== white, white);
       updatePresenterView();
       return;
     }
@@ -35232,8 +35337,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     notesView.highlightStep(state.step);
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar, round 30B)
-    panel.querySelector('.presenter-spotlight').classList.toggle('is-on', pointerTools.spotlight);
-    panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
+    const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
+    Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
     presenterMore.markBusy();
     chapterListButtons().forEach((button, buttonIndex) => {
       button.classList.toggle('is-current', buttonIndex === index);
@@ -35243,6 +35348,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     speakerPanel.render(panel);   // (round 27B)
     operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
+    breakControl.render(panel);
+    audienceView.render(panel);   // (round 172)
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();
@@ -35402,8 +35509,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="presenter-tools">' +
           '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
           '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen (round 23A)
-          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
-          '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip"></button>' +
+          '<button class="presenter-black" data-ui="presenter.blackButton" data-ui-title="presenter.blackTooltip" aria-pressed="false"></button>' +   // black and white screen, pen (round 172)
+          '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-pen" data-ui="presenter.penButton" data-ui-title="presenter.penTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip" aria-pressed="false"></button>' +
           '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
           '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
           '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
@@ -35420,6 +35530,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '</div>' +
         '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" data-ui="hold.note"></span></div>' +   // (round 23A)
+        audienceView.html() + breakControl.html() +   // what the audience sees, the live break control (round 172)
         '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
           '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
@@ -35551,8 +35662,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
     captionControls.setUpPanel(panel);   // the live captions' row (round 39)
     presenterLog.setUp(panel);
+    breakControl.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
+    onToolClick('.presenter-black', () => setBlank(!isBlank() || isWhite()));
+    onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
+    onToolClick('.presenter-pen', () => ink.toggle('pen'));
     onToolClick('.notes-smaller', () => notesView.changeSize(-1));
     onToolClick('.notes-bigger', () => notesView.changeSize(1));
     notesView.applySize();
@@ -35599,6 +35714,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!panel) return;
     applyInterfaceTexts(panel);
     panel.querySelector('.presenter-main').dataset.blankLabel = ui(window.matchMedia('(pointer: coarse)').matches ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
+    panel.querySelector('.presenter-main').dataset.whiteLabel = ui('presenter.whiteScreen');
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
@@ -36019,6 +36135,76 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue
     techCheckAck: payload => techCheck.receiveAck(payload),         // the presenter got the confirmation
   };
+  /* ---- Live break control (round 172) ----
+     On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
+     window (breakTimers.shift sends the new end time). Nothing is saved in the file. */
+  const breakControl = {
+    /** The row's markup (in presenterPanelHtml). */
+    html() {
+      const minutes = [-1, 1, 5].map(n => '<button type="button" data-break-minutes="' + n + '">' + ui('presenter.breakMinutes', { n: (n < 0 ? '−' : '+') + Math.abs(n) }) + '</button>').join('');
+      return '<div class="presenter-stage-row presenter-break-row" role="group" hidden data-ui-aria-label="presenter.breakLabel"><span class="presenter-prompter-label" data-ui="presenter.breakLabel"></span>' +
+        minutes + '<button type="button" data-break-minutes="end" data-ui="presenter.breakEnd"></button></div>';
+    },
+    /** Wires the buttons of a new presenter view. */
+    setUp(panel) {
+      panel.querySelector('.presenter-break-row').addEventListener('click', event => {
+        const button = event.target.closest('[data-break-minutes]');
+        if (!button) return;
+        button.blur();   // (the keys go to the slides again)
+        const minutes = button.dataset.breakMinutes;
+        breakTimers.shift(currentScene(), minutes === 'end' ? null : Number(minutes) * 60000);
+      });
+    },
+    /** The row shows only on a slide with a break timer. */
+    render(panel) {
+      const scene = currentScene();
+      panel.querySelector('.presenter-break-row').hidden = !(scene && scene.querySelector('.break-timer'));
+    },
+  };
+
+  /* ---- What the audience sees (round 172) ----
+     A small picture in the presenter view of what the projector shows now: the slide at its click (a still copy), zoomed as it is
+     there, with the drawn lines; or black, white, or the hold screen. It is drawn again only when one of those changed. */
+  const audienceView = {
+    key: '',
+    copies: new Map(),   // 'index:step' -> still copy of the slide on screen (one slide's clicks; a new slide starts again)
+
+    /** The row's markup (in presenterPanelHtml). */
+    html() {
+      return '<div class="presenter-audience-row"><span class="presenter-label" data-ui="presenter.audienceSees"></span><div class="presenter-audience still-slide" aria-hidden="true"></div></div>';
+    },
+    /** A still copy of the slide on screen at its click (kept while the slide stays). */
+    copyOf(index, step) {
+      const key = index + ':' + step;
+      if (!this.copies.has(key)) {
+        if (![...this.copies.keys()].some(known => known.startsWith(index + ':'))) this.copies.clear();
+        this.copies.set(key, makeStillCopy(index, step));
+      }
+      return this.copies.get(key);
+    },
+    /** Draws the picture again when what the projector shows changed. */
+    render(panel) {
+      const box = panel.querySelector('.presenter-audience');
+      const index = state.currentIndex, step = state.step, shows = audienceFlag.state(audienceHold.on);
+      const lines = ink.layer && !shows ? ink.layer.innerHTML : '';
+      const zoom = pointerTools.zoom && !shows ? [pointerTools.zoomLevel, Math.round(pointerTools.x), Math.round(pointerTools.y)].join(',') : '';
+      const key = [index, step, shows, zoom, lines.length, box.clientWidth].join('|');
+      if (key === this.key || index < 0) return;
+      this.key = key;
+      box.dataset.shows = shows;
+      if (shows) { box.textContent = ui(audienceFlag.TEXTS[shows]); return; }
+      const holder = document.createElement('div');
+      holder.className = 'presenter-preview-stage';
+      holder.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
+      const zoomed = document.createElement('div');
+      zoomed.className = 'presenter-audience-zoom';
+      if (zoom) { zoomed.style.transformOrigin = pointerTools.x + 'px ' + pointerTools.y + 'px'; zoomed.style.scale = pointerTools.zoomLevel; }
+      zoomed.appendChild(this.copyOf(index, step));
+      holder.appendChild(zoomed);
+      if (lines) holder.appendChild(ink.layer.cloneNode(true));
+      box.replaceChildren(holder);
+    },
+  };
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
      Four drawers hide at the edges of the presenter view; only a thin tab
@@ -36063,7 +36249,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      The keys come from KEYS (section 9), the texts from the interface texts ("keys.<action>").
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
-  const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
+  const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
     'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
@@ -36078,7 +36264,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The rows of the Keys drawer: every action with its keys, and the mouse wheel. */
   function keyListHtml() {
-    const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action));
+    const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action) && action !== 'stop');   // (stop: the viewer's list only)
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
     const rows = KEY_HELP.filter(action => action !== 'editor' || hasEditor()).map(keyRowHtml);   // a copy without the editor: no E row
     rows.push('<div><span>' + escapeHtml(ui('keys.wheel')) + '</span><span class="keys-list"><kbd>' + escapeHtml(ui('keys.mouseWheel')) + '</kbd></span></div>');
@@ -36535,7 +36721,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (payload.waiting) { sendSnapshot(); return; }
       if (payload.slideIndex !== state.currentIndex) resyncAudienceWindow();
       else if (typeof payload.step === 'number' && payload.step !== state.step) sendToPeer('step', { slideName: currentScene().dataset.name, step: state.step, quiet: true });
-      if (typeof payload.blank === 'boolean' && payload.blank !== isBlank()) sendToPeer('blank', { on: isBlank() });
+      if (typeof payload.blank === 'boolean' && payload.blank !== isBlank()) sendToPeer('blank', { on: isBlank(), white: isWhite() });
     },
     /** 'closed', 'connecting', 'not-responding', 'other-slide' or 'connected'. */
     status() {
@@ -37676,6 +37862,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window; round 172) ---- */
+  const audienceFlag = {
+    TEXTS: { held: 'conf.held', white: 'conf.white', blank: 'conf.blank' },
+    /** The flag's markup, with the window's own flag class. */
+    html(className) { return '<span class="' + className + ' audience-flag" role="status" hidden></span>'; },
+    /** 'held', 'white', 'blank', or '' while the audience sees the slide (the hold first: it covers the rest). */
+    state(held) { return held ? 'held' : isWhite() ? 'white' : isBlank() ? 'blank' : ''; },
+    /** Shows `state` in the flag inside `box`. */
+    render(box, state) {
+      const flag = box.querySelector('.audience-flag');
+      flag.hidden = !state;
+      flag.textContent = state ? ui(this.TEXTS[state]) : '';
+    },
+  };
+
   /* ---- The confidence monitor (view 'confidence') ---- */
   const confidenceMonitor = {
     box: null,
@@ -37695,7 +37896,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.innerHTML =
         '<div class="conf-top">' +
           '<div class="conf-who"><div class="conf-count"></div><div class="conf-speaker" hidden><small data-ui="conf.speaker"></small><b></b></div></div>' +
-          '<div class="conf-flags"><span class="conf-flag conf-flag-lost" role="status" hidden data-ui="conf.lost"></span><span class="conf-flag conf-flag-held" hidden data-ui="conf.held"></span><span class="conf-flag conf-flag-blank" hidden data-ui="conf.blank"></span></div>' +
+          '<div class="conf-flags"><span class="conf-flag conf-flag-lost" role="status" hidden data-ui="conf.lost"></span>' + audienceFlag.html('conf-flag') + '</div>' +
           '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
         '</div>' +
         '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
@@ -37783,8 +37984,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       // what the audience sees
       this.put('lost', this.stale(), lost => { box.querySelector('.conf-flag-lost').hidden = !lost; box.classList.toggle('is-stale', lost); });
-      this.put('held', !!(this.data && this.data.held), held => { box.querySelector('.conf-flag-held').hidden = !held; });
-      this.put('blank', isBlank(), blank => { box.querySelector('.conf-flag-blank').hidden = !blank; });
+      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
       // the message to the speaker
       const message = this.data ? this.data.message : '';
       this.put('message', message, text => {
@@ -37897,7 +38097,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.innerHTML =
         '<div class="pt-view"><div class="pt-body"></div></div><div class="pt-line" aria-hidden="true"></div>' +
         '<div class="pt-top"><span class="pt-where"></span><span class="pt-flag pt-flag-paused" role="status" hidden data-ui="prompter.paused"></span>' +
-          '<span class="pt-flag pt-flag-lost" role="status" hidden data-ui="prompter.lost"></span><span class="pt-pace"></span></div>' +
+          '<span class="pt-flag pt-flag-lost" role="status" hidden data-ui="prompter.lost"></span>' + audienceFlag.html('pt-flag') + '<span class="pt-pace"></span></div>' +
         '<div class="pt-help" data-ui="prompter.help"></div>';
       deck.appendChild(box);
       applyInterfaceTexts(box);
@@ -38030,6 +38230,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const pace = this.settings.auto ? ui(this.paceKey, { time: formatMinutesSeconds(Math.round(this.budget)) }) : ui('prompter.paceManual', { level: this.settings.level });
       this.put('pace', pace + '|' + this.settings.mirror, () => { box.querySelector('.pt-pace').textContent = pace + (this.settings.mirror ? ' · ' + ui('prompter.mirrored') : ''); });
       this.put('lost', this.stale(), lost => { box.querySelector('.pt-flag-lost').hidden = !lost; });
+      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
     },
     /** Puts the passage of this slide and click on the screen. */
     showPassage(scene, index, step) {
@@ -38177,6 +38378,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const index = state.currentIndex;
       return {
         now: Date.now(),
+        held: audienceHold.on,   // (the audience flag; black or white comes with the blank message)
         slide: { number: slideNumberText(index), total: mainSlideCount, title: scenes[index] ? titleOf(scenes[index]) : '' },
         cues: this.items.filter(item => !item.cue.overlay).map(item => ({
           id: item.id, kind: item.cue.kind, text: item.cue.text, slide: titleOf(scenes[item.index]), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
@@ -38226,7 +38428,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'operator';
       box.innerHTML =
         '<header class="op-top"><div class="op-where"><small data-ui="operator.slideLabel"></small><b class="op-slide">–</b></div>' +
-          '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' +
+          '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' + audienceFlag.html('op-flag') +
           '<label class="op-beep"><input type="checkbox" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
           '<div class="op-clock">--:--:--</div></header>' +
         '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
@@ -38300,6 +38502,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.put('clock', formatClockTime(new Date(nowMs), true), text => { box.querySelector('.op-clock').textContent = text; });
       const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
       this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
+      this.put('audience', audienceFlag.state(data && data.held), value => audienceFlag.render(box, value));
       if (!data) {
         this.put('none', 'waiting', () => { box.querySelector('.op-quiet').textContent = ui(peerWindow() ? 'operator.waiting' : 'operator.noPresenter'); box.querySelector('.op-quiet').hidden = false; });
         return;
@@ -40246,8 +40449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The state from the other window. */
     apply(payload) { this.on = !!(payload && payload.on); this.render(); },
     render() {
-      let dot = stage.querySelector(':scope > .device-laser');
-      if (this.on && !dot) { dot = document.createElement('div'); dot.className = 'device-laser'; dot.setAttribute('aria-hidden', 'true'); stage.appendChild(dot); }
+      if (this.on) laserDot();
       stage.classList.toggle('is-device-laser', this.on);
     },
   };
@@ -77908,7 +78110,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
   const viewerKeys = {
-    ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'pen', 'highlighter', 'spotlight', 'zoom', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
+    ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
     element: null,
     hintElement: null,
 
@@ -78394,7 +78596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function resumeKeptPlace(place) {
     if (place.hold) restoreAudienceHold(place.hold);   // (before the view: its message field starts with the words)
     if (place.presenter) { presenterView.restore(); if (place.clock) presenterTimer.restoreClock(place.clock, place.clock.goneMs); }   // (the presenter view that was open; its audience window finds it again by itself)
-    if (place.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
+    if (place.blank) showBlank(true, place.white);   // (the black screen; the audience window hears of it in the snapshot)
   }
 
   /** After Save the page opens the saved file again; the editor then comes back on the same slide.

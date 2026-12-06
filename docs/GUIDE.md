@@ -53,7 +53,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides. Tip: **C** opens the chapter list in the presenter view.
 
-**Spotlight and zoom.** **L** darkens everything except a circle around the mouse. **Z** magnifies around the mouse. The mouse wheel or **+** and **−** change the size. **Esc** ends them. Tip: *Settings › Spotlight* sets circle size and darkness, and can show the spotlight by itself while the mouse moves, which suits a remote that moves the mouse.
+**Spotlight and zoom.** **L** darkens everything except a circle around the mouse. **Z** magnifies around the mouse. The mouse wheel or **+** and **−** change the size. **Esc** ends them. **Laser pointer:** hold **Ctrl** and move the mouse for a red dot on the slide, or press **Ctrl+L** to keep it on; the audience window shows it too, and **Esc** ends it. Tip: *Settings › Spotlight* sets circle size and darkness, and can show the spotlight by itself while the mouse moves, which suits a remote that moves the mouse.
 
 | Spotlight | Zoom |
 |---|---|
@@ -61,7 +61,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. Drawings belong to their slide and are never saved in the file.
 
-**Black screen and hold.** **B** blacks out the screen. Press it again to return. **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen.
+**Black screen and hold.** **B** blacks out the screen. Press it again to return. **W** shows a white screen the same way (in every window). **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen.
 
 **Click items.** Some slides need extra clicks before they move on. On slide 7 the first click drives the car to the goal and the second shows the time saved. Every slide works this way, and you can change it in the editor like any other slide.
 
@@ -111,7 +111,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Notes | Your speaker notes. **A−** and **A+** change the size |
 | Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
 
-What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom**, **Find** and **Exit**. Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
+What the talk needs stays in view: **Pause**, **Hold**, **Black**, **White**, **Pen**, **Spotlight**, **Zoom**, **Find** and **Exit**; a button that is on is lit. **Audience sees** is a small picture of what the projector shows now: the slide at its click, zoom and drawing, or black, white or the hold screen. On a break slide a row offers **−1 min**, **+1 min**, **+5 min** and **End break now**: the countdown changes in every window (nothing is saved). Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
 
 ![The More list](presenter-more.png)
 
@@ -214,7 +214,7 @@ Every extra window follows the presenter, answers it every second and keeps its 
 
 **Second audience window.** *More › Connect… › Second audience window…*. Pick another language of the talk to open an extra window that follows the same slide, clicks, black screen and hold screen in that language. Your notes stay in yours. **Side by side** makes one window with the original and the translation together for one projector. The dialog lists open windows with a Close button. Tip: keys and swipes do nothing in these windows.
 
-**Confidence monitor.** *More › Connect… › Confidence monitor…* or `?view=confidence`. A stage screen in large type: the slide title, the next cue with a picture of the next slide, time left and elapsed, the speaker of the chapter and a **message to the speaker** you type in the field in your presenter view. It shows your notes only if you tick **Show notes on the confidence monitor**. It says so when the audience is on hold. It shows **Connection lost** when it hears nothing for a few seconds.
+**Confidence monitor.** *More › Connect… › Confidence monitor…* or `?view=confidence`. A stage screen in large type: the slide title, the next cue with a picture of the next slide, time left and elapsed, the speaker of the chapter and a **message to the speaker** you type in the field in your presenter view. It shows your notes only if you tick **Show notes on the confidence monitor**. It says so when the audience is on hold or sees black or white; the teleprompter and the operator window show the same small flag. It shows **Connection lost** when it hears nothing for a few seconds.
 
 ![The confidence monitor](confidence-monitor.png)
 
@@ -719,6 +719,8 @@ Presenting:
 | 1 to 9 | Choose a quiz answer (only in a narrated lesson copy; in a normal deck these keys do nothing, on purpose) |
 | F | Full screen on and off |
 | B | Black screen (again: back) |
+| W | White screen (again: back) |
+| Ctrl (held) or Ctrl+L | Laser pointer (Esc: off) |
 | Shift+H | Hold screen for the audience (presenter view) |
 | P | Presenter view (again: reopen the audience window) |
 | L | Spotlight |
