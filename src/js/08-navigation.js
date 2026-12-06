@@ -122,6 +122,7 @@
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
     index = clamp(index, 0, scenes.length - 1);
+    talkEnd.close();   // (a slide chosen from the closing grid's moment: the grid goes)
     if (index === state.currentIndex) return;
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
     sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
@@ -411,7 +412,7 @@
     const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here: round 33B)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
-    else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
+    else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && !talkEnd.takeNext(automatic === true) && next >= 0) goToSlide(next);   // (the last slide of the talk: the closing grid, 08-talk-end)
     rehearsals.follow();
     updatePresenterView();
   }
@@ -419,6 +420,7 @@
   /** Back: first the slide's steps, then the previous slide in its end state.
       On the first backup slide Back returns to the slide you came from. */
   function goBack() {
+    if (talkEnd.close()) { updatePresenterView(); return; }   // the closing grid: back to the last slide
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
       const index = state.currentIndex;

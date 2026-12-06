@@ -295,10 +295,11 @@
     return false;
   }
 
-  /** Esc while presenting: ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
+  /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
       closes the presenter view, or closes a Present from here tab; the first that applies. */
   function escapeKey() {
-    if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
+    if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
+    else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)

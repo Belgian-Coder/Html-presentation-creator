@@ -212,8 +212,9 @@
     const labelKey = step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
-      const text = isBackupSlide(state.currentIndex) ? ui('presenter.lastBackupSlide') : ui('presenter.endOfPresentation');
-      box.innerHTML = '<div class="presenter-preview-end">' + escapeHtml(text) + '</div>';
+      const text = isBackupSlide(state.currentIndex) ? ui('presenter.lastBackupSlide') : ui(talkEnd.element ? 'presenter.endOfTalk' : 'presenter.endOfPresentation');
+      const time = talkEnd.element ? '<span>' + escapeHtml(ui('presenter.talkTime', { time: formatDuration(talkEnd.talkMs) })) + '</span>' : '';   // (the closing grid is up: the talk's total time)
+      box.innerHTML = '<div class="presenter-preview-end"><b>' + escapeHtml(text) + '</b>' + time + '</div>';
       return;
     }
     const key = index + ':' + (step || 0);
@@ -342,6 +343,7 @@
       scrollChapterListTo(index);
     }
     const nextStep = state.step < stepsOf(scenes[index]) ? state.step + 1 : 0;   // the Next picture: the next click while the slide has one, else the next slide
+    if (panel.dataset.talkEnded !== String(!!talkEnd.element)) { panel.dataset.talkEnded = !!talkEnd.element; panel.dataset.previewStep = ''; }   // (the closing grid opened or closed: draw the end text again)
     if (panel.dataset.previewStep !== String(nextStep)) {
       panel.dataset.previewStep = nextStep;
       if (nextStep) renderNextSlidePreview(index, nextStep);

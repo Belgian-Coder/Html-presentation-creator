@@ -103,6 +103,17 @@
 /* black screen (B or .) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
 
+/* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out, or a fade with calm motion */
+.talk-end { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--color-background); }
+.talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
+.talk-end-tile { position: absolute; overflow: hidden; transition: opacity 1.2s 1.6s, box-shadow 1.2s 1.6s; }
+.talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .3; }
+.talk-end.is-open .talk-end-tile.is-current { box-shadow: 0 0 0 3px var(--color-accent); }
+.talk-end-slide { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.talk-end.is-zooming.is-open .talk-end-grid { transition: transform 2.4s var(--ease-in-out); }
+.talk-end.is-fading { opacity: 0; }
+.talk-end.is-fading.is-open { opacity: 1; transition: opacity 1.2s; }
+
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
 /* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark */
 .ink-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }

@@ -49,6 +49,8 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide. Type a slide number and press **Enter** to go to that slide, as in PowerPoint (a small "Go to 9" label shows while you type; **Esc** cancels). It works in the presenter view and on the audience screen.
 
+**The end of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *End of the talk* and shows your total time. **Back** or **Esc** returns to the last slide. With *Calm motion* or reduced motion it fades in instead.
+
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides. Tip: **C** opens the chapter list in the presenter view.
 
 **Spotlight and zoom.** **L** darkens everything except a circle around the mouse. **Z** magnifies around the mouse. The mouse wheel or **+** and **−** change the size. **Esc** ends them. Tip: *Settings › Spotlight* sets circle size and darkness, and can show the spotlight by itself while the mouse moves, which suits a remote that moves the mouse.

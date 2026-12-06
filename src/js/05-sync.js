@@ -73,6 +73,7 @@
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
        hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone (round 23A)
+       talkend                { on }  the closing grid after the last slide of the talk opened or closed (section 8, talkEnd)
        lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b; round 25A)
        techcheck              { token, phase }  presenter -> audience: the Tech check's cue (phase cue: show a note and answer) or tone (play it) (round 27B)
        techcheck-ack          { token, width, height, screenWidth, screenHeight, fullscreen }  audience -> presenter: the cue arrived (round 27B)
@@ -297,6 +298,10 @@
           break;
         case 'route':   // a talk version chosen in the other window
           talkRoutes.choose(payload.id || payload.name || '', true);
+          break;
+        case 'talkend':   // the closing grid after the last slide opened or closed in the other window (round 166)
+          if (!sync.kind.audience) break;
+          if (payload.on) talkEnd.open(); else talkEnd.close();
           break;
         case 'runskips':   // slides left out for this run by the presenter's time recovery
           if (sync.isAudience) applyRunSkips(payload.names);
