@@ -12955,6 +12955,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.saved": "Saved in {file}.",
   "editor.savedPulse": "Saved",
   "editor.savedElsewhere": "Saved as {file}. You are still working in this file: open {file} to work in the new one.",
+  "editor.savedViewCopy": "Saved {file}, a copy for viewing. You keep working in this file.",
   "editor.downloaded": "This browser cannot save into files: {file} was downloaded instead. Use Chrome or Edge to save in place.",
   "editor.fileType": "Presentation (HTML)",
   "editor.embeddedNote": "Inside a web page the editor cannot save. Open the downloaded HTML file in Chrome or Edge.",
@@ -15575,6 +15576,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newHowIntro": "Start fresh here and the {count} slides in this file are replaced by the starter. Undo brings them back.",
   "editor.newHowIntroOne": "Start fresh here and the slide in this file is replaced by the starter. Undo brings it back.",
   "editor.newHere": "Start fresh in this file",
+  "editor.newTalkMinutes": "Talk length (minutes)",
+  "editor.newTalkMinutesNote": "The slides' planned times are spread over it. Leave it empty to keep them.",
   "editor.newAsFile": "Save as a new file",
   "editor.newAsFileInfo": "A new file keeps this presentation as it is. You then open the new file to work in it.",
   "editor.historyNewHere": "New presentation from a starter",
@@ -15678,7 +15681,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkTextOff": "a text runs off the slide",
   "editor.checkContrast": "\"{text}\" is hard to read: contrast {ratio}:1, needs {need}:1",
   "editor.checkWords": "has {count} words: a lot to read (split it, or move some to the notes)",
-  "editor.checkTime": "The planned times add up to {time}: more than the talk length of {target}.",
+  "editor.checkTime": "The planned times add up to {time}: more than the talk length of {target}. Longest: {longest}.",
+  "editor.checkFitTime": "Fit to {minutes} min",
   "editor.checkTalkMinutes": "Talk length (minutes)",
   "editor.checkTalkMinutesNote": "Optional. The check says when the planned times of the slides add up to more.",
   "editor.checkFixShrink": "Shrink to fit",
@@ -15686,6 +15690,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkFixColour": "Use text colour",
   "editor.checkFixAlt": "Describe it",
   "editor.checkFixRemove": "Remove",
+  "editor.checkTipOne": "A starter tip is still in the speaker notes.",
+  "editor.checkTips": "{count} starter tips are still in the speaker notes.",
+  "editor.checkTipRemoved": "Starter tips removed from the notes",
   "editor.checkFixTooltip": "Fix it (Ctrl+Z takes it back)",
   "editor.checkFixShrinkAll": "Shrink all {count}",
   "editor.checkFixColourAll": "Text colour for all {count}",
@@ -19631,11 +19638,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
-  /** The planned seconds of a slide: a break slide's minutes (its timer), else its data-estimate. */
-  function plannedSeconds(scene) {
-    const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]');
-    return breakTime ? Math.round((parseFloat(breakTime.getAttribute('data-minutes')) || 0) * 60) : parseInt(scene.getAttribute('data-estimate'), 10) || 0;
+  /** The length of a slide's timer (a break's or an exercise countdown's) in seconds, or 0. */
+  function timerSecondsOf(scene) {
+    const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]'), countdown = scene.querySelector('.fx-timer .timer-minutes');
+    const minutes = breakTime ? parseFloat(breakTime.getAttribute('data-minutes')) : countdown ? parseInt(countdown.textContent, 10) : 0;
+    return Math.round((minutes || 0) * 60);
   }
+  /** The planned seconds of a slide: its data-estimate, and at least its timer's length (so new minutes change the plan at once). */
+  function plannedSeconds(scene) { return Math.max(parseInt(scene.getAttribute('data-estimate'), 10) || 0, timerSecondsOf(scene)); }
 
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }
@@ -44947,7 +44957,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const baked = translated !== null ? translated : scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
-        : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
+        : Array.from(scene.querySelectorAll('aside.speaker-notes p:not([data-sample]), aside.speaker-notes li:not([data-sample])')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
       const top = stepsOf(scene);
       return raw.map(line => ({ start: null, text: line.text.replace(/\s+/g, ' ').trim(), step: clamp(line.step, 0, top), button: null })).filter(line => line.text);
     },
@@ -48749,6 +48759,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return print;
   }
 
+  /** New planned seconds that make the slides last `minutes`: [{ name, seconds, fixed }] -> { name: seconds }. A slide with a
+      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s (down, so the sum fits), at least 5 s. */
+  function fitEstimates(slides, minutes) {
+    const fixed = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
+    const free = slides.filter(slide => !slide.fixed && slide.seconds > 0), own = free.reduce((sum, slide) => sum + slide.seconds, 0);
+    const factor = own ? Math.max(0, minutes * 60 - fixed) / own : 1;
+    return Object.fromEntries(free.map(slide => [slide.name, Math.max(5, Math.floor(slide.seconds * factor / 5) * 5)]));
+  }
+
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
   function pageText(html) {
     return html.replace(/\s+(<\/body>\s*<\/html>\s*)$/, '$1');
@@ -49013,14 +49032,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.changedNodes.add(scene);
       }));
     },
+    /** The slides that are presented (no backup or skipped slides). */
+    presentedScenes(scenes = this.modelScenes()) { return scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')); },
+    /** New planned times ({ name: seconds }) that make the presented `scenes` last `minutes` (timers keep their length). */
+    fittedTimes(scenes, minutes) {
+      return fitEstimates(this.presentedScenes(scenes).map(scene => ({ name: scene.getAttribute('data-name'), seconds: plannedSeconds(scene), fixed: timerSecondsOf(scene) > 0 })), minutes);
+    },
+    /** Check my slides' Fit to N min: the planned times scaled to the talk length, ONE undo step; the times set in this browser give way. */
+    fitTimesTo(minutes) {
+      const times = this.fittedTimes(this.modelScenes(), minutes);
+      this.writeEstimates(times, ui('editor.checkFitTime', { minutes }));
+      this.forgetBrowserTimes(Object.keys(times));
+    },
+    /** The times Settings kept in this browser for these slides are dropped: the file's time wins from now on. */
+    forgetBrowserTimes(names) {
+      const times = storage.read(CONFIG.storageKeys.estimates) || {};
+      if (!names.some(name => hasOwn(times, name))) return;
+      names.forEach(name => { delete times[name]; });
+      storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
+    },
     /** The talk length set in Settings into the file (data-talk-minutes): ONE undo step. */
     writeTalkMinutes(minutes) {
       (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
       this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
     },
-    /** Writes the planned length of the talk on the model's deck (no minutes: removes it). */
-    setTalkAttribute(minutes) {
-      const deckElement = this.model.getElementById('deck');
+    /** Writes the planned length of the talk on the deck of `doc` (the model; no minutes: removes it). */
+    setTalkAttribute(minutes, doc = this.model) {
+      const deckElement = doc.getElementById('deck');
       if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes');
     },
     /** A change made in Settings as ONE undo step named `label`; an open theme step (openThemeStep) takes it into its "before", so undoing the colours keeps it. */
@@ -49655,7 +49693,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!handle) return false;
       try {
         await saveTransaction(save => save.write(handle, html), false);
-        showToast(ui('editor.savedElsewhere', { file: handle.name }));
+        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }));   // (a copy without the editor is for viewing: the work goes on here)
         return true;
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));
@@ -49708,8 +49746,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
-        const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
-        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
+        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }));
       }));
       scaleThumbnails(grid);
       const first = grid.querySelector('.starter-tile');
@@ -49821,6 +49858,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
       return Object.fromEntries(Object.entries(data).filter(([, slides]) => Array.isArray(slides)));   // (a starter that is not a list of slides is left out)
     },
+    /** The planned length of a starter in minutes (its slides' times added up; Blank: 0). */
+    starterMinutes(id) { return Math.round((this.starters()[id] || []).reduce((sum, spec) => sum + (Number(spec && spec.secs) || 0), 0) / 60); },
     /** The slides of one starter, made in the document doc from its layouts: texts replaced, notes, chapter title and time set. */
     starterScenes(doc, id) {
       const templates = doc.getElementById('slideTemplates');
@@ -49847,6 +49886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         notes.className = 'speaker-notes';
         const tip = doc.createElement('p');
         tip.textContent = this.sampleWord(spec.tip, lang) || spec.tip;
+        tip.setAttribute('data-sample', '');   // (a starter tip: Check my slides offers to remove it; narration and the transcript leave it out)
         notes.appendChild(tip);
         scene.appendChild(doc.createTextNode('  '));
         scene.appendChild(notes);
@@ -49933,8 +49973,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The title of a new presentation in the language chosen for its slides. */
     newDeckTitle() { return this.sampleWord('New presentation', this.starterLang) || ui('editor.newTitle'); },
-    /** The slides of a starter made in the document doc; Blank (or a starter that gives none) is one title slide. */
-    startSlides(doc, starterId) {
+    /** The slides of a starter made in the document doc, their planned times scaled to `minutes` (when given); Blank (or a starter that gives none) is one title slide. */
+    startSlides(doc, starterId, minutes) {
       let slides = starterId ? this.starterScenes(doc, starterId) : [];
       if (!slides.length) {
         const title = doc.getElementById('slideTemplates') && doc.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
@@ -49947,6 +49987,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         slides = [first];
       }
       if (slides[0]) slides[0].setAttribute('data-opening', 'cinematic');   // a new deck opens with the cinematic title opening (section 8)
+      if (starterId && minutes > 0) Object.entries(this.fittedTimes(slides, minutes)).forEach(([name, seconds]) => slides.find(slide => slide.getAttribute('data-name') === name).setAttribute('data-estimate', String(seconds)));
       return slides;
     },
     /** New presentation, step 2: how to start, in this file (the slides are replaced, one undo step) or in a new file. themeName: the theme chosen in step 1 ('' keeps the file's own). */
@@ -49955,21 +49996,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
       const count = this.modelScenes().length;
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p><div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p>' + this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '<div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
       grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
       grid.querySelector('.new-here').textContent = ui('editor.newHere');
       grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
       grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
-      grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName));
-      grid.querySelector('.new-file').addEventListener('click', () => { this.closeDialog(); this.newPresentationFile(starterId, themeName); });
+      const minutes = () => Math.max(0, Math.round(parseFloat(grid.querySelector('.new-minutes').value) || 0));   // (the talk length asked: the slides' times are scaled to it)
+      grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
+      grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
       dialog.setAttribute('aria-describedby', 'newHereNote');   // (the warning is read with the window's title)
       grid.querySelector('.new-here').focus();
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
-    newHere(starterId, themeName) {
+    newHere(starterId, themeName, minutes) {
       this.closeDialog();
       editorCanvas.finishTyping();
-      const slides = this.startSlides(this.model, starterId);
+      const slides = this.startSlides(this.model, starterId, minutes);
       const stageModel = this.model.getElementById('stage');
       const end = Array.from(stageModel.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
       this.nextLabel = ui('editor.historyNewHere');
@@ -49978,7 +50020,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.edit(() => {
           this.modelScenes().forEach(scene => this.detachSlide(scene));
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
-          ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          this.setTalkAttribute(minutes);   // (the talk length asked, or none)
           this.useStarterLang(this.model);
           this.model.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
           this.model.title = this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
@@ -49997,7 +50040,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (list.length) deckElement.setAttribute('data-languages', JSON.stringify(list)); else deckElement.removeAttribute('data-languages');
     },
     /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
-    async newPresentationFile(starterId, themeName) {
+    async newPresentationFile(starterId, themeName, minutes) {
       showToast(ui('editor.newInfo'));   // the save window opens straight from the click; this file stays as it is
       const reshape = copy => {
         const copyStage = copy.getElementById('stage');
@@ -50006,11 +50049,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         Array.from(copyStage.childNodes).forEach(node => {
           if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
         });
-        const slides = this.startSlides(copy, starterId);
+        const slides = this.startSlides(copy, starterId, minutes);
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = this.newDeckTitle();
         this.useStarterLang(copy);
+        this.setTalkAttribute(minutes, copy);
         copy.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
@@ -51505,7 +51549,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
         // Timing: the planned time and moving on by itself (the transition's speed, preview and deck-wide actions sit under its tile)
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
-        this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
+        this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(plannedSeconds(scene))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends
@@ -51634,12 +51678,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scene.append(this.model.createTextNode('  '), notes, this.model.createTextNode('\n    '));
         if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation)
       }
+      const tips = new Set(Array.from(notes.querySelectorAll('[data-sample]')).map(tip => tip.textContent.trim()));   // (a starter tip left as it was stays a tip)
       notes.textContent = '';
       lines.forEach(line => {
         const paragraph = this.model.createElement('p');
         const step = line.match(/^(\d+):\s*(.*)$/);
         if (step) paragraph.setAttribute('data-note-step', step[1]);
         paragraph.textContent = step ? step[2] : line;
+        if (tips.has(paragraph.textContent)) paragraph.setAttribute('data-sample', '');
         notes.appendChild(paragraph);
       });
     },
@@ -51697,11 +51743,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const seconds = parseMinutesSeconds(value);
         if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
         this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
-        const times = storage.read(CONFIG.storageKeys.estimates) || {};
-        if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
-          delete times[scene.getAttribute('data-name')];
-          storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
-        }
+        this.forgetBrowserTimes([scene.getAttribute('data-name')]);   // the editor's time wins from now on
       } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
       else if (field === 'transitionSpeed') {
         this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
@@ -54302,16 +54344,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Array.from(scene.children).forEach(visit);
       return units;
     },
-    /** Every part of every slide as rows, in slide order: { scene, element, kind, label, id } (id: "slide-name#number"). */
+    /** Every part of every slide as rows, in slide order: { scene, element, kind, label, id, wordless } (id: "slide-name#number";
+        wordless: a letter, a number or a symbol, nothing to translate). */
     rows() {
       const rows = [];
-      editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1) }, unit))));
+      editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1), wordless: !aiDeck.worthTranslating(deckLanguages.readUnit(unit.element)) }, unit))));
       return rows;
     },
-    /** How many parts have a translation in `code`: { done, total }. */
+    /** True when a row still needs a translation in `code` (a part without words never does). */
+    missing(row, code) { return !row.wordless && deckLanguages.translationOf(row.element, code) === null; },
+    /** How many parts are done in `code` (translated, or without words): { done, total }. */
     progress(code, rows) {
       const all = rows || this.rows();
-      return { done: all.filter(row => deckLanguages.translationOf(row.element, code) !== null).length, total: all.length };
+      return { done: all.filter(row => !this.missing(row, code)).length, total: all.length };
     },
 
     /* ---- Words as the table and the files show them ---- */
@@ -54657,7 +54702,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const progress = this.progress(entry.code, rows);
         if (progress.done >= progress.total) return;
         missing += progress.total - progress.done;
-        const slides = Array.from(new Set(rows.filter(row => deckLanguages.translationOf(row.element, entry.code) === null).map(row => (row.scene.getAttribute('data-title') || '').trim() || row.scene.getAttribute('data-name'))));
+        const slides = Array.from(new Set(rows.filter(row => this.missing(row, entry.code)).map(row => (row.scene.getAttribute('data-title') || '').trim() || row.scene.getAttribute('data-name'))));
         parts.push(ui('editor.checkTranslationLine', { name: entry.name, count: progress.total - progress.done, total: progress.total, slides: slides.slice(0, 3).join(', ') + (slides.length > 3 ? ', …' : '') }));
       });
       return missing ? [[null, null, ui('editor.checkTranslations', { list: parts.join('; ') }), [], 'translation', missing]] : [];
@@ -54763,8 +54808,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const text = translation === null ? '' : this.toText(row.kind, translation);
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
-      line.classList.toggle('is-missing', translation === null);
-      line.querySelector('.trans-chip').textContent = ui(translation === null ? 'editor.transToDo' : 'editor.transDone');
+      line.classList.toggle('is-missing', this.missing(row, this.target));
+      line.querySelector('.trans-chip').textContent = ui(this.missing(row, this.target) ? 'editor.transToDo' : 'editor.transDone');
       const warn = line.querySelector('.trans-warn');   // (the original has formatting that the translation lost)
       warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && !this.INLINE_TAG_TEST.test(translation));
       warn.textContent = ui('editor.transLostFormat');
@@ -55891,7 +55936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const translated = code ? deckLanguages.translationOf(aside, code) : null;
       if (translated) { aside = document.createElement('div'); aside.innerHTML = translated; }
       const items = Array.from(aside.querySelectorAll('p, li')).filter(item => !item.querySelector('p, li'));
-      return (items.length ? items : [aside]).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));
+      return (items.length ? items : [aside]).filter(item => !item.hasAttribute('data-sample')).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));
     },
     /** Make narration from notes (this slide): the notes become the words, kept at once. */
     spokenFromNotes() {
@@ -60767,7 +60812,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('reveal', mode === 'slide');
       if (mode === 'slide' && !element.style.getPropertyValue('--order')) element.style.setProperty('--order', this.nextOrder());
       if (mode !== 'slide') element.style.removeProperty('--order');
-      if (mode === 'click') { if (!element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', 1); }
+      if (mode === 'click') { if (!element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', this.nextClickStep()); }
       else { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-reveal-effect'); }
       // (nothing appears: nothing to celebrate, and no control for it then; inside a click item it appears with that click)
       if (mode === 'always' && !(element.parentElement && element.parentElement.closest('[data-reveal-step]'))) element.removeAttribute('data-confetti');
@@ -60779,6 +60824,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     nextOrder() {
       return Array.from(this.scene.querySelectorAll('[style*="--order"]')).reduce((highest, element) => Math.max(highest, parseFloat(element.style.getPropertyValue('--order')) || 0), -1) + 1;
     },
+    /** The next click of the slide (one after its last click step, at most 20): a new "on a click" item comes after the ones already there. */
+    nextClickStep(scene = this.scene) { return Math.min(stepsOf(scene) + 1, 20); },
     /** An attribute set to `value`, or taken away when the value is empty. */
     setOrRemove(element, name, value) { if (value) element.setAttribute(name, value); else element.removeAttribute(name); },
     /** The table of a chart written from the Rows field. One line "label: value" per row (a * in front: amber); with several series the first line is the header "| Ours | *Rival A" and the rows are "label | 12 | 9". */
@@ -60873,7 +60920,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('data-animation', name);
       element.classList.remove('reveal');   // its own animation replaces the usual rise-in
       element.style.removeProperty('--order');
-      if (definitions[name].trigger === 'click' && !element.hasAttribute('data-reveal-step')) { element.setAttribute('data-reveal-step', 1); element.setAttribute('data-editor-step-added', ''); }
+      if (definitions[name].trigger === 'click' && !element.hasAttribute('data-reveal-step')) { element.setAttribute('data-reveal-step', this.nextClickStep()); element.setAttribute('data-editor-step-added', ''); }
       else if (definitions[name].trigger !== 'click' && element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // (the click an earlier click animation added goes)   // removed again with the animation (section 20b)
       element.removeAttribute('data-split'); element.removeAttribute('data-split-effect'); element.removeAttribute('data-split-order');   // its own animation decides how it appears (not word by word)
       element.style.removeProperty('--split-stagger');
@@ -60922,7 +60969,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setTriggerForAll(name, trigger) {
       const users = scope => Array.from(scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]'));
       const fix = element => {
-        if (trigger === 'click' && !element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', 1);
+        if (trigger === 'click' && !element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', this.nextClickStep(element.closest('.scene') || this.scene));
         if (trigger === 'click') this.dropHidingEffect(element);
         if (trigger === 'slide' && !element.hasAttribute('data-reveal-effect')) element.removeAttribute('data-reveal-step');
       };
@@ -66669,6 +66716,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const missing = entry.missing.length ? ui('editor.checkRouteLine', { name: entry.route.name, slides: entry.missing.join(', ') }) : '"' + entry.route.name + '"';
       return entry.empty ? missing + (entry.missing.length ? '; ' : ': ') + ui('editor.checkRouteLineEmpty') : missing;
     },
+    /** The starter's tips still in the speaker notes (paragraphs marked as example text). */
+    starterTips() { return editor.modelScenes().flatMap(scene => Array.from(scene.querySelectorAll('.speaker-notes [data-sample]'))); },
+    /** Check my slides' Remove all for the starter's tips: out of every slide's notes, ONE undo step. */
+    removeStarterTips() {
+      const tips = this.starterTips();
+      editor.settingsEdit(ui('editor.checkTipRemoved'), () => tips.forEach(tip => { editor.changedNodes.add(tip.closest('section.scene')); tip.remove(); }));
+    },
     /** Everything Check my slides finds in the whole deck, as rows [slide, element, words, fixes, kind]. */
     deckFindings() {
       const scenes = editor.modelScenes(), names = new Set(scenes.map(scene => scene.getAttribute('data-name')));
@@ -66676,8 +66730,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const measured = this.measureScenes(scenes);
       // the talk length (minutes, in the check): the planned times of the slides that are presented
       const deckElement = editor.model.getElementById('deck'), target = parseFloat(deckElement && deckElement.getAttribute('data-talk-minutes')) || 0;
-      const planned = scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')).reduce((sum, scene) => sum + plannedSeconds(scene), 0);
-      if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60) }), [], 'time']);
+      const presented = editor.presentedScenes(scenes), planned = presented.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      const longest = presented.slice().sort((a, b) => plannedSeconds(b) - plannedSeconds(a)).slice(0, 3).map(scene => ((scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name')) + ' (' + formatMinutesSeconds(plannedSeconds(scene)) + ')').join(', ');
+      if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60), longest }), [], 'time']);
+      const tips = this.starterTips().length;   // (a starter's tips still in the notes: one row, Remove all)
+      if (tips) findings.push([null, null, countText(tips, 'editor.checkTipOne', 'editor.checkTips'), [], 'tip']);
       editorRoutes.problems().forEach(entry => findings.push([null, null, entry.empty ? ui('editor.checkRouteEmpty', { name: entry.route.name }) : ui('editor.checkRoute', { name: entry.route.name, slides: entry.missing.join(', ') }), [], 'route', this.routeLine(entry)]));   // (talk versions with slides that are not there)
       scenes.forEach(scene => {
         (measured.get(scene) || []).forEach(([element, text, fixes, kind]) => findings.push([scene, element, text, fixes, kind]));
@@ -66725,7 +66782,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll', big: 'editor.checkFixBig' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', qr: 'editor.checkGroupQr', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', qr: 'editor.checkGroupQr', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', tip: '', sample: 'editor.checkGroupSample' },
     /** True when a QR code's text is a link or an address a phone can open (https://…, www.site.be, mailto:, tel:, WIFI:, an e-mail address); deck.py validate has the same rule. */
     qrIsLink(text) {
       return /^(?:wifi:.+|[a-z][a-z0-9+.-]*:\S+|[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)$/i.test(text);
@@ -66822,6 +66879,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const tooltip = { remove: 'editor.checkFixRemoveTooltip', drop: 'editor.checkFixDropTooltip' }[fix] || 'editor.checkFixTooltip';
         return '<button data-action="check-fix" data-fix="' + fix + '" data-index="' + index + '" title="' + escapeHtml(ui(tooltip)) + '">' + escapeHtml(ui(label, { count: items.length })) + '</button>';
       };
+      const deckButtons = { time: ['check-fit-time', 'editor.checkFitTime'], tip: ['check-remove-tips', 'editor.checkFixRemoveAll'] };   // (a row for the whole deck: its one button)
       const row = (group, index) => {
         const fixes = this.groupFixes(group);
         const firstSample = group.kind === 'sample' && (index === 0 || groups[index - 1].kind !== 'sample');
@@ -66830,6 +66888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + (group.kind === 'route' && group.items.length > 1 ? '<ul class="editor-check-lines">' + group.items.map(item => '<li>' + escapeHtml(item[5]) + '</li>').join('') + '</ul>' : '') +'</p>' +
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
+          (deckButtons[group.kind] ? '<div class="editor-buttons"><button data-action="' + deckButtons[group.kind][0] + '">' + escapeHtml(ui(deckButtons[group.kind][1], { minutes: deckElement.getAttribute('data-talk-minutes'), count: this.starterTips().length })) + '</button></div>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: (group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name') })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
@@ -67743,7 +67802,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           editor.renderPanel();
           this.showCheckResult();   // (the results in view, also from the menu or Ctrl+K)
         }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
-        'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
+        'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'check-fit-time': () => { editor.fitTimesTo(parseFloat(editor.model.getElementById('deck').getAttribute('data-talk-minutes'))); this.backToCheck(0); },
+        'check-remove-tips': () => { this.removeStarterTips(); this.backToCheck(0); }, 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));

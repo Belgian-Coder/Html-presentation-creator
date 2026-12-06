@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for element changes from the Element tab, and chart rows and series.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element-sections)
-//@ uses: editor, playStepOf, uiIcon, escapeHtml, ui, hasOwn, EXTRA_KEYFRAME_FIELDS, KEYFRAME_DEFAULTS, editorEffects, editorTables, editorCaptions, editorLayers, showToast, splitCountUpTyped, countUpSeparator, writeTextItem, clamp, CONFIG, countUpText, chartColour, chartHeaderRow, chartRows, editorTools, deck, followQrLink, LIST_BULLETS, animationName, chartSeriesOf, chartRowsOf, chartNoteSplit, chartCellText (from 17-editor-core, 07-components-media, 03b-icons, 03-helpers, 04-texts, 18-editor-canvas, 07-components-motion, 18-canvas-effects, 19c-tables, 17-editor-captions, 20-editor-extras, 03c-interface, 14-texts, 01-config, 05c-count-ups, 07-fx-charts-3, 07-components-charts, 19-tools-animations-2, 02-state, 07-qr-code, 07-components-charts-3)
+//@ uses: editor, stepsOf, playStepOf, uiIcon, escapeHtml, ui, hasOwn, EXTRA_KEYFRAME_FIELDS, KEYFRAME_DEFAULTS, editorEffects, editorTables, editorCaptions, editorLayers, showToast, splitCountUpTyped, countUpSeparator, writeTextItem, clamp, CONFIG, countUpText, chartColour, chartHeaderRow, chartRows, editorTools, deck, followQrLink, LIST_BULLETS, animationName, chartSeriesOf, chartRowsOf, chartNoteSplit, chartCellText, ANIMATION_PRESETS, EMPHASIS_EFFECTS, sortedKeyframes, originShift, state, webAnimation (from 17-editor-core, 07-components-media, 03b-icons, 03-helpers, 04-texts, 18-editor-canvas, 07-components-motion, 18-canvas-effects, 19c-tables, 17-editor-captions, 20-editor-extras, 03c-interface, 14-texts, 01-config, 05c-count-ups, 07-fx-charts-3, 07-components-charts, 19-tools-animations-2, 02-state, 07-qr-code, 07-components-charts-3)
 //@ where: editor-only
     /* ---- Element changes ---- */
     /** The switches of a video or sound in the Element tab, as small chips with a picture: Sound (not muted), Loop, Autoplay
@@ -257,7 +257,7 @@
       element.classList.toggle('reveal', mode === 'slide');
       if (mode === 'slide' && !element.style.getPropertyValue('--order')) element.style.setProperty('--order', this.nextOrder());
       if (mode !== 'slide') element.style.removeProperty('--order');
-      if (mode === 'click') { if (!element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', 1); }
+      if (mode === 'click') { if (!element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', this.nextClickStep()); }
       else { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-reveal-effect'); }
       // (nothing appears: nothing to celebrate, and no control for it then; inside a click item it appears with that click)
       if (mode === 'always' && !(element.parentElement && element.parentElement.closest('[data-reveal-step]'))) element.removeAttribute('data-confetti');
@@ -269,6 +269,8 @@
     nextOrder() {
       return Array.from(this.scene.querySelectorAll('[style*="--order"]')).reduce((highest, element) => Math.max(highest, parseFloat(element.style.getPropertyValue('--order')) || 0), -1) + 1;
     },
+    /** The next click of the slide (one after its last click step, at most 20): a new "on a click" item comes after the ones already there. */
+    nextClickStep(scene = this.scene) { return Math.min(stepsOf(scene) + 1, 20); },
     /** An attribute set to `value`, or taken away when the value is empty. */
     setOrRemove(element, name, value) { if (value) element.setAttribute(name, value); else element.removeAttribute(name); },
     /** The table of a chart written from the Rows field. One line "label: value" per row (a * in front: amber); with several series the first line is the header "| Ours | *Rival A" and the rows are "label | 12 | 9". */

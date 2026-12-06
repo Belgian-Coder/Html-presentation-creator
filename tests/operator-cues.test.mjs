@@ -59,7 +59,7 @@ test('stateOf: wait, standby, go and done along the stops; a solo cue goes only 
 /** The speakers' code over slides whose data-speaker and data-estimate are given; Next goes one slide on in the talk. */
 function speakersOf(list) {
   const scenes = list.map(([name, speaker, estimate, skip]) => slide(name, 0, Object.assign(speaker === null ? {} : { 'data-speaker': speaker }, estimate ? { 'data-estimate': String(estimate) } : {}, skip ? { 'data-skip': '' } : {})));
-  return { scenes, ...load(['speakers', 'plannedSeconds'], { scenes, mainSlideCount: scenes.length, nextSlideIndex: index => (index + 1 < scenes.length ? index + 1 : -1) }) };
+  return { scenes, ...load(['speakers', 'timerSecondsOf', 'plannedSeconds'], { scenes, mainSlideCount: scenes.length, nextSlideIndex: index => (index + 1 < scenes.length ? index + 1 : -1) }) };
 }
 
 test('speakers.namesOf: a name holds until the next one; tidied; none before the first', () => {

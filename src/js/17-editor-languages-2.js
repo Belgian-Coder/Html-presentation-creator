@@ -109,7 +109,7 @@
         const progress = this.progress(entry.code, rows);
         if (progress.done >= progress.total) return;
         missing += progress.total - progress.done;
-        const slides = Array.from(new Set(rows.filter(row => deckLanguages.translationOf(row.element, entry.code) === null).map(row => (row.scene.getAttribute('data-title') || '').trim() || row.scene.getAttribute('data-name'))));
+        const slides = Array.from(new Set(rows.filter(row => this.missing(row, entry.code)).map(row => (row.scene.getAttribute('data-title') || '').trim() || row.scene.getAttribute('data-name'))));
         parts.push(ui('editor.checkTranslationLine', { name: entry.name, count: progress.total - progress.done, total: progress.total, slides: slides.slice(0, 3).join(', ') + (slides.length > 3 ? ', …' : '') }));
       });
       return missing ? [[null, null, ui('editor.checkTranslations', { list: parts.join('; ') }), [], 'translation', missing]] : [];
@@ -215,8 +215,8 @@
       const text = translation === null ? '' : this.toText(row.kind, translation);
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
-      line.classList.toggle('is-missing', translation === null);
-      line.querySelector('.trans-chip').textContent = ui(translation === null ? 'editor.transToDo' : 'editor.transDone');
+      line.classList.toggle('is-missing', this.missing(row, this.target));
+      line.querySelector('.trans-chip').textContent = ui(this.missing(row, this.target) ? 'editor.transToDo' : 'editor.transDone');
       const warn = line.querySelector('.trans-warn');   // (the original has formatting that the translation lost)
       warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && !this.INLINE_TAG_TEST.test(translation));
       warn.textContent = ui('editor.transLostFormat');

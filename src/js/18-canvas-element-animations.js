@@ -21,7 +21,7 @@
       element.setAttribute('data-animation', name);
       element.classList.remove('reveal');   // its own animation replaces the usual rise-in
       element.style.removeProperty('--order');
-      if (definitions[name].trigger === 'click' && !element.hasAttribute('data-reveal-step')) { element.setAttribute('data-reveal-step', 1); element.setAttribute('data-editor-step-added', ''); }
+      if (definitions[name].trigger === 'click' && !element.hasAttribute('data-reveal-step')) { element.setAttribute('data-reveal-step', this.nextClickStep()); element.setAttribute('data-editor-step-added', ''); }
       else if (definitions[name].trigger !== 'click' && element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // (the click an earlier click animation added goes)   // removed again with the animation (section 20b)
       element.removeAttribute('data-split'); element.removeAttribute('data-split-effect'); element.removeAttribute('data-split-order');   // its own animation decides how it appears (not word by word)
       element.style.removeProperty('--split-stagger');
@@ -70,7 +70,7 @@
     setTriggerForAll(name, trigger) {
       const users = scope => Array.from(scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]'));
       const fix = element => {
-        if (trigger === 'click' && !element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', 1);
+        if (trigger === 'click' && !element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', this.nextClickStep(element.closest('.scene') || this.scene));
         if (trigger === 'click') this.dropHidingEffect(element);
         if (trigger === 'slide' && !element.hasAttribute('data-reveal-effect')) element.removeAttribute('data-reveal-step');
       };

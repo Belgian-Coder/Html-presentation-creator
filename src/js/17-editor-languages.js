@@ -1,5 +1,5 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields).
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state)
+//@ uses: editor, deckLanguages, aiDeck, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE (from 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state)
 //@ where: editor-only
   /* ---- Languages of the slides (the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
@@ -136,16 +136,19 @@
       Array.from(scene.children).forEach(visit);
       return units;
     },
-    /** Every part of every slide as rows, in slide order: { scene, element, kind, label, id } (id: "slide-name#number"). */
+    /** Every part of every slide as rows, in slide order: { scene, element, kind, label, id, wordless } (id: "slide-name#number";
+        wordless: a letter, a number or a symbol, nothing to translate). */
     rows() {
       const rows = [];
-      editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1) }, unit))));
+      editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1), wordless: !aiDeck.worthTranslating(deckLanguages.readUnit(unit.element)) }, unit))));
       return rows;
     },
-    /** How many parts have a translation in `code`: { done, total }. */
+    /** True when a row still needs a translation in `code` (a part without words never does). */
+    missing(row, code) { return !row.wordless && deckLanguages.translationOf(row.element, code) === null; },
+    /** How many parts are done in `code` (translated, or without words): { done, total }. */
     progress(code, rows) {
       const all = rows || this.rows();
-      return { done: all.filter(row => deckLanguages.translationOf(row.element, code) !== null).length, total: all.length };
+      return { done: all.filter(row => !this.missing(row, code)).length, total: all.length };
     },
 
     /* ---- Words as the table and the files show them ---- */
