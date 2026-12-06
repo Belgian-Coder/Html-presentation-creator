@@ -13,6 +13,7 @@
       return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
     },
     /* ---- Keys while the editor is open (section 9 sends every key here) ---- */
+    /** A key while the editor is open: the settings panel, the windows and menus that have the keyboard, the app keys (save, undo), then Esc or the slide's own keys. */
     onKeyDown(event) {
       this.byKeyboard = true;   // (renderPanel keeps the keyboard's place only for keyboard work)
       const active = document.activeElement;
@@ -53,30 +54,34 @@
       // (the "press Esc again" question only holds for the very next key: any other key, or an Esc used for something else, ends it)
       const escapeArmed = event.key === 'Escape' && this.escapeAt && Date.now() - this.escapeAt < CONFIG.editor.escapeAgainMs;
       this.escapeAt = 0;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        if (editorTools.pickingColour) return;   // it cancelled the colour picker
-        if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
-        if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
-        if (editorLayers.closeHistory()) return;   // the History list
-        if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
-        if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
-        else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
-        else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
-        else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
-        else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
-        else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
-        else if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
-        else if (editorCanvas.selected) editorCanvas.selectElement(null);
-        else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
-        else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
-        else if (escapeArmed) this.close();
-        else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
-        return;
-      }
+      if (event.key === 'Escape') { event.preventDefault(); this.onEscapeKey(active, typing, escapeArmed); return; }
       if (typing || event.defaultPrevented) return;   // (defaultPrevented: the canvas already used the key, e.g. Tab out of a text)
       if (!this.element.querySelector('.editor-dialog').hidden) return;
+      this.onCanvasKey(event, active, withModifier, key);
+    },
+    /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, a second Esc closes the editor. */
+    onEscapeKey(active, typing, escapeArmed) {
+      if (editorTools.pickingColour) return;   // it cancelled the colour picker
+      if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
+      if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
+      if (editorLayers.closeHistory()) return;   // the History list
+      if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
+      if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
+      else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
+      else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
+      else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
+      else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
+      else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
+      else if (editorTools.playStep >= 0) editorTools.stopPlaying();
+      else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
+      else if (editorCanvas.selected) editorCanvas.selectElement(null);
+      else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
+      else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
+      else if (escapeArmed) this.close();
+      else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
+    },
+    /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
+    onCanvasKey(event, active, withModifier, key) {
       if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey) && !((event.key === 'Enter' || event.key === ' ') && active && active.matches('button'))) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
       const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
       // Shift+F10 or the menu key: the right-click menu of the selected element (nothing selected: of the slide), at its middle

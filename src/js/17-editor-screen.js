@@ -3,11 +3,97 @@
 //@ uses: editor, uiIcon, deck, applyEditorTexts, modalWindow, editorCanvas, editorTools, editorLayers, editorTouch, editorForm, editorCommands, editorMotion, editorTimeline, editorCode, runSafely (from 17-editor-core, 03b-icons, 02-state, 04-texts, 09-controls-modal, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 20f-editor-touch, 20g-editor-form, 20c-commands-menus, 20b-editor-motion, 20d-editor-timeline, 20e-editor-code, 03-helpers)
 //@ where: editor-only
     /* ---- Screen ---- */
+    /** Builds the editor's screen once (the first time it opens) and sets up its parts and listeners. */
     build() {
       const element = this.element = document.createElement('div');
       element.className = 'editor';
-      element.innerHTML =
-        '<header class="editor-bar">' +
+      element.innerHTML = this.topBarHtml() + this.docksHtml() + this.timelineHtml() + this.bottomHtml() +
+        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
+          '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
+      deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
+      // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
+      new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      applyEditorTexts(element);
+      modalWindow.wire(element.querySelector('.editor-dialog'));
+      this.listenToClicks(element);
+      this.setUpSlideList();
+      editorCanvas.setUp(element);
+      editorTools.setUp();
+      editorLayers.setUp();
+      editorTouch.setUp();   // tablets and phones: gestures, drawers, the keyboard (section 20f; before the docks' layout)
+      editorForm.setUp();   // the form view (section 20g)
+      editorCommands.setUp();   // the menu bar, the docks, the status bar (section 20c)
+      editorMotion.setUp();   // Draw a path (section 20b)
+      editorTimeline.setUp();   // the animation panel (section 20d)
+      editorCode.setUp();   // the Code tab (section 20e)
+      this.listenToFields(element);
+      this.keepDraftOnLeave();
+    },
+    /** The buttons of the screen run their action; a tab of the panel opens it; the keyboard is noted for the panel. */
+    listenToClicks(element) {
+      element.addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
+        const tooSoon = button && button.dataset.action === 'add-template' && (event.detail > 1 || (event.detail && performance.now() - (this.dialogOpenedAt || 0) < 400));   // (the second click of a double-click on a card that opened this window is not a choice)
+        if (button && element.contains(button) && !tooSoon) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
+        const tab = event.target.closest('.editor-tabs button[data-tab]');
+        if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
+      });
+      // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
+      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
+    },
+    /** The panel's fields and section headings: a typed field keeps its own Ctrl+Z, a change goes in, a heading folds its section. */
+    listenToFields(element) {
+      // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
+      // Esc, or leaving it empty, closes it
+      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]') || (event.target.closest('.editor-bar [data-action="undo"]') && document.activeElement && document.activeElement.isContentEditable)) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
+      element.addEventListener('focusout', event => {
+        if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
+        setTimeout(() => {
+          if (!editorLayers.namingStyle) return;
+          editorLayers.namingStyle = false;
+          if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
+        }, 0);
+      });
+      element.addEventListener('pointerdown', event => {
+        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
+        this.pointedField = event.target.closest('input, textarea, select');
+        this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
+      }, true);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
+      // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
+      element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
+      ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
+      element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
+      // a section's heading folds or opens it (a click, or Enter / Space on it)
+      element.querySelector('.editor-panel-body').addEventListener('click', event => {
+        const head = event.target.closest('.editor-section-head');
+        if (head) this.toggleSection(head);
+      });
+      element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
+        const head = event.target.closest('.editor-section-head');
+        if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }
+      });
+    },
+    /** Leaving, reloading or hiding the page writes the draft first, and asks before unsaved changes are lost. */
+    keepDraftOnLeave() {
+      // leaving or reloading the page: a draft not written yet starts now; while it is still being written (the page
+      // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
+      // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
+      window.addEventListener('beforeunload', event => {
+        runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
+        if (this.draftPending) this.flushDraft();
+        const writing = this.draftWrites > 0;
+        if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
+      });
+      // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
+      const draftNow = () => { if (this.draftPending) this.flushDraft(); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { runSafely('typing', () => { if (editorCanvas.typingRecorded) editorCanvas.writeBack(); }); draftNow(); } });   // (hidden: the typed words are written, typing goes on)
+      window.addEventListener('pagehide', () => { runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
+    },
+    /** The top bar: menus, Undo and Redo, Insert, Find, the language, Play, Save and Close. */
+    topBarHtml() {
+      return '<header class="editor-bar">' +
           '<button class="editor-compact-button editor-compact-slides" data-action="touch-slides" aria-pressed="false" data-ui-title="editor.touchSlidesTooltip"><span aria-hidden="true">' + uiIcon('panel') + '</span><span class="editor-compact-label" data-ui="editor.touchSlides"></span></button>' +   // tablets and phones (20f)
           '<b class="editor-title" data-ui="editor.title"></b>' +
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
@@ -27,8 +113,11 @@
             '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">' + uiIcon('more') + '</span><span class="editor-more-menu-icon" aria-hidden="true">' + uiIcon('menu') + '</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
             '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">' + uiIcon('sliders') + '</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
-        '</header>' +
-        '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
+        '</header>';
+    },
+    /** The slide list (left dock), the canvas and the panel (right dock). */
+    docksHtml() {
+      return '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
         '<button class="editor-edge-tab is-right" data-dock="right" data-ui-title="editor.dockPanelTooltip"><span data-ui="editor.dockPanel"></span></button>' +
         '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
@@ -62,8 +151,11 @@
             '<button role="tab" data-tab="code" data-ui-title="editor.tabCodeTooltip">' + uiIcon('code') + '<span class="tab-label" data-ui="editor.tabCode"></span></button>' +
           '</div>' +
           '<div class="editor-panel-body" role="tabpanel"></div>' +
-        '</aside>' +
-        '<section class="editor-timeline" tabindex="-1" data-ui-aria-label="editor.tlTitle">' +   // the animation panel (section 20d)
+        '</aside>';
+    },
+    /** The animation panel under the slide (section 20d). */
+    timelineHtml() {
+      return '<section class="editor-timeline" tabindex="-1" data-ui-aria-label="editor.tlTitle">' +   // the animation panel (section 20d)
           '<div class="timeline-resize" data-ui-title="editor.tlResize"></div>' +
           '<header class="timeline-head"><span class="tl-title" data-ui-title="editor.tlTitle">' + uiIcon('timeline') + '</span>' +
             '<span class="tl-transport"><button data-tl="play" data-ui-title="editor.playSlide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '</button>' +
@@ -78,8 +170,11 @@
             '<button data-tl="zoom-in" data-ui-title="editor.tlZoomIn" data-ui-aria-label="editor.tlZoomIn">' + uiIcon('plus') + '</button></span>' +
             '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">' + uiIcon('close') + '</button></header>' +
           '<div class="timeline-body"></div><div class="tl-readout" hidden></div>' +
-        '</section>' +
-        '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
+        '</section>';
+    },
+    /** The room under the slide on an upright tablet, and the status bar. */
+    bottomHtml() {
+      return '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
           '<ul class="editor-filmstrip" role="list" data-ui-aria-label="editor.filmstrip"></ul></div>' +
         '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
           '<span class="editor-status" aria-live="polite"></span><span class="editor-file">' + uiIcon('file') + '<span></span></span>' +
@@ -95,75 +190,5 @@
           '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideVertical">' + uiIcon('guideV') + '</button>' +
           '<button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideHorizontal">' + uiIcon('guideH') + '</button></span>' +
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.tlTitle"><button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui-title="editor.tlToggleTooltip" data-ui-aria-label="editor.tlTitle">' + uiIcon('timeline') + '</button></span></span>' +
-        '</footer>' +
-        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
-          '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
-      deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
-      // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
-      new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-      applyEditorTexts(element);
-      modalWindow.wire(element.querySelector('.editor-dialog'));
-      element.addEventListener('click', event => {
-        const button = event.target.closest('button[data-action]');
-        // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
-        const tooSoon = button && button.dataset.action === 'add-template' && (event.detail > 1 || (event.detail && performance.now() - (this.dialogOpenedAt || 0) < 400));   // (the second click of a double-click on a card that opened this window is not a choice)
-        if (button && element.contains(button) && !tooSoon) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
-        const tab = event.target.closest('.editor-tabs button[data-tab]');
-        if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
-      });
-      // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
-      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
-      this.setUpSlideList();
-      editorCanvas.setUp(element);
-      editorTools.setUp();
-      editorLayers.setUp();
-      editorTouch.setUp();   // tablets and phones: gestures, drawers, the keyboard (section 20f; before the docks' layout)
-      editorForm.setUp();   // the form view (section 20g)
-      editorCommands.setUp();   // the menu bar, the docks, the status bar (section 20c)
-      editorMotion.setUp();   // Draw a path (section 20b)
-      editorTimeline.setUp();   // the animation panel (section 20d)
-      editorCode.setUp();   // the Code tab (section 20e)
-      // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
-      // Esc, or leaving it empty, closes it
-      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]') || (event.target.closest('.editor-bar [data-action="undo"]') && document.activeElement && document.activeElement.isContentEditable)) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
-      element.addEventListener('focusout', event => {
-        if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
-        setTimeout(() => {
-          if (!editorLayers.namingStyle) return;
-          editorLayers.namingStyle = false;
-          if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
-        }, 0);
-      });
-      element.addEventListener('pointerdown', event => {
-        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
-        this.pointedField = event.target.closest('input, textarea, select');
-        this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
-      }, true);
-      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
-      // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
-      element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
-      ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
-      element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
-      // a section's heading folds or opens it (a click, or Enter / Space on it)
-      element.querySelector('.editor-panel-body').addEventListener('click', event => {
-        const head = event.target.closest('.editor-section-head');
-        if (head) this.toggleSection(head);
-      });
-      element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
-        const head = event.target.closest('.editor-section-head');
-        if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }
-      });
-      // leaving or reloading the page: a draft not written yet starts now; while it is still being written (the page
-      // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
-      // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
-      window.addEventListener('beforeunload', event => {
-        runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
-        if (this.draftPending) this.flushDraft();
-        const writing = this.draftWrites > 0;
-        if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
-      });
-      // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
-      const draftNow = () => { if (this.draftPending) this.flushDraft(); };
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { runSafely('typing', () => { if (editorCanvas.typingRecorded) editorCanvas.writeBack(); }); draftNow(); } });   // (hidden: the typed words are written, typing goes on)
-      window.addEventListener('pagehide', () => { runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
+        '</footer>';
     },

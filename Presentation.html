@@ -49400,6 +49400,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         grid.appendChild(button);
         show(button, fan);
       };
+      this.addStarterThemes(grid);
+      grid.appendChild(this.starterLanguages(() => redraw()));
+      const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
+      const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
+      let blank = title ? blankScene() : null;
+      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
+        const id = tile.dataset.starter;
+        if (!id) { blank = blankScene(); show(tile, [blank]); return; }
+        show(tile, fanOf(id, this.starterScenes(this.model, id)));
+      }));
+      Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
+        const scenes = this.starterScenes(this.model, id);
+        if (!scenes.length) return;
+        const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
+        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
+      }));
+      scaleThumbnails(grid);
+      const first = grid.querySelector('.starter-tile');
+      if (first && !editorTouch.on) {   // (the keyboard starts on the starter, not on the window's close button; this focus looks calm, not like a keyboard ring)
+        first.classList.add('is-first-focus');
+        first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
+        first.focus({ preventScroll: true });
+      }
+    },
+    /** New presentation: the strip of themes over the starters (a swatch redraws the pictures in that theme; the file's own theme comes back when the window closes). */
+    addStarterThemes(grid) {
       let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
       const strip = document.createElement('div');
       strip.className = 'starter-themes';
@@ -49422,6 +49449,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         list.appendChild(swatch);
       });
       if (names.length > 1) grid.appendChild(strip);
+      strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
+        const swatch = event.target.closest('.starter-swatch');
+        if (!swatch) return;
+        event.stopPropagation();
+        if (undoTrial) { undoTrial(); undoTrial = null; }
+        chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
+        if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
+        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
+        grid.querySelectorAll('.starter-tile .editor-thumb-stage').forEach(stage => fitHeroTitles(stage));   // (the pictures follow the theme's colours by themselves; its fonts fit the titles again)
+        this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
+      });
+      strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
+        const swatches = Array.from(strip.querySelectorAll('.starter-swatch')), at = swatches.indexOf(event.target);
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = swatches[event.key === 'Home' ? 0 : event.key === 'End' ? swatches.length - 1 : (at + step + swatches.length) % swatches.length];
+        next.focus();
+        if (next.getAttribute('aria-checked') !== 'true') next.click();
+      });
+      grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
+    },
+    /** New presentation: the language chips (Nederlands, Français, English); a choice sets starterLang and calls onChange. */
+    starterLanguages(onChange) {
       // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
       const browserCode = String(navigator.language || '').toLowerCase().split('-')[0];
       this.starterLang = ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : ['nl', 'fr', 'en'].includes(editorLanguages.originalCode()) ? editorLanguages.originalCode() : 'en';
@@ -49448,7 +49500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.stopPropagation();
         this.starterLang = chip.dataset.lang;
         langs.querySelectorAll('.starter-lang').forEach(other => { other.setAttribute('aria-checked', String(other === chip)); other.tabIndex = other === chip ? 0 : -1; });
-        redraw();
+        onChange();
       });
       langs.addEventListener('keydown', event => {   // ← →: the next language (as radio buttons do)
         const chips = Array.from(langs.querySelectorAll('.starter-lang')), at = chips.indexOf(event.target), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -49459,51 +49511,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         next.focus();
         next.click();
       });
-      grid.appendChild(langs);
-      strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
-        const swatch = event.target.closest('.starter-swatch');
-        if (!swatch) return;
-        event.stopPropagation();
-        if (undoTrial) { undoTrial(); undoTrial = null; }
-        chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
-        if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
-        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
-        grid.querySelectorAll('.starter-tile .editor-thumb-stage').forEach(stage => fitHeroTitles(stage));   // (the pictures follow the theme's colours by themselves; its fonts fit the titles again)
-        this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
-      });
-      strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
-        const swatches = Array.from(strip.querySelectorAll('.starter-swatch')), at = swatches.indexOf(event.target);
-        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const next = swatches[event.key === 'Home' ? 0 : event.key === 'End' ? swatches.length - 1 : (at + step + swatches.length) % swatches.length];
-        next.focus();
-        if (next.getAttribute('aria-checked') !== 'true') next.click();
-      });
-      grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
-      const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
-      const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
-      let blank = title ? blankScene() : null;
-      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
-      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
-        const id = tile.dataset.starter;
-        if (!id) { blank = blankScene(); show(tile, [blank]); return; }
-        show(tile, fanOf(id, this.starterScenes(this.model, id)));
-      }));
-      Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
-        const scenes = this.starterScenes(this.model, id);
-        if (!scenes.length) return;
-        const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
-        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
-      }));
-      scaleThumbnails(grid);
-      const first = grid.querySelector('.starter-tile');
-      if (first && !editorTouch.on) {   // (the keyboard starts on the starter, not on the window's close button; this focus looks calm, not like a keyboard ring)
-        first.classList.add('is-first-focus');
-        first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
-        first.focus({ preventScroll: true });
-      }
+      return langs;
     },
     /** The slides of a starter's fan (indexes in `layouts`, its layouts in order): the first, then the two whose layouts the fewest starters use
         (a title, a list, a chapter page, a pause or a QR code never: every starter has those). */
@@ -50045,11 +50053,97 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Screen ---- */
+    /** Builds the editor's screen once (the first time it opens) and sets up its parts and listeners. */
     build() {
       const element = this.element = document.createElement('div');
       element.className = 'editor';
-      element.innerHTML =
-        '<header class="editor-bar">' +
+      element.innerHTML = this.topBarHtml() + this.docksHtml() + this.timelineHtml() + this.bottomHtml() +
+        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
+          '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
+      deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
+      // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
+      new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      applyEditorTexts(element);
+      modalWindow.wire(element.querySelector('.editor-dialog'));
+      this.listenToClicks(element);
+      this.setUpSlideList();
+      editorCanvas.setUp(element);
+      editorTools.setUp();
+      editorLayers.setUp();
+      editorTouch.setUp();   // tablets and phones: gestures, drawers, the keyboard (section 20f; before the docks' layout)
+      editorForm.setUp();   // the form view (section 20g)
+      editorCommands.setUp();   // the menu bar, the docks, the status bar (section 20c)
+      editorMotion.setUp();   // Draw a path (section 20b)
+      editorTimeline.setUp();   // the animation panel (section 20d)
+      editorCode.setUp();   // the Code tab (section 20e)
+      this.listenToFields(element);
+      this.keepDraftOnLeave();
+    },
+    /** The buttons of the screen run their action; a tab of the panel opens it; the keyboard is noted for the panel. */
+    listenToClicks(element) {
+      element.addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
+        const tooSoon = button && button.dataset.action === 'add-template' && (event.detail > 1 || (event.detail && performance.now() - (this.dialogOpenedAt || 0) < 400));   // (the second click of a double-click on a card that opened this window is not a choice)
+        if (button && element.contains(button) && !tooSoon) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
+        const tab = event.target.closest('.editor-tabs button[data-tab]');
+        if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
+      });
+      // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
+      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
+    },
+    /** The panel's fields and section headings: a typed field keeps its own Ctrl+Z, a change goes in, a heading folds its section. */
+    listenToFields(element) {
+      // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
+      // Esc, or leaving it empty, closes it
+      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]') || (event.target.closest('.editor-bar [data-action="undo"]') && document.activeElement && document.activeElement.isContentEditable)) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
+      element.addEventListener('focusout', event => {
+        if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
+        setTimeout(() => {
+          if (!editorLayers.namingStyle) return;
+          editorLayers.namingStyle = false;
+          if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
+        }, 0);
+      });
+      element.addEventListener('pointerdown', event => {
+        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
+        this.pointedField = event.target.closest('input, textarea, select');
+        this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
+      }, true);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
+      // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
+      element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
+      ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
+      element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
+      // a section's heading folds or opens it (a click, or Enter / Space on it)
+      element.querySelector('.editor-panel-body').addEventListener('click', event => {
+        const head = event.target.closest('.editor-section-head');
+        if (head) this.toggleSection(head);
+      });
+      element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
+        const head = event.target.closest('.editor-section-head');
+        if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }
+      });
+    },
+    /** Leaving, reloading or hiding the page writes the draft first, and asks before unsaved changes are lost. */
+    keepDraftOnLeave() {
+      // leaving or reloading the page: a draft not written yet starts now; while it is still being written (the page
+      // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
+      // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
+      window.addEventListener('beforeunload', event => {
+        runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
+        if (this.draftPending) this.flushDraft();
+        const writing = this.draftWrites > 0;
+        if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
+      });
+      // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
+      const draftNow = () => { if (this.draftPending) this.flushDraft(); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { runSafely('typing', () => { if (editorCanvas.typingRecorded) editorCanvas.writeBack(); }); draftNow(); } });   // (hidden: the typed words are written, typing goes on)
+      window.addEventListener('pagehide', () => { runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
+    },
+    /** The top bar: menus, Undo and Redo, Insert, Find, the language, Play, Save and Close. */
+    topBarHtml() {
+      return '<header class="editor-bar">' +
           '<button class="editor-compact-button editor-compact-slides" data-action="touch-slides" aria-pressed="false" data-ui-title="editor.touchSlidesTooltip"><span aria-hidden="true">' + uiIcon('panel') + '</span><span class="editor-compact-label" data-ui="editor.touchSlides"></span></button>' +   // tablets and phones (20f)
           '<b class="editor-title" data-ui="editor.title"></b>' +
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
@@ -50069,8 +50163,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">' + uiIcon('more') + '</span><span class="editor-more-menu-icon" aria-hidden="true">' + uiIcon('menu') + '</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
             '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">' + uiIcon('sliders') + '</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
-        '</header>' +
-        '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
+        '</header>';
+    },
+    /** The slide list (left dock), the canvas and the panel (right dock). */
+    docksHtml() {
+      return '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
         '<button class="editor-edge-tab is-right" data-dock="right" data-ui-title="editor.dockPanelTooltip"><span data-ui="editor.dockPanel"></span></button>' +
         '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
@@ -50104,8 +50201,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button role="tab" data-tab="code" data-ui-title="editor.tabCodeTooltip">' + uiIcon('code') + '<span class="tab-label" data-ui="editor.tabCode"></span></button>' +
           '</div>' +
           '<div class="editor-panel-body" role="tabpanel"></div>' +
-        '</aside>' +
-        '<section class="editor-timeline" tabindex="-1" data-ui-aria-label="editor.tlTitle">' +   // the animation panel (section 20d)
+        '</aside>';
+    },
+    /** The animation panel under the slide (section 20d). */
+    timelineHtml() {
+      return '<section class="editor-timeline" tabindex="-1" data-ui-aria-label="editor.tlTitle">' +   // the animation panel (section 20d)
           '<div class="timeline-resize" data-ui-title="editor.tlResize"></div>' +
           '<header class="timeline-head"><span class="tl-title" data-ui-title="editor.tlTitle">' + uiIcon('timeline') + '</span>' +
             '<span class="tl-transport"><button data-tl="play" data-ui-title="editor.playSlide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '</button>' +
@@ -50120,8 +50220,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button data-tl="zoom-in" data-ui-title="editor.tlZoomIn" data-ui-aria-label="editor.tlZoomIn">' + uiIcon('plus') + '</button></span>' +
             '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">' + uiIcon('close') + '</button></header>' +
           '<div class="timeline-body"></div><div class="tl-readout" hidden></div>' +
-        '</section>' +
-        '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
+        '</section>';
+    },
+    /** The room under the slide on an upright tablet, and the status bar. */
+    bottomHtml() {
+      return '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
           '<ul class="editor-filmstrip" role="list" data-ui-aria-label="editor.filmstrip"></ul></div>' +
         '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
           '<span class="editor-status" aria-live="polite"></span><span class="editor-file">' + uiIcon('file') + '<span></span></span>' +
@@ -50137,77 +50240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideVertical">' + uiIcon('guideV') + '</button>' +
           '<button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideHorizontal">' + uiIcon('guideH') + '</button></span>' +
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.tlTitle"><button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui-title="editor.tlToggleTooltip" data-ui-aria-label="editor.tlTitle">' + uiIcon('timeline') + '</button></span></span>' +
-        '</footer>' +
-        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
-          '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
-      deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
-      // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
-      new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-      applyEditorTexts(element);
-      modalWindow.wire(element.querySelector('.editor-dialog'));
-      element.addEventListener('click', event => {
-        const button = event.target.closest('button[data-action]');
-        // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
-        const tooSoon = button && button.dataset.action === 'add-template' && (event.detail > 1 || (event.detail && performance.now() - (this.dialogOpenedAt || 0) < 400));   // (the second click of a double-click on a card that opened this window is not a choice)
-        if (button && element.contains(button) && !tooSoon) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
-        const tab = event.target.closest('.editor-tabs button[data-tab]');
-        if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
-      });
-      // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
-      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
-      this.setUpSlideList();
-      editorCanvas.setUp(element);
-      editorTools.setUp();
-      editorLayers.setUp();
-      editorTouch.setUp();   // tablets and phones: gestures, drawers, the keyboard (section 20f; before the docks' layout)
-      editorForm.setUp();   // the form view (section 20g)
-      editorCommands.setUp();   // the menu bar, the docks, the status bar (section 20c)
-      editorMotion.setUp();   // Draw a path (section 20b)
-      editorTimeline.setUp();   // the animation panel (section 20d)
-      editorCode.setUp();   // the Code tab (section 20e)
-      // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
-      // Esc, or leaving it empty, closes it
-      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]') || (event.target.closest('.editor-bar [data-action="undo"]') && document.activeElement && document.activeElement.isContentEditable)) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
-      element.addEventListener('focusout', event => {
-        if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
-        setTimeout(() => {
-          if (!editorLayers.namingStyle) return;
-          editorLayers.namingStyle = false;
-          if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
-        }, 0);
-      });
-      element.addEventListener('pointerdown', event => {
-        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
-        this.pointedField = event.target.closest('input, textarea, select');
-        this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
-      }, true);
-      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
-      // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
-      element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
-      ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
-      element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
-      // a section's heading folds or opens it (a click, or Enter / Space on it)
-      element.querySelector('.editor-panel-body').addEventListener('click', event => {
-        const head = event.target.closest('.editor-section-head');
-        if (head) this.toggleSection(head);
-      });
-      element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
-        const head = event.target.closest('.editor-section-head');
-        if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }
-      });
-      // leaving or reloading the page: a draft not written yet starts now; while it is still being written (the page
-      // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
-      // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
-      window.addEventListener('beforeunload', event => {
-        runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
-        if (this.draftPending) this.flushDraft();
-        const writing = this.draftWrites > 0;
-        if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
-      });
-      // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
-      const draftNow = () => { if (this.draftPending) this.flushDraft(); };
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { runSafely('typing', () => { if (editorCanvas.typingRecorded) editorCanvas.writeBack(); }); draftNow(); } });   // (hidden: the typed words are written, typing goes on)
-      window.addEventListener('pagehide', () => { runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
+        '</footer>';
     },
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -50311,59 +50344,66 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The slide list (left) ---- */
     setUpSlideList() {
       const list = this.element.querySelector('.editor-slide-list');
-      let dragged = null;
       // a click on a slide gives the keyboard back to the editor's keys (as before); only F6 puts it in the list
       list.addEventListener('click', event => { if (event.detail && list.contains(document.activeElement)) document.activeElement.blur(); }, true);
       // picked slides are "in hand" (Delete deletes them) until you click or type anywhere outside the list
       ['pointerdown', 'focusin'].forEach(type => this.element.addEventListener(type, event => { if (!list.contains(event.target)) this.picksInHand = false; }, true));
       // with the keyboard in the list (F6): ↑ ↓ Home End choose a slide, Enter goes to that slide
-      list.addEventListener('keydown', event => {
-        if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it (round 169)
-          event.preventDefault();
-          event.stopPropagation();
-          const before = this.modelScenes().indexOf(this.selected);
-          this.moveSelectedBy(event.key === 'ArrowUp' ? -1 : 1);
-          const at = this.modelScenes().indexOf(this.selected), item = list.querySelector('li[tabindex="0"]');
-          if (item) item.focus();
-          if (at !== before) announce(ui('editor.touchMovedTo', { number: at + 1 }), true);
-          return;
-        }
-        if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
-        const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
-        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
-        if (next !== undefined) {
-          event.preventDefault();
-          event.stopPropagation();   // (not also: move the selected element)
-          if (scenes[next] && next !== index) this.select(scenes[next]);
-        } else if (event.key === 'Enter') {
-          event.preventDefault();
-          event.stopPropagation();
-          this.focusRegion(0);
-        }
-      });
+      list.addEventListener('keydown', event => this.onSlideListKey(event, list));
       list.addEventListener('click', event => {
         const item = event.target.closest('li[data-index]');
         if (!item) return;
         const scene = this.modelScenes()[Number(item.dataset.index)];
         // Ctrl+click or Shift+click: several slides picked (with the open one), for "Use on the selected slides"
-        if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
-          editorCanvas.selectElement(null);   // (Delete is for the picked slides now, not an element)
-          this.picksInHand = true;   // (Delete now deletes the picks: js 17-editor-panel)
-          this.slidePicks = this.slidePicks || new Set();
-          if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
-          const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
-          if (event.shiftKey) {   // Shift: every slide from the open one to this one
-            const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
-            this.slidePicks = new Set(scenes.slice(from, to + 1).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again)
-          } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
-          this.renderSlideList();
-          this.renderPanel();
-          if (this.slidePicks.size === 2 || event.shiftKey) showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));   // (said once, not on every Ctrl+click)
-          return;
-        }
+        if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) { this.pickSlide(scene, event.shiftKey); return; }
         this.slidePicks = null;
         this.select(scene);
       });
+      this.setUpSlideDrag(list);
+    },
+    /** With the keyboard in the slide list (F6): ↑ ↓ Home End choose a slide, Enter goes to it, Alt+↑/↓ moves it. */
+    onSlideListKey(event, list) {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it (round 169)
+        event.preventDefault();
+        event.stopPropagation();
+        const before = this.modelScenes().indexOf(this.selected);
+        this.moveSelectedBy(event.key === 'ArrowUp' ? -1 : 1);
+        const at = this.modelScenes().indexOf(this.selected), item = list.querySelector('li[tabindex="0"]');
+        if (item) item.focus();
+        if (at !== before) announce(ui('editor.touchMovedTo', { number: at + 1 }), true);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
+      const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
+      const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
+      if (next !== undefined) {
+        event.preventDefault();
+        event.stopPropagation();   // (not also: move the selected element)
+        if (scenes[next] && next !== index) this.select(scenes[next]);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.focusRegion(0);
+      }
+    },
+    /** Ctrl+click (or Shift+click, `range`) on a slide in the list: picks it with the open one, for "Use on the selected slides" and Delete. */
+    pickSlide(scene, range) {
+      editorCanvas.selectElement(null);   // (Delete is for the picked slides now, not an element)
+      this.picksInHand = true;   // (Delete now deletes the picks: onCanvasKey, 17-editor-keys)
+      this.slidePicks = this.slidePicks || new Set();
+      if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
+      const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
+      if (range) {   // Shift: every slide from the open one to this one
+        const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
+        this.slidePicks = new Set(scenes.slice(from, to + 1).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again)
+      } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
+      this.renderSlideList();
+      this.renderPanel();
+      if (this.slidePicks.size === 2 || range) showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));   // (said once, not on every Ctrl+click)
+    },
+    /** Dragging slides in the list: a picture follows the pointer, a line shows where it lands, a drop moves it (picked slides go together). */
+    setUpSlideDrag(list) {
+      let dragged = null;
       list.addEventListener('dragstart', event => {
         const item = event.target.closest('li[data-index]');
         if (!item) return;
@@ -51403,6 +51443,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
     },
     /* ---- Keys while the editor is open (section 9 sends every key here) ---- */
+    /** A key while the editor is open: the settings panel, the windows and menus that have the keyboard, the app keys (save, undo), then Esc or the slide's own keys. */
     onKeyDown(event) {
       this.byKeyboard = true;   // (renderPanel keeps the keyboard's place only for keyboard work)
       const active = document.activeElement;
@@ -51443,30 +51484,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // (the "press Esc again" question only holds for the very next key: any other key, or an Esc used for something else, ends it)
       const escapeArmed = event.key === 'Escape' && this.escapeAt && Date.now() - this.escapeAt < CONFIG.editor.escapeAgainMs;
       this.escapeAt = 0;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        if (editorTools.pickingColour) return;   // it cancelled the colour picker
-        if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
-        if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
-        if (editorLayers.closeHistory()) return;   // the History list
-        if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
-        if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
-        else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
-        else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
-        else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
-        else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
-        else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
-        else if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
-        else if (editorCanvas.selected) editorCanvas.selectElement(null);
-        else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
-        else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
-        else if (escapeArmed) this.close();
-        else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
-        return;
-      }
+      if (event.key === 'Escape') { event.preventDefault(); this.onEscapeKey(active, typing, escapeArmed); return; }
       if (typing || event.defaultPrevented) return;   // (defaultPrevented: the canvas already used the key, e.g. Tab out of a text)
       if (!this.element.querySelector('.editor-dialog').hidden) return;
+      this.onCanvasKey(event, active, withModifier, key);
+    },
+    /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, a second Esc closes the editor. */
+    onEscapeKey(active, typing, escapeArmed) {
+      if (editorTools.pickingColour) return;   // it cancelled the colour picker
+      if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
+      if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
+      if (editorLayers.closeHistory()) return;   // the History list
+      if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
+      if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
+      else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
+      else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
+      else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
+      else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
+      else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
+      else if (editorTools.playStep >= 0) editorTools.stopPlaying();
+      else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
+      else if (editorCanvas.selected) editorCanvas.selectElement(null);
+      else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
+      else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
+      else if (escapeArmed) this.close();
+      else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
+    },
+    /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
+    onCanvasKey(event, active, withModifier, key) {
       if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey) && !((event.key === 'Enter' || event.key === ' ') && active && active.matches('button'))) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
       const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
       // Shift+F10 or the menu key: the right-click menu of the selected element (nothing selected: of the slide), at its middle
