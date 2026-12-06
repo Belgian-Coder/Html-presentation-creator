@@ -953,6 +953,8 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - **Each slide** is one 1920 × 1080 picture of its finished state. Its title (its heading, with a big number before it) shows in PowerPoint's outline and slide list. A slide that is mostly a photo is saved as a JPEG, so the file stays small. Its speaker notes become PowerPoint notes, in the language the editor shows.
 - **Limits.** The slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
 
+**Carousel.** *File › Export › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. Each slide keeps its 16:9 shape in its finished state, fitted on the page with the theme's background around it and an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both.
+
 ### Export as video
 
 *File › Export › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.

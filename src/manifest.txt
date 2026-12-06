@@ -180,6 +180,7 @@ js/17-editor-layout-finder.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-pptx.js
+js/17-editor-carousel.js
 js/17-editor-export.js
 js/17-editor-reading-version.js
 js/17-editor-reading-version-2.js
