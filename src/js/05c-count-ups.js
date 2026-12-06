@@ -1,21 +1,41 @@
 //@ Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure).
-//@ uses: motion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha, documentDecimalMark (from 05b-numbers, 05-sync, 01-config, 06-behaviours, 03-helpers)
+//@ uses: motion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha, documentDecimalMark, numberText, numberGroupMark, writtenLanguage (from 05b-numbers, 05-sync, 01-config, 06-behaviours, 03-helpers)
 //@ where: shared
   /* ---- Count-ups --------------------------------------------------------------
      <span class="count-up" data-to="92.2" data-decimals="1"> counts from 0 to
-     data-to once its card has risen in. Optional: data-from (where it starts), data-duration (ms),
-     data-separator="," / " " / "." (thousands: 12,500 · 12 500 · 12.500 with a decimal comma),
+     data-to once its card has risen in, written as the shown language writes numbers (countUpText). Optional: data-from (where it starts), data-duration (ms),
+     data-unit="%" or "€" (placed as the language does: "38,4 %", "€1,245,300"), data-separator="," / " " / "." / "" (a choice: 12,500 · 12 500 · 12.500 with a decimal comma · none),
      data-count-style="roll" (the digits roll up like an odometer instead of counting: rollCountUp).
      In a click item it counts on its click (onClick: called by the click, section 6). */
-  /** A count-up's number as text: its decimals, its thousands separator and its decimal sign. */
+  /** A count-up's number as text, in the language the slides are shown in (numberText): its decimals, thousands marks when its biggest number has five digits or more,
+      its data-unit ("%" or a currency sign) placed as the language does; a separator chosen in its Separator field (countUpMarks) is kept. */
   function countUpText(element, value) {
-    const decimals = parseInt(element.dataset.decimals || '0', 10);
-    const separator = element.dataset.separator || '';
-    const fixed = (Number(Number(value).toFixed(decimals)) === 0 ? 0 : Number(value)).toFixed(decimals);   // (never "-0")
-    const mark = element.dataset.decimal || (separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark());   // data-decimal="," : a decimal comma; none: the deck's
-    const [whole, fraction] = fixed.split('.');
-    const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
-    return fraction === undefined ? grouped : grouped + mark + fraction;
+    const data = element.dataset, own = countUpMarks(element);
+    const biggest = Math.max(Math.abs(parseFloat(data.to)) || 0, Math.abs(parseFloat(data.from)) || 0, Math.abs(value));
+    const group = own.group !== undefined ? own.group : Math.trunc(biggest).toString().length >= 5 ? numberGroupMark() : '';
+    return numberText(Number(value), { decimals: parseInt(data.decimals || '0', 10), groupFrom: 4, group, decimal: own.decimal || documentDecimalMark(), unit: data.unit || '' });
+  }
+  /** The marks chosen in a count-up's Separator field: { group, decimal } (one missing: the shown language's). data-separator "" is None; a mark that is
+      the written language's own (typing stored it so before round 175) is no choice, so that number follows the language it is shown in too. */
+  function countUpMarks(element) {
+    const { separator, decimal } = element.dataset, written = writtenLanguage();
+    const chosen = (separator !== undefined && separator !== numberGroupMark(written).replace('\u202f', ' ')) || (!!decimal && decimal !== documentDecimalMark(written));
+    if (!chosen) return {};
+    return { group: separator === undefined ? undefined : separator === ' ' ? '\u202f' : separator, decimal: decimal || (separator === '.' ? ',' : separator === ',' ? '.' : undefined) };
+  }
+  /** A count-up in a card (.stat-value) shrinks to fit the card when its end number `text` would be wider (its measured width); '' gives it its own size back. */
+  function fitCountUp(element, text) {
+    const block = element.closest('.stat-value');
+    if (!block) return;
+    block.style.removeProperty('font-size');
+    if (text) {
+      const shown = element.textContent;
+      element.textContent = text;
+      const room = block.clientWidth, wide = block.scrollWidth;
+      if (wide > room + 1) block.style.fontSize = (parseFloat(getComputedStyle(block).fontSize) * room / wide).toFixed(1) + 'px';
+      element.textContent = shown;
+    }
+    if (!block.getAttribute('style')) block.removeAttribute('style');
   }
   /** Where a count-up starts and ends: { from (data-from, else 0), target (data-to) }. */
   function countUpRange(element) {
@@ -46,6 +66,7 @@
     const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
       const { from, target } = countUpRange(element);
+      fitCountUp(element, countUpText(element, target));   // (a big end number in a card: smaller, never past the card's edge)
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
         stopCountUp(element);

@@ -1008,6 +1008,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 .fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
 .fx-odometer .fx-od-sep { display: block; line-height: 1.15em; }
+.fx-odometer .fx-od-mark { width: .3em; text-align: center; }   /* a thousands or decimal mark: the same narrow column in every language */
 .fx-odometer .fx-od-roll { line-height: 1.15; }
 /* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
 .fx-odometer.fx-first .fx-odometer-number { display: none; }
@@ -8007,7 +8008,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <section class="scene" data-name="big-number" data-title="One big number" data-estimate="25">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0">The one number to remember</div>
-      <div class="section-number reveal" style="--order:1"><span class="count-up" data-to="87">87</span>%</div>
+      <div class="section-number reveal" style="--order:1"><span class="count-up" data-to="87" data-unit="%">87%</span></div>
       <h2 class="reveal" style="--order:3">of what? Say it in <span class="highlight">one line</span></h2>
       <p class="subtitle" data-reveal-step="1" data-reveal-effect="pop">Why it matters, on the next click.</p>
     </div>
@@ -8238,8 +8239,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <div class="sonar reveal" style="--order:4">
           <div class="sonar-header"><div class="sonar-title-row"><b>Quality dashboard</b><span class="gate-badge">PASSED</span></div><small>Project · branch</small></div>
-          <div class="coverage"><svg class="coverage-ring" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle class="coverage-arc" cx="30" cy="30" r="25" pathLength="100"/></svg><div><div class="stat-value"><span class="count-up" data-to="85" data-decimals="0">85</span>%</div><div class="stat-label">first measure</div></div></div>
-          <div><div class="stat-value"><span class="count-up" data-to="2.5" data-decimals="1">2.5</span>%</div><div class="stat-label">second measure</div></div>
+          <div class="coverage"><svg class="coverage-ring" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle class="coverage-arc" cx="30" cy="30" r="25" pathLength="100"/></svg><div><div class="stat-value"><span class="count-up" data-to="85" data-decimals="0" data-unit="%">85%</span></div><div class="stat-label">first measure</div></div></div>
+          <div><div class="stat-value"><span class="count-up" data-to="2.5" data-decimals="1" data-unit="%">2.5%</span></div><div class="stat-label">second measure</div></div>
           <div><div class="stat-value">0</div><div class="stat-label">third measure</div></div>
           <div><div class="stat-value">0</div><div class="stat-label">fourth measure</div></div>
         </div>
@@ -8605,7 +8606,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <h2 class="reveal" style="--order:1" data-morph="agenda-stats">The numbers</h2>
         <div class="stats">
           <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="42">42</span></div><div class="stat-label">what the number means</div></div>
-          <div class="stat reveal" style="--order:3"><div class="stat-value"><span class="count-up" data-to="98.5" data-decimals="1">98.5</span>%</div><div class="stat-label">a percentage</div></div>
+          <div class="stat reveal" style="--order:3"><div class="stat-value"><span class="count-up" data-to="98.5" data-decimals="1" data-unit="%">98.5%</span></div><div class="stat-label">a percentage</div></div>
           <div class="stat reveal" style="--order:4"><div class="stat-value"><span class="count-up" data-to="3">3</span><small>days</small></div><div class="stat-label">a number with a unit</div></div>
         </div>
       </div>
@@ -8965,7 +8966,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <section class="scene" data-name="template-big-number" data-category="numbers" data-keywords="big number kpi stat statistic percent figure highlight" data-title="Template: one big number" data-estimate="25">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The one number to remember</div>
-        <div class="section-number reveal" style="--order:1"><span class="count-up" data-to="87">87</span>%</div>
+        <div class="section-number reveal" style="--order:1"><span class="count-up" data-to="87" data-unit="%">87%</span></div>
         <h2 class="reveal" style="--order:3">of what? Say it in <span class="highlight">one line</span></h2>
         <p class="subtitle" data-reveal-step="1" data-reveal-effect="pop">Why it matters, on the next click.</p>
       </div>
@@ -14614,6 +14615,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.numberFrom": "Counts from",
   "editor.numberDuration": "Counting time (ms)",
   "editor.numberSeparator": "Thousands separator",
+  "editor.separatorLanguage": "As the slide language writes it",
   "editor.separatorNone": "None (12500)",
   "editor.separatorComma": "12,500",
   "editor.separatorSpace": "12 500",
@@ -21132,23 +21134,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        - the other sign is thousands only before exactly three digits with 1 to 3 digits before it, else decimals.
        So in English 12,500 is twelve thousand and 1.500 is one and a half; in German (<html lang="de">) the reverse.
      A minus counts only right before the number and not after a letter or digit ("COVID-19" is 19, "2020-2024" 2020). */
-  function documentDecimalMark() {
-    // the presentation's decimal sign: #deck data-decimal="," or ".", else the language of <html lang> (none: English)
+  function documentDecimalMark(lang = document.documentElement.lang || 'en') {
+    // the decimal sign of language `lang` (default: the one the page shows): #deck data-decimal="," or ".", else as the language writes it (unknown: English)
     const deckElement = document.getElementById('deck');
     const own = deckElement && deckElement.getAttribute('data-decimal');
     if (own === ',' || own === '.') return own;
-    const lang = document.documentElement.lang || 'en';
-    if (documentDecimalMark.lang !== lang) {
-      let mark = '.';
-      try { mark = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
-      documentDecimalMark.lang = lang;
-      documentDecimalMark.mark = mark;
+    const marks = documentDecimalMark.marks || (documentDecimalMark.marks = {});
+    if (!marks[lang]) {
+      marks[lang] = '.';
+      try { marks[lang] = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
     }
-    return documentDecimalMark.mark;
+    return marks[lang];
+  }
+  /** The language the slides are written in: the stage's own while the page shows a translation (deckLanguages.init), else the page's. Numbers are read in it and written in the shown one. */
+  function writtenLanguage() {
+    const stage = typeof document !== 'undefined' && document.getElementById('stage');
+    return (stage && stage.getAttribute('lang')) || numberLanguage();
   }
   /** The decimal sign of a written number `body` (digits with points and commas, a minus allowed): '.', ',' or '' (none), by the rules above.
       Charts read their cells with it too, so "1.200" is 1200 in a Dutch deck and 1.2 in an English one, wherever it is written. */
-  function writtenDecimalSign(body, deckMark = documentDecimalMark()) {
+  function writtenDecimalSign(body, deckMark = documentDecimalMark(writtenLanguage())) {
     const digits = String(body).replace(/^[-\u2212]/, ''), lastPoint = digits.lastIndexOf('.'), lastComma = digits.lastIndexOf(',');
     if (lastPoint >= 0 && lastComma >= 0) return lastPoint > lastComma ? '.' : ',';
     if (lastPoint < 0 && lastComma < 0) return '';
@@ -21172,6 +21177,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       percentText.gap = gap;
     }
     return number + percentText.gap + '%';
+  }
+  /** The thousands mark of language `lang` (default: the shown one): its own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
+  function numberGroupMark(lang = numberLanguage()) {
+    const decimal = documentDecimalMark(lang), marks = numberGroupMark.marks || (numberGroupMark.marks = {}), key = lang + decimal;
+    if (!marks[key]) {
+      let mark = '';
+      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch (error) { /* an unknown language: by the decimal mark */ }
+      marks[key] = /^\s$/.test(mark) ? '\u202f' : mark.length === 1 && mark !== decimal && /[.,']/.test(mark) ? mark : decimal === ',' ? '.' : ',';
+    }
+    return marks[key];
+  }
+  /** A number as the shown language writes it ("1,234.5" English, "1.234,5" Dutch, "1 234,5" French): `decimals` decimals, thousands marks from `groupFrom` digits,
+      `unit` "%" or a currency sign placed the way the language places it ("38,4 %", "1 245 300 €", "€1,245,300"); `group` and `decimal` replace the language's marks. Never "-0". */
+  function numberText(value, { decimals = 0, groupFrom = 5, group = numberGroupMark(), decimal = documentDecimalMark(), unit = '' } = {}) {
+    const fixed = Math.abs(value).toFixed(decimals), [whole, fraction] = fixed.split('.');
+    const text = (value < 0 && Number(fixed) !== 0 ? '\u2212' : '') + (group && whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+    return unit === '%' ? percentText(text) : unit ? moneyText(text + unit) : text;
   }
   /** An amount of money written the way the slides' language writes it: "€12,480.50" and "€5k" in English, "€ 12.480,50" in Dutch, "12 480,50 €" and "5 k€" in French
       (where the sign goes and the space beside it, as Intl writes euros); a text without one currency sign stays as it is. */
@@ -21229,19 +21251,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Count-ups --------------------------------------------------------------
      <span class="count-up" data-to="92.2" data-decimals="1"> counts from 0 to
-     data-to once its card has risen in. Optional: data-from (where it starts), data-duration (ms),
-     data-separator="," / " " / "." (thousands: 12,500 · 12 500 · 12.500 with a decimal comma),
+     data-to once its card has risen in, written as the shown language writes numbers (countUpText). Optional: data-from (where it starts), data-duration (ms),
+     data-unit="%" or "€" (placed as the language does: "38,4 %", "€1,245,300"), data-separator="," / " " / "." / "" (a choice: 12,500 · 12 500 · 12.500 with a decimal comma · none),
      data-count-style="roll" (the digits roll up like an odometer instead of counting: rollCountUp).
      In a click item it counts on its click (onClick: called by the click, section 6). */
-  /** A count-up's number as text: its decimals, its thousands separator and its decimal sign. */
+  /** A count-up's number as text, in the language the slides are shown in (numberText): its decimals, thousands marks when its biggest number has five digits or more,
+      its data-unit ("%" or a currency sign) placed as the language does; a separator chosen in its Separator field (countUpMarks) is kept. */
   function countUpText(element, value) {
-    const decimals = parseInt(element.dataset.decimals || '0', 10);
-    const separator = element.dataset.separator || '';
-    const fixed = (Number(Number(value).toFixed(decimals)) === 0 ? 0 : Number(value)).toFixed(decimals);   // (never "-0")
-    const mark = element.dataset.decimal || (separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark());   // data-decimal="," : a decimal comma; none: the deck's
-    const [whole, fraction] = fixed.split('.');
-    const grouped = separator ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator === ' ' ? '\u202f' : separator) : whole;   // (a narrow space never breaks the number)
-    return fraction === undefined ? grouped : grouped + mark + fraction;
+    const data = element.dataset, own = countUpMarks(element);
+    const biggest = Math.max(Math.abs(parseFloat(data.to)) || 0, Math.abs(parseFloat(data.from)) || 0, Math.abs(value));
+    const group = own.group !== undefined ? own.group : Math.trunc(biggest).toString().length >= 5 ? numberGroupMark() : '';
+    return numberText(Number(value), { decimals: parseInt(data.decimals || '0', 10), groupFrom: 4, group, decimal: own.decimal || documentDecimalMark(), unit: data.unit || '' });
+  }
+  /** The marks chosen in a count-up's Separator field: { group, decimal } (one missing: the shown language's). data-separator "" is None; a mark that is
+      the written language's own (typing stored it so before round 175) is no choice, so that number follows the language it is shown in too. */
+  function countUpMarks(element) {
+    const { separator, decimal } = element.dataset, written = writtenLanguage();
+    const chosen = (separator !== undefined && separator !== numberGroupMark(written).replace('\u202f', ' ')) || (!!decimal && decimal !== documentDecimalMark(written));
+    if (!chosen) return {};
+    return { group: separator === undefined ? undefined : separator === ' ' ? '\u202f' : separator, decimal: decimal || (separator === '.' ? ',' : separator === ',' ? '.' : undefined) };
+  }
+  /** A count-up in a card (.stat-value) shrinks to fit the card when its end number `text` would be wider (its measured width); '' gives it its own size back. */
+  function fitCountUp(element, text) {
+    const block = element.closest('.stat-value');
+    if (!block) return;
+    block.style.removeProperty('font-size');
+    if (text) {
+      const shown = element.textContent;
+      element.textContent = text;
+      const room = block.clientWidth, wide = block.scrollWidth;
+      if (wide > room + 1) block.style.fontSize = (parseFloat(getComputedStyle(block).fontSize) * room / wide).toFixed(1) + 'px';
+      element.textContent = shown;
+    }
+    if (!block.getAttribute('style')) block.removeAttribute('style');
   }
   /** Where a count-up starts and ends: { from (data-from, else 0), target (data-to) }. */
   function countUpRange(element) {
@@ -21272,6 +21314,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
       const { from, target } = countUpRange(element);
+      fitCountUp(element, countUpText(element, target));   // (a big end number in a card: smaller, never past the card's edge)
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
         stopCountUp(element);
@@ -21801,29 +21844,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const body = (/\d[\d.,]*\d|\d/.exec(String(text)) || [''])[0], mark = writtenDecimalSign(body), fraction = mark ? body.slice(body.lastIndexOf(mark) + 1) : '';
     return /^0{2,}$/.test(fraction) ? 0 : fraction.length;
   }
-  /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays "1.200"), and text it does not understand stays as typed. */
+  /** A value's text with one look in every chart, in the shown language: its decimal mark and thousands marks ("1 245 300" written in French is "1,245,300" shown in English), marks from five digits
+      ("52310" is "52,310", from four when the cell has them), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays 1200), and text it does not understand stays as typed. */
   function chartNiceText(text, decimals = 0) {
-    const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
-    if (!match) return text;
-    const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
-    const decimal = documentDecimalMark(), group = chartGroupMark(), thousands = !!mark && !writtenDecimalSign(whole + mark + fraction);
-    const digits = thousands ? whole + fraction : whole, kept = (thousands || /^0{2,}$/.test(fraction) ? '' : fraction).padEnd(decimals, '0');   // (`decimals`: as many as the other numbers of its series)
-    return (minus ? '\u2212' : '') + before + (digits.length >= (thousands ? 4 : chartGroupFrom) ? digits.replace(/\B(?=(\d{3})+$)/g, group) : digits) + (kept ? decimal + kept : '') + suffix + after;
-  }
-  /** The deck's thousands mark: the language's own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
-  function chartGroupMark() {
-    const decimal = documentDecimalMark(), lang = numberLanguage();
-    if (chartGroupMark.key !== lang + decimal) {
-      let mark = '';
-      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch (error) { /* an unknown language: by the decimal mark */ }
-      chartGroupMark.key = lang + decimal;
-      chartGroupMark.mark = /^\s$/.test(mark) ? '\u202f' : mark.length === 1 && mark !== decimal && /[.,']/.test(mark) ? mark : decimal === ',' ? '.' : ',';
-    }
-    return chartGroupMark.mark;
+    const match = /^([€$£¥]?\s?)(-?)(\d(?:[\d.,\u00a0\u202f ]*\d)?)(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
+    const read = match && parseWrittenNumber(match[3]), digits = read && read.ok ? Math.abs(read.value).toFixed(read.decimals) : '';
+    if (!digits || digits.replace(/\D/g, '').replace(/^0+/, '') !== match[3].replace(/\D/g, '').replace(/^0+/, '')) return text;   // (every digit in it: "2024 12" is no number)
+    const [, before, minus, , suffix, after] = match, fraction = (digits.split('.')[1] || '');
+    const kept = (/^0{2,}$/.test(fraction) ? '' : fraction).padEnd(decimals, '0');   // (`decimals`: as many as the other numbers of its series)
+    return (minus ? '\u2212' : '') + before + numberText(Math.trunc(Math.abs(read.value)), { groupFrom: read.group ? 4 : chartGroupFrom }) + (kept ? documentDecimalMark() + kept : '') + suffix + after;
   }
   /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
   function chartNumberText(value, groupFrom = chartGroupFrom) {
-    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = chartGroupMark();
+    const [whole, fraction = ''] = formatChartNumber(Math.abs(value)).split('.'), decimal = documentDecimalMark(), group = numberGroupMark();
     return (whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
   }
   /** A text made with a decimal point ("1.5k") written with the deck's decimal mark. */
@@ -24594,6 +24627,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.textContent = source.textContent;
       return copy;
     },
+    /** The written number as the shown language writes it ("1.245.300" written in Dutch rolls as "1,245,300" in English); a text that is more than a number stays as written. */
+    shown(text) {
+      const read = parseWrittenNumber(text), written = text.trim();
+      if (!read.ok || !/^[\d.,'\s\u00a0\u202f]+$/.test(written) || Math.abs(read.value).toFixed(read.decimals).replace(/\D/g, '') !== written.replace(/\D/g, '')) return written;
+      return numberText(read.value, { decimals: read.decimals, groupFrom: read.group ? 4 : 5 });
+    },
     /** Builds the rolling number: a window with a strip of digits for each digit of the written value. */
     build(el) {
       const fx = this.state(el);
@@ -24608,10 +24647,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       roll.setAttribute('aria-hidden', 'true');
       const prefix = this.affix(el, '.fx-odometer-prefix');
       if (prefix) roll.appendChild(prefix);
-      Array.from(valueText.textContent.trim()).forEach(character => {
+      Array.from(this.shown(valueText.textContent)).forEach(character => {
         if (!/[0-9]/.test(character)) {
           const separator = document.createElement('span');
-          separator.className = 'fx-od-sep';
+          separator.className = /[.,'\s\u00a0\u202f]/.test(character) ? 'fx-od-sep fx-od-mark' : 'fx-od-sep';   // (a thousands or decimal mark: a fixed narrow column)
           separator.textContent = character;
           roll.appendChild(separator);
           return;
@@ -43197,19 +43236,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The original text in the same form as editableValueOf. */
   function originalValueOf(item) { return item.kind === 'text' ? item.original.trim() : item.original; }
 
-  /** A number typed for a count-up, read the way people write it ("1,2" in a decimal-comma deck or after one digit, "12 500"): { value: data-to's form "1.2", mark: the decimal sign typed or '' }, or null when it is not a number. */
-  function readCountUpValue(text) {
+  /** A number typed for a count-up, read the way people write it ("1,2" in a decimal-comma deck or after one digit, "12 500"): data-to's form ("49", "0.47", "-3", "1.2"), or null when it is not a number. */
+  function parseCountUpValue(text) {
     const clean = String(text).trim().replace(/^\u2212/, '-');
     if (!/^-?(?:\d[\d.,\s\u00a0\u202f]*)?\d$/.test(clean)) return null;
     const read = parseWrittenNumber(clean);
     const value = read.ok ? read.value.toFixed(read.decimals) : '';
-    if (!read.ok || clean.replace(/\D/g, '').replace(/^0+/, '') !== value.replace(/\D/g, '').replace(/^0+/, '')) return null;   // (every digit typed is in it: "1 2" is no number)
-    return { value, mark: read.decimals ? read.mark : '' };
-  }
-  /** A number for a count-up: "49", "0.47", "-3" (also "1,2" and "12 500", see readCountUpValue; null when it is not a number). */
-  function parseCountUpValue(text) {
-    const read = readCountUpValue(text);
-    return read ? read.value : null;
+    return read.ok && clean.replace(/\D/g, '').replace(/^0+/, '') === value.replace(/\D/g, '').replace(/^0+/, '') ? value : null;   // (every digit typed is in it: "1 2" is no number)
   }
   /** A number typed for a count-up with words around it ("1,2 Md €", "€ 40", "50 %"): { before, number, value, after } (value in data-to's form), or null when there is no one number in it. */
   function splitCountUpTyped(text) {
@@ -43217,32 +43250,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const value = match ? parseCountUpValue(match[2]) : null;
     return value === null ? null : { before: match[1], number: match[2], value, after: match[3] };
   }
-  /** The thousands separator of a count-up typed as `number` (its value `value`, data-to's form): the one typed ("12.500,5" → ".", "12 500,5" → " ");
-      none typed in a number of 5 digits or more: the deck language's ("." in Dutch, " " in French, "," in English); else "" (`typedOnly`: only the one typed; the counter has a separator chosen, None too). */
-  function countUpSeparator(number, value, typedOnly) {
-    const decimals = (value.split('.')[1] || '').length, whole = decimals ? number.slice(0, -decimals - 1) : number;
-    const typed = (whole.match(/[.,\s]/) || [''])[0];
-    if (typed || typedOnly || value.replace(/^-/, '').split('.')[0].length < 5) return /\s/.test(typed) ? ' ' : typed;
-    let own = ',';
-    try { own = new Intl.NumberFormat(document.documentElement.lang || 'en').format(12345).replace(/\d/g, ''); } catch (error) { /* an unknown language: English */ }
-    return /\s/.test(own) ? ' ' : own;
-  }
-  /** A count-up keeps the decimal sign that was typed: a comma always, a point when it would otherwise show a comma. */
-  function keepCountUpMark(element, text) {
-    const read = readCountUpValue(text);
-    if (!read || !read.mark) return;
-    const separator = element.getAttribute('data-separator') || '';
-    const otherwise = separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark();
-    if (read.mark === ',' || otherwise === ',') element.setAttribute('data-decimal', read.mark); else element.removeAttribute('data-decimal');
-  }
-
-  /** A count-up's end value becomes `value` (data-to's form; `typed`: the text as typed, whose decimal comma stays one); its text is left alone. */
-  function setCountUpValue(element, value, typed) {
-    if (typed !== undefined) keepCountUpMark(element, typed);
+  /** A count-up's end value becomes `value` (data-to's form: it is shown as the shown language writes numbers, countUpText); its text is left alone. */
+  function setCountUpValue(element, value) {
     const decimals = (value.split('.')[1] || '').length;
     element.setAttribute('data-to', value);
     if (decimals || element.hasAttribute('data-decimals')) element.setAttribute('data-decimals', decimals);
     stopCountUp(element);   // a count that is still running stops (section 5)
+  }
+
+  /** A "%" or currency sign written right beside a count-up (in the text or the small element next to it, "38,4 %", "€ 40") moves into its data-unit, so the number and its unit are written as the shown language writes them. */
+  function adoptCountUpUnit(number) {
+    const take = (node, pattern) => {
+      if (node && node.nodeType === 1 && /^[%$\u20ac\u00a3\u00a5]$/.test(node.textContent.trim())) { const sign = node.textContent.trim(); node.remove(); return sign; }   // (a <small>%</small>)
+      const found = node && node.nodeType === 3 && pattern.exec(node.nodeValue);
+      if (found) node.nodeValue = node.nodeValue.replace(pattern, '');
+      return found ? found[1] : '';
+    };
+    const unit = take(number.nextSibling, /^[\s\u00a0\u202f]*([%$\u20ac\u00a3\u00a5])/) || take(number.previousSibling, /([$\u20ac\u00a3\u00a5])[\s\u00a0\u202f]*$/);
+    if (unit) number.setAttribute('data-unit', unit);
   }
 
   /** Puts `value` into the page (or the copy) for one item. Only changes the DOM, nothing else. */
@@ -43250,7 +43275,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (item.kind === 'title') {
       item.element.setAttribute('data-title', value);
     } else if (item.kind === 'number') {
-      setCountUpValue(item.element, value, item.typed);
+      setCountUpValue(item.element, value);
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
       const oldValue = item.element.getAttribute(item.attribute);
@@ -49958,7 +49983,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       pairs.forEach(pair => {
         if (!Array.isArray(pair) || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') { missing.push(JSON.stringify(pair)); return; }   // (not a pair of texts)
         const [find, text] = pair;
-        const node = nodes.find(candidate => !done.has(candidate) && candidate.nodeValue.trim() === find);
+        const node = nodes.find(candidate => !done.has(candidate) && (candidate.nodeValue.trim() === find || candidate.parentElement.getAttribute('data-to') === find));   // (a count-up by its number: "98.5" is "98.5%")
         if (!node) { missing.push(find); return; }
         done.add(node);
         node.nodeValue = node.nodeValue.replace(find, () => text);
@@ -49968,6 +49993,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           counter.setAttribute('data-to', number);
           const decimals = (number.split('.')[1] || '').length;
           if (decimals) counter.setAttribute('data-decimals', String(decimals)); else counter.removeAttribute('data-decimals');
+          counter.textContent = countUpText(counter, Number(number));   // (with its unit)
         }
       });
       return missing;
@@ -54359,9 +54385,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const units = [];
       if ((scene.getAttribute('data-title') || '').trim() || this.hasTranslations(scene)) units.push({ element: scene, kind: 'title', label: 'title' });
       const visit = element => {
-        if (element.matches('.chart')) {   // (a chart is drawn from its rows: only its caption is a text)
+        if (element.matches('.chart')) {   // (a chart is drawn from its rows: its caption and its row and series names are texts, its numbers (td) are not)
           const caption = element.querySelector(':scope > figcaption');
           if (caption) visit(caption);
+          element.querySelectorAll('th').forEach(cell => { if (cell.textContent.trim() || this.hasTranslations(cell)) units.push({ element: cell, kind: 'text', label: 'cell' }); });   // ("T1 2026" can be "Q1 2026")
           element.querySelectorAll('td[data-note]').forEach(cell => units.push({ element: cell, kind: 'note', label: 'note' }));   // (the callouts)
           return;
         }
@@ -59004,9 +59031,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     followTypedNumbers(target) {
       const own = target.closest('.count-up');
       (own ? [own] : Array.from(target.querySelectorAll('.count-up'))).forEach(number => {
-        const typed = number.textContent, value = parseCountUpValue(typed);
-        if (value === null || typed === countUpText(number, parseFloat(number.dataset.to))) return;   // (not a number yet, or as it was)
-        setCountUpValue(number, value, typed);
+        const typed = number.textContent, parts = splitCountUpTyped(typed);   // (its unit "€", "%" beside the digits)
+        if (!parts || typed === countUpText(number, parseFloat(number.dataset.to))) return;   // (not a number yet, or as it was)
+        setCountUpValue(number, parts.value);
       });
     },
     /** Words typed into `target` of the canvas copy (on the canvas, or through a field of the form view, section 20g; null:
@@ -59301,7 +59328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!keep || typed.trim() === was.trim()) return;
         const parts = splitCountUpTyped(typed);
         if (!parts) { showToast(this.badNumberText()); return; }
-        this.change(() => { writeTextItem({ kind: 'number', element: number, typed: parts.number }, parts.value); this.placeCountUpWords(number, parts); });
+        this.change(() => { writeTextItem({ kind: 'number', element: number }, parts.value); this.placeCountUpWords(number, parts); });
       };
       const onKey = event => {
         if (!['Enter', 'Tab', 'Escape'].includes(event.key)) return;
@@ -59324,9 +59351,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       selection.removeAllRanges();
       selection.addRange(range);
     },
-    /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them. */
+    /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them;
+        a "%" or a currency sign alone is its data-unit (adoptCountUpUnit), written the way the shown language writes it. */
     placeCountUpWords(number, parts) {
-      const after = parts.after.trim(), before = parts.before.trim();
+      const unit = [parts.after.trim(), parts.before.trim()].find(word => /^[%$\u20ac\u00a3\u00a5]$/.test(word));
+      if (unit) { adoptCountUpUnit(number); number.setAttribute('data-unit', unit); number.textContent = countUpText(number, parseFloat(number.dataset.to)); }
+      const after = parts.after.trim() === unit ? '' : parts.after.trim(), before = parts.before.trim() === unit ? '' : parts.before.trim();
       const unitOnly = node => !!node && /^[^\s\d]{1,5}$/.test(node.textContent.trim());   // ("%", "M", "k", "€": a unit alone, which a typed unit replaces: "1,2 mln", not "1,2 mln%")
       const place = (neighbour, typed, words, side) => {
         if (!words) return;
@@ -60381,7 +60411,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui(documentDecimalMark() === ',' ? 'editor.numberNoteComma' : 'editor.numberNote')) +
         '<div class="editor-row">' + field('editor.numberFrom', '<input type="number" step="any" data-element-field="countFrom" value="' + escapeHtml(number.getAttribute('data-from') || '0') + '">') +
         field('editor.numberDuration', '<input type="number" min="100" max="20000" step="100" data-element-field="countDuration" value="' + escapeHtml(number.getAttribute('data-duration') || String(CONFIG.countUp.durationMs)) + '">') + '</div>' +
-        field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], [' ,', 'editor.separatorSpaceComma'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), (number.getAttribute('data-separator') || '') + (number.getAttribute('data-separator') === ' ' && number.getAttribute('data-decimal') === ',' ? ',' : ''))).join('') + '</select>') +
+        field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['auto', 'editor.separatorLanguage'], ['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], [' ,', 'editor.separatorSpaceComma'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), !number.hasAttribute('data-separator') ? 'auto' : number.getAttribute('data-separator') + (number.getAttribute('data-separator') === ' ' && number.getAttribute('data-decimal') === ',' ? ',' : ''))).join('') + '</select>') +
         field('editor.countStyle', '<select data-element-field="countStyle">' + [['', 'editor.countStyleCount'], ['roll', 'editor.countStyleRoll']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-count-style') || '')).join('') + '</select>');
     },
     /** A chart: its type, unit, series, rows (and the grid button), colours, stacking, target line, labels, lead and compare series, warnings. */
@@ -60704,9 +60734,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         countUp: () => {
           const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
           if (!parts) { showToast(this.badNumberText()); return; }
-          const separator = countUpSeparator(parts.number, parts.value, numberElement.hasAttribute('data-separator'));   // ("12.500,5": a point between the thousands, as typed; the language's only for a counter without a choice)
-          if (separator) numberElement.setAttribute('data-separator', separator);
-          writeTextItem({ kind: 'number', element: numberElement, typed: parts.number }, parts.value);
+          writeTextItem({ kind: 'number', element: numberElement }, parts.value);   // (written as the shown language writes numbers, unless a separator is chosen)
           this.placeCountUpWords(numberElement, parts);
         },
         countFrom: () => { const from = parseFloat(value); if (Number.isFinite(from) && from !== 0) numberElement.setAttribute('data-from', String(from)); else numberElement.removeAttribute('data-from'); },
@@ -60714,9 +60742,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
         countSeparator: () => {
           const separator = value === ' ,' ? ' ' : value;   // (" ,": 12 500,5, a space and a decimal comma)
-          numberElement.setAttribute('data-separator', [',', ' ', '.'].includes(separator) ? separator : '');   // (None stays None: "" is a choice, typing a number keeps it)
+          numberElement.removeAttribute('data-decimal');
+          if (value === 'auto') numberElement.removeAttribute('data-separator');   // (as the language the slides are shown in writes it)
+          else numberElement.setAttribute('data-separator', [',', ' ', '.'].includes(separator) ? separator : '');   // (None stays None: "" is a choice)
           if (value === ' ,') numberElement.setAttribute('data-decimal', ',');
-          else if ((value === ' ' || value === ',') && numberElement.getAttribute('data-decimal') === ',') numberElement.removeAttribute('data-decimal');
           numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
       };
     },
@@ -61710,7 +61739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return null;
     },
-    /** That number becomes <span class="count-up" data-to="…"> (its thousands separator and decimals kept), so it counts up when it appears. */
+    /** That number becomes <span class="count-up" data-to="…"> (its decimals kept, a "%" or currency sign beside it as its data-unit), so it counts up when it appears. */
     countUpNumber() {
       const element = this.selected, found = this.countableNumberOf(element);
       if (!found || editorLayers.refuses([element])) return;
@@ -61722,7 +61751,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const isDecimal = !!last && (marks.length > 1 ? marks[marks.length - 1] !== marks[0] : last[2].length !== 3 || /^0[.,]/.test(token));
       const decimals = isDecimal ? last[2].length : 0;
       const whole = decimals ? token.slice(0, -(decimals + 1)) : token;
-      const grouping = (whole.match(/[.,\u202f ](?=\d{3})/) || [''])[0];
       const value = parseFloat(whole.replace(/[.,\u202f ]/g, '') + (decimals ? '.' + last[2] : ''));
       if (!Number.isFinite(value)) return;
       this.change(() => {
@@ -61732,10 +61760,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         span.className = 'count-up';
         span.setAttribute('data-to', String(value));
         if (decimals) span.setAttribute('data-decimals', String(decimals));
-        if (grouping) span.setAttribute('data-separator', grouping === '\u202f' ? ' ' : grouping);
-        if (decimals && last[1] === ',') span.setAttribute('data-decimal', ',');   // (a decimal comma stays one)
-        span.textContent = token;
         after.replaceWith(span);
+        adoptCountUpUnit(span);
+        span.textContent = countUpText(span, value);   // (as the shown language writes it: its marks and its unit)
       }, { rerender: true });
       showToast(ui('editor.countUpDone', { number: token }));
     },
@@ -78940,7 +78967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         input.setAttribute('aria-invalid', String(value === null));
         input.title = value === null ? ui('editor.formBadNumber') : '';
         if (value === null) return;
-        writeTextItem({ kind: 'number', element: target, typed: input.value }, value);
+        writeTextItem({ kind: 'number', element: target }, value);
       } else if (key[0] === 'a') {
         writeTextItem({ kind: 'attribute', attribute: target.getAttribute('data-edit-attr'), element: target }, input.value.trim());
       } else {

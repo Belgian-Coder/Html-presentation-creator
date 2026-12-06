@@ -1,4 +1,4 @@
-//@ Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign, percentText).
+//@ Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText).
 //@ uses: nothing
 //@ where: shared
   /* ---- Numbers as people write them (the effects read their numbers from the slide's text) ----
@@ -9,23 +9,26 @@
        - the other sign is thousands only before exactly three digits with 1 to 3 digits before it, else decimals.
        So in English 12,500 is twelve thousand and 1.500 is one and a half; in German (<html lang="de">) the reverse.
      A minus counts only right before the number and not after a letter or digit ("COVID-19" is 19, "2020-2024" 2020). */
-  function documentDecimalMark() {
-    // the presentation's decimal sign: #deck data-decimal="," or ".", else the language of <html lang> (none: English)
+  function documentDecimalMark(lang = document.documentElement.lang || 'en') {
+    // the decimal sign of language `lang` (default: the one the page shows): #deck data-decimal="," or ".", else as the language writes it (unknown: English)
     const deckElement = document.getElementById('deck');
     const own = deckElement && deckElement.getAttribute('data-decimal');
     if (own === ',' || own === '.') return own;
-    const lang = document.documentElement.lang || 'en';
-    if (documentDecimalMark.lang !== lang) {
-      let mark = '.';
-      try { mark = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
-      documentDecimalMark.lang = lang;
-      documentDecimalMark.mark = mark;
+    const marks = documentDecimalMark.marks || (documentDecimalMark.marks = {});
+    if (!marks[lang]) {
+      marks[lang] = '.';
+      try { marks[lang] = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
     }
-    return documentDecimalMark.mark;
+    return marks[lang];
+  }
+  /** The language the slides are written in: the stage's own while the page shows a translation (deckLanguages.init), else the page's. Numbers are read in it and written in the shown one. */
+  function writtenLanguage() {
+    const stage = typeof document !== 'undefined' && document.getElementById('stage');
+    return (stage && stage.getAttribute('lang')) || numberLanguage();
   }
   /** The decimal sign of a written number `body` (digits with points and commas, a minus allowed): '.', ',' or '' (none), by the rules above.
       Charts read their cells with it too, so "1.200" is 1200 in a Dutch deck and 1.2 in an English one, wherever it is written. */
-  function writtenDecimalSign(body, deckMark = documentDecimalMark()) {
+  function writtenDecimalSign(body, deckMark = documentDecimalMark(writtenLanguage())) {
     const digits = String(body).replace(/^[-\u2212]/, ''), lastPoint = digits.lastIndexOf('.'), lastComma = digits.lastIndexOf(',');
     if (lastPoint >= 0 && lastComma >= 0) return lastPoint > lastComma ? '.' : ',';
     if (lastPoint < 0 && lastComma < 0) return '';
@@ -49,6 +52,23 @@
       percentText.gap = gap;
     }
     return number + percentText.gap + '%';
+  }
+  /** The thousands mark of language `lang` (default: the shown one): its own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
+  function numberGroupMark(lang = numberLanguage()) {
+    const decimal = documentDecimalMark(lang), marks = numberGroupMark.marks || (numberGroupMark.marks = {}), key = lang + decimal;
+    if (!marks[key]) {
+      let mark = '';
+      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch (error) { /* an unknown language: by the decimal mark */ }
+      marks[key] = /^\s$/.test(mark) ? '\u202f' : mark.length === 1 && mark !== decimal && /[.,']/.test(mark) ? mark : decimal === ',' ? '.' : ',';
+    }
+    return marks[key];
+  }
+  /** A number as the shown language writes it ("1,234.5" English, "1.234,5" Dutch, "1 234,5" French): `decimals` decimals, thousands marks from `groupFrom` digits,
+      `unit` "%" or a currency sign placed the way the language places it ("38,4 %", "1 245 300 €", "€1,245,300"); `group` and `decimal` replace the language's marks. Never "-0". */
+  function numberText(value, { decimals = 0, groupFrom = 5, group = numberGroupMark(), decimal = documentDecimalMark(), unit = '' } = {}) {
+    const fixed = Math.abs(value).toFixed(decimals), [whole, fraction] = fixed.split('.');
+    const text = (value < 0 && Number(fixed) !== 0 ? '\u2212' : '') + (group && whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
+    return unit === '%' ? percentText(text) : unit ? moneyText(text + unit) : text;
   }
   /** An amount of money written the way the slides' language writes it: "€12,480.50" and "€5k" in English, "€ 12.480,50" in Dutch, "12 480,50 €" and "5 k€" in French
       (where the sign goes and the space beside it, as Intl writes euros); a text without one currency sign stays as it is. */

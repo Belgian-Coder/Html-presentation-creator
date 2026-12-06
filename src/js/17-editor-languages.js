@@ -111,9 +111,10 @@
       const units = [];
       if ((scene.getAttribute('data-title') || '').trim() || this.hasTranslations(scene)) units.push({ element: scene, kind: 'title', label: 'title' });
       const visit = element => {
-        if (element.matches('.chart')) {   // (a chart is drawn from its rows: only its caption is a text)
+        if (element.matches('.chart')) {   // (a chart is drawn from its rows: its caption and its row and series names are texts, its numbers (td) are not)
           const caption = element.querySelector(':scope > figcaption');
           if (caption) visit(caption);
+          element.querySelectorAll('th').forEach(cell => { if (cell.textContent.trim() || this.hasTranslations(cell)) units.push({ element: cell, kind: 'text', label: 'cell' }); });   // ("T1 2026" can be "Q1 2026")
           element.querySelectorAll('td[data-note]').forEach(cell => units.push({ element: cell, kind: 'note', label: 'note' }));   // (the callouts)
           return;
         }

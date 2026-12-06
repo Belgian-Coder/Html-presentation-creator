@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load } from './helpers.mjs';
 
-const NAMES = ['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartGroupMark', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
+const NAMES = ['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'numberGroupMark', 'chartNiceText', 'parseWrittenNumber', 'numberText', 'moneyText', 'percentText', 'chartNumberText', 'formatChartNumber',
   'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartCompactDiv', 'chartUnits', 'chartUnitScale', 'moneyText', 'chartAmountText', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartShown',
   'chartAxisWord', 'chartZeroTicks', 'chartGroupFor', 'chartGroupAdd', 'chartStackDecimals', 'chartStackTotals'];
 /** The chart helpers of a deck in `lang`. */
@@ -82,4 +82,12 @@ test('reading-view shares use the deck decimal mark and the language’s percent
 test('chartShown: a value written with fewer decimals than its series gets zeros ("12,0" beside "12,5")', () => {
   assert.equal(nl.chartShown(Object.assign(row('12', 12), { decimals: 1 }), ''), '12,0');
   assert.equal(fr.chartShown(Object.assign(row('12,5', 12.5), { decimals: 2 }), '%'), '12,50\u202f%');
+});
+
+test('round 175: a value label is written in the shown language, read in the written one', () => {
+  const shown = (lang, written) => load(NAMES, { Math, chartGroupFrom: 5, ui: key => key, document: { documentElement: { lang }, getElementById: id => (id === 'stage' ? { getAttribute: () => written } : null) } });
+  assert.equal(shown('en', 'fr').chartShown(row('1 245 300', 1245300), '€'), '€1,245,300');
+  assert.equal(shown('fr', 'nl').chartShown(row('1.245.300', 1245300), '€'), '1 245 300 €');
+  assert.equal(shown('en', 'nl').chartNiceText('264.800'), '264,800');   // (a Dutch thousands point, not decimals in English)
+  assert.equal(shown('nl', 'en').chartNiceText('12.5'), '12,5');
 });

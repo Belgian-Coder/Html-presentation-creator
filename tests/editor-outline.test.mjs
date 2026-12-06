@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, pageStub } from './helpers.mjs';
 
 const PART = '17-editor-outline-pictures.js';
-const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', ['parse', PART], ['clean', PART], ['numberOf', PART], ['decide', PART]], { ...pageStub('en'), MAX: 60 });
+const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', ['parse', PART], ['clean', PART], ['numberOf', PART], ['decide', PART]], { ...pageStub('en'), MAX: 60 });
 const parse = text => plain(ctx.parse(text));
 const kinds = result => result.slides.map(slide => slide.kind + ':' + slide.title);
 

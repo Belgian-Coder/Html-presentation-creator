@@ -93,7 +93,10 @@ test('editorUi: the English text in a Dutch deck, also for a text the audience s
 });
 
 /** countUpText for an element with these data- values. */
-const countText = (dataset, value, lang = 'en') => load(['documentDecimalMark', 'countUpText'], pageStub(lang)).countUpText({ dataset }, value);
+const NUMBER_NAMES = ['documentDecimalMark', 'writtenLanguage', 'numberLanguage', 'numberGroupMark', 'percentText', 'moneyText', 'numberText', 'countUpMarks', 'countUpText'];
+const countText = (dataset, value, lang = 'en') => load(NUMBER_NAMES, pageStub(lang)).countUpText({ dataset }, value);
+/** The page in `lang` showing slides written in `written` (deckLanguages.init gives the stage the written language). */
+const shownIn = (lang, written) => load(NUMBER_NAMES, { document: { getElementById: id => (id === 'stage' && written ? { getAttribute: () => written } : null), documentElement: { lang } } });
 
 test('countUpText: separators, decimal sign, never "-0"', () => {
   assert.equal(countText({ separator: ',' }, 12500), '12,500');
@@ -103,6 +106,36 @@ test('countUpText: separators, decimal sign, never "-0"', () => {
   assert.equal(countText({ separator: ' ', decimals: '1' }, 12500.5, 'fr'), '12\u202f500,5');   // (no data-decimal: the deck's decimal sign)
   assert.equal(countText({ separator: ' ', decimals: '1', decimal: ',' }, 12500.5), '12\u202f500,5');
   assert.equal(countText({ separator: ',', decimals: '1' }, 12500.5, 'nl'), '12,500.5');
+});
+
+test('numberText: one number in Dutch, French and English (marks, percent and euro placement)', () => {
+  const nl = load(NUMBER_NAMES, pageStub('nl')), fr = load(NUMBER_NAMES, pageStub('fr')), en = load(NUMBER_NAMES, pageStub('en'));
+  assert.equal(nl.numberText(1234.5, { decimals: 1, groupFrom: 4 }), '1.234,5');
+  assert.equal(fr.numberText(1234.5, { decimals: 1, groupFrom: 4 }), '1\u202f234,5');
+  assert.equal(en.numberText(1234.5, { decimals: 1, groupFrom: 4 }), '1,234.5');
+  assert.equal(nl.numberText(1234.5, { decimals: 2, groupFrom: 4, unit: '\u20ac' }), '\u20ac\u00a01.234,50');
+  assert.equal(fr.numberText(1245300, { unit: '\u20ac' }), '1\u202f245\u202f300\u202f\u20ac');
+  assert.equal(en.numberText(1234.5, { decimals: 2, groupFrom: 4, unit: '\u20ac' }), '\u20ac1,234.50');
+  assert.equal(nl.numberText(38.4, { decimals: 1, unit: '%' }), '38,4%');
+  assert.equal(fr.numberText(38.4, { decimals: 1, unit: '%' }), '38,4\u202f%');
+  assert.equal(en.numberText(38.4, { decimals: 1, unit: '%' }), '38.4%');
+  assert.equal(en.numberText(-0.04, { decimals: 1 }), '0.0');
+  assert.equal(en.numberText(-5), '\u22125');
+  assert.equal(en.numberText(2026), '2026');   // (four digits: no mark unless asked)
+});
+
+test('countUpText: written in the shown language, with its unit; a chosen separator stays', () => {
+  assert.equal(countText({ to: '1245300' }, 1245300, 'fr'), '1\u202f245\u202f300');
+  assert.equal(countText({ to: '1245300', unit: '\u20ac' }, 1245300, 'en'), '\u20ac1,245,300');
+  assert.equal(countText({ to: '1245300', unit: '\u20ac' }, 9500, 'nl'), '\u20ac\u00a09.500');   // (counting to a big number: marks from the start)
+  assert.equal(countText({ to: '38.4', decimals: '1', unit: '%' }, 38.4, 'fr'), '38,4\u202f%');
+  assert.equal(countText({ to: '2026' }, 2026, 'nl'), '2026');
+  // typed in a French deck (before round 175 typing stored the language's marks), shown in English: the English marks
+  const english = shownIn('en', 'fr');
+  assert.equal(english.countUpText({ dataset: { to: '1245300', separator: ' ' } }, 1245300), '1,245,300');
+  assert.equal(english.countUpText({ dataset: { to: '38.4', decimals: '1', decimal: ',' } }, 38.4), '38.4');
+  assert.equal(english.countUpText({ dataset: { to: '12500', separator: '' } }, 12500), '12500');   // (None: a choice)
+  assert.equal(english.countUpText({ dataset: { to: '12500', separator: '.' } }, 12500), '12.500');   // (a mark French does not use: a choice)
 });
 
 /** talkResume with a kept place `place` (saved `ago` ms before now) on a deck of slides a and b. */

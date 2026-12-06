@@ -252,9 +252,9 @@
     followTypedNumbers(target) {
       const own = target.closest('.count-up');
       (own ? [own] : Array.from(target.querySelectorAll('.count-up'))).forEach(number => {
-        const typed = number.textContent, value = parseCountUpValue(typed);
-        if (value === null || typed === countUpText(number, parseFloat(number.dataset.to))) return;   // (not a number yet, or as it was)
-        setCountUpValue(number, value, typed);
+        const typed = number.textContent, parts = splitCountUpTyped(typed);   // (its unit "€", "%" beside the digits)
+        if (!parts || typed === countUpText(number, parseFloat(number.dataset.to))) return;   // (not a number yet, or as it was)
+        setCountUpValue(number, parts.value);
       });
     },
     /** Words typed into `target` of the canvas copy (on the canvas, or through a field of the form view, section 20g; null:

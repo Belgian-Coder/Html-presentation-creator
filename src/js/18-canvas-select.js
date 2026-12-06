@@ -170,7 +170,7 @@
         if (!keep || typed.trim() === was.trim()) return;
         const parts = splitCountUpTyped(typed);
         if (!parts) { showToast(this.badNumberText()); return; }
-        this.change(() => { writeTextItem({ kind: 'number', element: number, typed: parts.number }, parts.value); this.placeCountUpWords(number, parts); });
+        this.change(() => { writeTextItem({ kind: 'number', element: number }, parts.value); this.placeCountUpWords(number, parts); });
       };
       const onKey = event => {
         if (!['Enter', 'Tab', 'Escape'].includes(event.key)) return;
@@ -193,9 +193,12 @@
       selection.removeAllRanges();
       selection.addRange(range);
     },
-    /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them. */
+    /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them;
+        a "%" or a currency sign alone is its data-unit (adoptCountUpUnit), written the way the shown language writes it. */
     placeCountUpWords(number, parts) {
-      const after = parts.after.trim(), before = parts.before.trim();
+      const unit = [parts.after.trim(), parts.before.trim()].find(word => /^[%$\u20ac\u00a3\u00a5]$/.test(word));
+      if (unit) { adoptCountUpUnit(number); number.setAttribute('data-unit', unit); number.textContent = countUpText(number, parseFloat(number.dataset.to)); }
+      const after = parts.after.trim() === unit ? '' : parts.after.trim(), before = parts.before.trim() === unit ? '' : parts.before.trim();
       const unitOnly = node => !!node && /^[^\s\d]{1,5}$/.test(node.textContent.trim());   // ("%", "M", "k", "€": a unit alone, which a typed unit replaces: "1,2 mln", not "1,2 mln%")
       const place = (neighbour, typed, words, side) => {
         if (!words) return;
