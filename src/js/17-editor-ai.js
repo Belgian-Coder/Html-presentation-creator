@@ -220,7 +220,7 @@
       this.sessions = {};
     },
 
-    /* ---- The On-device AI window (Edit › On-device AI › On-device AI…) ---- */
+    /* ---- The On-device AI window (AI › On-device AI…) ---- */
     /** The state of one API in words, and its button (Download, when it can be downloaded). */
     stateHtml(entry, state, language) {
       const share = this.downloads[entry.id];
@@ -309,10 +309,14 @@
       if (task.original) box.querySelector('.ai-original p').textContent = task.original;
       if (instruction) { instruction.value = task.instruction || ''; instruction.placeholder = ui(task.instructionPlaceholder || 'ai.instructionPlaceholder'); }
       grid.whenClosed = () => { this.stop(); return null; };   // (Cancel, Esc or Done: whatever runs stops)
+      let made = false;   // (a result came in: Accept may be used)
+      const canAccept = () => made && !!result.value.trim() && result.value !== (task.original || '');   // (a result like the original changes nothing)
+      const canMake = () => !instruction || !!instruction.value.trim();   // (Make waits for an instruction)
+      again.disabled = !canMake();
       const go = () => {
         this.stop();
         const controller = this.controller = new AbortController();
-        accept.disabled = true; again.disabled = true; stop.hidden = false;
+        made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
         result.value = ''; details.innerHTML = '';
         progress.textContent = ui('ai.working');
         const hooks = {
@@ -321,20 +325,20 @@
           onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
         };
         const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
-        Promise.resolve().then(() => task.make(hooks)).then(made => {
+        Promise.resolve().then(() => task.make(hooks)).then(answer => {
           if (replaced() || controller.signal.aborted) return;
-          const text = typeof made === 'string' ? made : (made && made.text) || '';
+          const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
           result.value = text;
-          details.innerHTML = (made && made.detailsHtml) || '';
+          details.innerHTML = (answer && answer.detailsHtml) || '';
           progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
-          accept.disabled = !text.trim();
+          made = true; accept.disabled = !canAccept();
         }).catch(error => {
           if (replaced()) return;
           progress.textContent = controller.signal.aborted ? ui('ai.stopped') : ui('ai.failed', { reason: (error && error.message) || String(error) });
         }).finally(() => {
           if (replaced()) return;
           this.controller = null;
-          again.disabled = false; stop.hidden = true;
+          again.disabled = !canMake(); stop.hidden = true;
           if (!accept.disabled) accept.focus();
         });
       };
@@ -343,14 +347,18 @@
         if (!what) return;
         if (what.dataset.ai === 'again') go();
         else if (what.dataset.ai === 'stop') this.stop();
-        else if (what.dataset.ai === 'accept' && result.value.trim()) {
+        else if (what.dataset.ai === 'accept' && canAccept()) {
           const text = result.value;
           editor.closeDialog();
           runSafely('ai accept', () => task.accept(text));
         }
       });
-      if (instruction) { setTimeout(() => instruction.focus(), 0); instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); go(); } }); }
-      else go();
+      result.addEventListener('input', () => { accept.disabled = !canAccept(); });
+      if (instruction) {
+        setTimeout(() => instruction.focus(), 0);
+        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !canMake(); });
+        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canMake()) { event.preventDefault(); go(); } });
+      } else go();
     },
     /** Stops what runs (the model stops making text). */
     stop() {

@@ -3,7 +3,8 @@
 //@ where: editor-only
   /* ---- On-device AI in the menus and in Find an action (round 60A) ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API):
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
+     and once the browser has answered, when none of its APIs can run on this device):
      the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
@@ -13,7 +14,12 @@
   COMMANDS.push(['ai-assistant', 'ai.cmdAssistant', '', () => aiAssistant.open()], ['ai-status', 'ai.cmdStatus', '', () => onDeviceAI.openStatus()]);
   const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
     { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
-    { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status']];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
+    { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status'], aiMenuShown];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
+  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer). */
+  function aiMenuShown() {
+    onDeviceAI.refresh(() => editorCommands.drawMenubar());
+    return !!onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState);
+  }
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });

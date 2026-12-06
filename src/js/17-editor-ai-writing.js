@@ -7,7 +7,7 @@
      takeaway, a speaker notes draft; for a picture: alt text; for the deck: a summary slide, a handout summary. Each shows
      its result first (aiPreview: Accept is one undo step, Try again, Cancel). A tool uses its own API (Rewriter, Writer,
      Summarizer, Proofreader) and the Prompt API when that one is missing; it hides when neither works for the language.
-     Found in the Element tab, the right-click menu, Edit › On-device AI and Ctrl+K. Check my slides can proofread every
+     Found in the Element tab, the right-click menu, the AI menu and Ctrl+K. Check my slides can proofread every
      slide (Proofreader, else the Prompt API): each finding with Go and Fix. */
 
   /** Leaf texts of a slide that hold words (not notes, drawings, code or parts a script makes). */
@@ -110,6 +110,15 @@
     if (!startSet) range.selectNodeContents(host);
     else if (last) range.setEnd(last, last.data.length);
     return range;
+  }
+  /** Makes the corrections `items` ({ start, end, to }, places in `host`'s text) from the end backwards, so the places stay right; formatting around them stays. */
+  function aiFixRanges(host, items) {
+    items.slice().sort((a, b) => b.start - a.start).forEach(item => {
+      const range = aiRangeAt(host, item.start, item.end);
+      range.deleteContents();
+      if (item.to) range.insertNode(host.ownerDocument.createTextNode(item.to));
+    });
+    host.normalize();
   }
   /** How many characters of `host`'s text come before (`node`, `offset`). */
   function aiOffsetIn(host, node, offset) {
@@ -245,14 +254,15 @@
       if (id === 'ai-write') {
         Object.assign(task, { instruction: '', multiLine: true, original: original || '' });
         task.make = hooks => {
-          if (!hooks.instruction) throw new Error(ui('ai.needInstruction'));
           if (api === 'writer') return onDeviceAI.run({ api, method: 'write', input: hooks.instruction, want: { tone: 'neutral', length: 'short', context: 'Text for one presentation slide.' }, callOptions: original ? { context: 'The slide now says: ' + original } : {}, onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal }).then(text => aiCleanResult(text));
           const prompt = aiPromptFor('write', { language, instruction: hooks.instruction, slide: editor.selected ? this.slideText(editor.selected) : '' });
           return onDeviceAI.prompt(prompt.system, prompt.user, hooks).then(text => aiCleanResult(text));
         };
         if (!target) task.accept = text => this.insertText(text, name);
       } else if (id === 'ai-proofread') {
-        task.make = hooks => this.proofread(original, api, hooks).then(items => ({ text: aiApplyCorrections(original, items), detailsHtml: this.correctionsHtml(items) }));
+        let found = [];
+        task.make = hooks => this.proofread(original, api, hooks).then(items => { found = items; return { text: aiApplyCorrections(original, items), detailsHtml: this.correctionsHtml(items) }; });
+        task.accept = text => text === aiApplyCorrections(original, found) ? this.correctText(target, found, name) : this.replaceText(target, text, name);   // (changed by hand: the whole text is replaced)
         task.acceptLabel = ui('ai.acceptCorrections');
       } else {
         const how = tool.how, rewrite = this.REWRITES[how];
@@ -281,17 +291,27 @@
       if (!items.length) return '<p class="editor-note">' + escapeHtml(ui('ai.noMistakes')) + '</p>';
       return '<ul>' + items.map(item => '<li><del>' + escapeHtml(item.from) + '</del> → <ins>' + escapeHtml(item.to || '∅') + '</ins>' + (item.explanation ? ' <span>' + escapeHtml(item.explanation) + '</span>' : '') + '</li>').join('') + '</ul>';
     },
+    /** Where the words worked on are now: { host, start, end }, or null (a toast says they are gone). */
+    findTarget(target) {
+      const host = target.host && target.host.isConnected ? target.host : editorCanvas.elementAtPath(target.path);
+      let start = target.start;
+      if (host && host.textContent.slice(start, target.end) !== target.text) start = host.textContent.indexOf(target.text);   // (the slide was drawn again or changed: the words are found again)
+      if (!host || start < 0) { showToast(ui('ai.textGone')); return null; }
+      return { host, start, end: start + target.text.length };
+    },
+    /** Makes Proofread's corrections each in its own place (one undo step): bold, links and other formatting stay. */
+    correctText(target, items, label) {
+      const found = this.findTarget(target);
+      if (!found) return;
+      editor.nextLabel = ui('ai.history', { tool: label });
+      try { editorCanvas.change(() => aiFixRanges(found.host, items.map(item => Object.assign({}, item, { start: item.start + found.start, end: item.end + found.start })))); } finally { editor.nextLabel = null; }
+    },
     /** Puts `text` in place of the words worked on (one undo step); its formatting outside those words stays. */
     replaceText(target, text, label) {
       if (!target) return;
-      let host = target.host && target.host.isConnected ? target.host : editorCanvas.elementAtPath(target.path);
-      if (!host) { showToast(ui('ai.textGone')); return; }
-      let { start, end } = target;
-      if (host.textContent.slice(start, end) !== target.text) {   // (the slide was drawn again or changed: the words are found again)
-        const at = host.textContent.indexOf(target.text);
-        if (at < 0) { showToast(ui('ai.textGone')); return; }
-        start = at; end = at + target.text.length;
-      }
+      const found = this.findTarget(target);
+      if (!found) return;
+      const { host, start, end } = found;
       const words = host.matches('li, h1, h2, h3, h4, h5, h6, td, th, .label') ? text.replace(/\s*\n\s*/g, ' ') : text;
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
@@ -494,13 +514,7 @@
         editor.edit(() => {
           const byText = new Map();
           chosen.forEach(item => { if (!byText.has(item.element)) byText.set(item.element, []); byText.get(item.element).push(item); });
-          Array.from(byText.values()).forEach(list => list.sort((a, b) => b.start - a.start).forEach(item => {   // (from the end of each text: the places stay right)
-            const range = aiRangeAt(item.element, item.start, item.end);
-            range.deleteContents();
-            if (item.to) range.insertNode(item.element.ownerDocument.createTextNode(item.to));
-            item.element.normalize();
-            editor.changedNodes.add(item.scene);
-          }));
+          byText.forEach((list, element) => { aiFixRanges(element, list); editor.changedNodes.add(list[0].scene); });
         });
       } finally { editor.nextLabel = null; }
       proof.items = proof.items.filter(item => !chosen.includes(item) && item.element.isConnected && !chosen.some(done => done.element === item.element));   // (other findings in a changed text: their places moved, check again)
