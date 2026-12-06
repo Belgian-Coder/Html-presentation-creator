@@ -1,5 +1,5 @@
 //@ Section 20c: COMMANDS table, MENUS, SEARCH_WORDS, COMMAND_WORDS, MENU_OF.
-//@ uses: editor, editorCommands, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow (from 17-editor-core, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 07-components-media, 19c-blocks, 09-controls-modal, 07-components-agenda-morph)
+//@ uses: editor, editorCommands, designIdeas, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow (from 17-editor-core, 17-editor-design-ideas, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 07-components-media, 19c-blocks, 09-controls-modal, 07-components-agenda-morph)
 //@ where: editor-only
   /* ===========================================================================
      20c. EDITOR COMMANDS: find any action, the bar over the selection, number
@@ -123,6 +123,7 @@
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
     ['change-layout', 'cmd.changeLayout', '', { action: 'change-layout' }],
+    ['design-ideas', 'cmd.designIdeas', '', () => designIdeas.toggle()],   // the Design ideas panel (17-editor-design-ideas)
     ['transition-all', 'cmd.transitionAll', '', { action: 'transition-all' }],
     // (found missing in a findability test: a break timer, guides and the check had no command of their own)
     ['insert-break', 'cmd.insertBreak', '', { insert: 'break' }],
@@ -256,7 +257,7 @@
     'add-slide': 'new slide page', 'outline-slides': 'outline markdown paste text bullets import many slides', 'duplicate-slide': 'copy slide', 'delete-slide': 'remove slide', 'slide-up': 'move slide earlier reorder', 'slide-down': 'move slide later reorder',
     'insert-image': 'picture photo logo screenshot', 'insert-video': 'movie film clip', 'insert-sound': 'audio music sound mp3 voice voiceover background music song', 'insert-list': 'bullet points bullets', 'insert-textbox': 'text box write type',
     'insert-chart': 'graph diagram bars', 'insert-table': 'rows columns cells', 'play': 'present presentation slideshow start show run',
-    'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
+    'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'design-ideas': 'designer design ideas suggestions looks layouts my words make it look good', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
     'slide-advance': 'auto advance automatic next by itself timer seconds kiosk autoplay auto play loop repeat forever slideshow unattended', 'slide-skip': 'hide hidden skip slide', 'slide-background': 'background picture image wallpaper photo',
     'line-up-top': 'align top side by side', 'line-up-centre': 'center centre horizontally middle of the slide', 'line-up-middle': 'center centre vertically middle of the slide',
     'copy-style': 'format painter copy format formatting look', 'paste-style': 'format painter paste format formatting look', 'lock': 'lock freeze fix in place pin',

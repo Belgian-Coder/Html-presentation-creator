@@ -1,6 +1,6 @@
 //@ Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
+//@ uses: editor, designIdeas, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes (from 17-editor-core, 17-editor-design-ideas, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
 //@ where: editor-only
     /* ---- Add a slide: a template, or an empty slide ---- */
     /** An empty slide (a small label and a title), its words in the deck's language (the SAMPLE WORDS block). */
@@ -342,7 +342,7 @@
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
-    renderPanel() { this.redrawParts.delete('panel'); inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
+    renderPanel() { this.redrawParts.delete('panel'); inEnglish(() => this.drawPanel()); designIdeas.followSoon(); },   // (the editor is English, also in a Dutch or French deck)
     /** Draws the open tab of the panel (renderPanel calls it in English). */
     drawPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
