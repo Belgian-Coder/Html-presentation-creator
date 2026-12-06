@@ -10,7 +10,7 @@ export const jsParts = readdirSync(JS).filter(name => name.endsWith('.js')).sort
 
 /** The chart number helpers that every chart test loads (a test adds the helpers it needs on top). */
 export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'numberLanguage', 'percentText', 'chartTypedGroup', 'chartGroupMark', 'chartNumberText', 'formatChartNumber',
-  'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText'];
+  'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'moneyText', 'chartAmountText', 'chartAmount', 'chartExactStep', 'chartTargetText'];
 
 /** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
     `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */

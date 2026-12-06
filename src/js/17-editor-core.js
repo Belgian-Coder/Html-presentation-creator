@@ -370,6 +370,7 @@
       return {
         children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
         title: this.model.title,
+        titleTranslations: (this.model.querySelector('title') || this.model.createElement('title')).getAttributeNames().map(name => [name, this.model.querySelector('title').getAttribute(name)]),   // (data-tr-<code> of the deck's title)
         lang: this.model.documentElement.getAttribute('lang'),   // the language of the slides
         deckAttributes: UNDO_DECK_ATTRIBUTES.map(name => deckElement.getAttribute(name)),
         blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
@@ -384,6 +385,9 @@
     restore(snapshot) {
       this.modelStage().innerHTML = snapshot.children.join('');
       this.model.title = snapshot.title;
+      const title = this.model.querySelector('title');   // (made by the line above when the file had none)
+      title.getAttributeNames().forEach(name => title.removeAttribute(name));
+      snapshot.titleTranslations.forEach(([name, value]) => title.setAttribute(name, value));
       if (snapshot.lang) this.model.documentElement.setAttribute('lang', snapshot.lang); else if (snapshot.lang === null) this.model.documentElement.removeAttribute('lang');
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });

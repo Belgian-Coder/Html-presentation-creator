@@ -236,7 +236,8 @@
       }
       paintCaption(bar, text, lang, lines, only || '');
       bar.classList.toggle('is-shown', !!text);
+      stage.classList.toggle('has-captions', !!text);   // (the slide makes room for the bar: css review-narrated)
       clearTimeout(this.hideTimer);
-      if (text && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+      if (text && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); stage.classList.remove('has-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
     },
   };

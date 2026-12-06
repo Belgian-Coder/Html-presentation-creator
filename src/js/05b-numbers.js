@@ -50,6 +50,23 @@
     }
     return number + percentText.gap + '%';
   }
+  /** An amount of money written the way the slides' language writes it: "€12,480.50" and "€5k" in English, "€ 12.480,50" in Dutch, "12 480,50 €" and "5 k€" in French
+      (where the sign goes and the space beside it, as Intl writes euros); a text without one currency sign stays as it is. */
+  function moneyText(text) {
+    const found = /^([-\u2212]?)([$\u20ac\u00a3\u00a5]?)[\s\u00a0\u202f]*([^$\u20ac\u00a3\u00a5]*\d[^$\u20ac\u00a3\u00a5]*?)[\s\u00a0\u202f]*([$\u20ac\u00a3\u00a5]?)$/.exec(String(text));
+    if (!found || !found[2] === !found[4]) return text;
+    const lang = numberLanguage(), [, minus, pre, body, post] = found, sign = pre || post;
+    if (moneyText.lang !== lang) {
+      let shown = '\u20ac1';
+      try { shown = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(1); } catch (error) { /* an unknown language: as English */ }
+      moneyText.lang = lang;
+      moneyText.after = shown.indexOf('\u20ac') > shown.search(/\d/);
+      moneyText.gap = /\u20ac[\s\u00a0\u202f]\d|\d[\s\u00a0\u202f]\u20ac/.test(shown);
+    }
+    if (!moneyText.after) return minus + sign + (moneyText.gap ? '\u00a0' : '') + body.replace(/(\d)[\s\u00a0\u202f](k|K|M|bn)$/, '$1$2');
+    const scaled = /^(.*\d)[\s\u00a0\u202f]?(k|K|M|Md|bn)$/.exec(body);   // ("5 k€": the sign right after the short word)
+    return minus + (scaled ? scaled[1] + '\u00a0' + scaled[2] + sign : body + (moneyText.gap ? '\u202f' : '') + sign);
+  }
   /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). A minus is - or any of
       the dashes people type for it (hyphens, figure dash, en dash U+2013, minus sign U+2212, small and full-width minus; not the em dash, a separator). */
   function parseWrittenNumber(text) {

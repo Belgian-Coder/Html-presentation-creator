@@ -36,3 +36,10 @@ test('layout search: an English word keeps only its own meaning', () => {
   assert.deepEqual([...finder.alternatives('chart')], ['chart']);
   assert.deepEqual([...finder.alternatives('team')], ['team']);
 });
+
+test('layout search: Dutch and French words for pictures, quizzes, exercises and breaks find layouts', () => {
+  for (const word of ['foto', 'beeld', 'meerkeuze', 'meerkeuzevraag', 'oefening', 'pauze', 'opdracht', 'staafdiagram', 'photo', 'image', 'exercice', 'pause', 'consigne', 'histogramme'])
+    assert.ok(found(word).length > 0, word + ' finds nothing');
+  assert.ok(found('meerkeuzevraag').some(name => found('quiz').includes(name)));
+  assert.ok(found('pauze').some(name => found('break').includes(name)));
+});

@@ -1,5 +1,5 @@
 //@ Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures.
-//@ uses: writtenDecimalSign, parseWrittenNumber, percentText, chartUnits, chartAmount, documentDecimalMark, numberLanguage (from 05b-numbers, 07-components-charts-2)
+//@ uses: writtenDecimalSign, moneyText, parseWrittenNumber, percentText, chartUnits, chartAmount, documentDecimalMark, numberLanguage (from 05b-numbers, 07-components-charts-2)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS
@@ -87,8 +87,8 @@
     const best = Math.max(0, ...counts);
     return { total, best, lengths: counts.map(count => (best ? count / best : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
-  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
-  function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
+  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"; money as the language writes it). */
+  function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return moneyText(unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit)); }   // (data-unit="%": "25 %" in French)
   /** A value label in the word of its axis: a number counted in k, k€ or M (in its cell or by data-unit) under an axis that steps up to a bigger word (`top`, the axis' highest number) is written in that word, two decimals at most ("1,2 mln." under "1 mln.", never "1.200k"); else chartShown. */
   function chartAxisWord(row, unit, top) {
     const post = chartUnits(row.valueText).post, scaled = chartUnitScale(post) || /^\s?(k|K|M|bn)$/.test(post) || (!post.trim() && (chartUnitScale(unit) || /^\s?(k|K|M|bn)$/.test(unit || '')));

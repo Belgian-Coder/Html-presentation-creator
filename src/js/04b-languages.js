@@ -67,9 +67,10 @@
       const value = element.getAttribute('data-tr-' + code);
       return value ? value : null;
     },
-    /** What an element shows of its kind: a slide its title, a picture its alt text, anything else its inner HTML. */
+    /** What an element shows of its kind: a slide its title, a picture its alt text, the page's <title> its text, anything else its inner HTML. */
     readUnit(element) {
       if (element.matches('section.scene')) return element.getAttribute('data-title') || '';
+      if (element.tagName === 'TITLE') return element.textContent;
       if (element.tagName === 'IMG') return element.getAttribute('alt') || '';
       if (element.matches('td[data-note]')) return element.getAttribute('data-note');
       return element.innerHTML;
@@ -77,6 +78,7 @@
     /** Puts `value` where readUnit reads it. */
     writeUnit(element, value) {
       if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }
+      if (element.tagName === 'TITLE') { element.textContent = value; return; }
       if (element.tagName === 'IMG') { element.setAttribute('alt', value); return; }
       if (element.matches('td[data-note]')) { element.setAttribute('data-note', value); return; }
       element.innerHTML = value;
@@ -140,6 +142,7 @@
       this.code = code;
       if (!code) return;
       this.showIn(stage, code, true);
+      this.showIn(document.head, code);   // (the deck's title in the browser tab)
       this.narrated = new Set(this.showNarration(stage, code));
       root.setAttribute('lang', code);
       // mixed languages: the slides stay in the original language, each translated part says its own (showIn),

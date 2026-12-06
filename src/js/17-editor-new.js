@@ -259,6 +259,11 @@
       const row = (before && words[before + '|' + key]) || words[key];
       return Array.isArray(row) && typeof row[at] === 'string' ? row[at] : null;
     },
+    /** The names of the + Slide layouts, lower case, in English and in the slide language `code` (what a new slide is called before its heading is typed). */
+    layoutNames(code) {
+      const names = this.templateScenes().map(template => (template.getAttribute('data-title') || '').replace(/^Template: /, '').trim()).map(name => name.charAt(0).toUpperCase() + name.slice(1));   // (as a new slide is named: 17-editor-slides)
+      return names.concat(names.map(name => this.sampleWord(name, code)).filter(Boolean)).map(name => name.toLowerCase());
+    },
     /** Every text of `root` (a slide made from a layout or a starter) that is an English sample text is written in the slide language `code` (its spaces kept). */
     translateSamples(root, code) {
       if (!root || this.sampleWords().languages.indexOf(String(code || '').split('-')[0]) < 0) return;
@@ -327,6 +332,7 @@
           this.useStarterLang(this.model);
           this.model.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
           this.model.title = this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
+          this.model.querySelector('title').getAttributeNames().forEach(name => this.model.querySelector('title').removeAttribute(name));   // (and so do its translations)
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }

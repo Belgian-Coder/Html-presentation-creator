@@ -19,12 +19,12 @@
     },
 
     /* ---- Languages: add and remove ---- */
-    /** The language code for a code or a name typed ("nl", "pt_BR", "German", "Deutsch"); checked by the caller. */
+    /** The language code for a code or a name typed ("nl", "pt_BR", "German", "Deutsch", and in the deck's or the browser's language "Frans", "Néerlandais"); checked by the caller. */
     codeOf(codeText) {
       const code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
       if (deckLanguages.PATTERN.test(code)) return code;
-      const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
-      return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
+      const namers = typeof Intl === 'object' && Intl.DisplayNames ? ['en', this.originalCode(), ...(navigator.languages || [])].map(lang => { try { return new Intl.DisplayNames([lang], { type: 'language' }); } catch (error) { return null; } }).filter(Boolean) : [];
+      return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || namers.some(namer => (namer.of(known) || '').toLowerCase() === code)) || code;
     },
     /** Adds a language to the deck (one undo step); false when the code is wrong or already there. */
     addLanguage(codeText, nameText) {
