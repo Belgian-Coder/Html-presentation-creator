@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
+//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -48,10 +48,10 @@
     canRunLocally() { const Recognition = this.Recognition(); return !!Recognition && typeof Recognition.available === 'function' && 'processLocally' in Recognition.prototype; },
     saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
     save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
-    /** The language the captions listen for (saved in this browser, else the first of CONFIG.captions.languages). */
+    /** The language the captions listen for: saved in this browser, else the one of CONFIG.captions.languages that the slides are written in (<html lang>), else the first. */
     language() {
       const saved = this.saved();
-      return typeof saved.language === 'string' ? saved.language : CONFIG.captions.languages[0].code;
+      return typeof saved.language === 'string' ? saved.language : captionDefaultLanguage(CONFIG.captions.languages, document.documentElement.lang);
     },
     languageName() { return (CONFIG.captions.languages.find(entry => entry.code === this.language()) || { label: this.language() }).label; },
     /** Keeps the chosen language, checks it on this computer and restarts the captions when they are on. */

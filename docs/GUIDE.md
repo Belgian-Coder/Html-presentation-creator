@@ -120,12 +120,14 @@ What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom**,
 
 | In Connect | What it does |
 |---|---|
-| Screens…, Window for screen sharing… | Choose the screen of each window. A window with only the slide, for Teams or Zoom |
-| Open audience window, Second audience window… | Open the audience window. Another language for a second screen |
-| Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay… | The extra windows below (left out on a phone or small tablet). **On** marks the open ones |
-| Phone as remote…, Devices… | Pair a phone. Stream Deck and Logitech Spotlight |
+| Screens, Window for screen sharing | Choose the screen of each window. A window with only the slide, for Teams or Zoom (left out on a touch screen) |
+| Audience window | Open the audience window. The button says **Show** when it is already open |
+| More windows | A closed group: second audience window, confidence monitor, teleprompter, reading view, operator window, broadcast overlay (left out on a phone or small tablet). **On** marks the open ones |
+| Phone as remote, Clicker, Devices | Pair a phone. Teach the page your clicker's buttons. Stream Deck and Logitech Spotlight |
 | Microphone | The microphone for captions and recordings, with a test |
 | Tech check | The last step: a pass or fail test before the talk |
+
+When a dialog opened from Connect closes, you are back in Connect. Closing Connect takes you back to where you opened it.
 
 The row of small dots under the next cue checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
 
@@ -162,7 +164,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 **Event log.** *More › Log* lists what happened: each slide you reached, the hold, the black screen, timer pauses and captions on or off, with clock time and time elapsed. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
-**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Devices and screens*) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet, with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
+**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Devices and screens*) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet (both caption steps say *Live captions are off* while they are off), with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
 
 **Time recovery.** When the talk runs late and chapters ahead are marked *can be left out*, a box under the next cue says how far behind you are and which chapters would win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
 

@@ -59,6 +59,7 @@
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
 .speech-row .settings-note, .speech-row h4 { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
 .speech-row h4 { margin-top: 10px; }   /* (Read aloud and voice, in the Speech card) */
+.speech-row .theme-choice, .speech-row .theme-choice select { min-width: 0; max-width: 100%; }   /* (a long voice name never scrolls the card sideways on a phone) */
 .settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }

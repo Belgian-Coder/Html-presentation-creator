@@ -88,8 +88,8 @@
   };
 
 
-  /** A keyboard shortcut in brackets, such as " (Esc)" or " (Ctrl+Z)": dropped on a screen without keys. */
-  const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
+  /** A keyboard shortcut in brackets, such as " (Esc)", " (Ctrl+Z)" or the French " (Échap)", " (Maj+H)": dropped on a screen without keys. */
+  const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Échap|Suppr|Maj|Entrée|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {

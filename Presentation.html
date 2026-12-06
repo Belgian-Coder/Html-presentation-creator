@@ -4324,7 +4324,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .second-none[hidden], .second-form[hidden], .second-listing[hidden] { display: none; }
 .second-form { display: grid; gap: 10px; }
 .second-field { display: flex; align-items: center; gap: 10px; }
-.second-field select { flex: 1; font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.second-field select, .connect-mic .mic-select { flex: 1; font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .second-layouts { display: grid; gap: 4px; margin: 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); }
 .second-layouts legend { padding: 0 6px; font-size: .85rem; color: var(--color-text-muted); }
 .second-layouts label { display: flex; align-items: center; gap: 8px; }
@@ -4348,7 +4348,18 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .connect-on { flex: none; font-size: .8rem; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); }
 .connect-on[hidden] { display: none; }
 .connect-hub li.is-on { border-color: var(--color-accent); }
-.connect-mic .mic-picker { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.connect-mic .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the heading says Microphone: the label stays for screen readers only, as .sr-only) */
+.connect-mic .mic-select { max-width: 100%; min-width: 0; }
+.connect-mic .mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
+.connect-group[hidden] { display: none; }
+.connect-more > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: 1rem; padding: 2px 0; list-style: none; }   /* More windows: a closed group, with a heading that looks like the others */
+.connect-more > summary::-webkit-details-marker { display: none; }
+.connect-more > summary::before { content: ""; width: .5em; height: .5em; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .15s; }
+.connect-more[open] > summary::before { rotate: 45deg; }
+.connect-more > summary:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; border-radius: 6px; }
+.connect-more[open] > summary { margin-bottom: 6px; }
+.connect-more .connect-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each) */
 /* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
 .presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
@@ -4714,6 +4725,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
 .speech-row .settings-note, .speech-row h4 { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
 .speech-row h4 { margin-top: 10px; }   /* (Read aloud and voice, in the Speech card) */
+.speech-row .theme-choice, .speech-row .theme-choice select { min-width: 0; max-width: 100%; }   /* (a long voice name never scrolls the card sideways on a phone) */
 .settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
@@ -11120,7 +11132,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "captions.notice.localFailed": "Captions on this computer failed: they go on through the internet.",
   "captions.notice.downloadFailed": "{language} could not be downloaded for offline use. Check the connection and try again.",
   "captions.translate.available": "On this computer (already downloaded).",
-  "captions.translate.downloadable": "Downloads once when you tick it.",
+  "captions.translate.downloadable": "Downloads once when you turn it on.",
   "captions.translate.downloading": "Downloading… {percent}%",
   "captions.translate.ready": "{language} translation is ready on this computer.",
   "captions.translate.failed": "The {language} translation could not be prepared.",
@@ -11433,7 +11445,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "recover.logSkip": "Left out for this run: {what}",
   "recover.logPutBack": "Left-out slides put back",
   "tech.button": "Tech check",
-  "tech.tooltip": "Test the clicker, the audience window, sound, captions and the projector size",
+  "tech.tooltip": "Test the clicker, the audience window, sound, the microphone, captions, devices and the projector size",
   "tech.heading": "Tech check",
   "tech.settingsNote": "A short test before the talk: your clicker, the audience window, a cue to it and back, sound, caption place and the projector window. It shows what passed and where it failed.",
   "tech.open": "Open the tech check…",
@@ -11641,12 +11653,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "connect.title": "Connect",
   "connect.note": "Everything that links your talk to the room, in one place. Finish with the Tech check.",
   "connect.settingsNote": "Screens, the window for screen sharing, the audience and extra windows, phone as remote, devices and the microphone in one window, with the Tech check as the last step.",
-  "connect.screensHeading": "Screens",
+  "connect.screensHeading": "Screens and sharing",
   "connect.windowsHeading": "Audience and extra windows",
   "connect.devicesHeading": "Remote and devices",
   "connect.checkHeading": "Last step: test it all",
   "connect.go": "Open",
   "connect.isOn": "On",
+  "connect.show": "Show",
+  "connect.moreWindows": "More windows",
+  "connect.clickerNote": "Teach the page the buttons of your clicker",
+  "connect.more.second": "In another language, or two side by side",
+  "connect.more.confidence": "For the stage: next slide, time, messages",
+  "connect.more.prompter": "What you say now, in very large type",
+  "connect.more.reading": "The slide as large text, with live captions",
+  "connect.more.operator": "Stand by and Go for sound, lights or a demo",
+  "connect.more.overlay": "Lower thirds for a stream or a recording",
+  "tech.captionsOff": "Live captions are off.",
+  "cmd.connect": "Connect…",
   "settings.calmHeading": "Calm motion",
   "settings.calmNote": "Stops the decorative movement that never ends (floating, drifting, glowing, flowing colours). Things still appear one after the other.",
   "settings.calmOn": "Calm motion",
@@ -15979,7 +16002,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.notice.localFailed": "Ondertitels op deze computer lukten niet: ze gaan door via internet.",
 "captions.notice.downloadFailed": "{language} kon niet gedownload worden voor offline gebruik. Controleer de verbinding en probeer opnieuw.",
 "captions.translate.available": "Op deze computer (al gedownload).",
-"captions.translate.downloadable": "Wordt één keer gedownload als je het aanvinkt.",
+"captions.translate.downloadable": "Zet je het aan, dan wordt het één keer gedownload.",
 "captions.translate.downloading": "Downloaden… {percent}%",
 "captions.translate.ready": "Vertaling naar het {language} staat klaar op deze computer.",
 "captions.translate.failed": "De vertaling naar het {language} kon niet klaargezet worden.",
@@ -16137,9 +16160,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "speech.rateValue": "{percent}%",
 "speech.test": "Test de stem",
 "speech.voiceAuto": "Automatisch ({name})",
-"speech.onDevice": "op dit toestel",
+"speech.onDevice": "op dit apparaat",
 "speech.online": "online (internet nodig)",
-"speech.voicesCount": "{language}: {local} stemmen op dit toestel, {online} online. Een stem op dit toestel werkt ook offline.",
+"speech.voicesCount": "{language}: {local} stemmen op dit apparaat, {online} online. Een stem op dit apparaat werkt ook offline.",
 "speech.noVoice": "Deze browser heeft geen stem voor {language}. Voeg er een toe in de spraakinstellingen van je systeem.",
 "speech.testSentence": "Zo klinkt de stem.",
 "speech.unsupported": "Deze browser kan niet voorlezen.",
@@ -16711,7 +16734,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "recover.toast": "{count} weggelaten voor deze keer ({time} terug). Volgende: {cue}",
 "rehearse.always": "Elke run opnemen in de presentatorweergave",
 "rehearse.askNo": "Niet nu",
-"rehearse.askText": "Je runs opnemen om ze met je planning te vergelijken? Ze blijven op dit toestel.",
+"rehearse.askText": "Je runs opnemen om ze met je planning te vergelijken? Ze blijven op dit apparaat.",
 "rehearse.askYes": "Ja, opnemen",
 "rehearse.button": "Oefenen",
 "rehearse.buttonTooltip": "Neemt deze run op met de tijd per dia en per klik, om te vergelijken met je planning (Instellingen › Repetities)",
@@ -16850,7 +16873,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.button": "Techniekcheck",
 "tech.captionSample": "Zo ziet een ondertitel eruit: korte regels, leesbaar tot achteraan.",
 "tech.captionsAsk": "Ondertitels zouden op deze dia {where} staan. Klopt dat?",
-"tech.captionsFail": "De plaats van de ondertitels klopt niet. Kies de video of het geluid en stel zijn Captions place in (tabblad Element).",
+"tech.captionsFail": "De plaats van de ondertitels klopt niet. Kies de video of het geluid en stel de plaats van de ondertitels in (tabblad Element).",
 "tech.captionsNo": "Klopt niet",
 "tech.captionsPass": "Ondertitels staan {where}.",
 "tech.captionsYes": "Ziet er goed uit",
@@ -16898,7 +16921,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.step.sound": "Geluid",
 "tech.summary": "{passed} van {total} geslaagd.",
 "tech.title": "Techniekcheck",
-"tech.tooltip": "Test de clicker, het publieksvenster, geluid, ondertitels en de grootte van de projector",
+"tech.tooltip": "Test de clicker, het publieksvenster, geluid, microfoon, ondertitels, apparaten en de grootte van de projector",
 "tech.where.below": "onder de afbeelding",
 "tech.where.bottom": "onderaan",
 "tech.where.top": "bovenaan",
@@ -16981,15 +17004,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "overlay.windowTitle": "Uitzendoverlay",
 "prompter.windowTitle": "Teleprompter",
 "remote.heading": "Telefoon als afstandsbediening",
-"remote.settingsNote": "Bedien je presentatie vanaf je telefoon via het lokale wifi, zonder server: Volgende en Vorige, de titel van de dia, de volgende dia, de klok, je notities, zwart scherm en een aanwijzer. Beide toestellen hebben dit bestand en hetzelfde netwerk nodig.",
+"remote.settingsNote": "Bedien je presentatie vanaf je telefoon via het lokale wifi, zonder server: Volgende en Vorige, de titel van de dia, de volgende dia, de klok, je notities, zwart scherm en een aanwijzer. Beide apparaten hebben dit bestand en hetzelfde netwerk nodig.",
 "remote.open": "Een telefoon koppelen…",
-"remote.beRemote": "Dit toestel als afstandsbediening gebruiken",
+"remote.beRemote": "Dit apparaat als afstandsbediening gebruiken",
 "remote.button": "Telefoon als afstandsbediening…",
 "remote.tooltip": "Koppel je telefoon met een QR-code en gebruik hem als afstandsbediening",
 "remote.title": "Telefoon als afstandsbediening",
 "remote.step1": "1. Scan dit met de telefoon",
 "remote.howLink": "Richt de camera van de telefoon op de code en open de link. Er wisselen meerdere codes af: scan ze allemaal.",
-"remote.howFile": "Open op de telefoon je kopie van dit bestand, dan Instellingen › Telefoon als afstandsbediening › Dit toestel als afstandsbediening gebruiken, en scan daar de code.",
+"remote.howFile": "Open op de telefoon je kopie van dit bestand, dan Instellingen › Telefoon als afstandsbediening › Dit apparaat als afstandsbediening gebruiken, en scan daar de code.",
 "remote.previousCode": "Vorige code",
 "remote.nextCode": "Volgende code",
 "remote.codeLabel": "Koppelcode {number} van {count}",
@@ -17003,7 +17026,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.connect": "Verbinden",
 "remote.newCode": "Nieuwe code",
 "remote.disconnect": "De telefoon loskoppelen",
-"remote.limits": "Werkt alleen op hetzelfde wifi. Gast- en bedrijfsnetwerken blokkeren vaak verkeer tussen toestellen: deel dan de hotspot van de telefoon met de laptop.",
+"remote.limits": "Werkt alleen op hetzelfde wifi. Gast- en bedrijfsnetwerken blokkeren vaak verkeer tussen apparaten: deel dan de hotspot van de telefoon met de laptop.",
 "remote.making": "De koppelcode wordt gemaakt…",
 "remote.scanOne": "Wachten op de telefoon: scan de code.",
 "remote.scanSeveral": "Wachten op de telefoon: scan alle {count} codes (ze wisselen af).",
@@ -17014,7 +17037,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.disconnected": "De telefoon is losgekoppeld. Druk op Nieuwe code om opnieuw te koppelen.",
 "remote.lost": "De verbinding met de telefoon is weg. Druk op Nieuwe code en scan hem opnieuw met de telefoon.",
 "remote.lostToast": "Telefoon als afstandsbediening losgekoppeld: koppel opnieuw in Instellingen › Telefoon als afstandsbediening",
-"remote.unstable": "De verbinding is onstabiel: houd beide toestellen op het wifi.",
+"remote.unstable": "De verbinding is onstabiel: houd beide apparaten op het wifi.",
 "remote.noRoute": "De telefoon en deze computer bereiken elkaar niet. Beide moeten op hetzelfde wifi zitten; gast- en bedrijfsnetwerken blokkeren dit vaak. Probeer de hotspot van de telefoon, dan Nieuwe code.",
 "remote.noNetwork": "Deze computer heeft geen netwerkadres om aan te bieden. Maak verbinding met het wifi en druk dan op Nieuwe code.",
 "remote.noWebrtc": "Deze browser kan geen rechtstreekse verbinding maken (WebRTC). Gebruik Chrome, Edge of Safari.",
@@ -17034,12 +17057,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "connect.title": "Verbinden",
 "connect.note": "Alles wat je presentatie met de zaal verbindt, op één plek. Sluit af met de techniekcheck.",
 "connect.settingsNote": "Schermen, het venster om te delen, het publieksvenster en extra vensters, telefoon als afstandsbediening, apparaten en de microfoon in één venster, met de techniekcheck als laatste stap.",
-"connect.screensHeading": "Schermen",
+"connect.screensHeading": "Schermen en delen",
 "connect.windowsHeading": "Publieksvenster en extra vensters",
 "connect.devicesHeading": "Afstandsbediening en apparaten",
 "connect.checkHeading": "Laatste stap: alles testen",
 "connect.go": "Openen",
 "connect.isOn": "Aan",
+"connect.show": "Tonen",
+"connect.moreWindows": "Meer vensters",
+"connect.clickerNote": "Leer de pagina de knoppen van je clicker",
+"connect.more.second": "In een andere taal, of twee naast elkaar",
+"connect.more.confidence": "Voor het podium: volgende dia, tijd, berichten",
+"connect.more.prompter": "Wat je nu zegt, in heel grote letters",
+"connect.more.reading": "De dia als grote tekst, met live ondertitels",
+"connect.more.operator": "Stand-by en Go voor geluid, licht of een demo",
+"connect.more.overlay": "Naambalken voor een stream of opname",
+"tech.captionsOff": "Live ondertitels staan uit.",
 "remote.scanLaptop": "De code van de laptop scannen",
 "remote.phoneNoScanner": "Deze browser kan in de pagina geen QR-codes lezen. Scan de code met de camera-app, kopieer de tekst en plak die hieronder.",
 "remote.pasteLabel": "Of plak de code van de laptop",
@@ -17067,28 +17100,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.lostHint": "Herladen of een vergrendeld scherm verbreekt de verbinding.",
 "remote.pairAgain": "Opnieuw koppelen",
 "tech.step.microphone": "Microfoon",
-"tech.step.devices": "Toestellen",
-"devices.button": "Toestellen…",
+"tech.step.devices": "Apparaten",
+"devices.button": "Apparaten…",
 "devices.tooltip": "Stream Deck en Logitech Spotlight: verbinden, testen en kiezen wat de knoppen doen",
 "devices.heading": "Stream Deck en Logitech Spotlight",
-"devices.note": "Chrome of Edge op een computer. Verbinden vraagt het de browser één keer per toestel. Gewoon Volgende en Vorige van een Spotlight werken zonder dit als toetsen. Geen software van Logitech of Elgato nodig: sluit die als ze draait.",
-"devices.notSupported": "Deze browser kan niet met toestellen praten (WebHID). Gebruik Chrome of Edge op een computer.",
-"devices.notHere": "Toestellen werken in het venster waaruit je presenteert, niet in het publieksvenster.",
-"devices.none": "Geen toestel verbonden.",
-"devices.connect": "Een toestel verbinden…",
-"devices.diagnostics": "Diagnose van de toestellen",
-"devices.diagnosticsNote": "Wat de toestellen sturen en wat er gevonden is (functies, firmware). Kopieer het en stuur het mee met een vraag.",
+"devices.note": "Chrome of Edge op een computer. Verbinden vraagt het de browser één keer per apparaat. Gewoon Volgende en Vorige van een Spotlight werken zonder dit als toetsen. Geen software van Logitech of Elgato nodig: sluit die als ze draait.",
+"devices.notSupported": "Deze browser kan niet met apparaten praten (WebHID). Gebruik Chrome of Edge op een computer.",
+"devices.notHere": "Apparaten werken in het venster waaruit je presenteert, niet in het publieksvenster.",
+"devices.none": "Geen apparaat verbonden.",
+"devices.connect": "Een apparaat verbinden…",
+"devices.diagnostics": "Diagnose van de apparaten",
+"devices.diagnosticsNote": "Wat de apparaten sturen en wat er gevonden is (functies, firmware). Kopieer het en stuur het mee met een vraag.",
 "devices.logCopy": "Kopiëren",
 "devices.logClear": "Wissen",
-"devices.logEmpty": "Nog niets. Verbind een toestel of druk op de knoppen.",
-"devices.logCopied": "Toestellenlog gekopieerd.",
+"devices.logEmpty": "Nog niets. Verbind een apparaat of druk op de knoppen.",
+"devices.logCopied": "Apparatenlog gekopieerd.",
 "devices.logCopyFailed": "De log kon niet gekopieerd worden. Selecteer de tekst en kopieer hem zelf.",
 "devices.forget": "Vergeten",
 "devices.opening": "openen…",
 "devices.ready": "klaar",
-"devices.openFailed": "kon niet openen (sluit de app van de fabrikant en sluit het toestel opnieuw aan)",
+"devices.openFailed": "kon niet openen (sluit de app van de fabrikant en sluit het apparaat opnieuw aan)",
 "devices.modelUnknown": "dit model wordt niet ondersteund",
-"devices.hidppNone": "geen antwoord (druk op een knop om hem te wekken en verbind opnieuw)",
+"devices.hidppNone": "geen antwoord (druk op een knop om het te wekken en verbind opnieuw)",
 "devices.key": "Toets {number}",
 "devices.motion": "beweging {dx}, {dy}",
 "devices.brightness": "Helderheid",
@@ -17121,11 +17154,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "devices.patternLong": "Lang",
 "devices.patternDouble": "Dubbel",
 "devices.hapticTest": "Trilling testen",
-"devices.hapticNone": "Geen trilling: het toestel meldt de presentatiefunctie (0x1A00) niet.",
-"devices.hapticUnknown": "Dit toestel heeft een trilfunctie (0x19B0) waarvan de opdrachten nog niet bekend zijn. Kopieer de toestellenlog en stuur hem op.",
-"devices.techNone": "Geen toestel verbonden",
+"devices.hapticNone": "Geen trilling: het apparaat meldt de presentatiefunctie (0x1A00) niet.",
+"devices.hapticUnknown": "Dit apparaat heeft een trilfunctie (0x19B0) waarvan de opdrachten nog niet bekend zijn. Kopieer de apparatenlog en stuur hem op.",
+"devices.techNone": "Geen apparaat verbonden",
 "devices.techAsk": "Druk op een toets of knop van: {list}",
-"devices.techNoPress": "Er kwam geen druk van het toestel",
+"devices.techNoPress": "Er kwam geen druk van het apparaat",
 "tech.micAsk": "Kies je microfoon, druk op Test en spreek. Beweegt de balk mee met je stem?",
 "tech.micYes": "Ja, hij hoort me",
 "tech.micNo": "Nee",
@@ -17366,7 +17399,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.notice.localFailed": "Les sous-titres sur cet ordinateur ont échoué : ils continuent par internet.",
 "captions.notice.downloadFailed": "{language} n’a pas pu être téléchargé pour l’usage hors ligne. Vérifiez la connexion et réessayez.",
 "captions.translate.available": "Sur cet ordinateur (déjà téléchargé).",
-"captions.translate.downloadable": "Téléchargé une fois quand vous le cochez.",
+"captions.translate.downloadable": "Téléchargé une fois quand vous l’activez.",
 "captions.translate.downloading": "Téléchargement… {percent} %",
 "captions.translate.ready": "La traduction en {language} est prête sur cet ordinateur.",
 "captions.translate.failed": "La traduction en {language} n’a pas pu être préparée.",
@@ -18231,13 +18264,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.allGood": "Tout est en ordre.",
 "tech.audience.closed": "Aucune fenêtre du public n’est ouverte. Appuyez sur P pour l’ouvrir, puis relancez la vérification.",
 "tech.audience.connecting": "La fenêtre du public n’a pas fini de se connecter à temps.",
-"tech.audience.not-responding": "La fenêtre du public est ouverte mais ne répond pas. Rechargez-la depuis la note Public sous le prochain top.",
-"tech.audience.other-slide": "La fenêtre du public affiche une autre diapositive. Utilisez Resynchroniser sous le prochain top.",
+"tech.audience.not-responding": "La fenêtre du public est ouverte mais ne répond pas. Rechargez-la depuis la note Public sous le prochain signal.",
+"tech.audience.other-slide": "La fenêtre du public affiche une autre diapositive. Utilisez Resynchroniser sous le prochain signal.",
 "tech.audienceOk": "La fenêtre du public est ouverte et répond.",
-"tech.button": "Vérif. technique",
+"tech.button": "Vérification technique",
 "tech.captionSample": "Voici à quoi ressemble un sous-titre : des lignes courtes, lisibles du fond de la salle.",
 "tech.captionsAsk": "Les sous-titres seraient {where} sur cette diapositive. Est-ce correct ?",
-"tech.captionsFail": "L’emplacement des sous-titres n’est pas bon. Choisissez la vidéo ou le son et réglez son Captions place (onglet Element).",
+"tech.captionsFail": "L’emplacement des sous-titres n’est pas bon. Choisissez la vidéo ou le son et réglez l’emplacement des sous-titres (onglet Élément).",
 "tech.captionsNo": "Pas bon",
 "tech.captionsPass": "Les sous-titres sont {where}.",
 "tech.captionsYes": "C’est bon",
@@ -18285,7 +18318,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.step.sound": "Son",
 "tech.summary": "{passed} sur {total} réussies.",
 "tech.title": "Vérification technique",
-"tech.tooltip": "Testez la télécommande, la fenêtre du public, le son, les sous-titres et la taille du projecteur",
+"tech.tooltip": "Testez la télécommande, la fenêtre du public, le son, le micro, les sous-titres, les appareils et la taille du projecteur",
 "tech.where.below": "sous l’image",
 "tech.where.bottom": "en bas",
 "tech.where.top": "en haut",
@@ -18418,15 +18451,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.readAloudHeading": "Lecture à voix haute et voix",
 "connect.button": "Connecter…",
 "connect.tooltip": "Écrans, partage d’écran, fenêtres public et supplémentaires, téléphone comme télécommande, appareils, micro et vérification technique",
-"connect.title": "Connecter",
+"connect.title": "Connexions",
 "connect.note": "Tout ce qui relie votre présentation à la salle, au même endroit. Terminez par la vérification technique.",
 "connect.settingsNote": "Les écrans, la fenêtre à partager, la fenêtre du public et les fenêtres supplémentaires, le téléphone comme télécommande, les appareils et le micro dans une seule fenêtre, avec la vérification technique comme dernière étape.",
-"connect.screensHeading": "Écrans",
+"connect.screensHeading": "Écrans et partage",
 "connect.windowsHeading": "Fenêtre du public et fenêtres supplémentaires",
 "connect.devicesHeading": "Télécommande et appareils",
 "connect.checkHeading": "Dernière étape : tout tester",
 "connect.go": "Ouvrir",
-"connect.isOn": "Activé",
+"connect.isOn": "Ouvert",
+"connect.show": "Afficher",
+"connect.moreWindows": "Autres fenêtres",
+"connect.clickerNote": "Apprenez à la page les boutons de votre télécommande",
+"connect.more.second": "Dans une autre langue, ou deux côte à côte",
+"connect.more.confidence": "Pour la scène : diapositive suivante, heure, messages",
+"connect.more.prompter": "Ce que vous dites maintenant, en très gros caractères",
+"connect.more.reading": "La diapositive en grand texte, avec les sous-titres en direct",
+"connect.more.operator": "En attente et Go pour le son, la lumière ou une démo",
+"connect.more.overlay": "Bandeaux pour un direct ou un enregistrement",
+"tech.captionsOff": "Les sous-titres en direct sont désactivés.",
 "remote.scanLaptop": "Scanner le code de l’ordinateur",
 "remote.phoneNoScanner": "Ce navigateur ne sait pas lire les QR codes dans la page. Scannez le code avec l’appli appareil photo, copiez son texte et collez-le ci-dessous.",
 "remote.pasteLabel": "Ou collez le code de l’ordinateur",
@@ -19761,8 +19804,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
 
-  /** A keyboard shortcut in brackets, such as " (Esc)" or " (Ctrl+Z)": dropped on a screen without keys. */
-  const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
+  /** A keyboard shortcut in brackets, such as " (Esc)", " (Ctrl+Z)" or the French " (Échap)", " (Maj+H)": dropped on a screen without keys. */
+  const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Échap|Suppr|Maj|Entrée|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {
@@ -31658,6 +31701,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const modalWindow = {
     returns: new WeakMap(),   // window -> the control the keyboard goes back to
     behind: new WeakMap(),    // window -> what it made inert
+    after: new WeakMap(),     // window -> what runs when it closes, instead of the keyboard going back (the Connect window opens again)
+    pending: null,            // { run, at }: given to the next window that opens within 2 s (thenReturn)
     /** Makes an element a modal window: Tab stays inside, Esc calls onEscape. */
     wire(element, onEscape) {
       element.setAttribute('role', 'dialog');
@@ -31672,6 +31717,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Opens a modal window: the rest of the page goes inert and the keyboard goes in. */
     show(element, focus) {
       if (element.hidden) {
+        const after = this.claim();
+        if (after) this.after.set(element, after);
         this.returns.set(element, focusReturn.take(element));
         element.hidden = false;
         const behind = Array.from(element.parentNode.children).filter(node => node !== element && !node.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName));
@@ -31686,9 +31733,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.hidden = true;
       (this.behind.get(element) || []).forEach(node => { node.inert = false; });
       this.behind.delete(element);
-      const back = this.returns.get(element);
+      const back = this.returns.get(element), after = this.after.get(element);
       this.returns.delete(element);
-      if (lost) focusReturn.restore(back);
+      this.after.delete(element);
+      if (after) after();
+      else if (lost) focusReturn.restore(back);
+    },
+    /** The next window that opens (a modal window or Settings) runs `run` when it closes, in place of giving the keyboard back. */
+    thenReturn(run) { this.pending = { run, at: performance.now() }; },
+    /** Takes what thenReturn left for the window opening now (nothing when it is older than 2 s). */
+    claim() {
+      const pending = this.pending;
+      this.pending = null;
+      return pending && performance.now() - pending.at < 2000 ? pending.run : null;
     },
   };
 
@@ -34007,7 +34064,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Settings › Screens and screen sharing (the presenter view's Screens dialog). */
   function openScreens() { if (hasPresenterView()) presenterView.openScreens(); }
   /** Settings and the editor: the Connect window (screens, windows, phone, devices, microphone, Tech check; section 12e). */
-  function openConnect() { if (hasPresenterView()) presenterView.openConnect(); }
+  function openConnect(from) { if (hasPresenterView()) presenterView.openConnect(from); }
   function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }
   /** While the Tech check is open it takes the keys: true when the key was handled. */
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
@@ -34677,7 +34734,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());   // (round 32A)
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
-    onToolClick('.presenter-connect', () => connectHub.open());   // the Connect window (section 12e)
+    onToolClick('.presenter-connect', () => connectHub.open(panel.querySelector('.presenter-more')));   // (closing it gives the keyboard back to More)   // the Connect window (section 12e)
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
@@ -35145,7 +35202,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     saveCueOptions: options => cueSheet.save(options),
     openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
     openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
-    openConnect: () => connectHub.open(),   // Settings and the editor: the Connect window (section 12e)
+    openConnect: from => connectHub.open(from),   // Settings and the editor: the Connect window (section 12e)
     techCheckIsOpen: () => techCheck.isOpen(),
     techCheckKey: event => techCheck.onKey(event),
     techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue
@@ -35812,7 +35869,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
        Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
        Microphone   the microphone choice with its level meter and "Test: say something" (16-microphone), and you say whether it hears you;
-       Captions     where the captions would sit on the slide on screen, and you say whether that is right;
+       Captions     (both caption steps are left out while live captions are off) where the captions would sit on the slide on screen, and you say whether that is right;
        Offline      live captions (and their translations) work on this computer without internet; a download is offered when one is missing;
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
      A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
@@ -36063,6 +36120,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Step 5: the slide on screen with a sample caption where captions would sit; "is that right?". */
     async captionsStep() {
+      if (!liveCaptions.on) return { status: 'skip', detail: ui('tech.captionsOff') };   // (captions off: nothing to test, and no fail)
       const picture = this.captionPreview();
       const answer = await this.ask(ui('tech.captionsAsk', { where: ui('tech.where.' + picture.mode) }), [{ label: ui('tech.captionsYes'), value: 'yes' }, { label: ui('tech.captionsNo'), value: 'no' }], picture.frame);
       if (answer === 'stop') return { status: 'skip', detail: '' };
@@ -36070,6 +36128,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Step 6: live captions without internet: the language spoken and the translated languages on this computer; offers the download before the talk. */
     async captionsOfflineStep(id) {
+      if (!liveCaptions.on) return { status: 'skip', detail: ui('tech.captionsOff') };
       if (!liveCaptions.isSupported()) return { status: 'skip', detail: ui('tech.offlineNoSpeech') };
       await liveCaptions.checkLocal();
       await captionTranslation.check();
@@ -39560,60 +39619,95 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   /* ---- Connect (presenter More › Connect…, Settings › Devices and screens, the editor's File › Windows › Connect…) ----
-     One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Second
-     audience window, Phone as remote, Devices, Tech check) or opens the window itself; the microphone choice sits in the window. The
-     rows of extra windows are left out on a phone or small tablet (soloScreen: no second screen to send them to). */
+     One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
+     as remote, Devices, Clicker, Tech check: closing it comes back here) or opens the window itself; the microphone choice sits in the
+     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the extra windows are left out, and on
+     a touch screen the rows for a computer (Screens, screen sharing, Devices) too. Closing gives the keyboard back to where it opened from. */
   const connectHub = {
     dialog: null,
     lastKey: '',
-    /** The groups of rows: [heading key, rows]; a row is { id, label, note, run, on (open or connected now), extra (left out when solo) }. */
+    from: null,   // what opened it: an element (presenter More), 'settings' (Settings reopens at its card), or null (the usual way back)
+    /** The groups of rows: [heading key, rows, more (the rows fold into More windows)]; a row is { id, label, note, run, button (its text key),
+        on (open or connected now), tip (the full description, on hover), extra (left out when solo), desk (left out on a touch screen), back (its dialog closes back to here) }. */
     groups() {
       const extra = view => extraWindows.of(view).length > 0;
       return [
         ['connect.screensHeading', [
-          { id: 'screens', label: 'presenter.projectorButton', note: 'presenter.projectorTooltip', run: () => screenPlacement.openDialog(false) },
-          { id: 'share', label: 'share.button', note: 'share.tooltip', run: () => screenPlacement.openDialog(true) },
+          { id: 'screens', label: 'presenter.projectorButton', note: 'presenter.projectorTooltip', run: () => screenPlacement.openDialog(false), desk: true, back: true },
+          { id: 'share', label: 'share.button', note: 'share.tooltip', run: () => screenPlacement.openDialog(true), desk: true, back: true },
         ]],
         ['connect.windowsHeading', [
-          { id: 'audience', label: 'presenter.openAudienceButton', note: 'presenter.openAudienceTooltip', run: () => showPresenterView(true), on: () => audienceConnection.status() === 'connected' },
-          { id: 'second', label: 'second.button', note: 'second.tooltip', run: () => extraWindows.openDialog(), on: () => extraWindows.alive().some(item => item.view === 'second' || item.view === 'split'), extra: true },
-          { id: 'confidence', label: 'conf.button', note: 'conf.tooltip', run: () => extraWindows.openSingle('confidence'), on: () => extra('confidence'), extra: true },
-          { id: 'prompter', label: 'prompter.button', note: 'prompter.tooltip', run: () => extraWindows.openSingle('prompter'), on: () => extra('prompter'), extra: true },
-          { id: 'reading', label: 'readview.button', note: 'readview.tooltip', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
-          { id: 'operator', label: 'operator.button', note: 'operator.tooltip', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
-          { id: 'overlay', label: 'overlay.button', note: 'overlay.tooltip', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
+          { id: 'audience', label: 'tech.step.audience', note: 'presenter.openAudienceTooltip', run: () => showPresenterView(true), on: () => audienceConnection.status() === 'connected' },
         ]],
+        ['connect.moreWindows', [
+          { id: 'second', label: 'second.button', tip: 'second.tooltip', note: 'connect.more.second', run: () => extraWindows.openDialog(), on: () => extraWindows.alive().some(item => item.view === 'second' || item.view === 'split'), extra: true, back: true },
+          { id: 'confidence', label: 'conf.button', tip: 'conf.tooltip', note: 'connect.more.confidence', run: () => extraWindows.openSingle('confidence'), on: () => extra('confidence'), extra: true },
+          { id: 'prompter', label: 'prompter.button', tip: 'prompter.tooltip', note: 'connect.more.prompter', run: () => extraWindows.openSingle('prompter'), on: () => extra('prompter'), extra: true },
+          { id: 'reading', label: 'readview.button', tip: 'readview.tooltip', note: 'connect.more.reading', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
+          { id: 'operator', label: 'operator.button', tip: 'operator.tooltip', note: 'connect.more.operator', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
+          { id: 'overlay', label: 'overlay.button', tip: 'overlay.tooltip', note: 'connect.more.overlay', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
+        ], true],
         ['connect.devicesHeading', [
-          { id: 'phone', label: 'remote.button', note: 'remote.tooltip', run: () => phoneRemoteHost.open(), on: () => phoneRemoteHost.isConnected() },
-          { id: 'devices', label: 'devices.button', note: 'devices.tooltip', run: () => hidDevices.openPanel() },
+          { id: 'phone', label: 'remote.button', note: 'remote.tooltip', run: () => phoneRemoteHost.open(), on: () => phoneRemoteHost.isConnected(), back: true },
+          { id: 'clicker', label: 'settings.clickerHeading', note: 'connect.clickerNote', button: 'settings.clickerSetup', run: () => this.settingsAt('btnClickerSetup'), back: true },
+          { id: 'devices', label: 'devices.button', note: 'devices.tooltip', run: () => hidDevices.openPanel(), desk: true, back: true },
         ]],
       ];
     },
+    rows() { return this.groups().flatMap(group => group[1]); },
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
-    /** Opens the window (the keyboard goes to its first row). */
-    open() {
+    /** Opens the window (the keyboard goes to its first row); `from`: what closing it goes back to (an element, or 'settings'). */
+    open(from) {
+      this.from = from || null;
+      this.show();
+    },
+    /** Shows the window; `row`: the keyboard goes to that row's button (back from its dialog), else to the window. */
+    show(row) {
       if (!this.dialog) this.build();
       this.lastKey = '';
       this.render();
+      const button = row && this.dialog.querySelector('[data-connect-run="' + row + '"]');
       modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
+      if (button && button.getClientRects().length) button.focus({ preventScroll: false });
     },
-    close() { if (this.isOpen()) modalWindow.hide(this.dialog); },
-    /** Builds the window: a group per heading, the microphone, the Tech check last. */
+    /** Closes the window; `toRow`: a row's own window opens now (the keyboard goes there, not back). */
+    close(toRow) {
+      if (!this.isOpen()) return;
+      modalWindow.hide(this.dialog);
+      const from = this.from;
+      if (toRow) return;
+      this.from = null;
+      if (from === 'settings') this.settingsAt('btnConnect');
+      else if (from) focusReturn.restore(from);
+    },
+    /** Opens Settings at the card of the button `id`, with the keyboard on that button. */
+    settingsAt(id) {
+      settingsPanel.open();
+      const button = byId(id);
+      if (!button) return;
+      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8 });
+      button.focus({ preventScroll: true });
+    },
+    /** Builds the window: a group per heading (the extra windows folded), the microphone, the Tech check last. */
     build() {
       const element = this.dialog = document.createElement('div');
       element.className = 'second-window connect-hub';
       element.hidden = true;
       element.setAttribute('aria-labelledby', 'connectHubTitle');
       modalWindow.wire(element, () => this.close());
-      const row = item => '<li data-connect="' + item.id + '"><span class="connect-text"><b data-ui="' + item.label + '"></b><small data-ui="' + item.note + '"></small></span>' +
-        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" data-connect-run="' + item.id + '" data-ui="connect.go"></button></li>';
+      const label = key => escapeHtml(ui(key).replace(/\s*…$/, ''));   // (a row is a noun: "Screens", not "Screens…")
+      const row = item => '<li data-connect="' + item.id + '"' + (item.tip ? ' data-ui-title="' + item.tip + '"' : '') + '><span class="connect-text"><b>' + label(item.label) + '</b><small data-ui="' + item.note + '"></small></span>' +
+        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" data-connect-run="' + item.id + '" data-ui="' + (item.button || 'connect.go') + '"></button></li>';
+      const list = items => '<ul class="second-open-list">' + items.map(row).join('') + '</ul>';
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
           '<div class="second-bar"><h2 id="connectHubTitle" data-ui="connect.title"></h2><button type="button" class="second-close" data-ui="dialog.close"></button></div>' +
           '<p class="second-note" data-ui="connect.note"></p>' +
-          this.groups().map(([heading, items]) => '<section class="connect-group"><h3 data-ui="' + heading + '"></h3><ul class="second-open-list">' + items.map(row).join('') + '</ul></section>').join('') +
+          this.groups().map(([heading, items, more]) => more
+            ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'
+            : '<section class="connect-group"><h3 data-ui="' + heading + '"></h3>' + list(items) + '</section>').join('') +
           '<section class="connect-group connect-mic"><h3 data-ui="mic.label"></h3></section>' +
-          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b data-ui="tech.button"></b><small data-ui="tech.tooltip"></small></span>' +
+          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b>' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
             '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
         '</div>';
       element.querySelector('.connect-mic').appendChild(microphone.picker(false));   // the choice, its level meter and its test (16-microphone)
@@ -39625,17 +39719,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const button = event.target.closest('[data-connect-run]');
         if (!button) return;
         const id = button.dataset.connectRun;
-        const item = id === 'tech' ? { run: () => techCheck.open() } : this.groups().flatMap(group => group[1]).find(each => each.id === id);
-        this.close();   // (the dialog of the row opens on its own)
-        if (item) item.run();
+        const item = id === 'tech' ? { run: () => techCheck.open(), back: true } : this.rows().find(each => each.id === id);
+        this.close(true);   // (the dialog of the row opens on its own)
+        if (!item) return;
+        if (item.back) modalWindow.thenReturn(() => this.show(id));   // (its dialog or Settings closes back to this window)
+        item.run();
         updatePresenterView();
       });
     },
-    /** Marks the rows that are open or connected now and hides the extra windows on a phone (only touches the page when something changed). */
+    /** Marks the rows that are open or connected now ("Show" in place of "Open"), and leaves out the rows this screen has no use for (only touches the page when something changed). */
     render() {
       if (!this.dialog || (!this.isOpen() && this.lastKey)) return;
-      const solo = soloScreen();
-      const states = this.groups().flatMap(group => group[1]).map(item => [item, !!(item.on && item.on()), solo && !!item.extra]);
+      const solo = soloScreen(), touch = solo || matchMedia('(hover: none) and (pointer: coarse)').matches;
+      const states = this.rows().map(item => [item, !!(item.on && item.on()), (solo && !!item.extra) || (touch && !!item.desk)]);
       const key = states.map(([item, on, hidden]) => item.id + (on ? '+' : '') + (hidden ? '-' : '')).join(' ');
       if (key === this.lastKey) return;
       this.lastKey = key;
@@ -39644,7 +39740,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         li.hidden = hidden;
         li.classList.toggle('is-on', on);
         li.querySelector('.connect-on').hidden = !on;
+        if (item.on) { const button = li.querySelector('button'); button.dataset.ui = on ? 'connect.show' : 'connect.go'; button.textContent = ui(button.dataset.ui); }
       });
+      this.dialog.querySelectorAll('.connect-group').forEach(group => { if (group.querySelector('[data-connect]')) group.hidden = !group.querySelector('[data-connect]:not([hidden])'); });   // (a group with no row left: no heading)
+      const more = this.dialog.querySelector('.connect-more');
+      more.querySelector('summary .connect-on').hidden = !more.querySelector('li.is-on');   // (an extra window is open: said on the closed group too)
     },
   };
   /* ---- Devices: Stream Deck and Logitech Spotlight over WebHID (section 12e) ----
@@ -40694,7 +40794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     isOpen() { return !this.element.hidden; },
     open() {
-      if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
+      if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       this.element.hidden = false;
@@ -40713,9 +40813,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stopThemePreview();
       if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
-      const target = toSlides ? null : this.returnFocus;
-      this.returnFocus = null;
-      focusReturn.restore(target);
+      const target = toSlides ? null : this.returnFocus, after = toSlides ? null : this.afterClose;
+      this.returnFocus = this.afterClose = null;
+      if (after) after();
+      else focusReturn.restore(target);
     },
 
     /** Creates the pickers, the time fields and the button actions once. */
@@ -40736,7 +40837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
-      if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect(); });   // the Connect window (section 12e)
+      if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
@@ -43407,6 +43508,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Live captions: pure helpers (tests/live-captions.test.mjs) ---- */
   /** The language part of a code: 'nl-BE' -> 'nl'. */
   function captionBase(code) { return String(code || '').toLowerCase().split(/[-_]/)[0]; }
+  /** The captions' language when none is saved: the entry of `languages` ([{ code }]) with the base of `lang` (the slides' <html lang>), else the first. */
+  function captionDefaultLanguage(languages, lang) { return (languages.find(entry => captionBase(entry.code) === captionBase(lang)) || languages[0]).code; }
   /** The locales to try for on-device recognition of `code`: itself first, then the usual ones of its language (one may be downloadable when the other is not). */
   function captionLocales(code) {
     const SIBLINGS = { nl: ['nl-NL', 'nl-BE'], fr: ['fr-FR', 'fr-BE', 'fr-CA', 'fr-CH'], en: ['en-US', 'en-GB'], de: ['de-DE'], es: ['es-ES'], it: ['it-IT'] };
@@ -43850,10 +43953,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     canRunLocally() { const Recognition = this.Recognition(); return !!Recognition && typeof Recognition.available === 'function' && 'processLocally' in Recognition.prototype; },
     saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
     save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
-    /** The language the captions listen for (saved in this browser, else the first of CONFIG.captions.languages). */
+    /** The language the captions listen for: saved in this browser, else the one of CONFIG.captions.languages that the slides are written in (<html lang>), else the first. */
     language() {
       const saved = this.saved();
-      return typeof saved.language === 'string' ? saved.language : CONFIG.captions.languages[0].code;
+      return typeof saved.language === 'string' ? saved.language : captionDefaultLanguage(CONFIG.captions.languages, document.documentElement.lang);
     },
     languageName() { return (CONFIG.captions.languages.find(entry => entry.code === this.language()) || { label: this.language() }).label; },
     /** Keeps the chosen language, checks it on this computer and restarts the captions when they are on. */
@@ -70222,7 +70325,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
-    ['connect', 'connect.button', '', () => openConnect()],   // File › Windows › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
+    ['connect', 'cmd.connect', '', () => openConnect()],   // File › Windows › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
     ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],   // All slides › Translations… (round 25A)
     ['language-add', 'cmd.languageAdd', '', () => editorLanguages.openWindow(true)],   // Add a language… (round 25A)
     ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
