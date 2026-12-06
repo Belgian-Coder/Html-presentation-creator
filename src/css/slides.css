@@ -290,8 +290,6 @@
 .takeaways .card { padding: 28px 30px; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; row-gap: 14px; align-items: center; }   /* the icon beside the title */
 .takeaways .card b { font-size: 2.4rem; min-height: 2.3em; display: flex; align-items: center; }   /* (room for two lines: the texts of a row start at the same height) */
 .takeaways .card span { grid-column: 1 / -1; font-size: 1.9rem; }
-.takeaways .card .card-icon { width: 64px; height: 64px; border-radius: calc(16px * var(--radius-scale)); }
-.takeaways .card .card-icon svg { width: 34px; height: 34px; }
 
 /* ---------------------------------------------------------------------------
    SLIDE 35-next · next steps and a car that leaves

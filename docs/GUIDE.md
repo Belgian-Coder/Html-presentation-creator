@@ -311,7 +311,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ![Slide tab](editor-slide.png)
 
-**Themes.** In **All slides**, *Theme* shows every theme as a small slide. A click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch. The example logo (*Your logo*) shows only in the editor. While presenting, the corner stays empty until you set your own.
+**Themes.** In **All slides**, *Theme* shows every theme as a small slide. A click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch. The title, section and *Thank you* layouts carry a calm shape on their right side, drawn by each theme in its own colours (class `hero-art` on the slide; remove it for a plain slide). The example logo (*Your logo*) shows only in the editor. While presenting, the corner stays empty until you set your own.
 
 | Light | High contrast |
 |---|---|
