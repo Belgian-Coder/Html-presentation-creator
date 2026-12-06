@@ -11285,7 +11285,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <div class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="settings.close"></button></div>
+      <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="dialog.close"></button></div>
       <p class="settings-note settings-source" id="settingsSource"></p>
       <div class="settings-body">
         <nav class="settings-nav" id="settingsNav" data-ui-aria-label="settings.navLabel"></nav>
@@ -11916,7 +11916,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "screens.button": "Screens…",
   "screens.settingsButton": "Screens and screen sharing…",
   "screens.title": "Screens",
-  "screens.close": "Close",
   "screens.note": "Choose where each window shows. This browser remembers the choice for each screen by its name.",
   "screens.askNote": "The browser asks once whether this page may see your screens. Then it can put the slides on the projector by itself.",
   "screens.unsupported": "This browser cannot place windows on screens (Chrome or Edge on a computer can). Drag the slides window to the projector, then press F11 there.",
@@ -12014,7 +12013,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "source.spotlight": "spotlight settings",
   "source.texts": "{count} changed texts",
   "settings.title": "Settings",
-  "settings.close": "Close (Esc)",
+  "dialog.close": "Close (Esc)",
   "settings.themeHeading": "Theme and colours",
   "settings.themeNote": "Pick a theme, or change single colours. Changes apply at once and are saved in this browser (also for the audience window).",
   "settings.themeLabel": "Theme",
@@ -12509,7 +12508,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "remote.button": "Phone as remote…",
   "remote.tooltip": "Pair your phone by QR code and use it as the remote",
   "remote.title": "Phone as remote",
-  "remote.close": "Close (Esc)",
   "remote.step1": "1. Scan this with the phone",
   "remote.howLink": "Point the phone's camera at the code and open the link. Several codes take turns: scan each one.",
   "remote.howFile": "On the phone, open your copy of this file, then Settings › Phone as remote › Use this device as the remote, and scan the code there.",
@@ -12576,7 +12574,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "remote.lostHint": "A reload or a locked screen ends the connection.",
   "remote.pairAgain": "Pair again",
   "tech.title": "Tech check",
-  "tech.close": "Close",
   "tech.note": "Press Run the check. Some steps ask you to do something. Open the audience window first (P) to test it too.",
   "tech.start": "Run the check",
   "tech.again": "Run again",
@@ -12757,7 +12754,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkSummaryNarration": "1 slide without narration",
   "editor.checkSummaryNarrations": "{count} slides without narration",
   "cmd.narration": "Narration of this slide…",
-  "cmd.playNarrated": "Play narrated (opens a new tab)",
+  "cmd.playNarrated": "Play narrated",
+  "cmd.newTabHint": "Opens in a new tab",
   "editor.narrationNotesAsk": "Slides with a narration but no captions: {count}. Put their speaker notes in the copy as the transcript? Anyone with the copy can read them.",
   "editor.narrationNotesTitle": "Speaker notes in the copy",
   "editor.narrationNotesYes": "Include the notes",
@@ -13131,8 +13129,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.layoutTaskWords": "trend, compare, timeline, quote, numbers, team, poll, wow",
   "editor.layoutFavourite": "Favourite: keep it in the Favourites tab (key F)",
   "cmd.outlineSlides": "Slides from an outline…",
-  "cmd.aiNotes": "Slides from my notes (built-in AI)…",
-  "cmd.aiTranslate": "Translate the whole deck (built-in AI)…",
+  "cmd.aiNotes": "Slides from my notes…",
+  "cmd.aiHint": "Uses the browser's built-in AI, on this computer",
+  "cmd.aiTranslate": "Translate the whole deck…",
   "editor.outlineTitle": "Slides from an outline",
   "editor.outlineIntro": "Paste or type an outline. # chapter · ## slide title · - point · > quote · a number and a label (42% fewer errors) · notes: what to say · layout: timeline (or steps, agenda, compare, chart, bignumber, cards, numbers, statement) picks the layout. Other lines become points.",
   "editor.outlinePlaceholder": "# The problem\n## Why we are here\n- Customers wait too long\n- Support costs grow\n- Nobody owns the problem\nnotes: Start with the story of one customer.\n## Results\n42% fewer calls\n3x faster answers\n> Simple beats clever.\n> — A happy customer",
@@ -13989,7 +13988,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "notebook.go": "Go to this slide",
   "notebook.edit": "Edit note",
   "notebook.remove": "Delete",
-  "notebook.close": "Close",
   "notebook.click": "click {number}",
   "notebook.downloadMd": "Download as Markdown",
   "notebook.downloadHtml": "Download as web page",
@@ -14073,7 +14071,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "second.open": "Open the window",
   "second.openNow": "Open now",
   "second.closeWindow": "Close window",
-  "second.close": "Close",
   "second.listOnly": "{language}",
   "second.listSplit": "{original} and {language}, side by side",
   "second.opened": "Second window opened: {language}.",
@@ -14498,7 +14495,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.projectorCheck": "Open projector check",
   "projector.title": "Projector check",
   "projector.note": "Simulated · nothing is saved",
-  "projector.close": "Close",
   "projector.previous": "Previous slide (←)",
   "projector.next": "Next slide (→)",
   "projector.washed": "Washed-out projector",
@@ -16031,7 +16027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "clicker.default": "standard keys",
   "clicker.notSaved": "(This browser did not allow saving: it holds until this page closes.)",
   "cmd.savePictures": "Save slides as pictures (PNG)…",
-  "cmd.exportVideo": "Export as video (opens a new tab)…",
+  "cmd.exportVideo": "Export as video…",
   "scope.current": "The selected slide",
   "pictures.title": "Save slides as pictures",
   "pictures.intro": "Each slide becomes a PNG picture without the controls. Choose which slides, the size, and whether each shows its finished state or its start.",
@@ -16932,7 +16928,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "confirm.importThemeLosesColours": "Je gewijzigde kleuren zijn niet bewaard als thema. Dit thema toch importeren?",
 "confirm.switchThemeLosesColours": "Je gewijzigde kleuren zijn niet bewaard als thema. Toch overschakelen naar \"{name}\"?",
 "settings.title": "Instellingen",
-"settings.close": "Sluiten (Esc)",
 "settings.themeHeading": "Thema en kleuren",
 "settings.themeNote": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen en worden bewaard in deze browser (ook voor het publieksvenster).",
 "settings.themeNoteEditor": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen; Save schrijft ze in het bestand.",
@@ -17211,7 +17206,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.go": "Naar deze dia",
 "notebook.edit": "Notitie bewerken",
 "notebook.remove": "Verwijderen",
-"notebook.close": "Sluiten",
 "notebook.click": "klik {number}",
 "notebook.downloadMd": "Downloaden als Markdown",
 "notebook.downloadHtml": "Downloaden als webpagina",
@@ -17864,7 +17858,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "route.slides": "{count} dia's",
 "route.unknown": "Er is geen versie met de naam \"{name}\": de volledige presentatie wordt getoond.",
 "second.button": "Tweede publieksvenster…",
-"second.close": "Sluiten",
 "second.closeWindow": "Venster sluiten",
 "second.language": "Taal",
 "second.layout": "Venster toont",
@@ -17915,7 +17908,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.clickerOther": "{key} kwam binnen, maar die verzet de dia's niet (hij doet: {actions}). Instellingen › Een clicker instellen leert de toetsen aan.",
 "tech.clickerPass": "{key} kwam binnen en doet: {action}.",
 "tech.clickerSkipped": "Overgeslagen.",
-"tech.close": "Sluiten",
 "tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Wachten) of is het vastgelopen?",
 "tech.cuePass": "De cue kwam aan en was terug in {ms} ms.",
 "tech.cueShown": "Techniekcheck: de cue is aangekomen",
@@ -17967,7 +17959,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "screens.button": "Schermen…",
 "screens.settingsButton": "Schermen en scherm delen…",
 "screens.title": "Schermen",
-"screens.close": "Sluiten",
 "screens.note": "Kies waar elk venster komt. Deze browser onthoudt de keuze per scherm, bij zijn naam.",
 "screens.askNote": "De browser vraagt één keer of deze pagina je schermen mag zien. Daarna zet hij de dia's zelf op de projector.",
 "screens.unsupported": "Deze browser kan vensters niet op schermen zetten (Chrome of Edge op een computer wel). Sleep het diavenster naar de projector en druk daar op F11.",
@@ -18014,11 +18005,190 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.presenterNeedsFile": "De presentatorweergave opent vanuit het presentatiebestand zelf (een bestand of webpagina in Chrome of Edge). Open dat bestand en druk op P.",
 "toast.sentToProjector": "Naar het andere scherm gestuurd. Kijk op de projector, klik dan in het publieksvenster en druk op F.",
 "toast.themesBlockBroken": "Het blok THEMES in de HTML is ongeldig, dus de ingebouwde thema's ontbreken. Kijk het na op een ontbrekend aanhalingsteken of een komma te veel.",
-"toast.withButton": "{message} Knop: {label}. Druk op Alt+T om erbij te komen."
+"toast.withButton": "{message} Knop: {label}. Druk op Alt+T om erbij te komen.",
+"dialog.close": "Sluiten (Esc)",
+"mic.label": "Microfoon",
+"mic.systemDefault": "De standaardinvoer van het systeem",
+"mic.unnamed": "Microfoon {number}",
+"mic.notConnected": "{name} (niet aangesloten)",
+"mic.chosenHidden": "{name} (sta de microfoon toe om hem te zien)",
+"mic.test": "Test: zeg iets",
+"mic.testStop": "De test stoppen",
+"mic.saySomething": "Zeg iets: de balk beweegt en je woorden verschijnen hier.",
+"mic.testNoWords": "De balk toont het geluid; de woorden kunnen hier nu niet verschijnen (ondertitels hebben de taal of internet nodig).",
+"mic.noAccess": "De browser gaf de microfoon niet vrij. Sta hem toe in de adresbalk en probeer opnieuw.",
+"mic.unsupported": "Deze browser kan hier geen microfoon gebruiken.",
+"mic.namesHidden": "Open de lijst of druk op Test om de namen van je microfoons te zien.",
+"mic.missingNote": "{name} is niet aangesloten: de standaardinvoer van het systeem wordt gebruikt tot hij terug is.",
+"mic.captionsDefault": "De live ondertitels van deze browser volgen de standaardinvoer van het systeem. Wil je deze microfoon voor ondertitels, maak hem dan de standaard: in Windows via Instellingen › Systeem › Geluid › Invoer. Opnames gebruiken de microfoon die je hier kiest.",
+"mic.lost": "{name} is weg. De standaardmicrofoon neemt over; hij schakelt terug zodra {name} terug is.",
+"mic.back": "{name} is terug en wordt weer gebruikt.",
+"mic.missing": "{name} is niet aangesloten: de standaardmicrofoon wordt gebruikt.",
+"conf.windowTitle": "Sprekersmonitor",
+"operator.windowTitle": "Operator",
+"overlay.windowTitle": "Uitzendoverlay",
+"prompter.windowTitle": "Teleprompter",
+"remote.heading": "Telefoon als afstandsbediening",
+"remote.settingsNote": "Bedien je presentatie vanaf je telefoon via het lokale wifi, zonder server: Volgende en Vorige, de titel van de dia, de volgende dia, de klok, je notities, zwart scherm en een aanwijzer. Beide toestellen hebben dit bestand en hetzelfde netwerk nodig.",
+"remote.open": "Een telefoon koppelen…",
+"remote.beRemote": "Dit toestel als afstandsbediening gebruiken",
+"remote.button": "Telefoon als afstandsbediening…",
+"remote.tooltip": "Koppel je telefoon met een QR-code en gebruik hem als afstandsbediening",
+"remote.title": "Telefoon als afstandsbediening",
+"remote.step1": "1. Scan dit met de telefoon",
+"remote.howLink": "Richt de camera van de telefoon op de code en open de link. Er wisselen meerdere codes af: scan ze allemaal.",
+"remote.howFile": "Open op de telefoon je kopie van dit bestand, dan Instellingen › Telefoon als afstandsbediening › Dit toestel als afstandsbediening gebruiken, en scan daar de code.",
+"remote.previousCode": "Vorige code",
+"remote.nextCode": "Volgende code",
+"remote.codeLabel": "Koppelcode {number} van {count}",
+"remote.codeCount": "Code {number} van {count}",
+"remote.asText": "De code als tekst (om naar de telefoon te sturen)",
+"remote.step2": "2. Lees het antwoord van de telefoon",
+"remote.step2Note": "De telefoon toont dan zijn eigen code. Houd die voor de webcam van deze computer, of typ de letters die hij toont.",
+"remote.useWebcam": "Lezen met de webcam",
+"remote.noScanner": "Deze browser kan geen QR-codes lezen met de webcam (Chrome en Edge op Windows kunnen dat niet). Typ hieronder de code van de telefoon, of stuur hem naar jezelf en plak hem.",
+"remote.typeLabel": "De code van de telefoon",
+"remote.connect": "Verbinden",
+"remote.newCode": "Nieuwe code",
+"remote.disconnect": "De telefoon loskoppelen",
+"remote.limits": "Werkt alleen op hetzelfde wifi. Gast- en bedrijfsnetwerken blokkeren vaak verkeer tussen toestellen: deel dan de hotspot van de telefoon met de laptop.",
+"remote.making": "De koppelcode wordt gemaakt…",
+"remote.scanOne": "Wachten op de telefoon: scan de code.",
+"remote.scanSeveral": "Wachten op de telefoon: scan alle {count} codes (ze wisselen af).",
+"remote.scanMore": "{number} van {count} codes gelezen: toon de volgende.",
+"remote.connecting": "Verbinden met de telefoon…",
+"remote.connected": "De telefoon is verbonden.",
+"remote.connectedToast": "Telefoon als afstandsbediening verbonden",
+"remote.disconnected": "De telefoon is losgekoppeld. Druk op Nieuwe code om opnieuw te koppelen.",
+"remote.lost": "De verbinding met de telefoon is weg. Druk op Nieuwe code en scan hem opnieuw met de telefoon.",
+"remote.lostToast": "Telefoon als afstandsbediening losgekoppeld: koppel opnieuw in Instellingen › Telefoon als afstandsbediening",
+"remote.unstable": "De verbinding is onstabiel: houd beide toestellen op het wifi.",
+"remote.noRoute": "De telefoon en deze computer bereiken elkaar niet. Beide moeten op hetzelfde wifi zitten; gast- en bedrijfsnetwerken blokkeren dit vaak. Probeer de hotspot van de telefoon, dan Nieuwe code.",
+"remote.noNetwork": "Deze computer heeft geen netwerkadres om aan te bieden. Maak verbinding met het wifi en druk dan op Nieuwe code.",
+"remote.noWebrtc": "Deze browser kan geen rechtstreekse verbinding maken (WebRTC). Gebruik Chrome, Edge of Safari.",
+"remote.noCamera": "De camera kon niet starten. Sta de camera toe, of typ de code.",
+"remote.tooLarge": "De koppelcode is te groot voor de QR-codes (te veel netwerkverbindingen). Zet vpn of virtuele netwerkadapters uit en druk op Nieuwe code.",
+"remote.failed": "Koppelen is mislukt. Druk op Nieuwe code om het opnieuw te proberen.",
+"remote.badCode": "Die code is niet goed gelezen. Controleer hem en probeer opnieuw.",
+"remote.ownCode": "Dat is de eigen code van de laptop: de telefoon moet die lezen.",
+"remote.otherCode": "Die code hoort bij een andere koppeling. Druk op de laptop op Nieuwe code en begin opnieuw.",
+"remote.phoneTitle": "Afstandsbediening",
+"remote.phoneHow": "Open op de laptop Instellingen › Telefoon als afstandsbediening › Een telefoon koppelen (of Meer › Telefoon als afstandsbediening in de presentatorweergave). Scan dan hier de code.",
+"remote.scanLaptop": "De code van de laptop scannen",
+"remote.phoneNoScanner": "Deze browser kan in de pagina geen QR-codes lezen. Scan de code met de camera-app, kopieer de tekst en plak die hieronder.",
+"remote.pasteLabel": "Of plak de code van de laptop",
+"remote.useCode": "Deze code gebruiken",
+"remote.scanNext": "{number} van {count} codes gelezen: scan de volgende.",
+"remote.answerTitle": "Toon dit aan de laptop",
+"remote.answerHow": "Houd de telefoon voor de webcam van de laptop. Er wisselen meerdere codes af.",
+"remote.typedHow": "Geen webcamlezer op de laptop? Typ deze code daar, of kopieer hem en stuur hem naar jezelf:",
+"remote.copy": "De code kopiëren",
+"remote.copied": "Gekopieerd.",
+"remote.share": "De code versturen…",
+"remote.waitLaptop": "Wachten op de laptop…",
+"remote.nextLabel": "Hierna:",
+"remote.lastSlide": "(de laatste dia)",
+"remote.clicks": "Klik {number} van {count}",
+"remote.noNotes": "Geen notities bij deze dia.",
+"remote.pointerHint": "Raak aan en beweeg: de spotlight volgt je vinger op de dia",
+"remote.back": "Vorige",
+"remote.next": "Volgende",
+"remote.black": "Zwart scherm",
+"remote.pointer": "Aanwijzer",
+"remote.goLabel": "Naar dia…",
+"remote.lostTitle": "Verbinding verbroken",
+"remote.lostHow": "De laptop en de telefoon zijn elkaar kwijt. Druk op de laptop op Nieuwe code in Telefoon als afstandsbediening en scan hem hier opnieuw.",
+"remote.lostHint": "Herladen of een vergrendeld scherm verbreekt de verbinding.",
+"remote.pairAgain": "Opnieuw koppelen",
+"tech.step.microphone": "Microfoon",
+"tech.step.devices": "Toestellen",
+"devices.button": "Toestellen…",
+"devices.tooltip": "Stream Deck en Logitech Spotlight: verbinden, testen en kiezen wat de knoppen doen",
+"devices.heading": "Stream Deck en Logitech Spotlight",
+"devices.note": "Chrome of Edge op een computer. Verbinden vraagt het de browser één keer per toestel. Gewoon Volgende en Vorige van een Spotlight werken zonder dit als toetsen. Geen software van Logitech of Elgato nodig: sluit die als ze draait.",
+"devices.notSupported": "Deze browser kan niet met toestellen praten (WebHID). Gebruik Chrome of Edge op een computer.",
+"devices.notHere": "Toestellen werken in het venster waaruit je presenteert, niet in het publieksvenster.",
+"devices.none": "Geen toestel verbonden.",
+"devices.connect": "Een toestel verbinden…",
+"devices.diagnostics": "Diagnose van de toestellen",
+"devices.diagnosticsNote": "Wat de toestellen sturen en wat er gevonden is (functies, firmware). Kopieer het en stuur het mee met een vraag.",
+"devices.logCopy": "Kopiëren",
+"devices.logClear": "Wissen",
+"devices.logEmpty": "Nog niets. Verbind een toestel of druk op de knoppen.",
+"devices.logCopied": "Toestellenlog gekopieerd.",
+"devices.logCopyFailed": "De log kon niet gekopieerd worden. Selecteer de tekst en kopieer hem zelf.",
+"devices.forget": "Vergeten",
+"devices.opening": "openen…",
+"devices.ready": "klaar",
+"devices.openFailed": "kon niet openen (sluit de app van de fabrikant en sluit het toestel opnieuw aan)",
+"devices.modelUnknown": "dit model wordt niet ondersteund",
+"devices.hidppNone": "geen antwoord (druk op een knop om hem te wekken en verbind opnieuw)",
+"devices.key": "Toets {number}",
+"devices.motion": "beweging {dx}, {dy}",
+"devices.brightness": "Helderheid",
+"devices.fixedKeys": "Vaste toetsen (de andere toetsen tonen dia's)",
+"devices.gestures": "Ingedrukt houden en dubbel drukken (Volgende en Vorige leest deze pagina dan zelf)",
+"devices.nextHold": "Volgende ingedrukt houden",
+"devices.backHold": "Vorige ingedrukt houden",
+"devices.nextDouble": "Twee keer op Volgende",
+"devices.backDouble": "Twee keer op Vorige",
+"devices.firmware": "Firmware: {list}",
+"devices.action.none": "Niets",
+"devices.action.next": "Volgende",
+"devices.action.back": "Vorige",
+"devices.action.blank": "Zwart scherm",
+"devices.action.timer": "Timer",
+"devices.action.spotlight": "Spotlight",
+"devices.action.zoom": "Vergrootglas",
+"devices.action.pointer": "Laserpunt",
+"devices.action.preview": "Volgende klik",
+"devices.hapticHeading": "Trillingen",
+"devices.hapticOn": "Trillen op deze momenten",
+"devices.hapticMinutes": "Resterende minuten",
+"devices.hapticTimeUp": "De tijd is om",
+"devices.hapticOver": "Elke minuut over tijd",
+"devices.hapticSlide": "Een dia loopt over zijn geplande tijd",
+"devices.hapticChapter": "Een nieuw hoofdstuk begint",
+"devices.hapticPattern": "Patroon",
+"devices.patternAuto": "Per moment",
+"devices.patternShort": "Kort",
+"devices.patternLong": "Lang",
+"devices.patternDouble": "Dubbel",
+"devices.hapticTest": "Trilling testen",
+"devices.hapticNone": "Geen trilling: het toestel meldt de presentatiefunctie (0x1A00) niet.",
+"devices.hapticUnknown": "Dit toestel heeft een trilfunctie (0x19B0) waarvan de opdrachten nog niet bekend zijn. Kopieer de toestellenlog en stuur hem op.",
+"devices.techNone": "Geen toestel verbonden",
+"devices.techAsk": "Druk op een toets of knop van: {list}",
+"devices.techNoPress": "Er kwam geen druk van het toestel",
+"tech.micAsk": "Kies je microfoon, druk op Test en spreek. Beweegt de balk mee met je stem?",
+"tech.micYes": "Ja, hij hoort me",
+"tech.micNo": "Nee",
+"tech.micPass": "Hij hoort je: {name}.",
+"tech.micFail": "De microfoon hoort je niet. Controleer of hij aan staat en opgeladen is, kies hem in de lijst en sta de microfoon toe in de adresbalk.",
+"fx.ls.share": "Een venster delen…",
+"fx.ls.asking": "Kies een venster, tabblad of scherm in de vraag van de browser…",
+"fx.ls.denied": "Delen werd niet toegestaan. Druk opnieuw op Delen en kies een venster; komt er geen vraag, sta dan schermdelen voor deze pagina toe in de site-instellingen van de browser.",
+"fx.ls.failed": "De browser kon dat venster niet delen. Probeer een ander venster, of een heel scherm.",
+"fx.ls.unsupported": "Deze browser kan geen venster delen. Gebruik Chrome of Edge op een computer (Safari en Firefox delen zonder enkele opties; telefoons en tablets kunnen het niet).",
+"fx.ls.toolsLabel": "Live scherm",
+"fx.ls.pause": "Pauzeren",
+"fx.ls.resume": "Hervatten",
+"fx.ls.crop": "Bijsnijden",
+"fx.ls.whole": "Heel venster",
+"fx.ls.cameraOn": "Camera",
+"fx.ls.cameraOff": "Camera uit",
+"fx.ls.stop": "Stoppen",
+"fx.ls.cameraDenied": "De camera werd niet toegestaan: het venster wordt zonder gedeeld.",
+"fx.ls.noCamera": "Geen camera gevonden: het venster wordt zonder gedeeld.",
+"fx.ls.cameraFailed": "De camera kon niet starten: het venster wordt zonder gedeeld.",
+"fx.ls.rowLabel": "Live scherm",
+"fx.ls.stateHere": "Getoond in dit venster",
+"fx.ls.stateDirect": "Ook live in het publieksvenster",
+"fx.ls.stateRelay": "Als beelden naar het publieksvenster gestuurd (ongeveer 10 per seconde)"
 },
 "fr": {
 "ui.language": "fr",
-"fx.ls.waiting": "En attente du partage d'une fenêtre par l'orateur…",
+"fx.ls.waiting": "En attente du partage d’une fenêtre par l’orateur…",
 "fx.ls.live": "En direct",
 "fx.ls.pausedBadge": "En pause",
 "settings.printWhiteSlides": "Imprimer les diapositives sur fond blanc",
@@ -18129,7 +18299,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "confirm.importThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Importer ce thème quand même ?",
 "confirm.switchThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Passer à « {name} » quand même ?",
 "settings.title": "Réglages",
-"settings.close": "Fermer (Esc)",
 "settings.themeHeading": "Thème et couleurs",
 "settings.themeNote": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt et sont enregistrés dans ce navigateur (aussi pour la fenêtre du public).",
 "settings.themeNoteEditor": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt ; Save les écrit dans le fichier.",
@@ -18408,7 +18577,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.go": "Aller à cette diapositive",
 "notebook.edit": "Modifier la note",
 "notebook.remove": "Supprimer",
-"notebook.close": "Fermer",
 "notebook.click": "clic {number}",
 "notebook.downloadMd": "Télécharger en Markdown",
 "notebook.downloadHtml": "Télécharger en page web",
@@ -19061,7 +19229,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "route.slides": "{count} diapositives",
 "route.unknown": "Il n’y a pas de version nommée « {name} » : la présentation complète est affichée.",
 "second.button": "Deuxième fenêtre du public…",
-"second.close": "Fermer",
 "second.closeWindow": "Fermer la fenêtre",
 "second.language": "Langue",
 "second.layout": "La fenêtre affiche",
@@ -19112,7 +19279,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.clickerOther": "{key} est arrivée, mais elle ne fait pas avancer les diapositives (elle fait : {actions}). Réglages › Configurer une télécommande apprend les touches.",
 "tech.clickerPass": "{key} est arrivée et fait : {action}.",
 "tech.clickerSkipped": "Passé.",
-"tech.close": "Fermer",
 "tech.cueFail": "Le signal n’a pas eu de réponse en {seconds} s. La fenêtre du public est-elle en attente (Attente) ou figée ?",
 "tech.cuePass": "Le signal est arrivé et revenu en {ms} ms.",
 "tech.cueShown": "Vérification technique : le signal est arrivé",
@@ -19164,7 +19330,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "screens.button": "Écrans…",
 "screens.settingsButton": "Écrans et partage d’écran…",
 "screens.title": "Écrans",
-"screens.close": "Fermer",
 "screens.note": "Choisissez où va chaque fenêtre. Ce navigateur retient le choix pour chaque écran, par son nom.",
 "screens.askNote": "Le navigateur demande une fois si cette page peut voir vos écrans. Ensuite il met les diapositives sur le projecteur tout seul.",
 "screens.unsupported": "Ce navigateur ne sait pas placer les fenêtres sur les écrans (Chrome ou Edge sur un ordinateur le peuvent). Faites glisser la fenêtre des diapositives vers le projecteur, puis appuyez sur F11.",
@@ -19211,7 +19376,186 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.presenterNeedsFile": "Le mode présentateur s’ouvre depuis le fichier de la présentation lui-même (un fichier ou une page web dans Chrome ou Edge). Ouvrez ce fichier et appuyez sur P.",
 "toast.sentToProjector": "Envoyée sur l’autre écran. Vérifiez le projecteur, puis cliquez dans la fenêtre du public et appuyez sur F.",
 "toast.themesBlockBroken": "Le bloc THEMES du HTML n’est pas valide : les thèmes intégrés manquent. Cherchez un guillemet manquant ou une virgule en trop.",
-"toast.withButton": "{message} Bouton : {label}. Appuyez sur Alt+T pour l’atteindre."
+"toast.withButton": "{message} Bouton : {label}. Appuyez sur Alt+T pour l’atteindre.",
+"dialog.close": "Fermer (Échap)",
+"mic.label": "Micro",
+"mic.systemDefault": "L’entrée par défaut du système",
+"mic.unnamed": "Micro {number}",
+"mic.notConnected": "{name} (non branché)",
+"mic.chosenHidden": "{name} (autorisez le micro pour le voir)",
+"mic.test": "Test : dites quelque chose",
+"mic.testStop": "Arrêter le test",
+"mic.saySomething": "Dites quelque chose : la barre bouge et vos mots s’affichent ici.",
+"mic.testNoWords": "La barre montre le son ; les mots ne peuvent pas s’afficher ici pour l’instant (les sous-titres ont besoin de la langue ou d’internet).",
+"mic.noAccess": "Le navigateur n’a pas donné accès au micro. Autorisez-le dans la barre d’adresse, puis réessayez.",
+"mic.unsupported": "Ce navigateur ne peut pas utiliser de micro ici.",
+"mic.namesHidden": "Ouvrez la liste ou appuyez sur Test pour voir le nom de vos micros.",
+"mic.missingNote": "{name} n’est pas branché : l’entrée par défaut du système est utilisée jusqu’à son retour.",
+"mic.captionsDefault": "Les sous-titres en direct de ce navigateur suivent l’entrée par défaut du système. Pour utiliser ce micro pour les sous-titres, choisissez-le par défaut : dans Windows, Paramètres › Système › Son › Entrée. Les enregistrements utilisent celui choisi ici.",
+"mic.lost": "{name} a disparu. Le micro par défaut prend le relais ; on revient à {name} dès son retour.",
+"mic.back": "{name} est de retour et de nouveau utilisé.",
+"mic.missing": "{name} n’est pas branché : le micro par défaut est utilisé.",
+"conf.windowTitle": "Écran de retour",
+"operator.windowTitle": "Régie",
+"overlay.windowTitle": "Incrustation vidéo",
+"prompter.windowTitle": "Téléprompteur",
+"remote.heading": "Téléphone comme télécommande",
+"remote.settingsNote": "Pilotez l’exposé depuis votre téléphone par le Wi-Fi local, sans serveur : Suivante et Précédente, le titre de la diapositive, la suivante, l’horloge, vos notes, l’écran noir et un pointeur. Les deux appareils ont besoin de ce fichier et du même réseau.",
+"remote.open": "Associer un téléphone…",
+"remote.beRemote": "Utiliser cet appareil comme télécommande",
+"remote.button": "Téléphone comme télécommande…",
+"remote.tooltip": "Associez votre téléphone par QR code et utilisez-le comme télécommande",
+"remote.title": "Téléphone comme télécommande",
+"remote.step1": "1. Scannez ceci avec le téléphone",
+"remote.howLink": "Pointez l’appareil photo du téléphone vers le code et ouvrez le lien. Plusieurs codes défilent : scannez-les tous.",
+"remote.howFile": "Sur le téléphone, ouvrez votre copie de ce fichier, puis Réglages › Téléphone comme télécommande › Utiliser cet appareil comme télécommande, et scannez-y le code.",
+"remote.previousCode": "Code précédent",
+"remote.nextCode": "Code suivant",
+"remote.codeLabel": "Code d’association {number} sur {count}",
+"remote.codeCount": "Code {number} sur {count}",
+"remote.asText": "Le code en texte (à envoyer au téléphone)",
+"remote.step2": "2. Lisez la réponse du téléphone",
+"remote.step2Note": "Le téléphone affiche alors son propre code. Présentez-le à la webcam de cet ordinateur, ou tapez les lettres affichées.",
+"remote.useWebcam": "Le lire avec la webcam",
+"remote.noScanner": "Ce navigateur ne sait pas lire les QR codes avec la webcam (Chrome et Edge sous Windows non plus). Tapez ci-dessous le code du téléphone, ou envoyez-le-vous et collez-le.",
+"remote.typeLabel": "Le code du téléphone",
+"remote.connect": "Connecter",
+"remote.newCode": "Nouveau code",
+"remote.disconnect": "Déconnecter le téléphone",
+"remote.limits": "Fonctionne seulement sur le même Wi-Fi. Les réseaux invités et d’entreprise bloquent souvent le trafic entre appareils : partagez alors le point d’accès du téléphone avec l’ordinateur.",
+"remote.making": "Création du code d’association…",
+"remote.scanOne": "En attente du téléphone : scannez le code.",
+"remote.scanSeveral": "En attente du téléphone : scannez les {count} codes (ils défilent).",
+"remote.scanMore": "{number} codes lus sur {count} : montrez le suivant.",
+"remote.connecting": "Connexion au téléphone…",
+"remote.connected": "Le téléphone est connecté.",
+"remote.connectedToast": "Télécommande téléphone connectée",
+"remote.disconnected": "Le téléphone est déconnecté. Appuyez sur Nouveau code pour l’associer à nouveau.",
+"remote.lost": "La connexion au téléphone est perdue. Appuyez sur Nouveau code et scannez-le à nouveau avec le téléphone.",
+"remote.lostToast": "Télécommande téléphone déconnectée : associez-la à nouveau dans Réglages › Téléphone comme télécommande",
+"remote.unstable": "La connexion est instable : gardez les deux appareils sur le Wi-Fi.",
+"remote.noRoute": "Le téléphone et cet ordinateur ne se joignent pas. Les deux doivent être sur le même Wi-Fi ; les réseaux invités et d’entreprise le bloquent souvent. Essayez le point d’accès du téléphone, puis Nouveau code.",
+"remote.noNetwork": "Cet ordinateur n’a pas d’adresse réseau à proposer. Connectez-vous au Wi-Fi, puis appuyez sur Nouveau code.",
+"remote.noWebrtc": "Ce navigateur ne peut pas établir de connexion directe (WebRTC). Utilisez Chrome, Edge ou Safari.",
+"remote.noCamera": "La caméra n’a pas pu démarrer. Autorisez la caméra, ou tapez le code.",
+"remote.tooLarge": "Le code d’association est trop grand pour les QR codes (trop de connexions réseau). Désactivez le VPN ou les cartes réseau virtuelles et appuyez sur Nouveau code.",
+"remote.failed": "L’association a échoué. Appuyez sur Nouveau code pour réessayer.",
+"remote.badCode": "Ce code n’a pas été bien lu. Vérifiez-le et réessayez.",
+"remote.ownCode": "C’est le code de l’ordinateur lui-même : c’est le téléphone qui doit le lire.",
+"remote.otherCode": "Ce code appartient à une autre association. Appuyez sur Nouveau code sur l’ordinateur et recommencez.",
+"remote.phoneTitle": "Télécommande",
+"remote.phoneHow": "Sur l’ordinateur, ouvrez Réglages › Téléphone comme télécommande › Associer un téléphone (ou Plus › Téléphone comme télécommande dans la vue présentateur). Scannez ensuite son code ici.",
+"remote.scanLaptop": "Scanner le code de l’ordinateur",
+"remote.phoneNoScanner": "Ce navigateur ne sait pas lire les QR codes dans la page. Scannez le code avec l’appli appareil photo, copiez son texte et collez-le ci-dessous.",
+"remote.pasteLabel": "Ou collez le code de l’ordinateur",
+"remote.useCode": "Utiliser ce code",
+"remote.scanNext": "{number} codes lus sur {count} : scannez le suivant.",
+"remote.answerTitle": "Montrez ceci à l’ordinateur",
+"remote.answerHow": "Présentez le téléphone à la webcam de l’ordinateur. Plusieurs codes défilent.",
+"remote.typedHow": "Pas de lecteur webcam sur l’ordinateur ? Tapez-y ce code, ou copiez-le et envoyez-le-vous :",
+"remote.copy": "Copier le code",
+"remote.copied": "Copié.",
+"remote.share": "Envoyer le code…",
+"remote.waitLaptop": "En attente de l’ordinateur…",
+"remote.nextLabel": "Ensuite :",
+"remote.lastSlide": "(la dernière diapositive)",
+"remote.clicks": "Clic {number} sur {count}",
+"remote.noNotes": "Pas de notes pour cette diapositive.",
+"remote.pointerHint": "Touchez et glissez : le spot suit votre doigt sur la diapositive",
+"remote.back": "Précédente",
+"remote.next": "Suivante",
+"remote.black": "Écran noir",
+"remote.pointer": "Pointeur",
+"remote.goLabel": "Aller à la diapositive…",
+"remote.lostTitle": "Connexion perdue",
+"remote.lostHow": "L’ordinateur et le téléphone se sont perdus. Sur l’ordinateur, appuyez sur Nouveau code dans Téléphone comme télécommande, puis scannez-le à nouveau ici.",
+"remote.lostHint": "Un rechargement ou un écran verrouillé coupe la connexion.",
+"remote.pairAgain": "Associer à nouveau",
+"tech.step.microphone": "Micro",
+"tech.step.devices": "Appareils",
+"devices.button": "Appareils…",
+"devices.tooltip": "Stream Deck et Logitech Spotlight : connecter, tester et choisir l’action des touches",
+"devices.heading": "Stream Deck et Logitech Spotlight",
+"devices.note": "Chrome ou Edge sur un ordinateur. Connecter demande une fois l’accord du navigateur par appareil. Les simples Suivante et Précédente d’un Spotlight fonctionnent comme touches sans cela. Aucun logiciel Logitech ou Elgato n’est nécessaire : fermez-le s’il tourne.",
+"devices.notSupported": "Ce navigateur ne peut pas dialoguer avec les appareils (WebHID). Utilisez Chrome ou Edge sur un ordinateur.",
+"devices.notHere": "Les appareils fonctionnent dans la fenêtre d’où vous présentez, pas dans la fenêtre du public.",
+"devices.none": "Aucun appareil connecté.",
+"devices.connect": "Connecter un appareil…",
+"devices.diagnostics": "Diagnostic des appareils",
+"devices.diagnosticsNote": "Ce que les appareils envoient et ce qui a été trouvé (fonctions, firmware). Copiez-le et joignez-le à une question.",
+"devices.logCopy": "Copier",
+"devices.logClear": "Effacer",
+"devices.logEmpty": "Rien pour l’instant. Connectez un appareil ou appuyez sur ses boutons.",
+"devices.logCopied": "Journal des appareils copié.",
+"devices.logCopyFailed": "Le journal n’a pas pu être copié. Sélectionnez le texte et copiez-le à la main.",
+"devices.forget": "Oublier",
+"devices.opening": "ouverture…",
+"devices.ready": "prêt",
+"devices.openFailed": "ouverture impossible (fermez l’appli du fabricant, puis rebranchez l’appareil)",
+"devices.modelUnknown": "ce modèle n’est pas pris en charge",
+"devices.hidppNone": "pas de réponse (appuyez sur un bouton pour le réveiller, puis reconnectez)",
+"devices.key": "Touche {number}",
+"devices.motion": "mouvement {dx}, {dy}",
+"devices.brightness": "Luminosité",
+"devices.fixedKeys": "Touches fixes (les autres touches affichent des diapositives)",
+"devices.gestures": "Appui long et double appui (Suivante et Précédente sont alors lues par cette page)",
+"devices.nextHold": "Appui long sur Suivante",
+"devices.backHold": "Appui long sur Précédente",
+"devices.nextDouble": "Double appui sur Suivante",
+"devices.backDouble": "Double appui sur Précédente",
+"devices.firmware": "Firmware : {list}",
+"devices.action.none": "Rien",
+"devices.action.next": "Suivante",
+"devices.action.back": "Précédente",
+"devices.action.blank": "Écran noir",
+"devices.action.timer": "Minuteur",
+"devices.action.spotlight": "Spot",
+"devices.action.zoom": "Loupe",
+"devices.action.pointer": "Point laser",
+"devices.action.preview": "Clic suivant",
+"devices.hapticHeading": "Vibrations",
+"devices.hapticOn": "Vibrer à ces moments",
+"devices.hapticMinutes": "Minutes restantes",
+"devices.hapticTimeUp": "Le temps est écoulé",
+"devices.hapticOver": "Chaque minute de dépassement",
+"devices.hapticSlide": "Une diapositive dépasse son temps prévu",
+"devices.hapticChapter": "Un nouveau chapitre commence",
+"devices.hapticPattern": "Motif",
+"devices.patternAuto": "Selon le moment",
+"devices.patternShort": "Courte",
+"devices.patternLong": "Longue",
+"devices.patternDouble": "Double",
+"devices.hapticTest": "Tester la vibration",
+"devices.hapticNone": "Pas de vibration : l’appareil ne signale pas la fonction présentateur (0x1A00).",
+"devices.hapticUnknown": "Cet appareil a une fonction de vibration (0x19B0) dont les commandes ne sont pas encore connues. Copiez le journal des appareils et envoyez-le.",
+"devices.techNone": "Aucun appareil connecté",
+"devices.techAsk": "Appuyez sur une touche ou un bouton de : {list}",
+"devices.techNoPress": "Aucun appui n’est venu de l’appareil",
+"tech.micAsk": "Choisissez votre micro, appuyez sur Test et parlez. La barre suit-elle votre voix ?",
+"tech.micYes": "Oui, il m’entend",
+"tech.micNo": "Non",
+"tech.micPass": "Il vous entend : {name}.",
+"tech.micFail": "Le micro ne vous entend pas. Vérifiez qu’il est allumé et chargé, choisissez-le dans la liste et autorisez le micro dans la barre d’adresse.",
+"fx.ls.share": "Partager une fenêtre…",
+"fx.ls.asking": "Choisissez une fenêtre, un onglet ou un écran dans la demande du navigateur…",
+"fx.ls.denied": "Le partage n’a pas été autorisé. Appuyez à nouveau sur Partager et choisissez une fenêtre ; si aucune demande n’apparaît, autorisez le partage d’écran pour cette page dans les paramètres du site du navigateur.",
+"fx.ls.failed": "Le navigateur n’a pas pu partager cette fenêtre. Essayez une autre fenêtre, ou un écran entier.",
+"fx.ls.unsupported": "Ce navigateur ne peut pas partager de fenêtre. Utilisez Chrome ou Edge sur un ordinateur (Safari et Firefox partagent sans certaines options ; téléphones et tablettes ne le peuvent pas).",
+"fx.ls.toolsLabel": "Écran en direct",
+"fx.ls.pause": "Pause",
+"fx.ls.resume": "Reprendre",
+"fx.ls.crop": "Recadrer",
+"fx.ls.whole": "Fenêtre entière",
+"fx.ls.cameraOn": "Caméra",
+"fx.ls.cameraOff": "Caméra coupée",
+"fx.ls.stop": "Arrêter",
+"fx.ls.cameraDenied": "La caméra n’a pas été autorisée : la fenêtre est partagée sans elle.",
+"fx.ls.noCamera": "Aucune caméra trouvée : la fenêtre est partagée sans elle.",
+"fx.ls.cameraFailed": "La caméra n’a pas pu démarrer : la fenêtre est partagée sans elle.",
+"fx.ls.rowLabel": "Écran en direct",
+"fx.ls.stateHere": "Affiché dans cette fenêtre",
+"fx.ls.stateDirect": "Aussi en direct dans la fenêtre du public",
+"fx.ls.stateRelay": "Envoyé à la fenêtre du public sous forme d’images (environ 10 par seconde)"
 }
 }
 </script>
@@ -36544,7 +36888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.wire(element);
       element.innerHTML =
         '<div class="tech-check-card" tabindex="-1">' +
-          '<div class="tech-check-bar">' + uiIcon('check', 'tech-check-icon') + '<h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
+          '<div class="tech-check-bar">' + uiIcon('check', 'tech-check-icon') + '<h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="dialog.close"></button></div>' +
           '<p class="tech-check-note" data-ui="tech.note"></p>' +
           '<div class="tech-check-progress" aria-hidden="true"><u></u></div><ol class="tech-check-list"></ol>' +
           '<div class="tech-check-ask" aria-live="polite" hidden></div>' +
@@ -37327,7 +37671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.wire(element, () => this.closeDialog());   // (the keys belong to the dialog while it is open; the slides stay where they are)
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
-          '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close" data-ui="second.close"></button></div>' +
+          '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close" data-ui="dialog.close"></button></div>' +
           '<p class="second-note" data-ui="second.note"></p>' +
           '<p class="second-none" data-ui="second.noLanguages" hidden></p>' +
           '<div class="second-form">' +
@@ -38488,7 +38832,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.wire(element, () => this.closeDialog());
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
-          '<div class="second-bar"><h2 id="screenPickerTitle" data-ui="screens.title"></h2><button type="button" class="second-close" data-ui="screens.close"></button></div>' +
+          '<div class="second-bar"><h2 id="screenPickerTitle" data-ui="screens.title"></h2><button type="button" class="second-close" data-ui="dialog.close"></button></div>' +
           '<p class="second-note screen-state"></p>' +
           '<div class="screen-ask" hidden><button type="button" class="screen-allow second-open" data-ui="screens.allow"></button></div>' +
           '<ul class="second-open-list screen-list"></ul>' +
@@ -39065,14 +39409,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.wire(element, () => this.close());
       element.innerHTML =
         '<div class="phone-remote-card">' +
-          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close" data-ui="remote.close"></button></div>' +
+          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close" data-ui="dialog.close"></button></div>' +
           '<p class="phone-remote-status" role="status" aria-live="polite"></p>' +
           '<div class="phone-remote-steps">' +
             '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><p class="phone-remote-how"></p>' +
               '<div class="phone-remote-qr"></div>' +
               '<div class="phone-remote-cycle"><button class="phone-remote-previous" data-ui-aria-label="remote.previousCode">‹</button><span class="phone-remote-count"></span>' +
               '<button class="phone-remote-next" data-ui-aria-label="remote.nextCode">›</button></div>' +
-              '<details class="phone-remote-text"><summary data-ui="remote.asText"></summary><textarea rows="4" readonly spellcheck="false"></textarea></details></section>' +
+              '<details class="phone-remote-text"><summary data-ui="remote.asText"></summary><textarea rows="4" readonly spellcheck="false" data-ui-aria-label="remote.asText"></textarea></details></section>' +
             '<section class="phone-remote-answer"><h3 data-ui="remote.step2"></h3><p data-ui="remote.step2Note"></p>' +
               '<button class="phone-remote-camera" data-ui="remote.useWebcam" hidden></button>' +
               '<p class="phone-remote-noscanner settings-note" data-ui="remote.noScanner" hidden></p>' +
@@ -41770,7 +42114,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.innerHTML =
         '<div class="projector-check-bar"><h2 id="projectorCheckTitle" data-ui="projector.title"></h2>' +
           '<span class="projector-check-note" data-ui="projector.note"></span>' +
-          '<button class="projector-check-close" data-ui="projector.close"></button></div>' +
+          '<button class="projector-check-close" data-ui="dialog.close"></button></div>' +
         '<div class="projector-check-view"><div class="projector-check-screen">' +
           '<div class="projector-check-stage still-slide"></div><div class="projector-check-edges" aria-hidden="true"></div></div></div>' +
         '<div class="projector-check-foot">' +
@@ -45939,7 +46283,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.wire(element, () => this.close());   // (the keys belong to the window while it is open: the slides stay where they are)
       element.innerHTML =
         '<div class="notebook-card" tabindex="-1">' +
-          '<div class="notebook-bar"><h2 id="notebookTitle" data-ui="notebook.title"></h2><button type="button" class="notebook-close" data-ui="notebook.close"></button></div>' +
+          '<div class="notebook-bar"><h2 id="notebookTitle" data-ui="notebook.title"></h2><button type="button" class="notebook-close" data-ui="dialog.close"></button></div>' +
           '<p class="notebook-note" data-ui="notebook.note"></p>' +
           '<p class="notebook-warn" data-ui="notebook.notSaved" hidden></p>' +
           '<section class="notebook-here"><h3 class="notebook-here-title"></h3>' +
@@ -70786,7 +71130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', 'Ctrl+M', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
     ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
-    ['ai-notes', 'cmd.aiNotes', '', () => aiDeck.openNotes()], ['ai-translate', 'cmd.aiTranslate', '', () => aiDeck.openTranslate()],   // the browser's own AI (round 53B)
+    ['ai-notes', 'cmd.aiNotes', '', () => aiDeck.openNotes(), '', 'cmd.aiHint'], ['ai-translate', 'cmd.aiTranslate', '', () => aiDeck.openTranslate(), '', 'cmd.aiHint'],   // the browser's own AI (round 53B)
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
@@ -70803,7 +71147,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
     ['save-one-language', 'cmd.saveOneLanguage', '', () => editorLanguages.openSaveOne()],   // File › Save one language… (round 25A)
     ['narration', 'cmd.narration', '', () => editorNarration.open()],   // Slide › Narration… (round 24B)
-    ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab()],   // File › Play narrated (round 24B)
+    ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab(), '', 'cmd.newTabHint'],   // File › Play narrated (round 24B)
     ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy()],   // File › Save a narrated copy… (round 24B)
     ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],   // Element tab › Edit captions… (round 23A)
     ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],   // File › Save a copy for review… (round 23B)
@@ -70857,7 +71201,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],   // Element tab › Captions… (round 19A)
     ['link-map', 'cmd.linkMap', '', () => linkMap.open()],   // Slide › Links between slides… (round 19A)
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
-    ['export-video', 'cmd.exportVideo', '', () => videoExport.open()],   // File › Export as video… (round 53A)
+    ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],   // File › Export as video… (round 53A)
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],   // File › Save slides as pictures… (round 17B)   // File › Print a cue sheet… (round 17B)
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],   // File › Save a reading version… (round 12A)
     ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],   // File › Pictures and media… (round 12A)
@@ -71504,7 +71848,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ======== MENU BAR ======== */
 
-    /** A command by its id: [id, label key, keys, run, needs], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
+    /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
     commandById(id) {
       const extra = {
         find: ['find', 'cmd.find', 'Ctrl+K', () => this.openPalette()],
@@ -71530,10 +71874,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const command = this.commandById(row);
       if (!command || this.isLeftOut(row)) return '';
-      const [, label, keys, , needs] = command;
+      const [, label, keys, , needs, hint] = command;   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
       const state = this.checked(row);
-      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
         (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */

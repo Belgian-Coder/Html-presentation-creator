@@ -90,7 +90,7 @@
     ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', 'Ctrl+M', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
     ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
-    ['ai-notes', 'cmd.aiNotes', '', () => aiDeck.openNotes()], ['ai-translate', 'cmd.aiTranslate', '', () => aiDeck.openTranslate()],   // the browser's own AI (round 53B)
+    ['ai-notes', 'cmd.aiNotes', '', () => aiDeck.openNotes(), '', 'cmd.aiHint'], ['ai-translate', 'cmd.aiTranslate', '', () => aiDeck.openTranslate(), '', 'cmd.aiHint'],   // the browser's own AI (round 53B)
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
@@ -107,7 +107,7 @@
     ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
     ['save-one-language', 'cmd.saveOneLanguage', '', () => editorLanguages.openSaveOne()],   // File › Save one language… (round 25A)
     ['narration', 'cmd.narration', '', () => editorNarration.open()],   // Slide › Narration… (round 24B)
-    ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab()],   // File › Play narrated (round 24B)
+    ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab(), '', 'cmd.newTabHint'],   // File › Play narrated (round 24B)
     ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy()],   // File › Save a narrated copy… (round 24B)
     ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],   // Element tab › Edit captions… (round 23A)
     ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],   // File › Save a copy for review… (round 23B)
@@ -161,7 +161,7 @@
     ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],   // Element tab › Captions… (round 19A)
     ['link-map', 'cmd.linkMap', '', () => linkMap.open()],   // Slide › Links between slides… (round 19A)
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
-    ['export-video', 'cmd.exportVideo', '', () => videoExport.open()],   // File › Export as video… (round 53A)
+    ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],   // File › Export as video… (round 53A)
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],   // File › Save slides as pictures… (round 17B)   // File › Print a cue sheet… (round 17B)
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],   // File › Save a reading version… (round 12A)
     ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],   // File › Pictures and media… (round 12A)

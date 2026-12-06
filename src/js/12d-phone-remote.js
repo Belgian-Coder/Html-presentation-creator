@@ -126,14 +126,14 @@
       modalWindow.wire(element, () => this.close());
       element.innerHTML =
         '<div class="phone-remote-card">' +
-          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close" data-ui="remote.close"></button></div>' +
+          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close" data-ui="dialog.close"></button></div>' +
           '<p class="phone-remote-status" role="status" aria-live="polite"></p>' +
           '<div class="phone-remote-steps">' +
             '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><p class="phone-remote-how"></p>' +
               '<div class="phone-remote-qr"></div>' +
               '<div class="phone-remote-cycle"><button class="phone-remote-previous" data-ui-aria-label="remote.previousCode">‹</button><span class="phone-remote-count"></span>' +
               '<button class="phone-remote-next" data-ui-aria-label="remote.nextCode">›</button></div>' +
-              '<details class="phone-remote-text"><summary data-ui="remote.asText"></summary><textarea rows="4" readonly spellcheck="false"></textarea></details></section>' +
+              '<details class="phone-remote-text"><summary data-ui="remote.asText"></summary><textarea rows="4" readonly spellcheck="false" data-ui-aria-label="remote.asText"></textarea></details></section>' +
             '<section class="phone-remote-answer"><h3 data-ui="remote.step2"></h3><p data-ui="remote.step2Note"></p>' +
               '<button class="phone-remote-camera" data-ui="remote.useWebcam" hidden></button>' +
               '<p class="phone-remote-noscanner settings-note" data-ui="remote.noScanner" hidden></p>' +
