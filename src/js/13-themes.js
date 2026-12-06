@@ -309,7 +309,6 @@
     },
   };
 
-  /** true for a dark #rrggbb colour (relative brightness below one half). */
   /** A slide on a colour background: its words in whichever of the text and background colours reads better on that colour; when neither
       reaches 4.5:1, black or white. Returns { '--ink-on-accent': ..., '--paper-on-accent': ..., ... } for the four fills. */
   function inkOnFills(colors) {
