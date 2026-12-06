@@ -28,6 +28,8 @@
   }
   /** True for a state a tool can work with (now, or after a download). */
   function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading'; }
+  /** The words for a failed AI task: one calm line while offline (the model downloads once), else the reason. */
+  function aiFailedText(error) { return isOffline() ? ui('ai.offline') : ui('ai.failed', { reason: (error && error.message) || String(error) }); }
   /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
   function aiBrowserOf(userAgent) {
     const text = String(userAgent || '');
@@ -112,6 +114,8 @@
       runSafely('ai language', () => { code = editorLanguages.code() || editorLanguages.originalCode(); });
       return aiBaseLanguage(code || (editor.model && editor.model.documentElement.getAttribute('lang')) || 'en');
     },
+    /** The options a state is asked with for `api` (the Translator: from the language to French, or English). */
+    wantFor(api, language = this.language()) { return api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {}; },
     keyOf(api, language, want) { return api + ' ' + JSON.stringify(aiOptionsFor(api, language, want)); },
     /** The state already known (from `check`): a state, 'missing', or '' when not asked yet. */
     known(api, language = this.language(), want = {}) { return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing'; },
@@ -134,7 +138,7 @@
     refresh(then, maxAgeMs = 60000) {
       if (!this.checking && Date.now() - this.checkedAt > maxAgeMs) {
         const language = this.language();
-        this.checking = Promise.all(AI_APIS.map(entry => (entry.id === 'translator' ? this.check('translator', language, { source: language, target: language === 'en' ? 'fr' : 'en' }) : this.check(entry.id, language)))
+        this.checking = Promise.all(AI_APIS.map(entry => this.check(entry.id, language, this.wantFor(entry.id, language)))
           .concat([this.check('prompt', language, { image: true })]))
           .finally(() => { this.checking = null; this.checkedAt = Date.now(); });
       }
@@ -153,7 +157,7 @@
       const global = this.globalOf(api);
       if (!global) throw new Error(ui('ai.missing'));
       const { onProgress, ...asked } = options;
-      if (isOffline() && (await this.available(api, asked)) !== 'available') throw new Error(ui('net.offlineToast'));   // (a first download needs the internet: say so)
+      if (isOffline() && (await this.available(api, asked)) !== 'available') throw new Error(ui('ai.offline'));   // (a first download needs the internet: say so)
       asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
         const share = event.total > 1 ? event.loaded / event.total : event.loaded;
         this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
@@ -255,7 +259,7 @@
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {
-          const want = entry.id === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {};
+          const want = this.wantFor(entry.id, language);
           return '<tr data-api="' + entry.id + '"><th scope="row">' + escapeHtml(ui(entry.name)) + '<small>' + escapeHtml(entry.global) + '</small></th><td>' + escapeHtml(ui(entry.use)) + '</td><td>' + this.stateHtml(entry, this.known(entry.id, language, want), language) + '</td></tr>';
         }).join('');
       };
@@ -270,13 +274,13 @@
         const button = event.target.closest('[data-ai-download]');
         if (!button) return;
         const api = button.dataset.aiDownload, language = this.language();
-        const want = api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {};
+        const want = this.wantFor(api, language);
         button.disabled = true;
         this.downloads[api] = 0;
         draw();
         this.session(api, language, want, { onProgress: () => { if (box.isConnected) draw(); } })   // (the click lets the browser start the download)
           .then(() => { if (box.isConnected) draw(); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
-          .catch(error => { delete this.downloads[api]; if (box.isConnected) draw(); showToast(ui('ai.failed', { reason: (error && error.message) || String(error) })); });
+          .catch(error => { delete this.downloads[api]; if (box.isConnected) draw(); showToast(aiFailedText(error)); });
       });
       ask();
     },
@@ -335,7 +339,7 @@
           made = true; accept.disabled = !canAccept();
         }).catch(error => {
           if (replaced()) return;
-          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : ui('ai.failed', { reason: (error && error.message) || String(error) });
+          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
         }).finally(() => {
           if (replaced()) return;
           this.controller = null;

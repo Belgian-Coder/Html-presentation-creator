@@ -166,3 +166,13 @@ test('aiValidateActions: actions checked against the deck, with a reason for eac
 test('aiProblemsPrompt: each problem with its action number', () => {
   assert.match(a.aiProblemsPrompt([{ action: 2, text: 'too long' }]), /- action 2: too long\nGive the whole answer again/);
 });
+
+test('aiNodePoint: a typo that is a whole bold word starts inside the bold node; the very end is the end of the last node', () => {
+  const { aiNodePoint } = load(['aiNodePoint']);
+  const lengths = [4, 3, 6];   // "Fix " + <b>teh</b> + " later"
+  assert.deepEqual(plain(aiNodePoint(lengths, 4, true)), { node: 1, at: 0 });
+  assert.deepEqual(plain(aiNodePoint(lengths, 7, false)), { node: 1, at: 3 });
+  assert.deepEqual(plain(aiNodePoint(lengths, 13, true)), { node: 2, at: 6 });
+  assert.deepEqual(plain(aiNodePoint(lengths, 0, true)), { node: 0, at: 0 });
+  assert.equal(aiNodePoint([], 0, true), null);
+});

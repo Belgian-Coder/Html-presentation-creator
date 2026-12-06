@@ -1,5 +1,5 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…): a guide made from the app itself, answers as checked actions, a self-check loop with Check my slides, Apply as one undo step.
-//@ uses: onDeviceAI, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES (from 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages)
+//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES (from 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages)
 //@ where: editor-only
   /* ---- The AI assistant (Prompt API, Chrome and Edge, round 60A) ----
      1. Guide: a short system prompt made from the app: what a slide is, the layouts (name, kind, search words of the
@@ -319,7 +319,7 @@
         say(answer.ok.length ? answer.message || ui('ai.done') : ui('ai.assistantNothing'));
         this.drawActions(box);
       } catch (error) {
-        say(signal.aborted ? ui('ai.stopped') : ui('ai.failed', { reason: (error && error.message) || String(error) }));
+        say(signal.aborted ? ui('ai.stopped') : aiFailedText(error));
       } finally {
         if (session && this.base && session !== this.base.session) runSafely('ai session', () => session.destroy());
         if (this.controller === controller) this.controller = null;
