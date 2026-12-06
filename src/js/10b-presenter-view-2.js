@@ -54,6 +54,7 @@
     return (
       '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
         '<button type="button" class="presenter-rec" hidden data-ui-title="rehearse.recStop" data-ui-aria-label="rehearse.recStop"></button>' +   // "REC 0:12" while the voice is recorded (rehearsals.renderRec)
+        '<span class="presenter-coach-hint" hidden></span>' +   // the coach's pace hint (rehearsalCoach.renderHint)
         '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
         '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
       '<div class="presenter-pace"></div>' +
@@ -86,6 +87,7 @@
           '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
           '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
           '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal
+          '<button class="presenter-rehearse-coach" data-ui="coach.button" data-ui-title="coach.tooltip" aria-pressed="false"></button>' +   // the Presenter Coach in the next rehearsal
           (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated
           '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
           '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log
@@ -214,6 +216,7 @@
     });
     onToolClick('.presenter-rehearse', () => rehearsals.toggle());
     onToolClick('.presenter-rehearse-voice', () => rehearsalAudio.toggleWanted());
+    onToolClick('.presenter-rehearse-coach', () => rehearsalCoach.toggleWanted());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
     onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen

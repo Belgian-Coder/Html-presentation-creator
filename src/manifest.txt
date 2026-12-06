@@ -113,6 +113,7 @@ js/09-controls-touch.js
 js/10-timer.js
 js/10-rehearsals.js
 js/10-timer-rehearsal-audio.js
+js/10-rehearsal-coach.js
 js/10-talk-routes.js
 js/10-speakers-cues.js
 js/10-stills-print.js

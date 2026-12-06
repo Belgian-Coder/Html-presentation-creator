@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, storage, showToast, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
+//@ uses: CONFIG, stage, storage, showToast, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -23,6 +23,18 @@
       row.append(tag, words);
       return row;
     }));
+  }
+
+  /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from) }. */
+  async function onDeviceLocale(Recognition, language) {
+    const results = [];
+    let blocked = false;
+    for (const locale of captionLocales(language)) {
+      try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
+      catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
+      if (results.length && results[results.length - 1].state === 'available') break;
+    }
+    return { best: bestCaptionLocale(results), blocked };
   }
 
   const liveCaptions = {
@@ -68,14 +80,7 @@
     async checkLocal() {
       const language = this.language();
       if (!this.canRunLocally()) { this.checkedFor = language; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
-      const Recognition = this.Recognition(), results = [];
-      let blocked = false;
-      for (const locale of captionLocales(language)) {
-        try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
-        catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
-        if (results.length && results[results.length - 1].state === 'available') break;
-      }
-      const best = bestCaptionLocale(results);
+      const { best, blocked } = await onDeviceLocale(this.Recognition(), language);
       this.locale = best ? best.locale : language;
       this.checkedFor = language;
       this.feed({ type: 'local', local: best ? best.state : blocked ? 'blocked' : 'unavailable' });
@@ -199,6 +204,7 @@
         this.heardAt = performance.now();
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
         captionTranslation.heard(added.trim(), interim.trim());
+        rehearsalCoach.heard(added, interim);   // (the Presenter Coach listens along during a rehearsal)
         this.show(mergeCaptionWords(this.finalText, interim, CONFIG.captions.showWords));
       };
       recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };

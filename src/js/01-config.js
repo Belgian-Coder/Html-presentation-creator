@@ -111,6 +111,7 @@
       translateInterimMs: 700,                        // the words still being spoken are translated at most this often
       maxTargets: 2,                                  // translated caption lines under the original
     },
+    coach: { calmWpm: [120, 160], minWords: 20, hintWords: 15, hintWindowMs: 30000, longPauseMs: 5000, readShare: 0.5 },   // Presenter Coach: the calm band of words a minute; fewer words are not judged (report, live hint); the hint's half minute; a long pause; the share of the slide's text said that counts as read aloud
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
       wellBehindMs: 60000,                            // more behind than this turns the status rose
@@ -167,6 +168,7 @@
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
       touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal
+      rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column
       printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default slides false, handout true)

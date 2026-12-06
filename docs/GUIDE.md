@@ -118,7 +118,7 @@ What the talk needs stays in view: **Start** (the timer) and **Exit** beside the
 | In More | What it does |
 |---|---|
 | Find, White, Hold message… | Find a slide for a question. A white screen (W). Type the hold screen's message before you press Hold |
-| Reset, Rehearse, Voice | Reset the timer. Record a run. Record your voice in the run |
+| Reset, Rehearse, Voice, Coach | Reset the timer. Record a run. Record your voice in the run. Coach your speaking in the run |
 | Play narrated | Plays the narration (shown only when slides have one) |
 | Chapters, Log | The chapter list. The event log of the talk |
 | Connect… | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check |
@@ -533,6 +533,8 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Hear what you said.** Tick **Record my voice while I rehearse** (Settings › Rehearsals, or **Voice** in the presenter More list). The next rehearsal also records your voice with a mark at every slide and click. The browser asks for the microphone only then. While it records, a red **REC 0:12** pill sits next to the presenter timer; press it to stop the rehearsal. In the Rehearsals report a press on a slide card, a run's bar or a click time plays what you said there. The report ends with a list of recordings to play or delete. Recordings stay in this browser. In the editor, **Keep in the file** stores one in the presentation like a narration. The file grows and anyone who has it can hear it. Audience and review copies never carry it.
 
+**Presenter Coach.** Tick **Coach me while I rehearse** (Settings › Rehearsals, or **Coach** in the presenter More list). The next rehearsal listens to you in the language of the slides. Chrome or Edge recognises the speech on this computer; nothing leaves it, and the words are not kept. The Rehearsals report then shows, per run and per slide: words a minute against a calm pace (120 to 160), filler words (such as *eh*, *dus*, *euh*, *du coup*, *um*, *you know*), slides where you read the text aloud, long pauses (5 s or more) and slides with no speech. Tick **Show a pace hint in the presenter view** for a small *Slow down a little* or *A little faster* note by the timer. When the language is not on the computer yet, the message offers a download.
+
 **Realized times.** The presenter view measures real times, so rehearse with **P** first. Export them before you close the window: they live only there. *Settings › Time* exports them as an Excel CSV or a JSON file. **Plan from** › *This talk*, an average of your rehearsals or one rehearsal, then **Use as the plan**, makes those times the plan.
 
 **A good routine.**
@@ -794,7 +796,7 @@ The sections are cards in six groups, in the order you need them: **Look**, **Ti
 | Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours**, **Export theme**; a line "2 colours are hard to read" with **Fix** moves them to the nearest readable colour. The panel itself always stays readable |
 | Talk version | The version of the talk to present |
 | Time per slide | **Talk length**; type `1:30` or `90` per slide. **Reset times**, **Plan from** (this talk, rehearsals) › **Use as the plan**; export the plan and the realized times |
-| Rehearsals | Record every run, record my voice, show the report |
+| Rehearsals | Record every run, record my voice, coach me, show the report |
 | Export and import (Time › More) | **Import** a time plan, realized times, a theme or a texts file |
 | Texts (Look › More) | **Export texts**, **Undo all text changes** |
 | Slide layouts (Look › More) | **Show slide templates** |

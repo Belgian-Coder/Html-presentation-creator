@@ -93,6 +93,12 @@
 /* the REC pill by the presenter timer while the voice is recorded (round 170): a press stops the rehearsal */
 .presenter-rec { align-self: center; padding: 3px 10px; border: 1px solid var(--color-rose); border-radius: 999px; background: transparent; color: var(--color-rose); font: 700 .85rem/1.2 var(--font-mono); white-space: nowrap; cursor: pointer; }
 .presenter-rec[hidden] { display: none; }
+/* the Presenter Coach (round 177): its summary in the report, its line in a slide card, the pace hint by the presenter timer */
+.rehearsal-coach { display: grid; gap: 2px; font-size: .8rem; }
+.rehearsal-coach ul { margin: 0; padding-left: 1.2em; }
+.rehearsal-coach-line { font-size: .78rem; color: var(--color-text-muted); }
+.presenter-coach-hint { align-self: center; padding: 2px 8px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-text-muted); font-size: .8rem; white-space: nowrap; }
+.presenter-coach-hint[hidden] { display: none; }
 .presenter-rec::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: .02em; animation: rehearse-dot 1.6s ease-out infinite; }
 .presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; box-shadow: 0 0 0 calc(var(--level, 0) * 6px) color-mix(in srgb, var(--color-rose) 40%, transparent); }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */

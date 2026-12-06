@@ -1,5 +1,5 @@
 //@ Section 10: rehearsals (kept runs): recording, the report view, average times as the plan.
-//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio)
+//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, rehearsalCoach (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach)
 //@ where: shared
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
@@ -42,7 +42,7 @@
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
-      if (kind === 'rehearsal') rehearsalAudio.begin(this.place);   // (the voice too, when it was asked for: round 33B)
+      if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
@@ -97,7 +97,7 @@
       const scene = currentScene();
       if (!scene || (scene.dataset.name === this.place.name && state.step === this.place.step)) return;
       this.book();
-      if (scene.dataset.name !== this.place.name) this.endVisit();   // (another slide: that visit is over; another click is part of the same one)
+      if (scene.dataset.name !== this.place.name) { this.endVisit(); rehearsalCoach.moved(); }   // (another slide: that visit is over; another click is part of the same one)
       this.place.name = scene.dataset.name;
       this.place.step = this.place.click = state.step;
       this.place.atNow = performance.now();
@@ -107,7 +107,7 @@
     stop(keep) {
       if (!this.run) return null;
       if (keep !== false) { this.book(); this.endVisit(); }
-      const run = this.run;
+      const run = this.run, coached = rehearsalCoach.end(keep !== false);   // (what the coach heard per slide, or null)
       this.run = null;
       this.place = null;
       if (keep === false) { rehearsalAudio.end(false); this.rehearsing = false; this.renderButton(); return null; }
@@ -119,6 +119,7 @@
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
       const kept = { at: run.at, kind: run.kind, totalMs, slides };
+      if (coached) { kept.coach = { lang: coached.lang }; Object.keys(slides).forEach(name => { slides[name].coach = coached.slides[name] || { words: 0 }; }); }
       const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id: round 33B)
       if (voice) kept.audio = voice;
       const list = this.saved().concat([kept]);
@@ -161,6 +162,8 @@
       if (!button) return;
       button.classList.toggle('is-on', this.rehearsing);
       button.setAttribute('aria-pressed', String(this.rehearsing));
+      const coach = presenter.panel.querySelector('.presenter-rehearse-coach');   // (Coach: on for the next rehearsal)
+      if (coach) coach.setAttribute('aria-pressed', String(rehearsalCoach.options().on));
       const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal)
       if (voice) { voice.setAttribute('aria-pressed', String(rehearsalAudio.wanted())); voice.classList.toggle('is-recording', !!rehearsalAudio.current); }
       this.renderRec();
@@ -313,6 +316,7 @@
       voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
       addNode(voiceLabel, 'span', '', ui('rehearse.voice'));
       addNode(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
+      rehearsalCoach.renderOptions(box);   // (the Presenter Coach)
     },
     /** One slide's card in the Rehearsals view: its plan, what the runs measured, a bar per run, the last run's click times and
         the click most often left before it finished. `numbers`: { averages, measured, longest } of all the runs. */
@@ -363,6 +367,7 @@
         if (count && (!worst || count / reached.length > worst.count / worst.runs)) worst = { click, count, runs: reached.length };
       });
       if (worst) addNode(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
+      rehearsalCoach.renderSlide(card, timed);   // (pace, fillers, pauses, read aloud)
     },
     /** The bars of the picked run stand out; the bars of the other runs are quieter. */
     markPicked(box) {
@@ -392,6 +397,7 @@
         addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
         addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
       }
+      rehearsalCoach.renderRun(holder, run);   // (the coach's summary of this run)
       const reached = mine.reached, margin = CONFIG.pace.slideMarginMs;
       const sum = list => list.reduce((all, ms) => all + ms, 0), msOf = (source, slide) => Number(source.slides[slide.name] && source.slides[slide.name].ms) || 0;
       const widest = Math.max(1, mine.planMs, mine.ms, other ? sum(reached.map(slide => msOf(other, slide))) : 0);

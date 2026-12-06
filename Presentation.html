@@ -5139,6 +5139,12 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 /* the REC pill by the presenter timer while the voice is recorded (round 170): a press stops the rehearsal */
 .presenter-rec { align-self: center; padding: 3px 10px; border: 1px solid var(--color-rose); border-radius: 999px; background: transparent; color: var(--color-rose); font: 700 .85rem/1.2 var(--font-mono); white-space: nowrap; cursor: pointer; }
 .presenter-rec[hidden] { display: none; }
+/* the Presenter Coach (round 177): its summary in the report, its line in a slide card, the pace hint by the presenter timer */
+.rehearsal-coach { display: grid; gap: 2px; font-size: .8rem; }
+.rehearsal-coach ul { margin: 0; padding-left: 1.2em; }
+.rehearsal-coach-line { font-size: .78rem; color: var(--color-text-muted); }
+.presenter-coach-hint { align-self: center; padding: 2px 8px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-text-muted); font-size: .8rem; white-space: nowrap; }
+.presenter-coach-hint[hidden] { display: none; }
 .presenter-rec::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: .02em; animation: rehearse-dot 1.6s ease-out infinite; }
 .presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; box-shadow: 0 0 0 calc(var(--level, 0) * 6px) color-mix(in srgb, var(--color-rose) 40%, transparent); }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
@@ -11628,6 +11634,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.voiceNote": "The microphone is asked for only when a rehearsal starts. The recording stays in this browser unless you keep it in the file.",
   "rehearse.voiceButton": "Voice",
   "rehearse.voiceTooltip": "Record your voice during the next rehearsal (the microphone is asked for then)",
+  "coach.button": "Coach",
+  "coach.tooltip": "Coach the next rehearsal: pace, filler words, slides read aloud, pauses (speech recognised on this computer)",
+  "coach.on": "The coach listens in the next rehearsal.",
+  "coach.off": "The coach is off.",
+  "coach.option": "Coach me while I rehearse (pace, filler words, reading aloud)",
+  "coach.hintOption": "Show a pace hint in the presenter view",
+  "coach.note": "The browser recognises your speech on this computer (Chrome or Edge). Nothing leaves the computer. Only the counts are kept with the rehearsal.",
+  "coach.noteUnsupported": "The coach needs speech recognition on this computer: use Chrome or Edge (version 139 or later).",
+  "coach.unsupported": "The coach needs speech recognition on this computer (Chrome or Edge 139+). The rehearsal goes on without it.",
+  "coach.unavailable": "{language} cannot be recognised on this computer. The rehearsal goes on without the coach.",
+  "coach.notInstalled": "{language} is not on this computer yet. Download it for the coach. This rehearsal goes on without it.",
+  "coach.downloaded": "{language} is ready. The coach listens from the next rehearsal.",
+  "coach.downloadFailed": "{language} could not be downloaded.",
+  "coach.listening": "The coach is listening ({language}, on this computer).",
+  "coach.noMicrophone": "The coach could not use the microphone. The rehearsal goes on without it.",
+  "coach.stopped": "The coach stopped listening. The rehearsal goes on.",
+  "coach.hintFast": "Slow down a little",
+  "coach.hintSlow": "A little faster",
+  "coach.title": "Coach (calm pace: {low} to {high} words a minute)",
+  "coach.wpm": "{wpm} words a minute",
+  "coach.pace.slow": "slow",
+  "coach.pace.calm": "calm",
+  "coach.pace.fast": "fast",
+  "coach.nothingHeard": "No speech was heard in this run.",
+  "coach.fillers": "{count} filler words: {list}",
+  "coach.noFillers": "No filler words",
+  "coach.fillersSlide": "fillers: {list}",
+  "coach.readSlides": "Slides where you read the text aloud: {count}",
+  "coach.pausesRun": "Long pauses of {seconds} s or more: {count} (longest {longest} s)",
+  "coach.silentSlides": "Slides with no speech: {count}",
+  "coach.silent": "no speech",
+  "coach.pauseOne": "1 long pause ({longest} s)",
+  "coach.pauses": "{count} long pauses (longest {longest} s)",
+  "coach.readAloud": "you read the slide aloud",
+  "coach.slideLine": "Coach, {when}: {parts}",
   "rehearse.voiceOn": "Your voice will be recorded in the next rehearsal.",
   "rehearse.voiceOff": "Your voice will not be recorded.",
   "rehearse.voiceRecording": "Recording your voice too.",
@@ -17308,6 +17349,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.voiceRecording": "Je stem wordt ook opgenomen.",
 "rehearse.voiceSaved": "Je stem is bewaard: {length}, {size}.",
 "rehearse.voiceTooltip": "Je stem opnemen bij de volgende repetitie (de microfoon wordt dan gevraagd)",
+"coach.button": "Coach",
+"coach.tooltip": "Coach bij de volgende repetitie: tempo, stopwoorden, voorgelezen dia's, pauzes (spraak herkend op deze computer)",
+"coach.on": "De coach luistert mee bij de volgende repetitie.",
+"coach.off": "De coach staat uit.",
+"coach.option": "Coach me tijdens het oefenen (tempo, stopwoorden, voorlezen)",
+"coach.hintOption": "Een tempohint tonen in de presentatorweergave",
+"coach.note": "De browser herkent je spraak op deze computer (Chrome of Edge). Niets verlaat de computer. Alleen de tellingen blijven bij de repetitie.",
+"coach.noteUnsupported": "De coach heeft spraakherkenning op deze computer nodig: gebruik Chrome of Edge (versie 139 of later).",
+"coach.unsupported": "De coach heeft spraakherkenning op deze computer nodig (Chrome of Edge 139+). De repetitie gaat verder zonder coach.",
+"coach.unavailable": "{language} kan niet op deze computer herkend worden. De repetitie gaat verder zonder coach.",
+"coach.notInstalled": "{language} staat nog niet op deze computer. Download het voor de coach. Deze repetitie gaat verder zonder.",
+"coach.downloaded": "{language} is klaar. De coach luistert vanaf de volgende repetitie.",
+"coach.downloadFailed": "{language} kon niet gedownload worden.",
+"coach.listening": "De coach luistert mee ({language}, op deze computer).",
+"coach.noMicrophone": "De coach kon de microfoon niet gebruiken. De repetitie gaat verder zonder coach.",
+"coach.stopped": "De coach luistert niet meer. De repetitie gaat verder.",
+"coach.hintFast": "Iets trager",
+"coach.hintSlow": "Iets sneller",
+"coach.title": "Coach (rustig tempo: {low} tot {high} woorden per minuut)",
+"coach.wpm": "{wpm} woorden per minuut",
+"coach.pace.slow": "traag",
+"coach.pace.calm": "rustig",
+"coach.pace.fast": "snel",
+"coach.nothingHeard": "In deze run werd geen spraak gehoord.",
+"coach.fillers": "{count} stopwoorden: {list}",
+"coach.noFillers": "Geen stopwoorden",
+"coach.fillersSlide": "stopwoorden: {list}",
+"coach.readSlides": "Dia's waarvan je de tekst voorlas: {count}",
+"coach.pausesRun": "Lange pauzes van {seconds} s of meer: {count} (langste {longest} s)",
+"coach.silentSlides": "Dia's zonder spraak: {count}",
+"coach.silent": "geen spraak",
+"coach.pauseOne": "1 lange pauze ({longest} s)",
+"coach.pauses": "{count} lange pauzes (langste {longest} s)",
+"coach.readAloud": "je las de dia voor",
+"coach.slideLine": "Coach, {when}: {parts}",
 "rehearse.writePlan": "Deze planning gebruiken voor {count} dia's",
 "rehearse.writePlan1": "Deze planning gebruiken voor 1 dia",
 "route.empty": "De versie \"{name}\" heeft geen dia om te tonen: de volledige presentatie wordt getoond.",
@@ -18780,6 +18856,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.voiceRecording": "Votre voix est aussi enregistrée.",
 "rehearse.voiceSaved": "Votre voix a été gardée : {length}, {size}.",
 "rehearse.voiceTooltip": "Enregistrer votre voix lors de la prochaine répétition (le micro sera alors demandé)",
+"coach.button": "Coach",
+"coach.tooltip": "Coach pour la prochaine répétition : rythme, mots parasites, diapositives lues, pauses (parole reconnue sur cet ordinateur)",
+"coach.on": "Le coach écoutera lors de la prochaine répétition.",
+"coach.off": "Le coach est désactivé.",
+"coach.option": "Me coacher pendant la répétition (rythme, mots parasites, lecture à voix haute)",
+"coach.hintOption": "Afficher un conseil de rythme dans le mode présentateur",
+"coach.note": "Le navigateur reconnaît votre parole sur cet ordinateur (Chrome ou Edge). Rien ne quitte l’ordinateur. Seuls les comptes sont gardés avec la répétition.",
+"coach.noteUnsupported": "Le coach a besoin de la reconnaissance vocale sur cet ordinateur : utilisez Chrome ou Edge (version 139 ou ultérieure).",
+"coach.unsupported": "Le coach a besoin de la reconnaissance vocale sur cet ordinateur (Chrome ou Edge 139+). La répétition continue sans lui.",
+"coach.unavailable": "{language} ne peut pas être reconnu sur cet ordinateur. La répétition continue sans le coach.",
+"coach.notInstalled": "{language} n’est pas encore sur cet ordinateur. Téléchargez-le pour le coach. Cette répétition continue sans lui.",
+"coach.downloaded": "{language} est prêt. Le coach écoutera dès la prochaine répétition.",
+"coach.downloadFailed": "{language} n’a pas pu être téléchargé.",
+"coach.listening": "Le coach écoute ({language}, sur cet ordinateur).",
+"coach.noMicrophone": "Le coach n’a pas pu utiliser le micro. La répétition continue sans lui.",
+"coach.stopped": "Le coach n’écoute plus. La répétition continue.",
+"coach.hintFast": "Ralentissez un peu",
+"coach.hintSlow": "Un peu plus vite",
+"coach.title": "Coach (rythme calme : {low} à {high} mots par minute)",
+"coach.wpm": "{wpm} mots par minute",
+"coach.pace.slow": "lent",
+"coach.pace.calm": "calme",
+"coach.pace.fast": "rapide",
+"coach.nothingHeard": "Aucune parole n’a été entendue pendant ce passage.",
+"coach.fillers": "{count} mots parasites : {list}",
+"coach.noFillers": "Aucun mot parasite",
+"coach.fillersSlide": "mots parasites : {list}",
+"coach.readSlides": "Diapositives dont vous avez lu le texte : {count}",
+"coach.pausesRun": "Longues pauses de {seconds} s ou plus : {count} (la plus longue {longest} s)",
+"coach.silentSlides": "Diapositives sans parole : {count}",
+"coach.silent": "aucune parole",
+"coach.pauseOne": "1 longue pause ({longest} s)",
+"coach.pauses": "{count} longues pauses (la plus longue {longest} s)",
+"coach.readAloud": "vous avez lu la diapositive",
+"coach.slideLine": "Coach, {when} : {parts}",
 "rehearse.writePlan": "Utiliser ce plan pour {count} diapositives",
 "rehearse.writePlan1": "Utiliser ce plan pour 1 diapositive",
 "route.empty": "La version « {name} » n’a aucune diapositive à présenter : la présentation complète est affichée.",
@@ -19360,6 +19471,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       translateInterimMs: 700,                        // the words still being spoken are translated at most this often
       maxTargets: 2,                                  // translated caption lines under the original
     },
+    coach: { calmWpm: [120, 160], minWords: 20, hintWords: 15, hintWindowMs: 30000, longPauseMs: 5000, readShare: 0.5 },   // Presenter Coach: the calm band of words a minute; fewer words are not judged (report, live hint); the hint's half minute; a long pause; the share of the slide's text said that counts as read aloud
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
       wellBehindMs: 60000,                            // more behind than this turns the status rose
@@ -19416,6 +19528,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
       touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal
+      rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column
       printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default slides false, handout true)
@@ -34042,7 +34155,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
-      if (kind === 'rehearsal') rehearsalAudio.begin(this.place);   // (the voice too, when it was asked for: round 33B)
+      if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
@@ -34097,7 +34210,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (!scene || (scene.dataset.name === this.place.name && state.step === this.place.step)) return;
       this.book();
-      if (scene.dataset.name !== this.place.name) this.endVisit();   // (another slide: that visit is over; another click is part of the same one)
+      if (scene.dataset.name !== this.place.name) { this.endVisit(); rehearsalCoach.moved(); }   // (another slide: that visit is over; another click is part of the same one)
       this.place.name = scene.dataset.name;
       this.place.step = this.place.click = state.step;
       this.place.atNow = performance.now();
@@ -34107,7 +34220,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stop(keep) {
       if (!this.run) return null;
       if (keep !== false) { this.book(); this.endVisit(); }
-      const run = this.run;
+      const run = this.run, coached = rehearsalCoach.end(keep !== false);   // (what the coach heard per slide, or null)
       this.run = null;
       this.place = null;
       if (keep === false) { rehearsalAudio.end(false); this.rehearsing = false; this.renderButton(); return null; }
@@ -34119,6 +34232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
       const kept = { at: run.at, kind: run.kind, totalMs, slides };
+      if (coached) { kept.coach = { lang: coached.lang }; Object.keys(slides).forEach(name => { slides[name].coach = coached.slides[name] || { words: 0 }; }); }
       const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id: round 33B)
       if (voice) kept.audio = voice;
       const list = this.saved().concat([kept]);
@@ -34161,6 +34275,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!button) return;
       button.classList.toggle('is-on', this.rehearsing);
       button.setAttribute('aria-pressed', String(this.rehearsing));
+      const coach = presenter.panel.querySelector('.presenter-rehearse-coach');   // (Coach: on for the next rehearsal)
+      if (coach) coach.setAttribute('aria-pressed', String(rehearsalCoach.options().on));
       const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal)
       if (voice) { voice.setAttribute('aria-pressed', String(rehearsalAudio.wanted())); voice.classList.toggle('is-recording', !!rehearsalAudio.current); }
       this.renderRec();
@@ -34313,6 +34429,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
       addNode(voiceLabel, 'span', '', ui('rehearse.voice'));
       addNode(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
+      rehearsalCoach.renderOptions(box);   // (the Presenter Coach)
     },
     /** One slide's card in the Rehearsals view: its plan, what the runs measured, a bar per run, the last run's click times and
         the click most often left before it finished. `numbers`: { averages, measured, longest } of all the runs. */
@@ -34363,6 +34480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (count && (!worst || count / reached.length > worst.count / worst.runs)) worst = { click, count, runs: reached.length };
       });
       if (worst) addNode(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
+      rehearsalCoach.renderSlide(card, timed);   // (pace, fillers, pauses, read aloud)
     },
     /** The bars of the picked run stand out; the bars of the other runs are quieter. */
     markPicked(box) {
@@ -34392,6 +34510,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
         addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
       }
+      rehearsalCoach.renderRun(holder, run);   // (the coach's summary of this run)
       const reached = mine.reached, margin = CONFIG.pace.slideMarginMs;
       const sum = list => list.reduce((all, ms) => all + ms, 0), msOf = (source, slide) => Number(source.slides[slide.name] && source.slides[slide.name].ms) || 0;
       const widest = Math.max(1, mine.planMs, mine.ms, other ? sum(reached.map(slide => msOf(other, slide))) : 0);
@@ -34934,6 +35053,276 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   window.addEventListener('pagehide', () => { rehearsalAudio.leaving = true; try { rehearsals.onPresenterClose(); } finally { rehearsalAudio.leaving = false; } });   // (a run being recorded is kept when the page is left; its voice is what was stored so far, marked partial)
 
+  /* ---- Presenter Coach (round 177) ----
+     With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:
+     the browser recognises the speech ON THIS COMPUTER only (processLocally, Chrome and Edge; nothing leaves the computer), in the
+     language of the slides (<html lang>), with the chosen microphone. While live captions run, the coach reads their words instead
+     of starting a second recognition. Per slide it keeps the number of words, the long pauses and, at the end, the filler words and how
+     much of the slide's text was read aloud; the words themselves are never kept. The counts go into the kept rehearsal (localStorage,
+     like the times); the Rehearsals report shows words a minute against a calm band, fillers, slides read aloud, long pauses and slides
+     without speech. "Show a pace hint" adds a small Slow down / A little faster note by the presenter timer. */
+  const COACH_FILLERS = {
+    nl: ['eh', 'ehm', 'uhm', 'dus', 'eigenlijk', 'zeg maar', 'gewoon', 'weet je'],
+    fr: ['euh', 'ben', 'du coup', 'en fait', 'voila', 'genre'],
+    en: ['um', 'uh', 'like', 'you know', 'basically', 'actually', 'so'],
+  };
+  /** The words of a text: lower case, without accents or signs ("Voilà, l’idée!" -> voila, l'idee). */
+  function coachWords(text) {
+    return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+  }
+  /** The filler words of `language` ('nl-BE', 'fr', ...) in a spoken text: { filler: count }. */
+  function coachFillers(text, language) {
+    const spoken = ' ' + coachWords(text).join(' ') + ' ', found = {};
+    (COACH_FILLERS[captionBase(language)] || []).forEach(filler => {
+      const count = (spoken.match(new RegExp('(?<= )' + filler + '(?= )', 'g')) || []).length;
+      if (count) found[filler] = count;
+    });
+    return found;
+  }
+  /** Words a minute: `words` over `ms` less the long pauses `pauseMs` (at least a second); 0 when nothing was said. */
+  function coachWpm(words, ms, pauseMs) {
+    const talkMs = Math.max(1000, (Number(ms) || 0) - (Number(pauseMs) || 0));
+    return words > 0 ? Math.round(words * 60000 / talkMs) : 0;
+  }
+  /** 'slow', 'calm' or 'fast' against the calm band [low, high] words a minute; '' with fewer than `minWords` words. */
+  function coachPace(wpm, words, band, minWords) {
+    if (words < minWords) return '';
+    return wpm < band[0] ? 'slow' : wpm > band[1] ? 'fast' : 'calm';
+  }
+  /** How much of the slide's text was read aloud: the share of its runs of three words that were said (0 to 1; 0 for a slide of fewer than `minRuns` runs). */
+  function coachOverlap(slideText, spokenText, minRuns = 4) {
+    const runsOf = words => { const runs = new Set(); for (let i = 0; i + 2 < words.length; i++) runs.add(words.slice(i, i + 3).join(' ')); return runs; };
+    const slide = runsOf(coachWords(slideText));
+    if (slide.size < minRuns) return 0;
+    const said = runsOf(coachWords(spokenText));
+    let hit = 0;
+    slide.forEach(run => { if (said.has(run)) hit++; });
+    return Math.round(hit / slide.size * 100) / 100;
+  }
+  /** "eh 3, dus 1": the fillers of { filler: count }, most first ('' when none). */
+  function coachFillerList(fillers) {
+    return Object.entries(fillers || {}).sort((a, b) => b[1] - a[1]).map(([word, count]) => word + ' ' + count).join(', ');
+  }
+
+  const rehearsalCoach = {
+    recognition: null,
+    stream: null,         // the chosen microphone, given to the recognition (microphone.forSpeech)
+    listening: false,     // a rehearsal is being coached
+    asking: 0,            // counts the starts: an answer that comes after its rehearsal ended is dropped
+    lang: '',
+    locale: '',
+    slides: {},           // per slide name, while the rehearsal runs: { text, words, pauses, pauseMs, longestMs }
+    heardAt: 0,           // when words were last heard (or the slide came): a long gap is a pause
+    startedAt: 0,
+    recent: [],           // [when, words] of the last words: the live pace
+    hintTimer: 0,
+
+    /** The coach's choices in this browser: { on, hint }. */
+    options() { return { on: false, hint: false, ...(storage.read(CONFIG.storageKeys.rehearseCoach) || {}) }; },
+    setOption(patch) { storage.write(CONFIG.storageKeys.rehearseCoach, { ...this.options(), ...patch }); rehearsals.renderButton(); },
+    /** Coach in the presenter view's More list: on or off for the next rehearsal, and says so. */
+    toggleWanted() {
+      const on = !this.options().on;
+      this.setOption({ on });
+      showToast(authorUi(on ? 'coach.on' : 'coach.off'));
+    },
+    /** The language name for messages ("Nederlands"). */
+    languageName(lang) { return (CONFIG.captions.languages.find(entry => captionBase(entry.code) === captionBase(lang)) || { label: lang }).label; },
+
+    /** A rehearsal starts (rehearsals.start): when the coach is on and the language runs on this computer, it listens. */
+    async begin() {
+      this.end(false);
+      if (!this.options().on) return;
+      const Recognition = liveCaptions.Recognition(), lang = document.documentElement.lang || 'en', language = this.languageName(lang);
+      if (!liveCaptions.canRunLocally()) { showToast(authorUi('coach.unsupported')); return; }
+      const ticket = ++this.asking;
+      const { best } = await onDeviceLocale(Recognition, lang);
+      if (ticket !== this.asking || !rehearsals.run) return;
+      if (!best || best.state !== 'available') {
+        const download = best && best.state === 'downloadable' ? { label: ui('captions.download', { language }), run: () => this.install(Recognition, best.locale, language) } : null;
+        showToast(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), null, download);
+        return;
+      }
+      Object.assign(this, { lang, locale: best.locale, slides: {}, recent: [], listening: true, heardAt: performance.now(), startedAt: performance.now() });
+      this.hintTimer = setInterval(() => this.renderHint(), 2000);   // (the hint goes when the voice stops)
+      if (!liveCaptions.on) {
+        if (microphone.forSpeech()) this.stream = await microphone.open();
+        if (!this.listening) { releaseMicrophone(this.stream); this.stream = null; return; }
+        this.listen();
+      }
+      showToast(authorUi('coach.listening', { language }));
+    },
+    /** Downloads the language for this computer (a press on the message's button). */
+    async install(Recognition, locale, language) {
+      let done = false;
+      try { done = await Recognition.install({ langs: [locale], processLocally: true }); } catch (error) { done = false; }
+      showToast(authorUi(done ? 'coach.downloaded' : 'coach.downloadFailed', { language }));
+    },
+    /** (Re)starts the recognition on this computer; it stops by itself after a silence and starts again. */
+    listen() {
+      this.quiet();
+      const recognition = this.recognition = new (liveCaptions.Recognition())();
+      recognition.lang = this.locale;
+      recognition.processLocally = true;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = event => {
+        if (liveCaptions.on) return;   // (the captions feed the coach themselves)
+        let added = '', interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) added += ' ' + event.results[i][0].transcript;
+          else interim += event.results[i][0].transcript;
+        }
+        this.heard(added, interim);
+      };
+      recognition.onerror = event => {
+        if (['no-speech', 'aborted'].includes(event.error) || recognition !== this.recognition) return;
+        showToast(authorUi(['not-allowed', 'audio-capture'].includes(event.error) ? 'coach.noMicrophone' : 'coach.stopped'));
+        this.end(false);
+      };
+      recognition.onend = () => { if (recognition === this.recognition && this.listening) setTimeout(() => { if (recognition === this.recognition && this.listening) this.listen(); }, 250); };
+      const track = this.stream && this.stream.getAudioTracks()[0];
+      try { if (track && track.readyState === 'live') recognition.start(track); else recognition.start(); }
+      catch (error) { try { recognition.start(); } catch (again) { /* already started */ } }
+    },
+    /** Ends the recognition that runs (without starting it again). */
+    quiet() {
+      const old = this.recognition;
+      this.recognition = null;
+      if (!old) return;
+      old.onend = old.onresult = old.onerror = null;
+      try { old.abort(); } catch (error) { /* not running */ }
+    },
+    /** The record of one slide in this rehearsal. */
+    slideOf(name) {
+      if (!hasOwn(this.slides, name)) this.slides[name] = { text: '', words: 0, pauses: 0, pauseMs: 0, longestMs: 0 };
+      return this.slides[name];
+    },
+    /** A silence since the last words (or since the slide came) as long as CONFIG.coach.longPauseMs is a long pause on `slide`. */
+    notePause(slide, now) {
+      const gap = now - this.heardAt;
+      if (gap < CONFIG.coach.longPauseMs) return;
+      slide.pauses++;
+      slide.pauseMs += gap;
+      slide.longestMs = Math.max(slide.longestMs, gap);
+    },
+    /** Words were recognised (final `added`, still-changing `interim`): they count on the slide being timed. */
+    heard(added, interim) {
+      if (!this.listening || !rehearsals.place || !(String(added).trim() || String(interim).trim())) return;
+      const now = performance.now(), slide = this.slideOf(rehearsals.place.name);
+      this.notePause(slide, now);
+      this.heardAt = now;
+      const words = coachWords(added).length;
+      if (!words) return;
+      slide.words += words;
+      slide.text += ' ' + added.trim();
+      this.recent.push([now, words]);
+      this.renderHint();
+    },
+    /** Another slide comes (rehearsals.follow): the silence at the end of the last one counts there, the new one starts its own. */
+    moved() {
+      if (!this.listening || !rehearsals.place) return;
+      this.notePause(this.slideOf(rehearsals.place.name), performance.now());
+      this.heardAt = performance.now();
+    },
+    /** The rehearsal ends: stops listening; with keep, what was heard per slide: { lang, slides: { name: { words, fillers, pauses, pauseMs, longestMs, read } } } (null when the coach did not listen). */
+    end(keep) {
+      const was = this.listening;
+      if (was && keep && rehearsals.place) this.moved();
+      this.listening = false;
+      this.asking++;
+      this.quiet();
+      releaseMicrophone(this.stream);
+      this.stream = null;
+      clearInterval(this.hintTimer);
+      this.recent = [];
+      this.renderHint();
+      if (!was || !keep) return null;
+      const slides = {};
+      Object.keys(this.slides).forEach(name => {
+        const slide = this.slides[name];
+        slides[name] = { words: slide.words, fillers: coachFillers(slide.text, this.lang), pauses: slide.pauses, pauseMs: Math.round(slide.pauseMs), longestMs: Math.round(slide.longestMs), read: slide.words ? coachOverlap(this.slideText(name), slide.text) : 0 };
+      });
+      this.slides = {};
+      return { lang: this.lang, slides };
+    },
+    /** The words of a slide as the audience reads them (title and text, no notes). */
+    slideText(name) {
+      const scene = scenes.find(one => one.dataset.name === name);
+      if (!scene) return '';
+      const reading = readingText.read(scene, false), holder = document.createElement('template');
+      holder.innerHTML = reading.html;
+      return reading.title + ' ' + holder.content.textContent;
+    },
+    /** The small pace note by the presenter timer ("Slow down a little"), when asked for and the last half minute was outside the calm band. */
+    renderHint() {
+      const hint = presenter.panel && presenter.panel.querySelector('.presenter-coach-hint');
+      if (!hint) return;
+      const now = performance.now(), windowMs = CONFIG.coach.hintWindowMs;
+      this.recent = this.recent.filter(([at]) => now - at <= windowMs);
+      const words = this.recent.reduce((sum, [, count]) => sum + count, 0), span = Math.min(windowMs, Math.max(10000, now - this.startedAt));
+      const pace = this.listening && this.options().hint && now - this.heardAt < 5000 ? coachPace(Math.round(words * 60000 / span), words, CONFIG.coach.calmWpm, CONFIG.coach.hintWords) : '';
+      hint.hidden = !pace || pace === 'calm';
+      if (!hint.hidden) hint.textContent = ui(pace === 'fast' ? 'coach.hintFast' : 'coach.hintSlow');
+    },
+
+    /* ---- The report (rehearsals.renderView) ---- */
+    /** True when a slide's coach record `coach` (of a visit of `ms`) is worth reporting: words were heard, or it was more than a pass through. */
+    counts(coach, ms) { return !!coach && (coach.words > 0 || Number(ms) >= rehearsals.passMs); },
+    /** The text of a pace: "142 words a minute (calm)". */
+    paceText(wpm, words) {
+      const pace = coachPace(wpm, words, CONFIG.coach.calmWpm, CONFIG.coach.minWords);
+      return ui('coach.wpm', { wpm }) + (pace ? ' (' + ui('coach.pace.' + pace) + ')' : '');
+    },
+    /** The coach's summary of the picked run `run` in `holder`: pace against the calm band, fillers, slides read aloud, long pauses, silent slides. */
+    renderRun(holder, run) {
+      if (!run.coach) return;
+      const coached = Object.keys(run.slides).map(name => ({ ms: Number(run.slides[name].ms) || 0, coach: run.slides[name].coach })).filter(item => this.counts(item.coach, item.ms));
+      const spoken = coached.filter(item => item.coach.words > 0), sum = (list, valueOf) => list.reduce((total, item) => total + valueOf(item), 0);
+      const words = sum(spoken, item => item.coach.words), fillers = {};
+      spoken.forEach(item => Object.entries(item.coach.fillers || {}).forEach(([word, count]) => { fillers[word] = (fillers[word] || 0) + count; }));
+      const box = addNode(holder, 'div', 'rehearsal-coach');
+      addNode(box, 'b', '', ui('coach.title', { low: CONFIG.coach.calmWpm[0], high: CONFIG.coach.calmWpm[1] }));
+      const list = addNode(box, 'ul');
+      const line = text => addNode(list, 'li', '', text);
+      if (!words) { line(ui('coach.nothingHeard')); return; }
+      line(this.paceText(coachWpm(words, sum(spoken, item => item.ms), sum(spoken, item => item.coach.pauseMs)), words));
+      const fillerCount = Object.values(fillers).reduce((total, count) => total + count, 0);
+      line(fillerCount ? ui('coach.fillers', { count: fillerCount, list: coachFillerList(fillers) }) : ui('coach.noFillers'));
+      const read = spoken.filter(item => item.coach.read >= CONFIG.coach.readShare).length, pauses = sum(spoken, item => item.coach.pauses || 0);
+      if (read) line(ui('coach.readSlides', { count: read }));
+      if (pauses) line(ui('coach.pausesRun', { seconds: CONFIG.coach.longPauseMs / 1000, count: pauses, longest: Math.round(Math.max(...spoken.map(item => item.coach.longestMs || 0)) / 1000) }));
+      if (coached.length > spoken.length) line(ui('coach.silentSlides', { count: coached.length - spoken.length }));
+    },
+    /** One slide's coach line in its card, from the newest run that coached it (`timed`: [{ run, slide }] oldest first). */
+    renderSlide(card, timed) {
+      const found = timed.slice().reverse().find(({ slide }) => this.counts(slide.coach, slide.ms));
+      if (!found) return;
+      const coach = found.slide.coach, parts = [];
+      if (!coach.words) parts.push(ui('coach.silent'));
+      else {
+        parts.push(this.paceText(coachWpm(coach.words, found.slide.ms, coach.pauseMs), coach.words));
+        const fillers = coachFillerList(coach.fillers);
+        if (fillers) parts.push(ui('coach.fillersSlide', { list: fillers }));
+        if (coach.pauses) parts.push(ui(coach.pauses === 1 ? 'coach.pauseOne' : 'coach.pauses', { count: coach.pauses, longest: Math.round(coach.longestMs / 1000) }));
+        if (coach.read >= CONFIG.coach.readShare) parts.push(ui('coach.readAloud'));
+      }
+      addNode(card, 'p', 'rehearsal-coach-line', ui('coach.slideLine', { when: rehearsals.whenText(found.run.at), parts: parts.join(' · ') }));
+    },
+    /** The coach's two switches under the Rehearsals view, with a note on privacy. */
+    renderOptions(box) {
+      const options = this.options();
+      [['on', 'coach.option'], ['hint', 'coach.hintOption']].forEach(([key, text]) => {
+        const label = addNode(box, 'label', 'rehearsal-always'), checkbox = addNode(label, 'input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = !!options[key];
+        checkbox.dataset.coach = key;
+        checkbox.addEventListener('change', () => this.setOption({ [key]: checkbox.checked }));
+        addNode(label, 'span', '', ui(text));
+      });
+      addNode(box, 'p', 'rehearsal-voice-note', ui(liveCaptions.canRunLocally() ? 'coach.note' : 'coach.noteUnsupported'));
+    },
+  };
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
      has a stable "id" (kept when it is renamed; the pickers, the messages between the windows and the editor use it) and a
@@ -36041,6 +36430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return (
       '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
         '<button type="button" class="presenter-rec" hidden data-ui-title="rehearse.recStop" data-ui-aria-label="rehearse.recStop"></button>' +   // "REC 0:12" while the voice is recorded (rehearsals.renderRec)
+        '<span class="presenter-coach-hint" hidden></span>' +   // the coach's pace hint (rehearsalCoach.renderHint)
         '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
         '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
       '<div class="presenter-pace"></div>' +
@@ -36073,6 +36463,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
           '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
           '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal
+          '<button class="presenter-rehearse-coach" data-ui="coach.button" data-ui-title="coach.tooltip" aria-pressed="false"></button>' +   // the Presenter Coach in the next rehearsal
           (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated
           '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
           '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log
@@ -36201,6 +36592,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     onToolClick('.presenter-rehearse', () => rehearsals.toggle());
     onToolClick('.presenter-rehearse-voice', () => rehearsalAudio.toggleWanted());
+    onToolClick('.presenter-rehearse-coach', () => rehearsalCoach.toggleWanted());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
     onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen
@@ -45791,6 +46183,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }));
   }
 
+  /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from) }. */
+  async function onDeviceLocale(Recognition, language) {
+    const results = [];
+    let blocked = false;
+    for (const locale of captionLocales(language)) {
+      try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
+      catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
+      if (results.length && results[results.length - 1].state === 'available') break;
+    }
+    return { best: bestCaptionLocale(results), blocked };
+  }
+
   const liveCaptions = {
     recognition: null,
     on: false,            // the presenter wants captions
@@ -45834,14 +46238,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async checkLocal() {
       const language = this.language();
       if (!this.canRunLocally()) { this.checkedFor = language; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
-      const Recognition = this.Recognition(), results = [];
-      let blocked = false;
-      for (const locale of captionLocales(language)) {
-        try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
-        catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
-        if (results.length && results[results.length - 1].state === 'available') break;
-      }
-      const best = bestCaptionLocale(results);
+      const { best, blocked } = await onDeviceLocale(this.Recognition(), language);
       this.locale = best ? best.locale : language;
       this.checkedFor = language;
       this.feed({ type: 'local', local: best ? best.state : blocked ? 'blocked' : 'unavailable' });
@@ -45965,6 +46362,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.heardAt = performance.now();
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
         captionTranslation.heard(added.trim(), interim.trim());
+        rehearsalCoach.heard(added, interim);   // (the Presenter Coach listens along during a rehearsal)
         this.show(mergeCaptionWords(this.finalText, interim, CONFIG.captions.showWords));
       };
       recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
