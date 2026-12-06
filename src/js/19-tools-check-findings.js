@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings.
 //@ inside: const editorTools = { ... } (from 19-tools-check-fit)
-//@ uses: wcagContrast, editor, state, stage, deck, editorCanvas, readAssetsOf, fitHeroTitles, editorLayers, ui, showToast, scenes, plannedSeconds, formatMinutesSeconds, editorRoutes, wordCount, waterfallTotal, formatChartNumber, CONFIG, mediaInventory, runSafely, editorLanguages, parseWrittenNumber, chartRowsOf, chartSeriesOf (from 13-themes, 17-editor-core, 02-state, 18-editor-canvas, 15-images, 07-cover-title, 20-editor-extras, 04-texts, 03c-interface, 03-helpers, 17-editor-routes, 20c-editor-commands, 07-fx-analysis, 07-chart-helpers, 01-config, 17-editor-links-media, 17-editor-languages, 05b-numbers, 07-components-charts)
+//@ uses: wcagContrast, countText, editor, state, stage, deck, editorCanvas, readAssetsOf, fitHeroTitles, editorLayers, ui, showToast, scenes, plannedSeconds, formatMinutesSeconds, editorRoutes, wordCount, waterfallTotal, formatChartNumber, CONFIG, mediaInventory, runSafely, editorLanguages, parseWrittenNumber, chartRowsOf, chartSeriesOf (from 13-themes, 17-editor-core, 02-state, 18-editor-canvas, 15-images, 07-cover-title, 20-editor-extras, 04-texts, 03c-interface, 03-helpers, 17-editor-routes, 20c-editor-commands, 07-fx-analysis, 07-chart-helpers, 01-config, 17-editor-links-media, 17-editor-languages, 05b-numbers, 07-components-charts)
 //@ where: editor-only
     /** A CSS colour as [r, g, b, alpha] (any form the browser knows: hex, rgb(), color(srgb …), oklch …), or null. */
     rgbaOf(css) {
@@ -227,6 +227,13 @@
       const missing = entry.missing.length ? ui('editor.checkRouteLine', { name: entry.route.name, slides: entry.missing.join(', ') }) : '"' + entry.route.name + '"';
       return entry.empty ? missing + (entry.missing.length ? '; ' : ': ') + ui('editor.checkRouteLineEmpty') : missing;
     },
+    /** The starter's tips still in the speaker notes (paragraphs marked as example text). */
+    starterTips() { return editor.modelScenes().flatMap(scene => Array.from(scene.querySelectorAll('.speaker-notes [data-sample]'))); },
+    /** Check my slides' Remove all for the starter's tips: out of every slide's notes, ONE undo step. */
+    removeStarterTips() {
+      const tips = this.starterTips();
+      editor.settingsEdit(ui('editor.checkTipRemoved'), () => tips.forEach(tip => { editor.changedNodes.add(tip.closest('section.scene')); tip.remove(); }));
+    },
     /** Everything Check my slides finds in the whole deck, as rows [slide, element, words, fixes, kind]. */
     deckFindings() {
       const scenes = editor.modelScenes(), names = new Set(scenes.map(scene => scene.getAttribute('data-name')));
@@ -234,8 +241,11 @@
       const measured = this.measureScenes(scenes);
       // the talk length (minutes, in the check): the planned times of the slides that are presented
       const deckElement = editor.model.getElementById('deck'), target = parseFloat(deckElement && deckElement.getAttribute('data-talk-minutes')) || 0;
-      const planned = scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')).reduce((sum, scene) => sum + plannedSeconds(scene), 0);
-      if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60) }), [], 'time']);
+      const presented = editor.presentedScenes(scenes), planned = presented.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      const longest = presented.slice().sort((a, b) => plannedSeconds(b) - plannedSeconds(a)).slice(0, 3).map(scene => ((scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name')) + ' (' + formatMinutesSeconds(plannedSeconds(scene)) + ')').join(', ');
+      if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60), longest }), [], 'time']);
+      const tips = this.starterTips().length;   // (a starter's tips still in the notes: one row, Remove all)
+      if (tips) findings.push([null, null, countText(tips, 'editor.checkTipOne', 'editor.checkTips'), [], 'tip']);
       editorRoutes.problems().forEach(entry => findings.push([null, null, entry.empty ? ui('editor.checkRouteEmpty', { name: entry.route.name }) : ui('editor.checkRoute', { name: entry.route.name, slides: entry.missing.join(', ') }), [], 'route', this.routeLine(entry)]));   // (talk versions with slides that are not there)
       scenes.forEach(scene => {
         (measured.get(scene) || []).forEach(([element, text, fixes, kind]) => findings.push([scene, element, text, fixes, kind]));

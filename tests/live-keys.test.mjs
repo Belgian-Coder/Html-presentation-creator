@@ -38,7 +38,7 @@ test('keyLabel: Shift and Esc in the interface language, part by part', () => {
 });
 
 test('plannedSeconds: a break slide plans its minutes, another slide its data-estimate', () => {
-  const { plannedSeconds } = load(['plannedSeconds']);
+  const { plannedSeconds } = load(['timerSecondsOf', 'plannedSeconds']);
   const slide = (attributes, minutes) => ({ getAttribute: key => attributes[key] ?? null, querySelector: () => (minutes == null ? null : { getAttribute: () => String(minutes) }) });
   assert.equal(plannedSeconds(slide({ 'data-estimate': '0' }, 10)), 600);
   assert.equal(plannedSeconds(slide({ 'data-estimate': '0' }, 2.5)), 150);

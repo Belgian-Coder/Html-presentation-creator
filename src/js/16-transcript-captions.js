@@ -79,7 +79,7 @@
       const baked = translated !== null ? translated : scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
-        : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
+        : Array.from(scene.querySelectorAll('aside.speaker-notes p:not([data-sample]), aside.speaker-notes li:not([data-sample])')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
       const top = stepsOf(scene);
       return raw.map(line => ({ start: null, text: line.text.replace(/\s+/g, ' ').trim(), step: clamp(line.step, 0, top), button: null })).filter(line => line.text);
     },

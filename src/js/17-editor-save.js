@@ -423,7 +423,7 @@
       if (!handle) return false;
       try {
         await saveTransaction(save => save.write(handle, html), false);
-        showToast(ui('editor.savedElsewhere', { file: handle.name }));
+        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }));   // (a copy without the editor is for viewing: the work goes on here)
         return true;
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));

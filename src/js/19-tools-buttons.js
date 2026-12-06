@@ -72,7 +72,8 @@
           editor.renderPanel();
           this.showCheckResult();   // (the results in view, also from the menu or Ctrl+K)
         }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
-        'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
+        'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'check-fit-time': () => { editor.fitTimesTo(parseFloat(editor.model.getElementById('deck').getAttribute('data-talk-minutes'))); this.backToCheck(0); },
+        'check-remove-tips': () => { this.removeStarterTips(); this.backToCheck(0); }, 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));

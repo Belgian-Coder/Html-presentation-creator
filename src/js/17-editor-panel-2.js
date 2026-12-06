@@ -95,7 +95,7 @@
         '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
         // Timing: the planned time and moving on by itself (the transition's speed, preview and deck-wide actions sit under its tile)
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
-        this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
+        this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(plannedSeconds(scene))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends
@@ -224,12 +224,14 @@
         scene.append(this.model.createTextNode('  '), notes, this.model.createTextNode('\n    '));
         if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation)
       }
+      const tips = new Set(Array.from(notes.querySelectorAll('[data-sample]')).map(tip => tip.textContent.trim()));   // (a starter tip left as it was stays a tip)
       notes.textContent = '';
       lines.forEach(line => {
         const paragraph = this.model.createElement('p');
         const step = line.match(/^(\d+):\s*(.*)$/);
         if (step) paragraph.setAttribute('data-note-step', step[1]);
         paragraph.textContent = step ? step[2] : line;
+        if (tips.has(paragraph.textContent)) paragraph.setAttribute('data-sample', '');
         notes.appendChild(paragraph);
       });
     },
@@ -287,11 +289,7 @@
         const seconds = parseMinutesSeconds(value);
         if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
         this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
-        const times = storage.read(CONFIG.storageKeys.estimates) || {};
-        if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
-          delete times[scene.getAttribute('data-name')];
-          storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
-        }
+        this.forgetBrowserTimes([scene.getAttribute('data-name')]);   // the editor's time wins from now on
       } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
       else if (field === 'transitionSpeed') {
         this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });

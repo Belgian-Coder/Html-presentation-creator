@@ -41,6 +41,15 @@
     return print;
   }
 
+  /** New planned seconds that make the slides last `minutes`: [{ name, seconds, fixed }] -> { name: seconds }. A slide with a
+      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s (down, so the sum fits), at least 5 s. */
+  function fitEstimates(slides, minutes) {
+    const fixed = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
+    const free = slides.filter(slide => !slide.fixed && slide.seconds > 0), own = free.reduce((sum, slide) => sum + slide.seconds, 0);
+    const factor = own ? Math.max(0, minutes * 60 - fixed) / own : 1;
+    return Object.fromEntries(free.map(slide => [slide.name, Math.max(5, Math.floor(slide.seconds * factor / 5) * 5)]));
+  }
+
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
   function pageText(html) {
     return html.replace(/\s+(<\/body>\s*<\/html>\s*)$/, '$1');
@@ -305,14 +314,33 @@
         this.changedNodes.add(scene);
       }));
     },
+    /** The slides that are presented (no backup or skipped slides). */
+    presentedScenes(scenes = this.modelScenes()) { return scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')); },
+    /** New planned times ({ name: seconds }) that make the presented `scenes` last `minutes` (timers keep their length). */
+    fittedTimes(scenes, minutes) {
+      return fitEstimates(this.presentedScenes(scenes).map(scene => ({ name: scene.getAttribute('data-name'), seconds: plannedSeconds(scene), fixed: timerSecondsOf(scene) > 0 })), minutes);
+    },
+    /** Check my slides' Fit to N min: the planned times scaled to the talk length, ONE undo step; the times set in this browser give way. */
+    fitTimesTo(minutes) {
+      const times = this.fittedTimes(this.modelScenes(), minutes);
+      this.writeEstimates(times, ui('editor.checkFitTime', { minutes }));
+      this.forgetBrowserTimes(Object.keys(times));
+    },
+    /** The times Settings kept in this browser for these slides are dropped: the file's time wins from now on. */
+    forgetBrowserTimes(names) {
+      const times = storage.read(CONFIG.storageKeys.estimates) || {};
+      if (!names.some(name => hasOwn(times, name))) return;
+      names.forEach(name => { delete times[name]; });
+      storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
+    },
     /** The talk length set in Settings into the file (data-talk-minutes): ONE undo step. */
     writeTalkMinutes(minutes) {
       (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
       this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
     },
-    /** Writes the planned length of the talk on the model's deck (no minutes: removes it). */
-    setTalkAttribute(minutes) {
-      const deckElement = this.model.getElementById('deck');
+    /** Writes the planned length of the talk on the deck of `doc` (the model; no minutes: removes it). */
+    setTalkAttribute(minutes, doc = this.model) {
+      const deckElement = doc.getElementById('deck');
       if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes');
     },
     /** A change made in Settings as ONE undo step named `label`; an open theme step (openThemeStep) takes it into its "before", so undoing the colours keeps it. */

@@ -85,11 +85,14 @@
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
-  /** The planned seconds of a slide: a break slide's minutes (its timer), else its data-estimate. */
-  function plannedSeconds(scene) {
-    const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]');
-    return breakTime ? Math.round((parseFloat(breakTime.getAttribute('data-minutes')) || 0) * 60) : parseInt(scene.getAttribute('data-estimate'), 10) || 0;
+  /** The length of a slide's timer (a break's or an exercise countdown's) in seconds, or 0. */
+  function timerSecondsOf(scene) {
+    const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]'), countdown = scene.querySelector('.fx-timer .timer-minutes');
+    const minutes = breakTime ? parseFloat(breakTime.getAttribute('data-minutes')) : countdown ? parseInt(countdown.textContent, 10) : 0;
+    return Math.round((minutes || 0) * 60);
   }
+  /** The planned seconds of a slide: its data-estimate, and at least its timer's length (so new minutes change the plan at once). */
+  function plannedSeconds(scene) { return Math.max(parseInt(scene.getAttribute('data-estimate'), 10) || 0, timerSecondsOf(scene)); }
 
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }

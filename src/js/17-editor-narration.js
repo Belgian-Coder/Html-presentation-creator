@@ -324,7 +324,7 @@
       const translated = code ? deckLanguages.translationOf(aside, code) : null;
       if (translated) { aside = document.createElement('div'); aside.innerHTML = translated; }
       const items = Array.from(aside.querySelectorAll('p, li')).filter(item => !item.querySelector('p, li'));
-      return (items.length ? items : [aside]).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));
+      return (items.length ? items : [aside]).filter(item => !item.hasAttribute('data-sample')).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));
     },
     /** Make narration from notes (this slide): the notes become the words, kept at once. */
     spokenFromNotes() {

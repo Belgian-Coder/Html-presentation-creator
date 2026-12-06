@@ -48,8 +48,7 @@
       Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
-        const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
-        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
+        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }));
       }));
       scaleThumbnails(grid);
       const first = grid.querySelector('.starter-tile');
@@ -161,6 +160,8 @@
       if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
       return Object.fromEntries(Object.entries(data).filter(([, slides]) => Array.isArray(slides)));   // (a starter that is not a list of slides is left out)
     },
+    /** The planned length of a starter in minutes (its slides' times added up; Blank: 0). */
+    starterMinutes(id) { return Math.round((this.starters()[id] || []).reduce((sum, spec) => sum + (Number(spec && spec.secs) || 0), 0) / 60); },
     /** The slides of one starter, made in the document doc from its layouts: texts replaced, notes, chapter title and time set. */
     starterScenes(doc, id) {
       const templates = doc.getElementById('slideTemplates');
@@ -187,6 +188,7 @@
         notes.className = 'speaker-notes';
         const tip = doc.createElement('p');
         tip.textContent = this.sampleWord(spec.tip, lang) || spec.tip;
+        tip.setAttribute('data-sample', '');   // (a starter tip: Check my slides offers to remove it; narration and the transcript leave it out)
         notes.appendChild(tip);
         scene.appendChild(doc.createTextNode('  '));
         scene.appendChild(notes);
@@ -273,8 +275,8 @@
     },
     /** The title of a new presentation in the language chosen for its slides. */
     newDeckTitle() { return this.sampleWord('New presentation', this.starterLang) || ui('editor.newTitle'); },
-    /** The slides of a starter made in the document doc; Blank (or a starter that gives none) is one title slide. */
-    startSlides(doc, starterId) {
+    /** The slides of a starter made in the document doc, their planned times scaled to `minutes` (when given); Blank (or a starter that gives none) is one title slide. */
+    startSlides(doc, starterId, minutes) {
       let slides = starterId ? this.starterScenes(doc, starterId) : [];
       if (!slides.length) {
         const title = doc.getElementById('slideTemplates') && doc.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
@@ -287,6 +289,7 @@
         slides = [first];
       }
       if (slides[0]) slides[0].setAttribute('data-opening', 'cinematic');   // a new deck opens with the cinematic title opening (section 8)
+      if (starterId && minutes > 0) Object.entries(this.fittedTimes(slides, minutes)).forEach(([name, seconds]) => slides.find(slide => slide.getAttribute('data-name') === name).setAttribute('data-estimate', String(seconds)));
       return slides;
     },
     /** New presentation, step 2: how to start, in this file (the slides are replaced, one undo step) or in a new file. themeName: the theme chosen in step 1 ('' keeps the file's own). */
@@ -295,21 +298,22 @@
       const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
       const count = this.modelScenes().length;
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p><div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p>' + this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '<div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
       grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
       grid.querySelector('.new-here').textContent = ui('editor.newHere');
       grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
       grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
-      grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName));
-      grid.querySelector('.new-file').addEventListener('click', () => { this.closeDialog(); this.newPresentationFile(starterId, themeName); });
+      const minutes = () => Math.max(0, Math.round(parseFloat(grid.querySelector('.new-minutes').value) || 0));   // (the talk length asked: the slides' times are scaled to it)
+      grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
+      grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
       dialog.setAttribute('aria-describedby', 'newHereNote');   // (the warning is read with the window's title)
       grid.querySelector('.new-here').focus();
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
-    newHere(starterId, themeName) {
+    newHere(starterId, themeName, minutes) {
       this.closeDialog();
       editorCanvas.finishTyping();
-      const slides = this.startSlides(this.model, starterId);
+      const slides = this.startSlides(this.model, starterId, minutes);
       const stageModel = this.model.getElementById('stage');
       const end = Array.from(stageModel.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
       this.nextLabel = ui('editor.historyNewHere');
@@ -318,7 +322,8 @@
         this.edit(() => {
           this.modelScenes().forEach(scene => this.detachSlide(scene));
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
-          ['data-routes', 'data-talk-minutes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          this.setTalkAttribute(minutes);   // (the talk length asked, or none)
           this.useStarterLang(this.model);
           this.model.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
           this.model.title = this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
@@ -337,7 +342,7 @@
       if (list.length) deckElement.setAttribute('data-languages', JSON.stringify(list)); else deckElement.removeAttribute('data-languages');
     },
     /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
-    async newPresentationFile(starterId, themeName) {
+    async newPresentationFile(starterId, themeName, minutes) {
       showToast(ui('editor.newInfo'));   // the save window opens straight from the click; this file stays as it is
       const reshape = copy => {
         const copyStage = copy.getElementById('stage');
@@ -346,11 +351,12 @@
         Array.from(copyStage.childNodes).forEach(node => {
           if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
         });
-        const slides = this.startSlides(copy, starterId);
+        const slides = this.startSlides(copy, starterId, minutes);
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = this.newDeckTitle();
         this.useStarterLang(copy);
+        this.setTalkAttribute(minutes, copy);
         copy.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
