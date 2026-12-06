@@ -6,7 +6,7 @@ import { load, plain } from './helpers.mjs';
 
 /** A slide stand-in: its name, its click steps and its attributes. */
 function slide(name, steps, attributes = {}) {
-  return { dataset: { name, title: attributes['data-title'] }, steps, getAttribute: key => (key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes };
+  return { dataset: { name, title: attributes['data-title'] }, steps, querySelector: () => null, getAttribute: key => (key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes };
 }
 
 /** The talk a, b, c, e (e skipped) and the backup slide d, with their cues. */
@@ -59,7 +59,7 @@ test('stateOf: wait, standby, go and done along the stops; a solo cue goes only 
 /** The speakers' code over slides whose data-speaker and data-estimate are given; Next goes one slide on in the talk. */
 function speakersOf(list) {
   const scenes = list.map(([name, speaker, estimate, skip]) => slide(name, 0, Object.assign(speaker === null ? {} : { 'data-speaker': speaker }, estimate ? { 'data-estimate': String(estimate) } : {}, skip ? { 'data-skip': '' } : {})));
-  return { scenes, ...load(['speakers'], { scenes, mainSlideCount: scenes.length, nextSlideIndex: index => (index + 1 < scenes.length ? index + 1 : -1) }) };
+  return { scenes, ...load(['speakers', 'plannedSeconds'], { scenes, mainSlideCount: scenes.length, nextSlideIndex: index => (index + 1 < scenes.length ? index + 1 : -1) }) };
 }
 
 test('speakers.namesOf: a name holds until the next one; tidied; none before the first', () => {

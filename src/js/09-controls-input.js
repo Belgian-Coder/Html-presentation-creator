@@ -37,11 +37,12 @@
     goToNumber: ['0–9', 'Enter'],         // type a slide number, then Enter: that slide (PowerPoint's habit; checked by hand in slideNumberEntry, not by isKey)
   };
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
-  const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
-  /** The name of a key on a keycap: an arrow or sign, a word in the interface language (Space, Enter, Home), or the key itself. */
+  const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', Shift: 'key.shift', Control: 'key.ctrl', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
+  /** The name of a key on a keycap: an arrow or sign, a word in the interface language (Space, Enter, Home, Shift: "Maj" in French), or the key itself; "Shift+H" part by part. */
   function keyLabel(key) {
     if (KEY_NAMES[key]) return KEY_NAMES[key];
     if (KEY_WORDS[key]) return ui(KEY_WORDS[key]);
+    if (/^(Shift|Control)\+./.test(key)) return key.split('+').map(keyLabel).join('+');
     if (key.startsWith('code:')) return key.slice(5);
     return key.length === 1 ? key.toUpperCase() : key;
   }
@@ -227,15 +228,24 @@
 
   /* ---- A slide number typed, then Enter (round 157): digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
+  /** The digit a key press types, with or without Shift ('' for none): its key, else the digit row or keypad by its code (an AZERTY
+      keyboard types & é " ' ( on the digit row without Shift), unless that sign is a key of the talk (- on a French keyboard). Ctrl, Alt and Meta were sorted out before. */
+  function typedDigit(event) {
+    if (/^[0-9]$/.test(event.key)) return event.key;
+    const code = /^(?:Digit|Numpad)([0-9])$/.exec(event.code || '');
+    const isTalkKey = Object.values(KEYS).some(keys => keys.includes(event.key));
+    return code && event.key.length === 1 && !isTalkKey ? code[1] : '';   // (a keypad without Num Lock sends End, ArrowDown...: those keep their job)
+  }
   const slideNumberEntry = {
     digits: '',
     timer: 0,
     hint: null,
     /** True when the key belonged to the number being typed (a digit, or Enter, Backspace or Esc while one is typed). */
     onKey(event) {
-      if (/^[0-9]$/.test(event.key) && !event.shiftKey) {
+      const digit = typedDigit(event);
+      if (digit) {
         event.preventDefault();
-        if (this.digits.length < 4) this.digits += event.key;
+        if (this.digits.length < 4) this.digits += digit;
         this.show();
         return true;
       }
@@ -251,18 +261,19 @@
       if (!(number >= 1 && number <= talkLength())) return -1;
       return talkRoutes.sequence ? talkRoutes.sequence[number - 1] : number - 1;
     },
-    /** Shows the number being typed (and whether the talk has such a slide); it is dropped after a pause. */
+    /** Shows the number being typed (and whether the talk has such a slide; typed in the audience window, the presenter window shows it); it is dropped after a pause. */
     show() {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
+      const known = this.indexOf(Number(this.digits)) >= 0, text = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
+      if (sync.isAudience) { presenterHint(text); return; }
       if (!this.hint) {
         this.hint = document.createElement('div');
         this.hint.className = 'slide-number-hint';
         this.hint.setAttribute('role', 'status');
         deck.appendChild(this.hint);
       }
-      const known = this.indexOf(Number(this.digits)) >= 0;
-      this.hint.textContent = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
+      this.hint.textContent = text;
       this.hint.classList.toggle('is-unknown', !known);
       this.hint.hidden = false;
     },
@@ -309,13 +320,15 @@
   }
 
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
-      closes the presenter view, or closes a Present from here tab; the first that applies. */
+      turns the black screen off, keeps a held audience held (a hint says how to end it), closes the presenter view, or closes a Present from here tab; the first that applies. */
   function escapeKey() {
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
+    else if (presenter.panel && isBlank()) { setBlank(false); updatePresenterView(); }   // (the view never closes onto two black screens)
+    else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
     else if (presenter.panel) closePresenterView();
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
   }

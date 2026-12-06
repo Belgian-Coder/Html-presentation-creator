@@ -198,7 +198,7 @@
         const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')), names = speakers.namesOf(talk);
         return talk.map((scene, index) => ({
           name: scene.getAttribute('data-name') || '', number: index + 1, speaker: names[index],
-          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: parseInt(scene.getAttribute('data-estimate'), 10) || 0 }));
+          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: plannedSeconds(scene) }));
       }
       return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },

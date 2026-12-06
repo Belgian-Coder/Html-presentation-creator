@@ -47,7 +47,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**); it fades by itself. A file with the editor shows *E edit · → present* once instead, until the first key or click. **?** opens the list of keys that work for a viewer.
 
-**Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide. Type a slide number and press **Enter** to go to that slide, as in PowerPoint (a small "Go to 9" label shows while you type; **Esc** cancels). It works in the presenter view and on the audience screen.
+**Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide. Type a slide number and press **Enter** to go to that slide, as in PowerPoint (a small "Go to 9" label shows while you type; **Esc** cancels). It works in the presenter view and on the audience screen. On an AZERTY keyboard the digit row works with or without Shift.
 
 **The end of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question. **Back** or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
@@ -61,7 +61,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. Drawings belong to their slide and are never saved in the file.
 
-**Black screen and hold.** **B** blacks out the screen. Press it again to return. **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen.
+**Black screen and hold.** **B** blacks out the screen. Press it again to return. **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen. Type the message first if you like: the audience gets it when you press **Enter** or leave the field. While the screen is black, **Esc** first shows the slide again; while the audience is on hold, **Esc** does not close the presenter view.
 
 **Click items.** Some slides need extra clicks before they move on. On slide 7 the first click drives the car to the goal and the second shows the time saved. Every slide works this way, and you can change it in the editor like any other slide.
 
