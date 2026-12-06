@@ -6,6 +6,8 @@
     name: 'timer',
     selector: '.fx-timer',
     cue: 'cue.fx.timer',
+    /** The screen reader at its click: its time. */
+    spoken(el) { return ui('sr.timer', { minutes: this.adjust.read(el) }); },
     /** A running clock counts real minutes: it is settled as soon as it shows (its pulse and burst are animations). */
     settled() { return true; },
     adjust: {
@@ -361,6 +363,8 @@
     cue: 'cue.fx.scratch',
     /** The answer under the foil (the hint label and the presenter's cue). */
     target(el) { const answer = el.querySelector('.scratch-text'); return answer ? answer.textContent : ''; },
+    /** The screen reader at its click: the answer. */
+    spoken(el) { return ui('sr.scratch', { answer: this.target(el).trim() }); },
     /** Adds the foil canvas and listens to the mouse on it. */
     build(el) {
       const canvas = document.createElement('canvas');
@@ -548,6 +552,13 @@
     },
     /** The vote count of a row. */
     votes(row) { return this.adjust.read(row); },
+    /** The screen reader at its click (said by the first row for the whole poll): every answer's percent, and the winner. */
+    spoken(el, step) {
+      const rows = this.rowsOf(el);
+      if (rows[0] !== el || step < 1) return '';
+      const figures = pollFigures(rows.map(row => this.votes(row))), label = row => (row.querySelector('.poll-label') || row).textContent.trim();
+      return ui('sr.poll', { list: rows.map((row, i) => label(row) + ' ' + percentText(figures.percents[i])).join(', '), winner: rows.filter((row, i) => figures.winners[i]).map(label).join(', ') || '—' });
+    },
     /** The answer rows next to this one (same parent). */
     rowsOf(el) { return Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')); },
     /** Adds the bar and the percent to a row. */
@@ -568,12 +579,12 @@
     /** Sets bar length, percent and winner of every row of the poll that is built. */
     refreshRows(el) {
       const rows = this.rowsOf(el);
-      const figures = pollFigures(rows.map(row => this.votes(row)));   // (bar length and label share one basis: the share of all votes)
+      const figures = pollFigures(rows.map(row => this.votes(row)));   // (the bars against the largest count, the labels the share of all votes)
       rows.forEach((row, i) => {
         const track = row.querySelector(':scope > .poll-track');
         const percent = row.querySelector(':scope > .poll-percent');
         if (!track || !percent) return;
-        track.style.setProperty('--w', String(figures.shares[i]));
+        track.style.setProperty('--w', String(figures.lengths[i]));
         track.style.setProperty('--i', String(i));
         percent.style.setProperty('--i', String(i));
         percent.dataset.value = String(figures.percents[i]);

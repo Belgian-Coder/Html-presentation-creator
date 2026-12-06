@@ -114,9 +114,9 @@
 .fx-poll-list .poll-go { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-poll { display: grid; grid-template-columns: 280px 1fr 130px 90px; align-items: center; column-gap: 28px; min-height: 84px; }
 .fx-poll .poll-label { grid-column: 1; grid-row: 1; font-size: 2.2rem; font-weight: 700; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
-.fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 1.6rem; font-weight: 500; color: var(--color-text-muted); }
+.fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 2.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (big enough to read in a window for screen sharing) */
 .fx-poll .poll-track { grid-column: 2; grid-row: 1; height: 56px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); overflow: hidden; }
-.fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); }
+.fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)); }   /* (the other answers neutral: only the winner in the accent) */
 .fx-poll .poll-percent { grid-column: 3; grid-row: 1; justify-self: end; font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; font-variant-numeric: tabular-nums; }
 .fx-poll .poll-track.is-winner .poll-fill { background: var(--color-accent); box-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .fx-poll:is(:not(.fx-live), .is-grown):has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */

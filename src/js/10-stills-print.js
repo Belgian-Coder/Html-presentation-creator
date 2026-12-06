@@ -85,6 +85,19 @@
       showToast(ui('toast.printNeedsFile'));
       return;
     }
+    const cleanUp = buildPrintPages(withNotes, onWhite);
+    settingsPanel.close();
+    setTimeout(() => {   // a moment for the copies to lay out
+      try {
+        window.print();
+      } catch (e) {
+        cleanUp();
+        showToast(ui('toast.printNotAllowed'));
+      }
+    }, 150);
+  }
+  /** Builds the print pages (every slide as a still copy, with notes for the handout) and the page size; returns the clean-up, also run after printing. */
+  function buildPrintPages(withNotes, onWhite) {
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
     const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
@@ -133,14 +146,8 @@
     root.classList.add('is-printing');
     const cleanUp = () => { pages.remove(); pageStyle.remove(); root.classList.remove('is-printing'); };
     window.addEventListener('afterprint', cleanUp, { once: true });   // the print window was closed
-    settingsPanel.close();
-    setTimeout(() => {   // a moment for the copies to lay out
-      try {
-        window.print();
-      } catch (e) {
-        cleanUp();
-        showToast(ui('toast.printNotAllowed'));
-      }
-    }, 150);
+    return cleanUp;
   }
+  // the browser's own Print (its menu, or Ctrl+P where the key handler of section 9 does not see it): the slides as 16:9 pages, never the page with its controls (the reading view prints itself)
+  window.addEventListener('beforeprint', () => { if (!root.classList.contains('is-printing') && !deck.classList.contains('is-reading-view')) buildPrintPages(false); });
 

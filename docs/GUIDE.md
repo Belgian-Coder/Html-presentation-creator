@@ -187,7 +187,7 @@ The choice is kept per screen name, so the same projector next time gets the sli
 
 **Limits.** Only Chrome and Edge on a computer (not Firefox, Safari or phones). The browser asks once; if you said no, allow *Window management* in the site settings (the icon left of the address). Full screen always needs one click. It works from a file on your disk too: the browser treats a local file as a safe page and asks the same question. Without it, the presenter view works as before: drag the slides window to the projector and press **F11** there.
 
-**Share in Teams or Zoom.** *More › Connect… › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px). The inside of the window is exactly 16:9, so the slide fills it with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*. Your choice is kept.
+**Share in Teams or Zoom.** *More › Connect… › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px). Until you choose, it takes the smallest place that shows the slide at 720p or more (on a 1080p screen: Full screen). The dialog shows the slide's size in pixels and warns below 720p. The inside of the window is exactly 16:9, so the slide fills it with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*. Your choice is kept.
 
 1. Open the window, then keep the presenter view (and the meeting) beside it.
 2. In Teams or Zoom choose **Share › Window** and pick *Slides – share this window*. Share the window, not the whole screen: people then never see your notes.
@@ -401,7 +401,7 @@ Tips for single layouts:
 - **Poll results.** The percentages count up while the bars grow; the winning row glows once.
 - **Sankey flow.** The words of a middle stage sit in a small pill beside its node, so no band runs under them.
 - **Editorial theme.** Big numbers use lining figures (a theme can set `--font-numbers`).
-- **Closing slide.** Its QR code is centred on the text and keeps its quiet zone. A short link shows under *Scan for the slides*. Change the address in the Element tab and the link follows until you type your own.
+- **Closing slide.** Its QR code is centred on the text and keeps its quiet zone. A short link shows under *Scan for the slides*. Change the address in the Element tab and the link follows until you type your own. *Check my slides* and `deck.py validate` name a QR code that still holds *Your link* or other words instead of a link.
 
 ## 6. Text, pictures, media and captions
 
@@ -595,7 +595,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 ## 12. Share, export and show pack
 
-**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). *Print on white* (in the same place) prints a dark theme in light colours on white paper and saves ink: on by default for the handout, off for slides.
+**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). The browser's own Print (Ctrl+P or its menu) prints the same slide pages, never the screen with its controls. *Print on white* (in the same place) prints a dark theme in light colours on white paper and saves ink: on by default for the handout, off for slides.
 
 | Button | Result |
 |---|---|

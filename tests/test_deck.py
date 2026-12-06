@@ -60,6 +60,16 @@ class Validate(DeckFile):
         self.assertEqual(errors, [])
         self.assertTrue(any('no data-title' in warning for warning in warnings))
 
+    def test_qr_code_without_a_link(self):
+        codes = ['Your link', 'Jouw link', 'https://example.com/talk', 'www.site.be', 'mailto:a@b.be', 'anna@site.be', 'WIFI:T:WPA;S:My net;P:x;;']
+        body = ''.join('<div class="qr-code" data-qr="%s"></div>' % code for code in codes)
+        errors, warnings = deckpy.validate(self.open(page([slide('one', body=body)])))
+        self.assertEqual(errors, [])
+        found = [warning for warning in warnings if 'QR code' in warning]
+        self.assertEqual(len(found), 2)
+        self.assertIn('"Your link"', found[0])
+        self.assertIn('"Jouw link"', found[1])
+
     def test_internet_script(self):
         errors, _ = deckpy.validate(self.open(page([slide('one', body='<img src="https://example.com/a.png">')])))
         self.assertTrue(any('offline' in error for error in errors))

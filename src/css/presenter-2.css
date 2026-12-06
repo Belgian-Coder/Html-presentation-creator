@@ -137,6 +137,7 @@
 :is(.second-bar, .tech-check-bar) { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
 :is(.second-bar, .tech-check-bar) h2 { flex: 1; margin: 0; font: 700 1.35rem/1.2 var(--font-display); letter-spacing: var(--title-tracking, 0); }
 .second-note, .second-none { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.second-note.is-warning { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }   /* (the window for screen sharing below 720p) */
 .second-none[hidden], .second-form[hidden], .second-listing[hidden] { display: none; }
 .second-form { display: grid; gap: 10px; }
 .second-field { display: flex; align-items: center; gap: 10px; }

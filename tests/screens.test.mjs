@@ -63,3 +63,13 @@ test('shareWindowPlan: the inside exactly 16:9, in whole device pixels, inside t
   const quarter = s.shareWindowPlan({ left: 0, top: 0, width: 1280, height: 696 }, { width: 16, height: 60 }, 1.5);
   assert.ok(quarter.height >= 630, 'nearly the whole height: ' + quarter.height);
 });
+
+test('defaultSharePreset: the smallest place that shows the slide at 720p or more', () => {
+  const c = { stage: { width: 1600, height: 900 }, screens: { popupFrame: { width: 16, height: 60 }, shareMinHeight: 720 } };
+  const d = load(['shareRegion', 'shareWindowPlan', 'sharePixels', 'defaultSharePreset'], { CONFIG: c });
+  assert.equal(d.defaultSharePreset({ left: 0, top: 0, width: 1920, height: 1040 }, 1), 'full');   // 1080p: a quarter or a half is too small
+  assert.equal(d.defaultSharePreset({ left: 0, top: 0, width: 2560, height: 1400 }, 1.5), 'quarter');   // 4K at 150 %
+  assert.equal(d.defaultSharePreset({ left: 0, top: 0, width: 1512, height: 957 }, 2), 'quarter');   // a Retina laptop: the quarter is 836 device pixels high
+  assert.equal(d.defaultSharePreset({ left: 0, top: 0, width: 1366, height: 728 }, 2), 'left');   // the quarter is only 608 high
+  assert.ok(d.sharePixels('full', { left: 0, top: 0, width: 1920, height: 1040 }, 1).height >= 720);
+});
