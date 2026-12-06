@@ -1,6 +1,6 @@
 //@ Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons).
 //@ inside: const editorNarration = { ... } (from 17-editor-narration; the object ends here)
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 16-booth-captions, 04b-languages, 17-editor-languages, 04-texts)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 16-booth-captions, 04b-languages, 17-editor-languages, 04-texts)
 //@ where: editor-only
     /* ---- Recording ---- */
     /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */
@@ -94,15 +94,11 @@
       const marked = this.steps.slice();
       this.chunks = [];
       if (!blob.size) { showToast(ui('editor.narrationNoSound')); this.draw(); return; }
-      const dataUrl = this.normalized(await this.readAsDataUrl(blob));
+      const dataUrl = this.normalized(await blobToDataUrl(blob));
       if (!dataUrl) { showToast(ui('editor.narrationNoRecorder')); this.draw(); return; }
       const length = (await this.measure(dataUrl)) || timed;   // (the length of the sound itself; the clock only when the browser cannot tell)
       const latest = Math.max(0, Math.round((length - 0.5) * 10) / 10);   // (a step marked at the very end still shows before the sound ends)
       this.keep(dataUrl, length, marked.map(time => Math.min(time, latest)), 'editor.narrationHistory');
-    },
-    /** A file's data as a data: URL. */
-    readAsDataUrl(blob) {
-      return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
     },
     /** A data: URL as the file keeps sounds ("data:audio/webm;base64,…": no codecs part, the common types only); '' when it is not a sound we keep. */
     normalized(dataUrl) {

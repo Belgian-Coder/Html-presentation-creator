@@ -1,5 +1,5 @@
 //@ Section 17: slidePictures (File › Save slides as pictures: PNG files, zip).
-//@ uses: editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText (from 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
+//@ uses: editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, blobToDataUrl (from 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
@@ -221,7 +221,7 @@
     /** The SVG image drawn on a canvas as a PNG blob. */
     async rasterize(svg, width, height) {
       // (a data address, not a blob one: a canvas that drew a blob address with a foreignObject cannot be saved)
-      const url = await new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = () => fail(new Error(ui('pictures.notDrawn'))); reader.readAsDataURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); });
+      const url = await blobToDataUrl(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })).catch(() => { throw new Error(ui('pictures.notDrawn')); });
       {
         const image = new Image();
         image.src = url;

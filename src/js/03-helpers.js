@@ -203,6 +203,11 @@
     },
   };
 
+  /** A blob's data as a data: URL (a promise). */
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
+  }
+
   /** True when `object` has `key` itself (not from its prototype, so "constructor" never counts). */
   function hasOwn(object, key) { return !!object && Object.prototype.hasOwnProperty.call(object, key); }
 

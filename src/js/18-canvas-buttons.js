@@ -1,5 +1,5 @@
 //@ Section 18: editorCanvas methods for the Element tab's buttons (runAction), chart colours, keyframes and text formatting.
-//@ inside: const editorCanvas = { ... } (from 18-canvas-element-2)
+//@ inside: const editorCanvas = { ... } (from 18-canvas-element-animations)
 //@ uses: editorEffects, editor, ui, editorGrid, editorTools, showToast, editorLayers, editorCanvas, CONFIG, editorCommands, editorCaptions, captionEditor, animationName, hasOwn, runSafely, chartSeriesShown, escapeHtml, chartResolve, chartColour, chartHeaderRow, chartRowsOf, chartCleanColour, sortedKeyframes, clamp (from 18-canvas-effects, 17-editor-core, 04-texts, 19c-grid, 19-tools-animations-2, 03c-interface, 20-editor-extras, 18-editor-canvas, 01-config, 20c-commands-menus, 17-editor-captions, 07-components-motion, 03-helpers, 07-components-charts-4, 07-fx-charts-3, 07-components-charts)
 //@ where: editor-only
     /* ---- Buttons of the Element tab ---- */

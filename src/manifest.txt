@@ -201,6 +201,7 @@ js/18-canvas-select-2.js
 js/18-canvas-element.js
 js/18-canvas-element-sections.js
 js/18-canvas-element-2.js
+js/18-canvas-element-animations.js
 js/18-canvas-buttons.js
 js/18-canvas-files.js
 js/18-canvas-buttons-2.js

@@ -88,8 +88,8 @@
       frame: { columnWidth, top: place(ticks.high), bottom: place(ticks.low) },
     };
   }
-  /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
-  function drawStackedBars(figure, setup, horizontal) {
+  /** Stacked bars, step 1: the axis, the room around the plot and the sizes and texts the other steps share. */
+  function stackedScale(figure, setup, horizontal) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight } = CHART_SIZE;
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
@@ -114,11 +114,12 @@
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
     const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
-    let svg = '<svg class="chart-drawing is-multi is-stacked' + (setup.gap ? ' is-gapped' : '') + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += chartGridSvg(ticks, value => { const at = place(value).toFixed(1); return horizontal ? 'x1="' + at + '" x2="' + at + '" y1="' + (frame.top - 6) + '" y2="' + frame.bottom + '"' : 'x1="0" x2="' + plotRight + '" y1="' + at + '" y2="' + at + '"'; });
-    if (horizontal || tickRoom || tickWidth <= frame.columnWidth / 2 - thick / 2 - 8) {   // (upright: the numbers stand left of the first bar, in a margin of their own when the bars are many)
-      svg += ticks.list.map((value, i) => (nearTarget(value) ? '' : '<text class="chart-tick' + (horizontal ? ' is-below' : '') + '" style="--i:' + i + '" x="' + (horizontal ? place(value).toFixed(1) : 2) + '" y="' + (horizontal ? frame.bottom + 26 : (place(value) - 8).toFixed(1)) + '">' + escapeHtml(tickText(value)) + '</text>')).join('');
-    }
+    return { stacks, hidden, ticks, tickText, tickWidth, tickRoom, textOf, cumulative, decimals, group, totalOf, headOf, legend, dropped, plotRight, place, centre, thick, labelSet, frame, height, box, nearTarget, stagger, size, outSize };
+  }
+  /** Stacked bars, step 2: the sections of every bar, with the numbers that fit inside and the totals; the others are kept in `outside`. */
+  function stackedSections(figure, setup, horizontal, g) {
+    const { rows, series } = setup, count = series.length;
+    const { stacks, hidden, textOf, cumulative, decimals, group, totalOf, headOf, place, centre, thick, box, stagger, size, outSize } = g;
     const marks = [], words = series.map(() => ''), anchors = [], avoid = [], outside = rows.map(() => []);
     series.forEach((item, s) => {
       let mark = '';
@@ -149,7 +150,13 @@
       });
       marks.push(mark);
     });
-    rows.forEach((row, i) => {   // thin sections: the number beside the bar (or above it) with a leader, spread so none touch; none when there is no room
+    return { marks, words, anchors, avoid, outside };
+  }
+  /** Stacked bars, step 3: the numbers of thin sections beside the bar (or above it) with a leader, spread so none touch; none when there is no room. */
+  function stackedOutsideLabels(figure, setup, horizontal, g, { words, avoid, outside }) {
+    const { rows } = setup, n = rows.length, { width } = CHART_SIZE;
+    const { place, centre, thick, frame, outSize } = g;
+    rows.forEach((row, i) => {
       const c = centre(i), edge = c + thick / 2, textX = edge + 30, room = i === n - 1 ? width - textX : frame.columnWidth - thick - 36;
       const list = outside[i].filter(item => (horizontal ? frame.rowHeight - thick >= 30 : item.wide <= room && !(i === n - 1 && setup.target !== null && Math.abs(item.mid - place(setup.target)) < 20)));   // (the last bar's number may stand where the target's label does)
       if (!list.length) return;
@@ -162,18 +169,32 @@
         avoid.push(horizontal ? { x: at - item.wide / 2, y: edgeY - 32, w: item.wide, h: 24 } : { x: textX, y: at - 14, w: item.wide, h: 24 });
       });
     });
-    let target = { line: '', label: '' };
-    if (setup.target !== null) {
-      const at = place(setup.target), label = chartTextWidth(setup.targetText, 22, figure) + 12;
-      if (horizontal) {
-        const x = Math.min(at, width - 120);
-        avoid.push({ x: x - label / 2, y: frame.bottom + 40, w: label, h: 30 });
-        target = chartTargetSvg(setup, 'x1="' + at.toFixed(1) + '" x2="' + at.toFixed(1) + '" y1="' + (frame.top - 6) + '" y2="' + frame.bottom + '"', 'x="' + x.toFixed(1) + '" y="' + (frame.bottom + 60) + '" style="text-anchor:middle"');
-      } else {
-        avoid.push({ x: plotRight + 8, y: at - 18, w: label, h: 30 });
-        target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + at.toFixed(1) + '" y2="' + at.toFixed(1) + '"', 'x="' + (plotRight + 10) + '" y="' + (at + 7).toFixed(1) + '" style="text-anchor:start"');
-      }
+  }
+  /** Stacked bars, step 4: the target line and its label (its box goes into `avoid`). */
+  function stackedTarget(figure, setup, horizontal, g, avoid) {
+    const { width } = CHART_SIZE, { place, frame, plotRight } = g;
+    if (setup.target === null) return { line: '', label: '' };
+    const at = place(setup.target), label = chartTextWidth(setup.targetText, 22, figure) + 12;
+    if (horizontal) {
+      const x = Math.min(at, width - 120);
+      avoid.push({ x: x - label / 2, y: frame.bottom + 40, w: label, h: 30 });
+      return chartTargetSvg(setup, 'x1="' + at.toFixed(1) + '" x2="' + at.toFixed(1) + '" y1="' + (frame.top - 6) + '" y2="' + frame.bottom + '"', 'x="' + x.toFixed(1) + '" y="' + (frame.bottom + 60) + '" style="text-anchor:middle"');
     }
+    avoid.push({ x: plotRight + 8, y: at - 18, w: label, h: 30 });
+    return chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + at.toFixed(1) + '" y2="' + at.toFixed(1) + '"', 'x="' + (plotRight + 10) + '" y="' + (at + 7).toFixed(1) + '" style="text-anchor:start"');
+  }
+  /** Stacked bars of the series of `setup`: upright or, with `horizontal`, in rows; draws them with their legend, target, totals and callouts. */
+  function drawStackedBars(figure, setup, horizontal) {
+    const { rows } = setup, { width, height: baseHeight } = CHART_SIZE, g = stackedScale(figure, setup, horizontal);
+    const { ticks, tickText, tickWidth, tickRoom, legend, dropped, plotRight, place, centre, thick, labelSet, frame, height, nearTarget } = g;
+    let svg = '<svg class="chart-drawing is-multi is-stacked' + (setup.gap ? ' is-gapped' : '') + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
+    svg += chartGridSvg(ticks, value => { const at = place(value).toFixed(1); return horizontal ? 'x1="' + at + '" x2="' + at + '" y1="' + (frame.top - 6) + '" y2="' + frame.bottom + '"' : 'x1="0" x2="' + plotRight + '" y1="' + at + '" y2="' + at + '"'; });
+    if (horizontal || tickRoom || tickWidth <= frame.columnWidth / 2 - thick / 2 - 8) {   // (upright: the numbers stand left of the first bar, in a margin of their own when the bars are many)
+      svg += ticks.list.map((value, i) => (nearTarget(value) ? '' : '<text class="chart-tick' + (horizontal ? ' is-below' : '') + '" style="--i:' + i + '" x="' + (horizontal ? place(value).toFixed(1) : 2) + '" y="' + (horizontal ? frame.bottom + 26 : (place(value) - 8).toFixed(1)) + '">' + escapeHtml(tickText(value)) + '</text>')).join('');
+    }
+    const parts = stackedSections(figure, setup, horizontal, g), { marks, words, anchors, avoid } = parts;
+    stackedOutsideLabels(figure, setup, horizontal, g, parts);
+    const target = stackedTarget(figure, setup, horizontal, g, avoid);
     svg += chartSeriesLayers(setup, marks, words, .35, target);
     if (horizontal) {
       rows.forEach((row, i) => {

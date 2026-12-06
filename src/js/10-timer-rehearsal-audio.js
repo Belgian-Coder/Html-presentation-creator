@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player).
-//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, microphone, makeRecorder, listenToLevel (from 03-helpers, 01-config, 10-rehearsals, 03c-interface, 04-texts, 16-microphone)
+//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, microphone, makeRecorder, listenToLevel, blobToDataUrl (from 03-helpers, 01-config, 10-rehearsals, 03c-interface, 04-texts, 16-microphone)
 //@ where: shared
   /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
@@ -416,7 +416,7 @@
       const got = await this.ask('readonly', store => store.get(item.id));
       const record = got && got.value;
       if (!record || !record.blob) { showToast(editorUi('rehearse.recMissing')); return; }
-      const dataUrl = editorNarration.normalized(await editorNarration.readAsDataUrl(record.blob));
+      const dataUrl = editorNarration.normalized(await blobToDataUrl(record.blob));
       if (!dataUrl) { showToast(editorUi('rehearse.voiceNoRecorder')); return; }
       const free = await editor.whenModelFree();
       if (!free) { showToast(editorUi('editor.narrationBusy')); return; }

@@ -1,5 +1,5 @@
 //@ Section 17: mediaShrink (make pictures smaller) and editorHeldImports.
-//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS (from 17-editor-links-media, 03-helpers, 17-editor-core, 03c-interface, 15-images, 02-state)
+//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS, blobToDataUrl (from 17-editor-links-media, 03-helpers, 17-editor-core, 03c-interface, 15-images, 02-state)
 //@ where: editor-only
   /* ---- Pictures and media › Make smaller… ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a
@@ -78,7 +78,7 @@
       if (type === 'image/jpeg' && mime !== 'image/jpeg' && this.hasTransparency(canvas)) type = 'image/png';   // (see-through parts need PNG or WebP)
       const out = await new Promise(resolve => canvas.toBlob(resolve, type, options.quality / 100));
       if (!out || out.type !== type) return { failed: true };
-      const after = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(out); });
+      const after = await blobToDataUrl(out);
       return { after, from, to };
     },
 

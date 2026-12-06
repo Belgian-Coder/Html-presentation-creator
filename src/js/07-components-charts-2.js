@@ -174,8 +174,8 @@
     const targetRoom = setup.target !== null && !isLine ? Math.ceil(chartTextWidth(setup.targetText, 22, figure)) + 24 : 0;   // (bars: the target's label stands right of its line, never over the first bars)
     return { endTexts, direct, tickRoom, plotRight: width - tickRoom - endRoom - targetRoom };
   }
-  /** Several series drawn as columns (grouped bars) or as lines. */
-  function drawMultiColumns(figure, setup) {
+  /** Several series as columns or lines, step 1: the axis, the room around the plot, the sizes and which numbers show. */
+  function multiColumnScale(figure, setup) {
     const { rows, series, kind } = setup, n = rows.length, count = series.length;
     const isLine = kind === 'line' || kind === 'area';
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
@@ -204,9 +204,29 @@
     const endY = direct ? chartSpread(series.map((x, s) => yOf(setup.value(n - 1, s))), 30, legendHeight + 24, legendHeight + baseHeight - labelSpace) : [];
     const stagger = chartStagger(n, .14, .7);
     const nearTarget = value => setup.target !== null && Math.abs(yOf(value) - yOf(setup.target)) < 30;
-    let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += chartGridSvg({ list }, value => 'x1="0" x2="' + (plotRight + tickRoom) + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
-    if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
+    return { isLine, list, axisText, tickTexts, tickRoom, plotRight, endTexts, direct, columnWidth, legend, legendHeight, labelSet, height, yOf, zeroY, barWidth, barX, valueSize, showValues, showTicks, endY, stagger, nearTarget };
+  }
+  /** Several series as lines, the end of series `s` (its points `line`): the area, the line, the difference to the compared series and the name at its end. */
+  function multiLineEnd(figure, setup, g, s, line, avoid) {
+    const { rows, series, kind } = setup, n = rows.length;
+    const { endTexts, direct, yOf, zeroY, endY } = g;
+    let mark = '', word = '';
+    const points = line.join(' '), first = line[0].split(',')[0], last = line[n - 1].split(',')[0];
+    if (kind === 'area') mark += '<path class="chart-area" d="M ' + first + ',' + zeroY.toFixed(1) + ' L ' + line.join(' L ') + ' L ' + last + ',' + zeroY.toFixed(1) + ' Z"/>';
+    mark += '<polyline class="chart-line is-multi" pathLength="1" points="' + points + '"/>';
+    const delta = s === chartDeltaSeries(setup) && setup.delta(n - 1);
+    if (delta) {
+      const text = delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }), y = yOf(setup.value(n - 1, setup.lead)) - 44;
+      avoid.push(Object.assign(chartLabelBox(figure, text, 22, +last, y, 'above'), { x: +last - chartTextWidth(text, 22, figure) }));
+      word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + y.toFixed(1) + '">' + delta.text + ' ' + escapeHtml(ui('chart.vs', { name: series[setup.compare].name })) + '</text>';
+    }
+    if (direct) word += '<text class="chart-end" style="--t:1.3s" x="' + (+last + 24).toFixed(1) + '" y="' + (endY[s] + 7).toFixed(1) + '"><tspan class="chart-end-key" style="fill:var(--sc)">●</tspan> ' + escapeHtml(endTexts[s]) + '</text>';
+    return { mark, word };
+  }
+  /** Several series as columns or lines, step 2: the bars or dots of each series with their numbers and differences: { marks, words, anchors, avoid }. */
+  function multiColumnSeries(figure, setup, g) {
+    const { rows, series } = setup, n = rows.length;
+    const { isLine, axisText, direct, columnWidth, yOf, zeroY, barWidth, barX, valueSize, showValues, stagger } = g;
     const lines = [], marks = [], words = [], anchors = [], avoid = [];   // (avoid: the boxes of totals, deltas, the target label and bars that a callout keeps off)
     series.forEach((item, s) => {
       let mark = '', word = '';
@@ -234,29 +254,35 @@
         }
       });
       if (isLine) {
-        const points = lines[s].join(' '), first = lines[s][0].split(',')[0], last = lines[s][n - 1].split(',')[0];
-        if (kind === 'area') mark += '<path class="chart-area" d="M ' + first + ',' + zeroY.toFixed(1) + ' L ' + lines[s].join(' L ') + ' L ' + last + ',' + zeroY.toFixed(1) + ' Z"/>';
-        mark += '<polyline class="chart-line is-multi" pathLength="1" points="' + points + '"/>';
-        const delta = s === chartDeltaSeries(setup) && setup.delta(n - 1);
-        if (delta) {
-          const text = delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }), y = yOf(setup.value(n - 1, setup.lead)) - 44;
-          avoid.push(Object.assign(chartLabelBox(figure, text, 22, +last, y, 'above'), { x: +last - chartTextWidth(text, 22, figure) }));
-          word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + y.toFixed(1) + '">' + delta.text + ' ' + escapeHtml(ui('chart.vs', { name: series[setup.compare].name })) + '</text>';
-        }
-        if (direct) word += '<text class="chart-end" style="--t:1.3s" x="' + (+last + 24).toFixed(1) + '" y="' + (endY[s] + 7).toFixed(1) + '"><tspan class="chart-end-key" style="fill:var(--sc)">●</tspan> ' + escapeHtml(endTexts[s]) + '</text>';
+        const end = multiLineEnd(figure, setup, g, s, lines[s], avoid);
+        mark += end.mark;
+        word += end.word;
       }
       marks.push(mark);
       words.push(word);
     });
-    let target = { line: '', label: '' };
-    if (setup.target !== null) {   // (the label sits above the line at the left, or below it when a number of the first column is there)
-      const ty = yOf(setup.target), room = { x: 0, w: chartTextWidth(setup.targetText, 22, figure) + 12, h: 30 };
-      const clash = baseline => anchors.some(a => a.box && a.box.x < room.x + room.w + 6 && a.box.x + a.box.w > room.x && a.box.y < baseline && a.box.y + a.box.h > baseline - room.h);
-      const labelY = clash(ty - 12) ? ty + 30 : ty - 12;
-      if (!isLine) avoid.push({ x: plotRight + 8, y: ty - 18, w: room.w, h: 30 });
-      else       avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
-      target = chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', isLine ? 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"' : 'x="' + (plotRight + 10) + '" y="' + (ty + 7).toFixed(1) + '" style="text-anchor:start"');
-    }
+    return { marks, words, anchors, avoid };
+  }
+  /** Several series as columns or lines, step 3: the target line; its label sits above the line at the left, or below it when a number of the first column is there. */
+  function multiColumnTarget(figure, setup, g, anchors, avoid) {
+    const { isLine, plotRight, yOf } = g;
+    if (setup.target === null) return { line: '', label: '' };
+    const ty = yOf(setup.target), room = { x: 0, w: chartTextWidth(setup.targetText, 22, figure) + 12, h: 30 };
+    const clash = baseline => anchors.some(a => a.box && a.box.x < room.x + room.w + 6 && a.box.x + a.box.w > room.x && a.box.y < baseline && a.box.y + a.box.h > baseline - room.h);
+    const labelY = clash(ty - 12) ? ty + 30 : ty - 12;
+    if (!isLine) avoid.push({ x: plotRight + 8, y: ty - 18, w: room.w, h: 30 });
+    else avoid.push({ x: 0, y: labelY - 24, w: room.w, h: room.h });
+    return chartTargetSvg(setup, 'x1="0" x2="' + plotRight + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"', isLine ? 'x="6" y="' + labelY.toFixed(1) + '" style="text-anchor:start"' : 'x="' + (plotRight + 10) + '" y="' + (ty + 7).toFixed(1) + '" style="text-anchor:start"');
+  }
+  /** Several series drawn as columns (grouped bars) or as lines. */
+  function drawMultiColumns(figure, setup) {
+    const { rows } = setup, { width, height: baseHeight } = CHART_SIZE, g = multiColumnScale(figure, setup);
+    const { isLine, list, tickTexts, tickRoom, plotRight, direct, columnWidth, legend, legendHeight, labelSet, height, yOf, showTicks, nearTarget } = g;
+    let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
+    svg += chartGridSvg({ list }, value => 'x1="0" x2="' + (plotRight + tickRoom) + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
+    if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
+    const { marks, words, anchors, avoid } = multiColumnSeries(figure, setup, g);
+    const target = multiColumnTarget(figure, setup, g, anchors, avoid);
     svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
     svg += '</g>';

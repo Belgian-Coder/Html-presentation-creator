@@ -77,6 +77,13 @@ test('chart rows: a line splits into label and value', () => {
   assert.deepEqual(split('Growth 12%'), ['Growth', '12%']);
   assert.deepEqual(split('a:b'), ['a', 'b']);
   assert.deepEqual(split('Just words'), ['Just words', '']);
+  // a currency sign before the number belongs to the value (nl, fr, en)
+  assert.deepEqual(split('Omzet € 1.200'), ['Omzet', '€ 1.200']);
+  assert.deepEqual(split('Chiffre d\'affaires € 1.200'), ['Chiffre d\'affaires', '€ 1.200']);
+  assert.deepEqual(split('Ventes 2024 1\u202f200 €'), ['Ventes 2024', '1\u202f200 €']);
+  assert.deepEqual(split('Revenue $1,200'), ['Revenue', '$1,200']);
+  assert.deepEqual(split('Revenue 2024 -$1,200'), ['Revenue 2024', '-$1,200']);
+  assert.deepEqual(split('Q1 2024 34'), ['Q1 2024', '34']);
 });
 
 test('Check my slides: colour layers, blending and the contrast a text needs', () => {
