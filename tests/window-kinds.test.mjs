@@ -38,7 +38,7 @@ test('every extra window has a title text', () => {
 test('what a kind receives: the confidence message goes to the monitor and the teleprompter only', () => {
   const takes = view => Object.keys(WINDOW_KINDS[view].receive || {});
   assert.deepEqual(plain({ confidence: takes('confidence'), prompter: takes('prompter'), operator: takes('operator'), overlay: takes('overlay'), second: takes('second') }),
-    { confidence: ['confidence'], prompter: ['confidence', 'prompter'], operator: ['cues'], overlay: ['overlay'], second: [] });
+    { confidence: ['confidence'], prompter: ['confidence', 'prompter', 'voice'], operator: ['cues'], overlay: ['overlay'], second: [] });
 });
 
 test('the replies of the kinds count as answers, and no other message does', () => {

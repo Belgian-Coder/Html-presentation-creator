@@ -1165,6 +1165,8 @@ Everything works offline, except the options with a small globe mark. **Needs in
 - **Computer first.** Captions use your computer first. If they run through the internet and the connection drops (or the speech service fails), they switch to your computer at once and keep the line on screen. When the connection comes back they stay on your computer.
 - **Not downloaded.** A language that is not downloaded pauses until the connection is back. You get one message with a download button.
 
+**The slides follow your voice.** While live captions run, the sentence of your notes that you are saying lights up in the presenter view and stays in view; the teleprompter scrolls with your words instead of the clock. After the last note line of a slide or click, a quiet **Next?** appears next to *Notes*: it never moves on by itself. To move on by voice, tick **Say a phrase for Next** under the captions switch (off by default; default phrase *next slide*, *volgende dia* or *diapositive suivante*, or type your own): say it, then pause.
+
 **More caption options.** Open this fold under the captions switch for two settings:
 - **New line after a pause.** After a pause (2 seconds; 1 to 5), the next words start a new line, so sentences never run on from the last one.
 - **Translated captions.** In Chrome 144 or later or Edge 148 or later on a computer, tick up to two languages (Dutch, French, English and the presentation's own languages). The browser translates on your computer. Each line appears under your words with a small language tag, in the audience window, the reading view and the broadcast overlay. In the reading view, a viewer picks **Captions: All languages** or one language.

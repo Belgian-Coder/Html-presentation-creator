@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c).
-//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers, 02-state, 07-fx-live-screen)
+//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers, 02-state, 07-fx-live-screen, 16-voice-follow)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
@@ -357,6 +357,7 @@
       else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
+    voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
     const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
     Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });

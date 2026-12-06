@@ -139,6 +139,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/16-microphone.js: MICROPHONE_KEY, microphone
 - js/16-live-captions.js: paintCaption, onDeviceLocale, liveCaptions
 - js/16-caption-translation.js: captionTranslation, captionControls
+- js/16-voice-follow.js: voiceWords, voiceKeyWords, voiceDistance, voiceSameWord, voiceHits, voiceLocate, voiceDone, voiceSaidPhrase, voiceProgress, voiceFollow
 - js/16b-custom-code.js: customCode
 - js/16c-reading-text.js: readingText. Methods: readingText.isSign, readingText.context, readingText.render, readingText.within, readingText.read, readingText.skipped, readingText.text, readingText.nodeHtml, readingText.childrenHtml, readingText.hasBlocks, readingText.linesOnScreen, readingText.backgroundHtml, readingText.elementHtml, readingText.elementBody, readingText.blockHtml, readingText.pairHtml, readingText.inlineHtml, readingText.linkHtml, readingText.pictureHtml, readingText.figureHtml, readingText.svgWords, readingText.svgHtml, readingText.transcriptHtml, readingText.tableHtml, readingText.dataTableHtml, readingText.minusText, readingText.numbersEffectHtml, readingText.waterfallHtml, readingText.donutHtml, readingText.funnelHtml, +4 more
 - js/16c-reading-view.js: readingView

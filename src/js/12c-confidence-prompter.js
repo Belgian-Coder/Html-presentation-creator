@@ -1,5 +1,5 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
-//@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
+//@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
 //@ where: presenter-only
   /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window; round 172) ---- */
   const audienceFlag = {
@@ -218,6 +218,7 @@
     budget: 0,           // seconds planned for this passage
     paceKey: '',         // 'prompter.paceRehearsed', 'prompter.pacePlanned' or 'prompter.paceReading'
     lastFrame: 0,
+    voice: null,         // where the presenter's voice is: { key: 'slide|click', ratio, at } (the slides follow your voice, 16-voice-follow)
     settings: { scale: 1, margin: 6, mirror: false, auto: true, level: 5 },
     STALE_MS: 3500,
     KEY: DECK_ID + '-deck.prompter',
@@ -257,6 +258,14 @@
       this.receivedAt = performance.now();
     },
     stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
+    /** The presenter's live captions placed the voice at a line: the text follows it (instead of the clock) for a while. */
+    follow(payload) { this.voice = { key: payload.index + '|' + payload.step, ratio: Number(payload.ratio) || 0, at: performance.now() }; },
+    /** The place the voice asks for in pixels, or -1 when the voice was not heard on this passage lately. */
+    voiceTarget() {
+      const voice = this.voice;
+      if (!voice || voice.key !== state.currentIndex + '|' + state.step || performance.now() - voice.at > 15000) return -1;
+      return Math.min(this.range, voice.ratio * (this.range + this.lineHeight));
+    },
     /** What the presenter's ping gets back: whether the scrolling is paused. */
     answer() { return { paused: this.paused }; },
     /** A command of the presenter view's button: 'toggle', 'pause', 'resume' or 'restart'. */
@@ -345,7 +354,9 @@
       const seconds = this.lastFrame ? Math.min(.25, (now - this.lastFrame) / 1000) : 0;
       this.lastFrame = now;
       if (this.paused || this.range <= 0 || !seconds) return;
-      this.position = Math.min(this.range, this.position + this.speed() * seconds);
+      const target = this.voiceTarget();
+      if (target >= 0) this.position = reducedMotionQuery.matches ? target : this.position + (target - this.position) * Math.min(1, seconds * 3);   // (the voice leads: glide to its line, or jump with reduced motion)
+      else this.position = Math.min(this.range, this.position + this.speed() * seconds);
       this.paint();
     },
     paint() { this.body.style.transform = 'translateY(' + -Math.round(this.position) + 'px)'; },

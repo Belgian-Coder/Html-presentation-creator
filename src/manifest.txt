@@ -154,6 +154,7 @@ js/16-caption-helpers.js
 js/16-microphone.js
 js/16-live-captions.js
 js/16-caption-translation.js
+js/16-voice-follow.js
 js/16b-custom-code.js
 js/16c-reading-text.js
 js/16c-reading-view.js

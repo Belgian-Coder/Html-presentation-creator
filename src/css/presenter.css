@@ -50,6 +50,9 @@
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
 .presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
+/* the slides follow your voice (16-voice-follow): the sentence being said, and a quiet "Next?" after the last one */
+.presenter-notes .voice-unit.is-heard { background: color-mix(in srgb, var(--color-accent) 18%, transparent); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.presenter-voice-next { font-size: .8rem; letter-spacing: 0; text-transform: none; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-line); color: var(--color-text-muted); }
 .presenter-tools { display: flex; gap: 4px; flex-wrap: wrap; position: relative; }
 /* round 26B: Hold audience is the strongest button; the setup list sits under More */
 .presenter-tools .presenter-hold { font-weight: 600; }

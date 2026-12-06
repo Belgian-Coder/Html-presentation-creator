@@ -3991,6 +3991,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
 .presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
+/* the slides follow your voice (16-voice-follow): the sentence being said, and a quiet "Next?" after the last one */
+.presenter-notes .voice-unit.is-heard { background: color-mix(in srgb, var(--color-accent) 18%, transparent); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.presenter-voice-next { font-size: .8rem; letter-spacing: 0; text-transform: none; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-line); color: var(--color-text-muted); }
 .presenter-tools { display: flex; gap: 4px; flex-wrap: wrap; position: relative; }
 /* round 26B: Hold audience is the strongest button; the setup list sits under More */
 .presenter-tools .presenter-hold { font-weight: 600; }
@@ -10761,6 +10764,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <div class="settings-actions voice-next-row">
+          <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
+          <label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label>
+        </div>
         <details class="settings-fold">
           <summary data-ui="settings.captionsMore"></summary>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
@@ -11469,6 +11476,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.captionsPauseValue": "{seconds} s",
   "settings.captionsTranslatedOnly": "Show only the translation",
   "settings.captionsTranslatedOnlyHint": "The spoken words are hidden; the translated lines stay. Turn on a language above first.",
+  "settings.voiceNext": "Say a phrase for Next",
+  "settings.voiceNextHint": "Needs the microphone: works while live captions are on. Say the phrase, then pause; it goes one click on, at most once every few seconds. Off by default.",
+  "settings.voicePhrase": "Phrase",
+  "voice.next": "Next?",
+  "voice.nextTip": "You said the last line of the notes for this click. Press Next when you are ready.",
   "captions.state.ready": "Works offline: {language} is on this computer (already downloaded).",
   "captions.state.downloadable": "Needs internet now. Download {language} once to use captions offline.",
   "captions.state.downloading": "Downloading {language} for offline use…",
@@ -16539,6 +16551,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsPauseValue": "{seconds} s",
 "settings.captionsTranslatedOnly": "Alleen de vertaling tonen",
 "settings.captionsTranslatedOnlyHint": "De gesproken woorden verdwijnen; de vertaalde regels blijven. Zet hierboven eerst een taal aan.",
+"settings.voiceNext": "Zeg een zin voor Volgende",
+"settings.voiceNextHint": "Gebruikt de microfoon: werkt terwijl live ondertitels aan staan. Zeg de zin en pauzeer even; dan gaat het één klik verder, hoogstens eens per paar seconden. Standaard uit.",
+"settings.voicePhrase": "Zin",
+"voice.next": "Volgende?",
+"voice.nextTip": "Je zei de laatste regel van de notities voor deze klik. Druk op Volgende als je klaar bent.",
 "captions.state.ready": "Werkt offline: {language} staat op deze computer (al gedownload).",
 "captions.state.downloadable": "Heeft nu internet nodig. Download {language} één keer om ondertitels offline te gebruiken.",
 "captions.state.downloading": "{language} wordt gedownload voor offline gebruik…",
@@ -18051,6 +18068,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsPauseValue": "{seconds} s",
 "settings.captionsTranslatedOnly": "Afficher seulement la traduction",
 "settings.captionsTranslatedOnlyHint": "Les mots prononcés sont masqués ; les lignes traduites restent. Activez d’abord une langue ci-dessus.",
+"settings.voiceNext": "Dire une phrase pour Suivant",
+"settings.voiceNextHint": "Utilise le micro : fonctionne pendant les sous-titres en direct. Dites la phrase, puis marquez une pause ; la présentation avance d’un clic, au plus une fois toutes les quelques secondes. Désactivé par défaut.",
+"settings.voicePhrase": "Phrase",
+"voice.next": "Suivant ?",
+"voice.nextTip": "Vous avez dit la dernière ligne des notes pour ce clic. Appuyez sur Suivant quand vous êtes prêt.",
 "captions.state.ready": "Fonctionne hors ligne : {language} est sur cet ordinateur (déjà téléchargé).",
 "captions.state.downloadable": "Internet nécessaire pour l’instant. Téléchargez {language} une fois pour les sous-titres hors ligne.",
 "captions.state.downloading": "Téléchargement de {language} pour l’usage hors ligne…",
@@ -19536,6 +19558,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       translateInterimMs: 700,                        // the words still being spoken are translated at most this often
       maxTargets: 2,                                  // translated caption lines under the original
     },
+    voice: { phrases: { en: 'next slide', nl: 'volgende dia', fr: 'diapositive suivante' }, cooldownMs: 2500, recentWords: 5, minScore: 0.4, doneShare: 0.7 },   // the slides follow your voice: the default spoken Next per language, its cooldown; the last key words compared, the share that places a line, the share of a line that counts as said
     coach: { calmWpm: [120, 160], minWords: 20, hintWords: 15, hintWindowMs: 30000, longPauseMs: 5000, readShare: 0.5 },   // Presenter Coach: the calm band of words a minute; fewer words are not judged (report, live hint); the hint's half minute; a long pause; the share of the slide's text said that counts as read aloud
     pace: {
       onTimeMarginMs: 15000,                          // within this margin of the plan counts as "on schedule"
@@ -36410,6 +36433,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
+    voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
     const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
     Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
@@ -36655,6 +36679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
         '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
       '<div class="presenter-label presenter-notes-label"><span data-ui="presenter.notesLabel"></span>' +
+        '<span class="presenter-voice-next" role="status" hidden data-ui="voice.next" data-ui-title="voice.nextTip"></span>' +   // (the last note line was said: voiceFollow, 16-voice-follow)
         '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
         '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button>' +
         '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes)
@@ -39188,6 +39213,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     budget: 0,           // seconds planned for this passage
     paceKey: '',         // 'prompter.paceRehearsed', 'prompter.pacePlanned' or 'prompter.paceReading'
     lastFrame: 0,
+    voice: null,         // where the presenter's voice is: { key: 'slide|click', ratio, at } (the slides follow your voice, 16-voice-follow)
     settings: { scale: 1, margin: 6, mirror: false, auto: true, level: 5 },
     STALE_MS: 3500,
     KEY: DECK_ID + '-deck.prompter',
@@ -39227,6 +39253,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.receivedAt = performance.now();
     },
     stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
+    /** The presenter's live captions placed the voice at a line: the text follows it (instead of the clock) for a while. */
+    follow(payload) { this.voice = { key: payload.index + '|' + payload.step, ratio: Number(payload.ratio) || 0, at: performance.now() }; },
+    /** The place the voice asks for in pixels, or -1 when the voice was not heard on this passage lately. */
+    voiceTarget() {
+      const voice = this.voice;
+      if (!voice || voice.key !== state.currentIndex + '|' + state.step || performance.now() - voice.at > 15000) return -1;
+      return Math.min(this.range, voice.ratio * (this.range + this.lineHeight));
+    },
     /** What the presenter's ping gets back: whether the scrolling is paused. */
     answer() { return { paused: this.paused }; },
     /** A command of the presenter view's button: 'toggle', 'pause', 'resume' or 'restart'. */
@@ -39315,7 +39349,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const seconds = this.lastFrame ? Math.min(.25, (now - this.lastFrame) / 1000) : 0;
       this.lastFrame = now;
       if (this.paused || this.range <= 0 || !seconds) return;
-      this.position = Math.min(this.range, this.position + this.speed() * seconds);
+      const target = this.voiceTarget();
+      if (target >= 0) this.position = reducedMotionQuery.matches ? target : this.position + (target - this.position) * Math.min(1, seconds * 3);   // (the voice leads: glide to its line, or jump with reduced motion)
+      else this.position = Math.min(this.range, this.position + this.speed() * seconds);
       this.paint();
     },
     paint() { this.body.style.transform = 'translateY(' + -Math.round(this.position) + 'px)'; },
@@ -40298,7 +40334,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   Object.assign(WINDOW_KINDS.split, { setUp: () => splitHost.setUp() });
   Object.assign(WINDOW_KINDS.confidence, { receive: { confidence: payload => confidenceMonitor.receive(payload) }, state: sendConfidence, setUp: () => confidenceMonitor.setUp() });
   Object.assign(WINDOW_KINDS.prompter, {
-    receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload) },
+    receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload), voice: payload => prompter.follow(payload) },
     reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed: round 32)
     state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
   });
@@ -46458,6 +46494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.quiet();
       this.dropMicrophone();
       this.show('');
+      voiceFollow.reset();
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
     /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
@@ -46515,6 +46552,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
         captionTranslation.heard(added.trim(), interim.trim());
         rehearsalCoach.heard(added, interim);   // (the Presenter Coach listens along during a rehearsal)
+        voiceFollow.heard(added, interim);   // (the note line said lights up; the spoken Next: 16-voice-follow)
         this.show(mergeCaptionWords(this.finalText, interim, CONFIG.captions.showWords));
       };
       recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
@@ -46685,6 +46723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
       byId('captionsTranslatedOnly').addEventListener('change', event => { liveCaptions.save({ translatedOnly: event.target.checked }); liveCaptions.resend(); });
+      voiceFollow.wireSettings();   // the spoken Next (16-voice-follow)
       byId('captionsTargets').addEventListener('change', event => {
         const box = event.target.closest('input[data-target]');
         if (box) captionTranslation.choose(box.dataset.target, box.checked);
@@ -46703,6 +46742,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       download.disabled = liveCaptions.machine.local === 'downloading';
       byId('captionsOn').checked = liveCaptions.on;
       setInternetBadge(byId('captionsOn').nextElementSibling.firstElementChild, captionNetKind(liveCaptions.machine));   // (on the words "Live captions")
+      voiceFollow.renderSettings();
       this.renderTargets();
     },
     /** The languages to translate to, each with its state; the ones that cannot be used now are hidden with a note. */
@@ -46758,6 +46798,196 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       download.hidden = !label;
       download.textContent = label;
       download.disabled = liveCaptions.machine.local === 'downloading';
+    },
+  };
+  /* ---- The slides follow your voice (round 178) ----
+     While live captions run, the heard words are matched against the current slide's speaker notes (else its words on screen).
+     The words stay in this window, in memory, for a few seconds: nothing is stored or sent beyond what live captions already do.
+     The pure helpers below are tested in tests/voice-follow.test.mjs. */
+  /** The words of a text to compare speech with: lower case, no accents, no punctuation ("l’Équipe" → l, equipe). */
+  function voiceWords(text) {
+    return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  }
+  /** The words that tell sentences apart: four letters or more (or all of them when a sentence has fewer than two). */
+  function voiceKeyWords(words) {
+    const long = words.filter(word => word.length >= 4);
+    return long.length >= 2 ? long : words;
+  }
+  /** The number of letters to change to make `a` into `b` (Levenshtein). */
+  function voiceDistance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, k) => k);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let k = 1; k <= b.length; k++) next[k] = Math.min(row[k] + 1, next[k - 1] + 1, row[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  }
+  /** True when a heard word is a word of the text: the same, or one letter off from five letters (two from eight: "presentatie" heard as "presentaties"). */
+  function voiceSameWord(a, b) {
+    if (a === b) return true;
+    const shortest = Math.min(a.length, b.length);
+    if (shortest < 5 || Math.abs(a.length - b.length) > 2) return false;
+    return voiceDistance(a, b) <= (shortest >= 8 ? 2 : 1);
+  }
+  /** How many of `heard` are words of `unit` (both word lists). */
+  function voiceHits(unit, heard) { return heard.filter(word => unit.some(other => voiceSameWord(word, other))).length; }
+  /** Where the speaker is: the unit (a sentence's words) that the last heard words fit best, looked for from one before `from` to three after;
+      { unit, score } or null when nothing fits well enough. A tie stays at the nearest unit. */
+  function voiceLocate(units, heard, from) {
+    const recent = voiceKeyWords(heard).slice(-CONFIG.voice.recentWords);
+    if (recent.length < 2) return null;
+    let best = null;
+    for (let k = Math.max(0, from - 1); k < Math.min(units.length, from + 4); k++) {
+      const hits = voiceHits(units[k], recent);
+      const score = hits / recent.length - Math.abs(k - from) * 0.01;
+      if (hits >= 2 && (!best || score > best.score)) best = { unit: k, score };
+    }
+    return best && best.score >= CONFIG.voice.minScore ? best : null;
+  }
+  /** True when a unit has been said: most of its key words were heard, or its last key word was among the last words heard (with some of the rest). */
+  function voiceDone(unit, heard) {
+    const keys = voiceKeyWords(unit);
+    if (!keys.length) return false;
+    const share = keys.filter(word => heard.some(other => voiceSameWord(word, other))).length / keys.length;
+    const tail = heard.slice(-3).some(word => voiceSameWord(word, keys[keys.length - 1]));
+    return share >= CONFIG.voice.doneShare || (tail && share >= 0.4);
+  }
+  /** True when the words of one final result end with the phrase (its words in order; a long word may be one letter off). */
+  function voiceSaidPhrase(heard, phrase) {
+    const words = voiceWords(phrase);
+    if (!words.length || heard.length < words.length) return false;
+    const tail = heard.slice(-words.length);
+    return words.every((word, k) => voiceSameWord(tail[k], word));
+  }
+  /** The share of the words before unit `index` in a list of units (where the teleprompter should be): 0 to 1. */
+  function voiceProgress(units, index) {
+    const total = units.reduce((sum, unit) => sum + unit.length, 0);
+    return total ? units.slice(0, index).reduce((sum, unit) => sum + unit.length, 0) / total : 0;
+  }
+
+  const voiceFollow = {
+    key: '',          // the slide and click the units are for
+    units: [],        // [{ words, step, element }] of this slide (element: the line in the presenter's notes, or null)
+    group: [],        // the units of this click (notes tied to clicks) or of the whole slide
+    at: 0,            // the place in `group`
+    placed: false,    // the voice was placed on a line of this slide or click (until then nothing lights up)
+    said: [],         // the final words heard since the place last moved (a few seconds, in memory only)
+    nextAt: 0,        // when the spoken Next last worked (cooldown)
+
+    saved() { return liveCaptions.saved(); },
+    /** The phrase that means Next: the one typed in Settings, else the one of the language listened for. */
+    phrase() { return (this.saved().voicePhrase || '').trim() || CONFIG.voice.phrases[captionBase(liveCaptions.language())] || CONFIG.voice.phrases.en; },
+    /** Live captions heard words (`added`: a final piece, `interim`: still being said): follow them, and Next on the phrase. */
+    heard(added, interim) {
+      if (editorIsOpen()) return;
+      const final = voiceWords(added);
+      if (final.length && this.saved().voiceNext && this.spokenNext(final)) return;
+      this.prepare();
+      if (!this.group.length) return;
+      this.said = this.said.concat(final).slice(-60);
+      const words = this.said.concat(voiceWords(interim));
+      const found = voiceLocate(this.group.map(unit => unit.words), words, this.at);
+      if (found && (found.unit !== this.at || !this.placed)) { this.at = found.unit; this.placed = true; this.said = final.slice(-CONFIG.voice.recentWords); this.send(); }
+      if (this.placed) this.render(voiceDone(this.group[this.at].words, words));
+    },
+    /** Next when a final result ends with the phrase (not again within the cooldown); true when it did. */
+    spokenNext(final) {
+      const now = performance.now();
+      if (!voiceSaidPhrase(final, this.phrase()) || now - this.nextAt < CONFIG.voice.cooldownMs) return false;
+      this.nextAt = now;
+      goNext();
+      return true;
+    },
+    /** The units of the current slide and click: made again when the slide or the click changed, or the presenter view drew the notes again. */
+    prepare() {
+      const scene = currentScene(), box = presenter.panel && presenter.panel.querySelector('.presenter-notes');
+      const key = state.currentIndex + '|' + state.step;
+      const unmarked = !!box && !!scene && !!scene.querySelector('.speaker-notes') && !box.querySelector('.voice-unit');
+      if (key === this.key && !unmarked) return;
+      this.key = key;
+      this.units = scene ? this.unitsOf(scene, box) : [];
+      const tied = this.units.some(unit => unit.tied);
+      this.group = tied ? this.units.filter(unit => unit.step === state.step) : this.units;
+      this.at = 0;
+      this.placed = false;
+      this.said = [];
+    },
+    /** The units of a slide: the sentences of its notes (marked in the presenter view's notes when they are on show), else its words on screen now. */
+    unitsOf(scene, box) {
+      const notes = scene.querySelector('.speaker-notes');
+      if (!notes || !notes.textContent.trim()) {
+        const blocks = Array.from(scene.querySelectorAll('h1, h2, h3, h4, p, li, figcaption, td, th')).filter(block => !block.closest('.speaker-notes, [data-fx-runtime]') && !block.querySelector('p, li') && !cueAccess.hidden(block));
+        return blocks.map(block => ({ words: voiceWords(block.textContent), step: 0, tied: false, element: null })).filter(unit => unit.words.length);
+      }
+      const units = [];
+      let step = 0, tied = false;
+      const lines = box ? this.markLines(box) : Array.from(notes.querySelectorAll('p, li')).map(line => ({ line, parts: speechSentences(line.textContent).map(part => ({ text: part.text, element: null })) }));
+      lines.forEach(({ line, parts }) => {
+        const own = line.closest('[data-note-step]');
+        if (own) { step = parseInt(own.getAttribute('data-note-step'), 10) || 0; tied = true; }
+        parts.forEach(part => { const words = voiceWords(part.text); if (words.length) units.push({ words, step, tied, element: part.element }); });
+      });
+      return units;
+    },
+    /** Marks the sentences of the presenter view's notes (a line of plain text is split into sentences; a formatted line is one unit): [{ line, parts }]. */
+    markLines(box) {
+      let lines = Array.from(box.querySelectorAll('p, li')).filter(line => !line.querySelector('p, li'));
+      if (!lines.length && box.textContent.trim()) lines = [box];
+      return lines.map(line => {
+        if (line.querySelector('.voice-unit')) return { line, parts: Array.from(line.querySelectorAll('.voice-unit')).map(element => ({ text: element.textContent, element })) };   // (marked already: the same slide at another click)
+        if (line.classList.contains('voice-unit') || line.children.length) { line.classList.add('voice-unit'); return { line, parts: [{ text: line.textContent, element: line }] }; }
+        const text = line.textContent;
+        const parts = speechSentences(text).map(part => { const span = document.createElement('span'); span.className = 'voice-unit'; span.textContent = part.text; return { text: part.text, element: span }; });
+        line.replaceChildren(...parts.flatMap((part, k) => (k ? [' ', part.element] : [part.element])));
+        return { line, parts };
+      });
+    },
+    /** Lights the line being said in the presenter view and keeps it in view; "Next?" when the last line of the slide or click was said. */
+    render(done) {
+      const panel = presenter.panel;
+      if (!panel) return;
+      const current = this.group[this.at] && this.group[this.at].element;
+      panel.querySelectorAll('.presenter-notes .voice-unit').forEach(unit => unit.classList.toggle('is-heard', unit === current));
+      const ghost = panel.querySelector('.presenter-voice-next');
+      if (ghost) ghost.hidden = !(done && this.at === this.group.length - 1);
+      const box = panel.querySelector('.presenter-notes');
+      if (!current || !box) return;
+      const top = current.offsetTop, bottom = top + current.offsetHeight;
+      if (top < box.scrollTop + box.clientHeight * 0.15 || bottom > box.scrollTop + box.clientHeight * 0.75) box.scrollTo({ top: Math.max(0, top - box.clientHeight / 3), behavior: reducedMotionQuery.matches ? 'auto' : 'smooth' });
+    },
+    /** The presenter view was drawn again: "Next?" goes when the slide or the click is not the one it was said for. */
+    check() {
+      const ghost = presenter.panel && presenter.panel.querySelector('.presenter-voice-next');
+      if (ghost && this.key !== state.currentIndex + '|' + state.step) ghost.hidden = true;
+    },
+    /** The captions stopped: the light and "Next?" go. */
+    reset() {
+      this.key = '';
+      this.units = this.group = [];
+      if (!presenter.panel) return;
+      presenter.panel.querySelectorAll('.presenter-notes .voice-unit.is-heard').forEach(unit => unit.classList.remove('is-heard'));
+      const ghost = presenter.panel.querySelector('.presenter-voice-next');
+      if (ghost) ghost.hidden = true;
+    },
+    /** Tells the teleprompter where in the passage the speaker is (slide, click, share of the words before the line). */
+    send() { if (this.group.length) sendToPeer('voice', { index: state.currentIndex, step: state.step, ratio: voiceProgress(this.group.map(unit => unit.words), this.at) }); },
+
+    /** Wires the Settings parts once: the spoken Next switch and its phrase. */
+    wireSettings() {
+      byId('voiceNext').addEventListener('change', event => liveCaptions.save({ voiceNext: event.target.checked }));
+      byId('voicePhrase').addEventListener('change', event => liveCaptions.save({ voicePhrase: event.target.value.trim() }));
+    },
+    /** Shows the spoken Next setting (with "Needs internet" when the speech recognition does). */
+    renderSettings() {
+      const box = byId('voiceNext');
+      if (!box) return;
+      box.checked = !!this.saved().voiceNext;
+      box.disabled = !liveCaptions.isSupported();
+      const phrase = byId('voicePhrase');
+      phrase.placeholder = CONFIG.voice.phrases[captionBase(liveCaptions.language())] || CONFIG.voice.phrases.en;
+      if (document.activeElement !== phrase) phrase.value = this.saved().voicePhrase || '';
+      setInternetBadge(box.nextElementSibling.firstElementChild, liveCaptions.isSupported() ? captionNetKind(liveCaptions.machine) : '');
     },
   };
   /* ===========================================================================

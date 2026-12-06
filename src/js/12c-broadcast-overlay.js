@@ -213,7 +213,7 @@
   Object.assign(WINDOW_KINDS.split, { setUp: () => splitHost.setUp() });
   Object.assign(WINDOW_KINDS.confidence, { receive: { confidence: payload => confidenceMonitor.receive(payload) }, state: sendConfidence, setUp: () => confidenceMonitor.setUp() });
   Object.assign(WINDOW_KINDS.prompter, {
-    receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload) },
+    receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload), voice: payload => prompter.follow(payload) },
     reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed: round 32)
     state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
   });
