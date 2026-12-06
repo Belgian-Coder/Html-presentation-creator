@@ -65,6 +65,30 @@ class Validate(DeckFile):
         self.assertTrue(any('offline' in error for error in errors))
 
 
+class PackedBlocks(DeckFile):
+    """A block the build packed (gzip in base64) is read and written as its JSON, and stays packed."""
+
+    def test_read_and_write(self):
+        packed = '<script type="application/x-gzip-base64" id="deckStarters">%s</script>' % deckpy.pack_text('\n{"pitch": []}\n')
+        path = os.path.join(self.folder.name, 'deck.html')
+        deck = self.open(page([slide('one')]).replace('</body>', packed + '</body>'))
+        self.assertEqual(deck.block_json('starters'), {'pitch': []})
+        self.assertEqual(deckpy.validate(deck)[0], [])
+        source = os.path.join(self.folder.name, 'new.json')
+        with open(source, 'w', encoding='utf-8') as handle:
+            handle.write('{"talk": [1]}')
+        with contextlib.redirect_stdout(io.StringIO()):
+            deckpy.cmd_set_block(deck, 'set-block', ['starters'], {'--file': source})
+        again = deckpy.Deck(path)
+        self.assertEqual(again.block('starters').get('type'), deckpy.PACKED_TYPE)
+        self.assertEqual(again.block_json('starters'), {'talk': [1]})
+
+    def test_missing_editor_blocks_are_fine(self):
+        errors, warnings = deckpy.validate(self.open(page([slide('one')])))
+        self.assertEqual(errors, [])
+        self.assertFalse([warning for warning in warnings if 'starters' in warning or 'icon-library' in warning or 'sample-words' in warning])
+
+
 class Names(DeckFile):
     """slugify and unique_name make valid slide names."""
 

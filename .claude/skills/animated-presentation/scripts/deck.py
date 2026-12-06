@@ -17,7 +17,8 @@ Read:
                                attributes and slide titles: [attr] rows), with its slide and place
   templates                    the ready-made slide layouts in the file
   assets [--json]              the embedded images/videos/sounds: name, type, size, used where
-  block NAME                   a data block: themes, animations, text-styles, tables, blocks, ui-texts, custom-css, custom-js
+  block NAME                   a data block: themes, animations, text-styles, tables, blocks, ui-texts, custom-css, custom-js,
+                               starters, sample-words, icon-library (packed in the file: read and written as JSON)
   validate [--json]            checks the file; exit code 1 when there are errors
 Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run shows what would change):
   set-slide NAME attr=value ... [--remove attr ...]   slide settings (data-title, data-estimate, data-skip, ...)
@@ -38,6 +39,7 @@ Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run 
   renumber                                            renumber the SLIDE banner comments (done after every change)
 """
 import base64
+import gzip
 import html
 import json
 import mimetypes
@@ -53,7 +55,26 @@ BLOCKS = {   # short name -> (selector attribute, id, kind)
     'themes': ('deckThemes', 'json'), 'animations': ('deckAnimations', 'json'), 'text-styles': ('deckTextStyles', 'json'),
     'ui-texts': ('deckUiTexts', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
     'custom-js': ('deckCustomJs', 'text'), 'tables': ('deckTables', 'json'), 'blocks': ('deckBlocks', 'json'),
+    'starters': ('deckStarters', 'json'), 'sample-words': ('deckSampleWords', 'json'), 'icon-library': ('deckIconLibrary', 'json'),
 }
+EDITOR_BLOCKS = ('starters', 'sample-words', 'icon-library')   # editor only: a copy without the editor has none
+PACKED_TYPE = 'application/x-gzip-base64'   # a block the build packed (gzip in base64); read and written here as its JSON
+
+
+def pack_text(text):
+    """A block's JSON text as gzip (no time stamp) in base64, as build.py writes the editor's large blocks."""
+    return base64.b64encode(gzip.compress(text.encode('utf-8'), compresslevel=9, mtime=0)).decode('ascii')
+
+
+def unpack_text(packed):
+    """The JSON text of a packed block; plain JSON is returned as it is."""
+    stripped = packed.strip()
+    if not stripped or stripped[0] in '{[':
+        return packed
+    try:
+        return gzip.decompress(base64.b64decode(stripped)).decode('utf-8')
+    except (ValueError, OSError, EOFError):
+        return packed   # (damaged: validate reports it as JSON that does not parse)
 SLIDE_REFS = ('data-goto', 'data-until', 'data-branch', 'data-rejoin')   # attributes that name a slide (data-branch: a quiz answer's extra help; data-rejoin: where it ends); the page's slideRefs lists the same
 NAME_RE = re.compile(r'^[^\W_](?:[^\W_]|-)*$')   # letters and digits of any alphabet, dashes (and lower case: see valid_name)
 ALLOWED_MEDIA = re.compile(r'^data:(image/(png|jpeg|gif|webp|svg\+xml|avif)|video/(mp4|webm|ogg)|audio/(mpeg|mp4|wav|ogg|webm|x-m4a|aac)|text/vtt(;charset=[a-z0-9-]+)?|font/[a-z0-9-]+|application/(font-woff2?|x-font-[a-z]+));base64,')
@@ -177,18 +198,19 @@ class Deck:
         return node
 
     def block_text(self, short):
-        node = self.block(short)
-        return self.text[node.open_end:node.close_start]
+        return self.inner(self.block(short))
 
     def block_json(self, short):
-        raw = self.block_text(short).strip() or '{}'
+        raw = self.inner(self.block(short)).strip() or '{}'
         return json.loads(raw)
 
     def outer(self, node):
         return self.text[node.start:node.end]
 
     def inner(self, node):
-        return self.text[node.open_end:node.close_start]
+        """The text inside an element; a packed block's JSON (unpacked)."""
+        text = self.text[node.open_end:node.close_start]
+        return unpack_text(text) if node.tag == 'script' and node.get('type') == PACKED_TYPE else text
 
     def banner_of(self, slide):
         """The SLIDE banner comment right before a slide (only whitespace between), as (start, end) or None."""
@@ -736,6 +758,8 @@ def check_data_blocks(deck, slides, errors, warnings):
     # data blocks
     for short, (element_id, kind) in BLOCKS.items():
         node = next((n for n in deck.nodes if n.get('id') == element_id and n.tag in ('script', 'style') and not n.in_template), None)
+        if not node and short in EDITOR_BLOCKS:
+            continue
         if not node:
             (warnings if short in ('custom-css', 'custom-js', 'text-styles', 'tables', 'blocks') else errors).append('no %s block (id="%s")' % (short, element_id))
             continue
@@ -1313,7 +1337,8 @@ def cmd_set_block(deck, command, rest, options):
             raise SystemExit('Not valid JSON: %s' % error)
     if '</script' in value.lower() or '</style' in value.lower():
         raise SystemExit('The block may not contain "</script" or "</style".')
-    edit.replace(node.open_end, node.close_start, '\n' + value.strip('\n') + '\n')
+    value = '\n' + value.strip('\n') + '\n'
+    edit.replace(node.open_end, node.close_start, pack_text(value) if node.get('type') == PACKED_TYPE else value)   # (a packed block stays packed)
     edit.commit('block "%s" replaced' % short)
     return 0
 

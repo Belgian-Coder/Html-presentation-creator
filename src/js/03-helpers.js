@@ -204,6 +204,46 @@
     try { return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
   }
 
+  /* Packed JSON blocks: build.py writes the large editor-only blocks (icon library, starters, sample words) as gzip in
+     base64 (<script type="application/x-gzip-base64">). They are unpacked once, on first use, and kept by their text. */
+  const packedJsonCache = new Map();   // packed text -> { promise, done, value }
+
+  /** True when a block's text is packed (anything but plain JSON, which starts with { or [). */
+  function isPackedJsonText(text) {
+    const start = String(text || '').trim().charAt(0);
+    return !!start && start !== '{' && start !== '[';
+  }
+
+  /** The text that gzip in base64 holds (DecompressionStream). */
+  function unpackGzipBase64(text) {
+    try {
+      const bytes = Uint8Array.from(atob(String(text).replace(/\s+/g, '')), letter => letter.charCodeAt(0));
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    } catch (error) { return Promise.reject(error); }   // (not base64, or no DecompressionStream in this browser)
+  }
+
+  /** The JSON of block `id` in `doc` (the page by default, or the editor's model), packed or plain; `fallback` when it is missing or damaged. */
+  function readPackedJson(id, doc, fallback) {
+    const block = (doc || document).getElementById(id), text = block ? block.textContent : '';
+    if (!isPackedJsonText(text)) return Promise.resolve(parseJsonOr(text, fallback));
+    let entry = packedJsonCache.get(text);
+    if (!entry) {
+      entry = { done: false, value: undefined };
+      entry.promise = unpackGzipBase64(text).then(json => parseJsonOr(json, undefined), () => undefined)
+        .then(value => { entry.value = value; entry.done = true; return value; });
+      packedJsonCache.set(text, entry);
+    }
+    return entry.promise.then(value => (value === undefined ? fallback : value));
+  }
+
+  /** readPackedJson at once: a packed block that has not been unpacked yet gives `fallback` (the editor unpacks its blocks when it opens). */
+  function packedJsonNow(id, doc, fallback) {
+    const block = (doc || document).getElementById(id), text = block ? block.textContent : '';
+    if (!isPackedJsonText(text)) return parseJsonOr(text, fallback);
+    const entry = packedJsonCache.get(text);
+    return entry && entry.done && entry.value !== undefined ? entry.value : fallback;
+  }
+
   /** Opens this deck's browser database `<deck id>-<name>` with object stores { store name: options }. Rejects where the browser has none or blocks it. */
   function openIdb(name, version, stores) {
     return new Promise((resolve, reject) => {

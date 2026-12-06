@@ -17,7 +17,13 @@ in front of it is made here. The build only joins bytes, so the parts hold the f
 
 A part may start with header lines for readers (`//@ ...` in JS, `/*@ ... */` in CSS, `<!--@ ... -->` in HTML): what it
 holds, what it uses, where it sits. The build drops them, so Presentation.html does not grow.
+
+The large editor-only JSON blocks (PACKED_IDS: icon library, starters, sample words) stay readable JSON in src/; the
+build writes them packed (gzip, then base64) in a <script type="application/x-gzip-base64">, and the page unpacks
+them when the editor needs them (readPackedJson). --extract unpacks them again, so src/ never holds the packed form.
 """
+import base64
+import gzip
 import os
 import re
 import sys
@@ -79,8 +85,42 @@ def slide_name(section):
     return re.search(r'data-name="([^"]+)"', section).group(1)
 
 
+PACKED_IDS = ('deckStarters', 'deckSampleWords', 'deckIconLibrary')
+PACKED_TYPE = 'application/x-gzip-base64'
+PLAIN_BLOCK = re.compile(r'<script type="application/json" id="(%s)">(.*?)</script>' % '|'.join(PACKED_IDS), re.S)
+PACKED_BLOCK = re.compile(r'<script type="%s" id="(%s)">([A-Za-z0-9+/=\s]*)</script>' % (re.escape(PACKED_TYPE), '|'.join(PACKED_IDS)))
+
+
+def pack_text(text):
+    """A block's JSON text as gzip (no time stamp, so the same text always gives the same bytes) in base64."""
+    return base64.b64encode(gzip.compress(text.encode('utf-8'), compresslevel=9, mtime=0)).decode('ascii')
+
+
+def unpack_text(packed):
+    """The JSON text of a packed block (pack_text the other way); a block that holds plain JSON is returned as it is."""
+    stripped = packed.strip()
+    if not stripped or stripped[0] in '{[':
+        return packed
+    return gzip.decompress(base64.b64decode(stripped)).decode('utf-8')
+
+
+def pack_blocks(html):
+    """The page with the PACKED_IDS blocks packed."""
+    return PLAIN_BLOCK.sub(lambda m: '<script type="%s" id="%s">%s</script>' % (PACKED_TYPE, m.group(1), pack_text(m.group(2))), html)
+
+
+def unpack_blocks(html):
+    """The page with the packed blocks back as plain JSON (as src/ holds them)."""
+    return PACKED_BLOCK.sub(lambda m: '<script type="application/json" id="%s">%s</script>' % (m.group(1), unpack_text(m.group(2))), html)
+
+
 def build():
-    """The whole file as bytes."""
+    """The whole file as bytes (the PACKED_IDS blocks packed)."""
+    return pack_blocks(join_parts().decode('utf-8')).encode('utf-8')
+
+
+def join_parts():
+    """The parts joined as bytes, every block as src/ holds it."""
     parts = []
     for item in manifest_items():
         if item != '@slides':
@@ -131,7 +171,7 @@ def find_part(lines, first, at):
 
 def extract(saved_path, prefixes):
     """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given)."""
-    lines = clean_saved(read(saved_path).decode('utf-8')).split('\n')
+    lines = unpack_blocks(clean_saved(read(saved_path).decode('utf-8'))).split('\n')
     items = manifest_items()
     starts = []   # (item, first line); the slides start at their first banner or section
     at = 0
@@ -417,7 +457,9 @@ def main(args):
         write_index(part_info())
         print('wrote %s' % INDEX)
     elif args == ['--check']:
-        if build() != read(OUTPUT):
+        built, kept = build(), read(OUTPUT)
+        same = built == kept or unpack_blocks(built.decode('utf-8')) == unpack_blocks(kept.decode('utf-8', 'replace'))   # (another zlib may pack the same text in other bytes)
+        if not same:
             print('Presentation.html is not what build.py makes from src/. Run: python %s' % os.path.join(ROOT, 'build.py'))
             return 1
         print('Presentation.html matches src/')

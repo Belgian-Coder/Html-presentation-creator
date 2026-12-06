@@ -1,4 +1,4 @@
-"""Unit tests of build.py's extract helpers: canon, clean_saved, find_part (python -m unittest discover -s tests -p "test_*.py")."""
+"""Unit tests of build.py's extract helpers: canon, clean_saved, find_part, and the packed data blocks (python -m unittest discover -s tests -p "test_*.py")."""
 import os
 import sys
 import unittest
@@ -49,6 +49,32 @@ class FindPart(unittest.TestCase):
     def test_missing(self):
         with self.assertRaises(SystemExit):
             build.find_part(self.lines, ['nothing', 'here'], 0)
+
+
+class PackedBlocks(unittest.TestCase):
+    """The editor's large JSON blocks: packed by the build (gzip in base64), unpacked by extract, the same bytes both ways."""
+
+    page = ('<p>before</p>\n  <script type="application/json" id="deckIconLibrary">\n{"a": {"svg": "<path d=\\"M0\\"/>"}, "é": "œ « » \u202f €"}\n</script>\n'
+            '<script type="application/json" id="deckThemes">{"themes": {}}</script>\n')
+
+    def test_round_trip(self):
+        packed = build.pack_blocks(self.page)
+        self.assertIn('<script type="application/x-gzip-base64" id="deckIconLibrary">H4sI', packed)
+        self.assertIn('<script type="application/json" id="deckThemes">', packed)   # (only the PACKED_IDS blocks)
+        self.assertNotIn('svg', packed)
+        self.assertEqual(build.unpack_blocks(packed), self.page)
+
+    def test_same_text_same_bytes(self):
+        self.assertEqual(build.pack_blocks(self.page), build.pack_blocks(self.page))
+
+    def test_plain_json_in_a_packed_block(self):
+        self.assertEqual(build.unpack_text('\n{}\n'), '\n{}\n')
+
+    def test_built_file_holds_them_packed(self):
+        data = build.build().decode('utf-8')
+        for block_id in build.PACKED_IDS:
+            self.assertIn('<script type="application/x-gzip-base64" id="%s">' % block_id, data)
+        self.assertEqual(build.unpack_blocks(data), build.join_parts().decode('utf-8'))
 
 
 if __name__ == '__main__':

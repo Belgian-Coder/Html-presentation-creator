@@ -1,6 +1,9 @@
 //@ Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts.
-//@ uses: CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code)
+//@ uses: readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code)
 //@ where: editor-only
+  /** The editor-only JSON blocks build.py packs (gzip in base64): unpacked when the editor opens. */
+  const EDITOR_PACKED_BLOCKS = ['deckStarters', 'deckSampleWords', 'deckIconLibrary'];
+
   /** The editor's Rehearsals… (Slide menu): the Rehearsals view (section 10 rehearsals) in the editor's window, where
       "Use my average times as the plan" writes each slide's planned time (one undo step). */
   function openRehearsalsInEditor() {
@@ -179,6 +182,7 @@
       if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
       boothMode.stop();
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
+      await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
       this.takeBrowserSettings();
       // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
       if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
