@@ -191,7 +191,7 @@
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
-      ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
+      ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
       ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-video', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
