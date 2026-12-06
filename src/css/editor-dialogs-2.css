@@ -55,6 +55,12 @@
 .narr-buttons { flex-wrap: wrap; }
 .narr-media-box { display: grid; gap: 12px; }
 .narr-media-box[hidden] { display: none; }
+/* spoken by the computer (round 66): the words, the voice, the voices on this device */
+.narr-tts { display: grid; gap: 10px; }
+.narr-tts h4, .narr-tts p { margin: 0; }
+.narr-tts-text { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; font: inherit; }
+.narr-tts-voice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.narr-tts-voice select { max-width: 100%; }
 /* the slide switcher: previous and next slide around "Slide 7 of 38" and its title */
 .narr-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .narr .narr-nav button { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }

@@ -1,5 +1,5 @@
 //@ Section 16: boothMode and narratedPlay (play a narrated copy).
-//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation)
+//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext, speech, speechScript, readAloud, deckLanguages (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation, 16c-read-aloud, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      16. BOOTH MODE AND LIVE CAPTIONS
@@ -90,6 +90,9 @@
      click first, because browsers play no sound without one) plays the sound of each slide, presses the click steps at their times and goes
      on when the sound has ended; a slide with no narration waits its data-estimate, else 5 seconds. Space pauses and goes on, Esc stops,
      C shows or hides the captions; Next and Back work as always and start the narration of that slide again.
+     A spoken narration (round 66): data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
+     data-narration-voice a voice name; with no recorded sound the browser's voice says them (speech, section 16c) sentence by sentence:
+     a sentence's start shows its click step and its words as the caption. A recorded narration wins over spoken words.
      Nothing here is saved: the file only holds the data-narration marks. */
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
@@ -119,9 +122,13 @@
     ducked: new Map(),    // the slide's own clips made quieter: clip -> its volume before
     waiting: false,       // the voice waits for a clip of the slide that plays ("pause" policy)
     mixSentAt: 0,         // when the audience window was last told to keep its clips quiet (performance.now()); 0: it is not
+    tts: null,            // a spoken narration: its sentences [{ text, step }] (null: none on this slide)
+    ttsAt: 0,             // the sentence being said
+    ttsToken: 0,
+    ttsDone: false,
 
     /** True when some slide has a narration. */
-    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
+    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -131,6 +138,7 @@
       this.closeStart();
       narratedLesson.begin();   // (from here the slides seen are written down: round 28B)
       boothMode.stop();
+      readAloud.stop();
       settingsPanel.close();
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // (Space pauses; it must not press a button)
       this.on = true;
@@ -157,6 +165,7 @@
     dropSlide() {
       this.restoreClips();
       this.waiting = false;
+      if (this.tts) { speech.stop(); this.tts = null; }
       if (this.audio) { this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); this.audio = null; }
       this.cues = [];
       this.display('');
@@ -186,9 +195,38 @@
         audio.src = String(assetUrl(name));
         const started = audio.play();
         if (started && started.catch) started.catch(error => { if (this.audio === audio && error && error.name === 'NotAllowedError') this.blocked(); });
+      } else if (scene.getAttribute('data-narration-tts') && speech.supported()) {
+        this.tts = speechScript(scene.getAttribute('data-narration-tts'), stepsOf(scene));
+        this.ttsDone = !this.tts.length;
+        this.plan = { steps: [], length: 0 };   // (the sentences press the click steps)
+        this.cues = [];
+        this.speakFrom(0);
+        return;
       } else length = parseInt(scene.getAttribute('data-estimate'), 10) || this.DEFAULT_SECONDS;
       this.plan = this.planOf(scene, length);
       this.cues = this.cuesOf(scene);
+    },
+    /** The spoken narration from sentence `from`: each sentence shows its click step and its words as the caption. */
+    speakFrom(from) {
+      const scene = this.scene, sentences = this.tts.slice(from);
+      this.ttsDone = false;
+      this.ttsToken = speech.say(sentences.map(sentence => sentence.text), {
+        lang: deckLanguages.originalCode,
+        voice: scene.getAttribute('data-narration-voice') || '',
+        onSentence: at => {
+          if (this.scene !== scene || !this.tts) return;
+          this.ttsAt = from + at;
+          const sentence = this.tts[this.ttsAt];
+          while (this.pressed < sentence.step && clicksLeft() > 1 && !(narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(scene))) this.pressStep();
+          if (!this.captionsHidden) this.display(sentence.text);
+        },
+        onEnd: error => {
+          if (this.scene !== scene || !this.tts) return;
+          if (error === 'not-allowed') { this.blocked(); return; }
+          if (error === 'interrupted' || error === 'canceled') return;   // (paused, or another voice took over: Space goes on)
+          this.ttsDone = true;
+        },
+      });
     },
     /** A click step was shown or taken back (showCurrentStep): Back inside a slide starts its narration again. */
     afterStep() {
@@ -199,6 +237,7 @@
     },
     /** The narration of this slide from its start (its click steps already shown stay). */
     restartSlide() {
+      if (this.tts) { this.ttsAt = 0; if (!this.paused) this.speakFrom(0); }
       if (this.audio) { this.audio.currentTime = 0; if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); } }   // (Voice waits: it plays when the wait ends)
       this.audioDone = false;
       this.finished = false;
@@ -244,8 +283,8 @@
         this.due++;
       }
       narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
-      this.showCaptions(position);
-      if (this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
+      if (!this.tts) this.showCaptions(position);   // (a spoken narration shows each sentence as it starts)
+      if (this.tts ? this.ttsDone : this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
     /** The slide's own videos and sounds. */
     clipsOf(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)).filter(media => !media.classList.contains('slide-bg-video')) : []; },   // (a background loop never ends: the voice never waits for it)
@@ -255,7 +294,7 @@
     /** Applies the slide's policy now; true when the voice waits for a clip (nothing else advances meanwhile). */
     shareSound() {
       const policy = this.policyOf(this.scene), clips = this.clipsOf(this.scene);
-      const speaking = !!this.audio && !this.paused && !this.finished && !this.audioDone && !this.waiting;
+      const speaking = (!!this.audio || (!!this.tts && !this.ttsDone)) && !this.paused && !this.finished && !this.audioDone && !this.waiting;
       if (policy === 'duck' && speaking) {
         clips.forEach(media => {
           if (!this.ducked.has(media)) this.ducked.set(media, media.volume);
@@ -307,6 +346,7 @@
       this.paused = !this.paused;
       this.lastTick = performance.now();
       if (this.paused) this.restoreClips();
+      if (this.tts && !this.ttsDone) { if (this.paused) speech.stop(); else this.speakFrom(this.ttsAt); }   // (a voice cannot pause everywhere: the sentence starts again)
       if (this.audio) {
         if (this.paused) this.audio.pause();
         else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
@@ -384,7 +424,7 @@
       if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
-      if ((event.key === 'c' || event.key === 'C') && this.cues.length) { event.preventDefault(); this.captionsHidden = !this.captionsHidden; return true; }
+      if ((event.key === 'c' || event.key === 'C') && (this.cues.length || this.tts)) { event.preventDefault(); this.captionsHidden = !this.captionsHidden; if (this.tts) this.display(this.captionsHidden ? '' : (this.tts[this.ttsAt] || {}).text || ''); return true; }
       return false;
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */

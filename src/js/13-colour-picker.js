@@ -1,10 +1,26 @@
-//@ Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field and the theme's own colours).
-//@ uses: byId, clamp, colorSettings, hexToHsv, hsvToHex, isHexColor (from 02-state, 03-helpers, 13-themes)
+//@ Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour.
+//@ uses: byId, clamp, colorSettings, hexToHsv, hsvToHex, isHexColor, uiIcon (from 02-state, 03-helpers, 13-themes, 03b-icons)
 //@ where: shared
   /* ===========================================================================
      COLOUR PICKER: one pop-over (markup/settings.html #colorPopover, a browser "popover": it closes on Esc or a click outside) shared by the
      swatches of Settings and the accent of the palette suggestions. open(chip, hex, onInput) shows it under the chip; onInput(hex) gets every change.
      =========================================================================== */
+  /** A colour the eyedropper gave ('#rrggbb', or 'rgb(r, g, b)' in some browsers) as '#rrggbb'; '' when it is not a colour. */
+  function eyeDropperHex(value) {
+    const text = String(value || '').trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(text)) return text;
+    if (/^#[0-9a-f]{3}$/.test(text)) return '#' + text.slice(1).split('').map(digit => digit + digit).join('');
+    const rgb = /^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})/.exec(text);
+    return rgb ? '#' + rgb.slice(1, 4).map(part => Math.min(255, Number(part)).toString(16).padStart(2, '0')).join('') : '';
+  }
+  /** True when this browser can pick a colour anywhere on screen (the EyeDropper of Chrome and Edge on a computer). */
+  function canPickScreenColour() { return typeof window.EyeDropper === 'function'; }
+  /** The person picks a colour anywhere on screen: '#rrggbb', or '' (Esc, or no eyedropper in this browser). */
+  function pickScreenColour() {
+    if (!canPickScreenColour()) return Promise.resolve('');
+    try { return new window.EyeDropper().open().then(result => eyeDropperHex(result && result.sRGBHex)).catch(() => ''); } catch (e) { return Promise.resolve(''); }
+  }
+
   const colorPicker = {
     hsv: [0, 1, 1],   // the colour being edited (the hue stays when the colour turns grey)
     onInput: null,
@@ -62,6 +78,11 @@
         const chip = event.target.closest('[data-hex]');
         if (chip) this.change(hexToHsv(chip.dataset.hex));
       });
+      const pick = byId('cpPick');   // (the eyedropper: any colour on screen, where the browser has one)
+      pick.hidden = !canPickScreenColour();
+      byId('colorPopover').classList.toggle('has-pick', !pick.hidden);
+      pick.innerHTML = uiIcon('pipette');
+      pick.addEventListener('click', () => pickScreenColour().then(hex => { if (hex && this.onInput) this.change(hexToHsv(hex)); }));
       byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
     },
   };

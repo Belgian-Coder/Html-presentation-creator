@@ -282,7 +282,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Element tab](editor-element.png)
 
-The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appears** and **Advanced** (folded until you need it). Size, opacity and rotation have a slider and a number: drag the slider, type the number, or drag the name of the field. Alignment and how it appears are rows of icons, and colours are round swatches with the colour picker as the last one. With nothing selected the tab says so and offers **Select the first element** or **Insert**. The **Code** tab has a card per code area (CSS, HTML, JavaScript) with line numbers; the Play card shows whether the scripts are running.
+The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appears** and **Advanced** (folded until you need it). Size, opacity and rotation have a slider and a number: drag the slider, type the number, or drag the name of the field. Alignment and how it appears are rows of icons, and colours are round swatches with the colour picker as the last one. The **eyedropper** button beside a colour field (also in the colour picker of *Settings › Look*) picks any colour on screen, even outside the browser; it shows only in Chrome and Edge on a computer. With nothing selected the tab says so and offers **Select the first element** or **Insert**. The **Code** tab has a card per code area (CSS, HTML, JavaScript) with line numbers; the Play card shows whether the scripts are running.
 
 **Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it. In the Element tab, *How it appears* sets "with the slide" or "on a click". The Animations tab lists everything in playing order. **▶ Play slide** shows it as in the talk. With reduced motion every effect shows its finished state at once. A slide you have left stops its animations until you come back. Endless emphasis settles after a few seconds on its own.
 
@@ -530,6 +530,8 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Play narrated.** *File › Play narrated (opens a new tab)*, the **Play narrated** button in the presenter view, or in Settings. It plays each slide's narration, shows its click steps at the recorded times and moves on when the narration ends. A slide without narration waits for its planned time, or 5 seconds. **Space** (or the play / pause button on the controls bar) pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again. Clips go quiet while the voice speaks.
 
+**Spoken narration (no recording).** The Narration window's *Spoken by the computer* part lets the browser's voice speak the words instead of your recording. **Make narration from notes** fills in the slide's speaker notes; **Make it for all slides** does this for every slide with notes and no narration yet (one undo step). A note line with a click step starts with `@2` and shows click 2 when that sentence begins; without marks the clicks are spread over the sentences. Pick a **Voice** (each one says *on this device* or *online*), press **Test**, then **Keep these words**. Play narrated and the narrated copy say the words sentence by sentence, with each sentence as the caption and in the Transcript. Limits: the browser cannot record its own voice to a file, so only the words and the voice name are kept (`data-narration-tts`, `data-narration-voice`). Each viewer hears a voice of their own browser; when the chosen voice is missing, the best voice of the slides' language on that device speaks instead. A recorded narration on the same slide wins.
+
 **Narrated copy.** *File › Save a narrated copy (plays by itself with sound)…* makes `<name>-narrated.html`. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays by itself through the talk.
 
 ![The Start screen of a narrated copy](narrated-start.png)
@@ -668,6 +670,11 @@ A later option: drawing the frames with WebCodecs, faster than real time. It is 
 
 **Reading view.** Shows the slide as large, reflowed text for low vision (*More › Reading view…*).
 
+**Read aloud.** *Settings › Reading view › Read this slide aloud* reads the words the audience can see on the current slide, using the browser's own voice; each sentence shows as a caption. In the reading view, **Read aloud** (or **A**) reads the page and marks the sentence being read. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**. Limits:
+- Voices differ per browser and operating system. Add voices in your system's speech settings (Windows: *Settings › Time & language › Speech*).
+- A voice marked *on this device* works offline. A voice marked *online* (such as Edge's natural voices) needs the internet and sends the words to the browser maker. The automatic choice prefers a voice on this device.
+- The sentence mark needs a recent browser (Chrome, Edge, Safari 17.2, Firefox 140); older ones mark the whole paragraph.
+
 **Screen reader and keyboard.** The page announces each slide and click, every window is a labelled dialog and every control has a focus ring. A chart or a poll also has its table in the reading version.
 
 **Reduced motion.** With reduced motion every effect shows its finished state at once and delayed parts included. Windows setting off? Press **M** to turn animations on.
@@ -701,6 +708,7 @@ Presenting:
 | T | Texts (presenter view) |
 | Ctrl+F or / | Find a slide privately (presenter view) |
 | N / R | My notes / bookmark (view-only copy and reading view) |
+| A | Read aloud (reading view) |
 | S | Settings |
 | E | Editor |
 | M | Animations on or off (only when Windows reduces motion) |

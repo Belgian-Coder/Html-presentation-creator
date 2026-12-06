@@ -55,7 +55,9 @@
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.settings-actions > button[hidden] { display: none; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
+.settings-actions > button[hidden] { display: none; }
+.speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
+.speech-row .settings-note { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
 .settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }

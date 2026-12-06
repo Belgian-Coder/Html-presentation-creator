@@ -1,12 +1,14 @@
 //@ Section 17: editorNarration, editorLesson (narration and branching lessons).
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, soundPeaks, uiIcon, titleOf (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, soundPeaks, uiIcon, titleOf, releaseMicrophone, speech, speechScript, narrationFromNotes, deckLanguages (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone)
 //@ where: editor-only
   /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
      slide names it in data-narration and its length in data-narration-length. While you record, Next click (or the Right arrow key)
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
-     kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy. */
+     kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy.
+     Spoken by the computer (round 66): words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
+     voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays. */
   const editorNarration = {
     ALLOWED: { 'audio/webm': 'audio/webm', 'audio/ogg': 'audio/ogg', 'audio/mp4': 'audio/mp4', 'audio/mpeg': 'audio/mpeg', 'audio/mp3': 'audio/mpeg', 'audio/wav': 'audio/wav', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav', 'audio/x-m4a': 'audio/x-m4a', 'audio/aac': 'audio/aac' },
     state: 'idle',        // 'idle', 'counting' (the 3-2-1 before the recording) or 'recording'
@@ -29,6 +31,8 @@
     history: [],          // the live waveform while recording: one loudness per 0.1 s
     peak: 0,              // the loudest moment since the last history entry
     peaks: {},            // the waveform of each narration sound by file name (read once)
+    ttsFor: '',           // the slide whose spoken words the text box holds (typed words stay while the window draws again)
+    ttsTest: 0,           // the speech token of Test while it speaks
 
     /** "12.4 s". */
     secondsText(seconds) { return ui('editor.narrationSeconds', { seconds: (Math.round(seconds * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); },
@@ -65,7 +69,12 @@
         '<h4>' + text('editor.narrationCaptions') + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
         '<div class="narr-media-box"><h4>' + text('editor.narrationMedia') + '</h4>' +
-        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div></div>';
+        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div>' +
+        '<div class="narr-tts"><h4>' + text('editor.ttsHeading') + '</h4><p class="editor-note">' + text('editor.ttsIntro') + '</p>' +
+        '<textarea class="text-field narr-tts-text" rows="4" spellcheck="true" aria-label="' + text('editor.ttsHeading') + '"></textarea>' +
+        '<label class="narr-tts-voice"><span>' + text('editor.ttsVoice') + '</span> <select data-narr-voice></select></label>' +
+        '<p class="editor-note narr-tts-state" role="status"></p>' +
+        '<div class="editor-buttons narr-buttons">' + button('tts-test', 'editor.ttsTest', 'play') + button('tts-save', 'editor.ttsSave', 'check') + button('tts-notes', 'editor.ttsFromNotes') + button('tts-all', 'editor.ttsAll') + button('tts-remove', 'editor.ttsRemove', 'trash') + '</div></div></div>';
       this.box = grid.querySelector('.narr');
       this.box.querySelector('.narr-mic').replaceWith(microphone.picker(true));   // the microphone to record with (shared with the captions)
       this.box.addEventListener('click', event => {
@@ -77,6 +86,8 @@
         if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value);
         else if (event.target.matches('[data-narr-countin]')) this.countIn = event.target.checked;
       });
+      this.ttsFor = '';
+      speech.ready().then(() => { this.ttsFor = ''; this.draw(); });   // (the voices come a moment later)
       this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
       this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
@@ -124,6 +135,7 @@
       policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
       policy.disabled = busy;
       box.querySelector('.narr-media-box').hidden = !hasClips;   // (a slide without clips has nothing to choose)
+      this.drawSpoken(scene, busy);
       if (name && !this.peaks[name]) {   // (the waveform of the sound is read once)
         this.peaks[name] = [];
         soundPeaks(editor.modelAssets()[name], 160).then(peaks => { this.peaks[name] = peaks; this.paintWave(); });
@@ -180,6 +192,7 @@
       const slides = editor.modelScenes(), target = this.state === 'idle' && slides[slides.indexOf(this.sceneNow()) + step];
       if (!target) return;
       this.stopPlayer();
+      if (speech.speaking(this.ttsTest)) speech.stop();
       this.name = target.getAttribute('data-name');
       this.note = '';
       editor.select(target);
@@ -197,11 +210,97 @@
       else if (what === 'import') this.importFile();
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
+      else if (what === 'tts-test') this.testSpoken();
+      else if (what === 'tts-save') this.saveSpoken(this.box.querySelector('.narr-tts-text').value);
+      else if (what === 'tts-notes') this.spokenFromNotes();
+      else if (what === 'tts-all') this.spokenForAll();
+      else if (what === 'tts-remove') this.saveSpoken('');
+    },
+
+    /* ---- Spoken by the computer (data-narration-tts) ---- */
+    /** The language the slides are written in (the voices of that language). */
+    spokenLang() { return (editor.model.documentElement.getAttribute('lang') || deckLanguages.originalCode || 'en').toLowerCase(); },
+    /** The spoken part of the window: the words and voice of the slide (once per slide), the voices on this device, the buttons. */
+    drawSpoken(scene, busy) {
+      const box = this.box, area = box.querySelector('.narr-tts-text'), select = box.querySelector('[data-narr-voice]'), lang = this.spokenLang();
+      if (this.ttsFor !== this.name) {
+        this.ttsFor = this.name;
+        area.value = scene.getAttribute('data-narration-tts') || '';
+        speech.fillSelect(select, lang, scene.getAttribute('data-narration-voice') || '');
+      }
+      const can = speech.supported(), has = scene.hasAttribute('data-narration-tts'), testing = speech.speaking(this.ttsTest);
+      const notes = [speech.supported() ? speech.summary(lang) : ui('speech.unsupported')];
+      if (has && scene.hasAttribute('data-narration')) notes.push(ui('editor.ttsRecordedWins'));
+      box.querySelector('.narr-tts-state').textContent = notes.join(' ');
+      const test = box.querySelector('[data-narr="tts-test"]');
+      test.disabled = busy || !can;
+      test.querySelector('span').textContent = ui(testing ? 'editor.ttsStop' : 'editor.ttsTest');
+      box.querySelector('[data-narr="tts-remove"]').disabled = busy || !has;
+      ['tts-save', 'tts-notes', 'tts-all'].forEach(name => { box.querySelector('[data-narr="' + name + '"]').disabled = busy; });
+      select.disabled = busy || !can;
+    },
+    /** Test: the words in the box with the chosen voice (a second press stops). */
+    testSpoken() {
+      if (speech.speaking(this.ttsTest)) { speech.stop(); this.draw(); return; }
+      const box = this.box, words = speechScript(box.querySelector('.narr-tts-text').value, 0).map(sentence => sentence.text);
+      if (!words.length) { showToast(ui('editor.ttsEmpty')); return; }
+      this.stopPlayer();
+      this.ttsTest = speech.say(words, { lang: this.spokenLang(), voice: box.querySelector('[data-narr-voice]').value, onEnd: error => { if (error && error !== 'interrupted' && error !== 'canceled') showToast(ui('speech.failed')); this.draw(); } });
+      this.draw();
+    },
+    /** Keeps the words (and the chosen voice) on the slide; empty words remove the spoken narration. One undo step. */
+    saveSpoken(words) {
+      const text = String(words || '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
+      const voice = this.box ? this.box.querySelector('[data-narr-voice]').value : '';
+      const slide = this.sceneNow();
+      if (!slide || (!text && !slide.hasAttribute('data-narration-tts'))) return;
+      this.change(text ? 'editor.ttsHistorySave' : 'editor.ttsHistoryRemove', (assets, scene) => {
+        if (!text) { scene.removeAttribute('data-narration-tts'); scene.removeAttribute('data-narration-voice'); return; }
+        scene.setAttribute('data-narration-tts', text);
+        if (voice) scene.setAttribute('data-narration-voice', voice); else scene.removeAttribute('data-narration-voice');
+      });
+      this.ttsFor = '';
+      showToast(ui(text ? 'editor.ttsSaved' : 'editor.ttsRemoved'), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
+    },
+    /** The speaker notes of a slide as [{ text, step }]. */
+    notesOf(scene) {
+      const aside = scene.querySelector('aside.speaker-notes');
+      if (!aside) return [];
+      const items = Array.from(aside.querySelectorAll('p, li')).filter(item => !item.querySelector('p, li'));
+      return (items.length ? items : [aside]).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));
+    },
+    /** Make narration from notes (this slide): the notes become the words, kept at once. */
+    spokenFromNotes() {
+      const scene = this.sceneNow(), text = scene ? narrationFromNotes(this.notesOf(scene)) : '';
+      if (!text) { showToast(ui('editor.ttsNoNotes')); return; }
+      this.box.querySelector('.narr-tts-text').value = text;
+      this.saveSpoken(text);
+    },
+    /** Make narration from notes for every slide that has notes and no narration yet (recorded or spoken), with the chosen voice. One undo step. */
+    spokenForAll() {
+      const voice = this.box.querySelector('[data-narr-voice]').value;
+      editor.whenModelFree().then(free => {
+        if (!free) { showToast(ui('editor.narrationBusy')); return; }
+        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-tts') && narrationFromNotes(this.notesOf(scene)));
+        if (!slides.length) { showToast(ui('editor.ttsAllNone')); return; }
+        editor.nextLabel = ui('editor.ttsHistoryAll');
+        try {
+          editor.edit(() => slides.forEach(scene => {
+            scene.setAttribute('data-narration-tts', narrationFromNotes(this.notesOf(scene)));
+            if (voice) scene.setAttribute('data-narration-voice', voice);
+            editor.changedNodes.add(scene);
+          }));
+        } finally { editor.nextLabel = null; }
+        this.ttsFor = '';
+        this.draw();
+        showToast(ui('editor.ttsAllDone', { count: slides.length }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
+      });
     },
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
       if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
       if (this.state !== 'idle') { if (replaced || this.state === 'counting') this.discard(); else this.stop(); }
+      if (speech.speaking(this.ttsTest)) speech.stop();
       this.stopPlayer();
       this.box = null;
     },
@@ -476,7 +575,7 @@
     },
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet). */
-    hasAny() { return editor.modelScenes().some(scene => scene.hasAttribute('data-narration')); },
+    hasAny() { return editor.modelScenes().some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
     /** File › Save a narrated copy…: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();

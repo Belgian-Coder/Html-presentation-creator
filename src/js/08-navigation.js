@@ -167,6 +167,7 @@
     enterScene(scene, showEndState, !!restore);
     if (restore) finishQuietly(scene);   // (back to a cue seen before: the slide's own animations are done at once, nothing replays)
     selfRunning.schedule();   // a slide that moves on by itself (below)
+    readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
     narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept (round 28B)
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));

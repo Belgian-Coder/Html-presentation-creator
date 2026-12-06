@@ -198,6 +198,13 @@
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
+        <div class="settings-actions speech-row" id="speechRow" hidden>
+          <button id="btnReadAloud" data-ui="speech.readSlide"></button>
+          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
+          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
+          <button id="btnSpeechTest" data-ui="speech.test"></button>
+          <p class="settings-note" id="speechVoicesNote"></p>
+        </div>
       </section>
       <section id="languageSection" data-group="access" hidden>
         <h3 data-ui="lang.heading"></h3>
@@ -246,6 +253,7 @@
         <div class="cp-area" id="cpArea" tabindex="0" role="application" data-ui-aria-label="theme.pickerArea"><i></i></div>
         <input type="range" class="cp-hue" id="cpHue" min="0" max="359" data-ui-aria-label="theme.pickerHue">
         <input class="text-field" id="cpHex" maxlength="7" spellcheck="false" autocomplete="off" data-ui-aria-label="theme.pickerHex">
+        <button type="button" class="cp-pick" id="cpPick" hidden data-ui-title="theme.pickerEyedropper" data-ui-aria-label="theme.pickerEyedropper"></button>
         <div class="cp-theme" id="cpTheme" role="group" data-ui-aria-label="theme.pickerTheme"></div>
       </div>
     </div>

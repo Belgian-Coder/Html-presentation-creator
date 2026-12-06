@@ -142,6 +142,7 @@ js/16-caption-translation.js
 js/16b-custom-code.js
 js/16c-reading-text.js
 js/16c-reading-view.js
+js/16c-read-aloud.js
 js/16c-notebook.js
 js/17-editor-storage.js
 js/17-editor-save-transaction.js

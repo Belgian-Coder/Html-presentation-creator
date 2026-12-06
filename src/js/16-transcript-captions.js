@@ -74,7 +74,7 @@
         const plan = narratedPlay.planOf(scene, length);
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
-      const baked = scene.getAttribute('data-transcript');
+      const baked = scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines)
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
         : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));

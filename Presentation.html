@@ -4520,6 +4520,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-size { min-width: 4.6em; text-align: center; color: var(--rv-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
 .rv-field { display: inline-flex; align-items: center; gap: 6px; color: var(--rv-muted); font-size: .9rem; }
 .rv-state { flex: 1 0 100%; margin: 0; font-size: .9rem; }
+/* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
+.rv-page .is-read-aloud { border-radius: 6px; background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }
+::highlight(read-aloud) { background-color: color-mix(in srgb, var(--rv-link) 30%, transparent); color: inherit; }
+.reading-view.is-contrast ::highlight(read-aloud) { background-color: #ffe94d; color: #000; }
 .rv-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--rv-soft); }
 .rv-progress i { display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: var(--rv-link); transition: width var(--motion-slow) var(--ease-out); }
 .rv-page { flex: 1 1 auto; overflow: auto; padding: 36px clamp(16px, 5vw, 72px) 72px; font-size: calc(1.2rem * var(--rv-scale)); line-height: 1.65; outline: none; scroll-behavior: smooth; }
@@ -4647,7 +4651,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.settings-actions > button[hidden] { display: none; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
+.settings-actions > button[hidden] { display: none; }
+.speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
+.speech-row .settings-note { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
 .settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
@@ -4946,6 +4952,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .cp-hue::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: hsl(var(--cp-hue, 0) 100% 50%); }
 .color-popover .text-field { width: 100%; box-sizing: border-box; font-family: var(--font-mono); text-transform: lowercase; }
 .cp-theme { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the eyedropper beside the hex field (Chrome and Edge on a computer; hidden elsewhere) */
+.color-popover:popover-open { grid-template-columns: minmax(0, 1fr) auto; }
+.color-popover > :not(.text-field, .cp-pick) { grid-column: 1 / -1; }
+.color-popover:not(.has-pick) .text-field { grid-column: 1 / -1; }
+.settings-card .cp-pick { display: grid; place-items: center; width: 34px; min-height: 0; height: 100%; padding: 0; }
+.cp-pick[hidden] { display: none; }
+.cp-pick .ic { width: 18px; height: 18px; }
 .settings-card .cp-theme button { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; }
 @media (max-width: 760px) {
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
@@ -5925,6 +5938,12 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-buttons { flex-wrap: wrap; }
 .narr-media-box { display: grid; gap: 12px; }
 .narr-media-box[hidden] { display: none; }
+/* spoken by the computer (round 66): the words, the voice, the voices on this device */
+.narr-tts { display: grid; gap: 10px; }
+.narr-tts h4, .narr-tts p { margin: 0; }
+.narr-tts-text { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; font: inherit; }
+.narr-tts-voice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.narr-tts-voice select { max-width: 100%; }
 /* the slide switcher: previous and next slide around "Slide 7 of 38" and its title */
 .narr-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .narr .narr-nav button { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
@@ -7109,6 +7128,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .ctl-custom { width: 26px; height: 26px; padding: 0; border: 2px solid var(--color-line); border-radius: 50%; background: conic-gradient(#f43f5e, #f59e0b, #84cc16, #22d3ee, #6366f1, #d946ef, #f43f5e); cursor: pointer; overflow: hidden; }
 .ctl-custom::-webkit-color-swatch-wrapper { padding: 0; opacity: 0; }
 .ctl-custom::-webkit-color-swatch { border: 0; }
+.editor .ctl-pipette { display: inline-grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; }
+.editor .ctl-pipette .ic { width: 15px; height: 15px; }
 .editor .ctl-custom.is-chosen { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent); border-color: var(--color-accent); }
 /* a number with a slider under it and a unit after it */
 .editor-field.ctl-range { grid-template-columns: minmax(0, 1fr) 4.4em auto; align-items: center; column-gap: 6px; row-gap: 6px; }
@@ -11386,6 +11407,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
+        <div class="settings-actions speech-row" id="speechRow" hidden>
+          <button id="btnReadAloud" data-ui="speech.readSlide"></button>
+          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
+          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
+          <button id="btnSpeechTest" data-ui="speech.test"></button>
+          <p class="settings-note" id="speechVoicesNote"></p>
+        </div>
       </section>
       <section id="languageSection" data-group="access" hidden>
         <h3 data-ui="lang.heading"></h3>
@@ -11434,6 +11462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="cp-area" id="cpArea" tabindex="0" role="application" data-ui-aria-label="theme.pickerArea"><i></i></div>
         <input type="range" class="cp-hue" id="cpHue" min="0" max="359" data-ui-aria-label="theme.pickerHue">
         <input class="text-field" id="cpHex" maxlength="7" spellcheck="false" autocomplete="off" data-ui-aria-label="theme.pickerHex">
+        <button type="button" class="cp-pick" id="cpPick" hidden data-ui-title="theme.pickerEyedropper" data-ui-aria-label="theme.pickerEyedropper"></button>
         <div class="cp-theme" id="cpTheme" role="group" data-ui-aria-label="theme.pickerTheme"></div>
       </div>
     </div>
@@ -11939,6 +11968,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "theme.pickerArea": "Saturation and brightness: use the arrow keys",
   "theme.pickerHue": "Hue",
   "theme.pickerHex": "Hex colour",
+  "theme.pickerEyedropper": "Pick a colour anywhere on screen",
   "theme.pickerTheme": "Colours of this theme",
   "theme.chipLabel": "{name}: {hex}. Change colour",
   "theme.gradeAAA": "AAA",
@@ -13826,6 +13856,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "readview.bookmark": "Bookmark",
   "readview.bookmarked": "Bookmarked",
   "readview.notebook": "My notes",
+  "speech.readSlide": "Read this slide aloud",
+  "speech.readAloud": "Read aloud",
+  "speech.stopReading": "Stop reading",
+  "speech.voice": "Voice",
+  "speech.rate": "Speed",
+  "speech.rateValue": "{percent}%",
+  "speech.test": "Test the voice",
+  "speech.voiceAuto": "Automatic ({name})",
+  "speech.onDevice": "on this device",
+  "speech.online": "online (needs the internet)",
+  "speech.voicesCount": "{language}: {local} voices on this device, {online} online. A voice on this device also works offline.",
+  "speech.noVoice": "This browser has no voice for {language}. Add one in your system's speech settings.",
+  "speech.testSentence": "This is how the voice sounds.",
+  "speech.unsupported": "This browser cannot read aloud.",
+  "speech.nothing": "There are no words to read here.",
+  "speech.failed": "The voice stopped. Try another voice or press again.",
   "notebook.title": "My notes",
   "notebook.note": "Your bookmarks and notes stay in this browser. They are private: nobody else sees them.",
   "notebook.notSaved": "This browser does not keep data for this page. Your notes last only until you close it. Download them to keep them.",
@@ -14005,6 +14051,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationMediaDuck": "Goes quiet while the voice speaks",
   "editor.narrationMediaPause": "The voice waits while it plays",
   "editor.narrationMediaBoth": "Plays at full volume with the voice",
+  "editor.ttsHeading": "Spoken by the computer",
+  "editor.ttsIntro": "No recording? The browser's voice can say these words when the slide plays narrated. A line that starts with @2 belongs to click 2. The voice speaks live: the words are kept, not a sound file, and each viewer's browser uses its own voices.",
+  "editor.ttsVoice": "Voice",
+  "editor.ttsTest": "Test",
+  "editor.ttsStop": "Stop",
+  "editor.ttsSave": "Keep these words",
+  "editor.ttsFromNotes": "Make narration from notes",
+  "editor.ttsAll": "Make it for all slides",
+  "editor.ttsRemove": "Remove spoken words",
+  "editor.ttsRecordedWins": "This slide also has a recorded narration: the recording plays, not these words.",
+  "editor.ttsEmpty": "Type the words to speak first.",
+  "editor.ttsNoNotes": "This slide has no speaker notes.",
+  "editor.ttsSaved": "The spoken words are kept.",
+  "editor.ttsRemoved": "The spoken words are removed.",
+  "editor.ttsAllNone": "No slide with notes is left without a narration.",
+  "editor.ttsAllDone": "Spoken narration made from the notes of {count} slides.",
+  "editor.ttsHistorySave": "Spoken narration",
+  "editor.ttsHistoryRemove": "Remove spoken narration",
+  "editor.ttsHistoryAll": "Spoken narration from notes",
   "editor.narrationHistoryMedia": "Narration: the slide's own sound",
   "capEdit.errBeyond": "This caption starts after the clip ends ({length}): nobody would see it.",
   "capEdit.warnOverlap": "It starts before caption {number} ends: both show at the same time.",
@@ -16350,6 +16415,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.timing": "Starts at {start} ms, moves for {length} ms",
   "editor.colourCustom": "Own colour…",
   "editor.colourPick": "Own colour",
+  "editor.eyedropper": "Pick a colour anywhere on screen",
   "editor.groupTitle": "{count} elements selected",
   "editor.groupNeedsFree": "{count} of the selected elements sit in the layout and cannot move: right-click each › Place freely first.",
   "editor.alignLefts": "⇤ Left",
@@ -17009,6 +17075,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.bookmark": "Bladwijzer",
 "readview.bookmarked": "Met bladwijzer",
 "readview.notebook": "Mijn notities",
+"speech.readSlide": "Lees deze dia voor",
+"speech.readAloud": "Voorlezen",
+"speech.stopReading": "Stop met voorlezen",
+"speech.voice": "Stem",
+"speech.rate": "Snelheid",
+"speech.rateValue": "{percent}%",
+"speech.test": "Test de stem",
+"speech.voiceAuto": "Automatisch ({name})",
+"speech.onDevice": "op dit toestel",
+"speech.online": "online (internet nodig)",
+"speech.voicesCount": "{language}: {local} stemmen op dit toestel, {online} online. Een stem op dit toestel werkt ook offline.",
+"speech.noVoice": "Deze browser heeft geen stem voor {language}. Voeg er een toe in de spraakinstellingen van je systeem.",
+"speech.testSentence": "Zo klinkt de stem.",
+"speech.unsupported": "Deze browser kan niet voorlezen.",
+"speech.nothing": "Hier zijn geen woorden om voor te lezen.",
+"speech.failed": "De stem stopte. Kies een andere stem of druk opnieuw.",
 "notebook.title": "Mijn notities",
 "notebook.note": "Je bladwijzers en notities blijven in deze browser. Ze zijn privé: niemand anders ziet ze.",
 "notebook.notSaved": "Deze browser bewaart geen gegevens voor deze pagina. Je notities blijven alleen tot je ze sluit. Download ze om ze te houden.",
@@ -17230,6 +17312,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "theme.pickerArea": "Verzadiging en helderheid: gebruik de pijltoetsen",
 "theme.pickerHue": "Tint",
 "theme.pickerHex": "Hex-kleur",
+"theme.pickerEyedropper": "Kies een kleur ergens op het scherm",
 "theme.pickerTheme": "Kleuren van dit thema",
 "theme.chipLabel": "{name}: {hex}. Kleur wijzigen",
 "theme.gradeAAA": "AAA",
@@ -18186,6 +18269,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.bookmark": "Signet",
 "readview.bookmarked": "Avec signet",
 "readview.notebook": "Mes notes",
+"speech.readSlide": "Lire cette diapositive à voix haute",
+"speech.readAloud": "Lire à voix haute",
+"speech.stopReading": "Arrêter la lecture",
+"speech.voice": "Voix",
+"speech.rate": "Vitesse",
+"speech.rateValue": "{percent} %",
+"speech.test": "Tester la voix",
+"speech.voiceAuto": "Automatique ({name})",
+"speech.onDevice": "sur cet appareil",
+"speech.online": "en ligne (Internet requis)",
+"speech.voicesCount": "{language} : {local} voix sur cet appareil, {online} en ligne. Une voix sur cet appareil fonctionne aussi hors ligne.",
+"speech.noVoice": "Ce navigateur n’a pas de voix pour {language}. Ajoutez-en une dans les réglages vocaux de votre système.",
+"speech.testSentence": "Voici comment sonne la voix.",
+"speech.unsupported": "Ce navigateur ne peut pas lire à voix haute.",
+"speech.nothing": "Il n’y a pas de mots à lire ici.",
+"speech.failed": "La voix s’est arrêtée. Essayez une autre voix ou appuyez à nouveau.",
 "notebook.title": "Mes notes",
 "notebook.note": "Vos signets et notes restent dans ce navigateur. Ils sont privés : personne d’autre ne les voit.",
 "notebook.notSaved": "Ce navigateur ne garde pas de données pour cette page. Vos notes durent jusqu’à sa fermeture. Téléchargez-les pour les garder.",
@@ -18407,6 +18506,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "theme.pickerArea": "Saturation et luminosité : utilisez les flèches",
 "theme.pickerHue": "Teinte",
 "theme.pickerHex": "Couleur hexadécimale",
+"theme.pickerEyedropper": "Choisir une couleur n’importe où à l’écran",
 "theme.pickerTheme": "Couleurs de ce thème",
 "theme.chipLabel": "{name} : {hex}. Changer la couleur",
 "theme.gradeAAA": "AAA",
@@ -19274,7 +19374,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
       readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
-      notebook: 'notebook',                           // the audience notebook's notes and bookmarks (round 34A)
+      notebook: 'notebook',
+      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } } (round 66)                           // the audience notebook's notes and bookmarks (round 34A)
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
@@ -19769,6 +19870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     present: '<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
     eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+    pipette: '<path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>',
     check: '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
     circleX: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
     loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
@@ -30754,6 +30856,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     enterScene(scene, showEndState, !!restore);
     if (restore) finishQuietly(scene);   // (back to a cue seen before: the slide's own animations are done at once, nothing replays)
     selfRunning.schedule();   // a slide that moves on by itself (below)
+    readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
     narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept (round 28B)
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
@@ -41254,6 +41357,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      COLOUR PICKER: one pop-over (markup/settings.html #colorPopover, a browser "popover": it closes on Esc or a click outside) shared by the
      swatches of Settings and the accent of the palette suggestions. open(chip, hex, onInput) shows it under the chip; onInput(hex) gets every change.
      =========================================================================== */
+  /** A colour the eyedropper gave ('#rrggbb', or 'rgb(r, g, b)' in some browsers) as '#rrggbb'; '' when it is not a colour. */
+  function eyeDropperHex(value) {
+    const text = String(value || '').trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(text)) return text;
+    if (/^#[0-9a-f]{3}$/.test(text)) return '#' + text.slice(1).split('').map(digit => digit + digit).join('');
+    const rgb = /^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})/.exec(text);
+    return rgb ? '#' + rgb.slice(1, 4).map(part => Math.min(255, Number(part)).toString(16).padStart(2, '0')).join('') : '';
+  }
+  /** True when this browser can pick a colour anywhere on screen (the EyeDropper of Chrome and Edge on a computer). */
+  function canPickScreenColour() { return typeof window.EyeDropper === 'function'; }
+  /** The person picks a colour anywhere on screen: '#rrggbb', or '' (Esc, or no eyedropper in this browser). */
+  function pickScreenColour() {
+    if (!canPickScreenColour()) return Promise.resolve('');
+    try { return new window.EyeDropper().open().then(result => eyeDropperHex(result && result.sRGBHex)).catch(() => ''); } catch (e) { return Promise.resolve(''); }
+  }
+
   const colorPicker = {
     hsv: [0, 1, 1],   // the colour being edited (the hue stays when the colour turns grey)
     onInput: null,
@@ -41311,6 +41430,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const chip = event.target.closest('[data-hex]');
         if (chip) this.change(hexToHsv(chip.dataset.hex));
       });
+      const pick = byId('cpPick');   // (the eyedropper: any colour on screen, where the browser has one)
+      pick.hidden = !canPickScreenColour();
+      byId('colorPopover').classList.toggle('has-pick', !pick.hidden);
+      pick.innerHTML = uiIcon('pipette');
+      pick.addEventListener('click', () => pickScreenColour().then(hex => { if (hex && this.onInput) this.change(hexToHsv(hex)); }));
       byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
     },
   };
@@ -42210,6 +42334,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      click first, because browsers play no sound without one) plays the sound of each slide, presses the click steps at their times and goes
      on when the sound has ended; a slide with no narration waits its data-estimate, else 5 seconds. Space pauses and goes on, Esc stops,
      C shows or hides the captions; Next and Back work as always and start the narration of that slide again.
+     A spoken narration (round 66): data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
+     data-narration-voice a voice name; with no recorded sound the browser's voice says them (speech, section 16c) sentence by sentence:
+     a sentence's start shows its click step and its words as the caption. A recorded narration wins over spoken words.
      Nothing here is saved: the file only holds the data-narration marks. */
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
@@ -42239,9 +42366,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ducked: new Map(),    // the slide's own clips made quieter: clip -> its volume before
     waiting: false,       // the voice waits for a clip of the slide that plays ("pause" policy)
     mixSentAt: 0,         // when the audience window was last told to keep its clips quiet (performance.now()); 0: it is not
+    tts: null,            // a spoken narration: its sentences [{ text, step }] (null: none on this slide)
+    ttsAt: 0,             // the sentence being said
+    ttsToken: 0,
+    ttsDone: false,
 
     /** True when some slide has a narration. */
-    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
+    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -42251,6 +42382,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.closeStart();
       narratedLesson.begin();   // (from here the slides seen are written down: round 28B)
       boothMode.stop();
+      readAloud.stop();
       settingsPanel.close();
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // (Space pauses; it must not press a button)
       this.on = true;
@@ -42277,6 +42409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     dropSlide() {
       this.restoreClips();
       this.waiting = false;
+      if (this.tts) { speech.stop(); this.tts = null; }
       if (this.audio) { this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); this.audio = null; }
       this.cues = [];
       this.display('');
@@ -42306,9 +42439,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         audio.src = String(assetUrl(name));
         const started = audio.play();
         if (started && started.catch) started.catch(error => { if (this.audio === audio && error && error.name === 'NotAllowedError') this.blocked(); });
+      } else if (scene.getAttribute('data-narration-tts') && speech.supported()) {
+        this.tts = speechScript(scene.getAttribute('data-narration-tts'), stepsOf(scene));
+        this.ttsDone = !this.tts.length;
+        this.plan = { steps: [], length: 0 };   // (the sentences press the click steps)
+        this.cues = [];
+        this.speakFrom(0);
+        return;
       } else length = parseInt(scene.getAttribute('data-estimate'), 10) || this.DEFAULT_SECONDS;
       this.plan = this.planOf(scene, length);
       this.cues = this.cuesOf(scene);
+    },
+    /** The spoken narration from sentence `from`: each sentence shows its click step and its words as the caption. */
+    speakFrom(from) {
+      const scene = this.scene, sentences = this.tts.slice(from);
+      this.ttsDone = false;
+      this.ttsToken = speech.say(sentences.map(sentence => sentence.text), {
+        lang: deckLanguages.originalCode,
+        voice: scene.getAttribute('data-narration-voice') || '',
+        onSentence: at => {
+          if (this.scene !== scene || !this.tts) return;
+          this.ttsAt = from + at;
+          const sentence = this.tts[this.ttsAt];
+          while (this.pressed < sentence.step && clicksLeft() > 1 && !(narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(scene))) this.pressStep();
+          if (!this.captionsHidden) this.display(sentence.text);
+        },
+        onEnd: error => {
+          if (this.scene !== scene || !this.tts) return;
+          if (error === 'not-allowed') { this.blocked(); return; }
+          if (error === 'interrupted' || error === 'canceled') return;   // (paused, or another voice took over: Space goes on)
+          this.ttsDone = true;
+        },
+      });
     },
     /** A click step was shown or taken back (showCurrentStep): Back inside a slide starts its narration again. */
     afterStep() {
@@ -42319,6 +42481,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The narration of this slide from its start (its click steps already shown stay). */
     restartSlide() {
+      if (this.tts) { this.ttsAt = 0; if (!this.paused) this.speakFrom(0); }
       if (this.audio) { this.audio.currentTime = 0; if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); } }   // (Voice waits: it plays when the wait ends)
       this.audioDone = false;
       this.finished = false;
@@ -42364,8 +42527,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.due++;
       }
       narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
-      this.showCaptions(position);
-      if (this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
+      if (!this.tts) this.showCaptions(position);   // (a spoken narration shows each sentence as it starts)
+      if (this.tts ? this.ttsDone : this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
     /** The slide's own videos and sounds. */
     clipsOf(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)).filter(media => !media.classList.contains('slide-bg-video')) : []; },   // (a background loop never ends: the voice never waits for it)
@@ -42375,7 +42538,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Applies the slide's policy now; true when the voice waits for a clip (nothing else advances meanwhile). */
     shareSound() {
       const policy = this.policyOf(this.scene), clips = this.clipsOf(this.scene);
-      const speaking = !!this.audio && !this.paused && !this.finished && !this.audioDone && !this.waiting;
+      const speaking = (!!this.audio || (!!this.tts && !this.ttsDone)) && !this.paused && !this.finished && !this.audioDone && !this.waiting;
       if (policy === 'duck' && speaking) {
         clips.forEach(media => {
           if (!this.ducked.has(media)) this.ducked.set(media, media.volume);
@@ -42427,6 +42590,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paused = !this.paused;
       this.lastTick = performance.now();
       if (this.paused) this.restoreClips();
+      if (this.tts && !this.ttsDone) { if (this.paused) speech.stop(); else this.speakFrom(this.ttsAt); }   // (a voice cannot pause everywhere: the sentence starts again)
       if (this.audio) {
         if (this.paused) this.audio.pause();
         else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
@@ -42504,7 +42668,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
-      if ((event.key === 'c' || event.key === 'C') && this.cues.length) { event.preventDefault(); this.captionsHidden = !this.captionsHidden; return true; }
+      if ((event.key === 'c' || event.key === 'C') && (this.cues.length || this.tts)) { event.preventDefault(); this.captionsHidden = !this.captionsHidden; if (this.tts) this.display(this.captionsHidden ? '' : (this.tts[this.ttsAt] || {}).text || ''); return true; }
       return false;
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
@@ -43061,7 +43225,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const plan = narratedPlay.planOf(scene, length);
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
-      const baked = scene.getAttribute('data-transcript');
+      const baked = scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines)
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
         : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
@@ -44616,6 +44780,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<label class="rv-field rv-caplang-field" hidden><span data-ui="readview.captionLanguage"></span> <select class="rv-caplang"></select></label>' +
             '<button type="button" class="rv-mark" aria-pressed="false"></button>' +
             '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
+            '<button type="button" class="rv-read" aria-pressed="false" data-ui="speech.readAloud"' + (speech.supported() ? '' : ' hidden') + '></button>' +
           '</div>' +
           '<p class="rv-state" role="status"></p>' +
           '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
@@ -44641,6 +44806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('.rv-bigger').addEventListener('click', () => this.resize(1));
       box.querySelector('.rv-mark').addEventListener('click', () => audienceNotebook.toggleBookmark());
       box.querySelector('.rv-notes').addEventListener('click', () => audienceNotebook.open(false));
+      box.querySelector('.rv-read').addEventListener('click', () => readAloud.togglePage(box.querySelector('.rv-page')));
       this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
       this.apply();
       this.update();
@@ -44743,6 +44909,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (reading.html.trim() ? reading.html : '<p class="rv-empty">' + escapeHtml(ui('readview.empty')) + '</p>') +
         (more ? '<p class="rv-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
       page.classList.toggle('is-new-slide', changed);
+      if (changed || html !== this.pageHtml) readAloud.stop();   // (another slide or other words: reading stops)
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
       this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
       if (changed) page.scrollTop = this.box.scrollTop = 0;   // (on a phone the whole view scrolls)
@@ -44810,7 +44977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       select.value = this.captionLangs.includes(this.captionOnly) ? this.captionOnly : '';
       this.box.querySelector('.rv-caplang-field').hidden = this.captionLangs.length < 2;
     },
-    /** The window's own keys: P pause or back to live, ← → (paused) one slide, + − text size, T colours, N notes, R bookmark. True when the key was used. */
+    /** The window's own keys: P pause or back to live, ← → (paused) one slide, + − text size, T colours, A read aloud, N notes, R bookmark. True when the key was used. */
     onKey(event) {
       if (!this.box || event.ctrlKey || event.altKey || event.metaKey) return false;
       if (event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"], .notebook')) return false;
@@ -44822,6 +44989,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (key === '+' || key === '=') this.resize(1);
       else if (key === '-' || key === '_') this.resize(-1);
       else if (key === 't' || key === 'T') this.cycleTheme();
+      else if (key === 'a' || key === 'A') { if (!event.repeat && speech.supported()) readAloud.togglePage(this.box.querySelector('.rv-page')); }
       else if (isKey(event, 'notebook')) { if (!event.repeat) audienceNotebook.open(true); }
       else if (isKey(event, 'bookmark')) { if (!event.repeat) audienceNotebook.toggleBookmark(); }
       else used = false;
@@ -44830,6 +44998,268 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Speech (the browser's voices: speechSynthesis) ----
+     Read aloud (Settings › Reading view, and the reading view's own button, key A) reads the words of the slide on screen, one
+     sentence at a time; the reading view marks the sentence being read, the slide shows it as a caption. It stops when the slide
+     changes. Voices differ per browser and system: a voice on this device works offline, an online one (Edge's natural voices)
+     needs the internet; the automatic choice takes a voice on this device first. The rate and a voice per language are kept in
+     this browser (CONFIG.storageKeys.speech), never in the file. A spoken narration (data-narration-tts, round 66) uses the same voices. */
+
+  /** The sentences of `text` as [{ text, start, end }] (offsets into `text`): split after . ! ? … and at line ends; a sentence longer than
+      `max` characters is split again after a comma, semicolon or colon, else at a space (some voices stop after about 15 seconds). */
+  function speechSentences(text, max = 220) {
+    const source = String(text || ''), pieces = [];
+    const push = (start, end) => {
+      while (start < end && /\s/.test(source[start])) start++;
+      while (end > start && /\s/.test(source[end - 1])) end--;
+      if (start >= end) return;
+      if (end - start <= max) { pieces.push({ text: source.slice(start, end), start, end }); return; }
+      const head = source.slice(start, start + max);
+      let cut = Math.max(head.lastIndexOf(', '), head.lastIndexOf('; '), head.lastIndexOf(': ')) + 1;
+      if (cut <= max / 3) cut = head.lastIndexOf(' ');
+      if (cut <= max / 3) cut = max;
+      push(start, start + cut);
+      push(start + cut, end);
+    };
+    let from = 0;
+    for (const match of source.matchAll(/[.!?…]+["'”’»)\]]*(?=\s|$)|\n/g)) {
+      push(from, match.index + match[0].length);
+      from = match.index + match[0].length;
+    }
+    push(from, source.length);
+    return pieces;
+  }
+  /** The voice for `lang` among [{ name, lang, localService, default }]: the one named `wanted` when it speaks that language; else a voice on
+      this device first, then one of the same region (nl-BE), then the browser's default; null when no voice speaks the language. */
+  function pickSpeechVoice(voices, lang, wanted) {
+    const base = captionBase(lang), full = String(lang || '').toLowerCase().replace('_', '-');
+    const fits = (voices || []).filter(voice => voice && captionBase(voice.lang) === base);
+    const named = wanted ? fits.find(voice => voice.name === wanted) : null;
+    if (named) return named;
+    const score = voice => (voice.localService ? 4 : 0) + (full.includes('-') && String(voice.lang).toLowerCase().replace('_', '-') === full ? 2 : 0) + (voice.default ? 1 : 0);
+    return fits.map((voice, at) => ({ voice, at, score: score(voice) })).sort((first, second) => second.score - first.score || first.at - second.at).map(item => item.voice)[0] || null;
+  }
+  /** A spoken narration (data-narration-tts: lines; "@2 " in front of a line that belongs to click step 2) as sentences [{ text, step }]:
+      `step` is the click step shown when the sentence starts. Without any mark the slide's `steps` click steps are spread over the sentences. */
+  function speechScript(text, steps) {
+    const lines = String(text || '').split('\n').map(line => { const found = /^\s*@(\d+)\s+([\s\S]*)$/.exec(line); return found ? { step: Number(found[1]), text: found[2] } : { step: null, text: line }; });
+    const marked = lines.some(line => line.step !== null), sentences = [];
+    let step = 0;
+    lines.forEach(line => {
+      if (line.step !== null) step = Math.max(step, Math.min(line.step, steps));
+      speechSentences(line.text).forEach(sentence => sentences.push({ text: sentence.text, step }));
+    });
+    if (!marked && steps > 0) sentences.forEach((sentence, at) => { sentence.step = Math.min(steps, Math.floor(at * (steps + 1) / sentences.length)); });
+    return sentences;
+  }
+  /** Speaker notes [{ text, step }] as the text of a spoken narration: one line each, "@2 " in front of a line of click step 2. */
+  function narrationFromNotes(items) {
+    return (items || []).map(item => ({ text: String(item.text || '').replace(/\s+/g, ' ').trim(), step: Number(item.step) || 0 })).filter(item => item.text)
+      .map(item => (item.step > 0 ? '@' + item.step + ' ' : '') + item.text).join('\n');
+  }
+
+  /** The browser's voices: the list, the viewer's rate and voice per language, and saying sentences one by one. */
+  const speech = {
+    KEY: CONFIG.storageKeys.speech,
+    RATES: [.75, .9, 1, 1.15, 1.3, 1.5],
+    token: 0,             // the speaking now (a new say or stop changes it: old events are ignored)
+    current: null,        // the sentence being said (held: Chrome may drop an utterance nobody holds, and its end never comes)
+
+    supported() { return typeof window.speechSynthesis === 'object' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; },
+    voices() { try { return this.supported() ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } },
+    /** The voices once the browser has listed them (Chrome lists them a moment after the start). */
+    ready() {
+      if (!this.supported() || this.voices().length) return Promise.resolve(this.voices());
+      return new Promise(resolve => {
+        const done = () => { clearTimeout(timer); window.speechSynthesis.removeEventListener('voiceschanged', done); resolve(this.voices()); };
+        const timer = setTimeout(done, 2000);
+        window.speechSynthesis.addEventListener('voiceschanged', done);
+      });
+    },
+    prefs() { const saved = storage.read(this.KEY); return saved && typeof saved === 'object' ? saved : {}; },
+    rate() { const rate = Number(this.prefs().rate); return this.RATES.includes(rate) ? rate : 1; },
+    setRate(rate) { storage.write(this.KEY, Object.assign(this.prefs(), { rate })); },
+    /** The voice this viewer chose for a language ('' = automatic). */
+    chosen(lang) { const voices = this.prefs().voices || {}; return typeof voices[captionBase(lang)] === 'string' ? voices[captionBase(lang)] : ''; },
+    choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
+    voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang)); },
+    /** "Name · on this device" or "Name · online". */
+    label(voice) { return voice.name + ' · ' + ui(voice.localService ? 'speech.onDevice' : 'speech.online'); },
+    /** The voices of a language, on this device first. */
+    voicesOf(lang) { return this.voices().filter(voice => captionBase(voice.lang) === captionBase(lang)).sort((first, second) => Number(second.localService) - Number(first.localService)); },
+    /** A select of the voices of `lang`: Automatic first, then each voice (on this device or online); `value` is chosen when it is there. */
+    fillSelect(select, lang, value) {
+      const list = this.voicesOf(lang), auto = pickSpeechVoice(this.voices(), lang, '');
+      select.replaceChildren(new Option(ui('speech.voiceAuto', { name: auto ? auto.name : '–' }), ''), ...list.map(voice => new Option(this.label(voice), voice.name)));
+      select.value = list.some(voice => voice.name === value) ? value : '';
+    },
+    /** "2 voices on this device, 1 online (needs the internet)" for a language. */
+    summary(lang) {
+      const list = this.voicesOf(lang), local = list.filter(voice => voice.localService).length;
+      const name = LANGUAGE_NAMES[captionBase(lang)] || captionBase(lang);
+      return list.length ? ui('speech.voicesCount', { local, online: list.length - local, language: name }) : ui('speech.noVoice', { language: name });
+    },
+    /** Says `sentences` (texts) one after the other; returns its token. options: lang, voice (a name), rate, onSentence(index) when one
+        starts, onEnd(error) when all are said ('' ) or speaking failed ('not-allowed': the browser wants a click first). */
+    say(sentences, options) {
+      this.stop();
+      const token = ++this.token, lang = options.lang || 'en', voice = this.voiceFor(lang, options.voice), rate = options.rate || this.rate();
+      let at = 0;
+      const next = () => {
+        if (token !== this.token) return;
+        if (at >= sentences.length) { this.token++; this.current = null; if (options.onEnd) options.onEnd(''); return; }
+        const index = at, utterance = this.current = new SpeechSynthesisUtterance(sentences[index]);
+        if (voice) utterance.voice = voice;
+        utterance.lang = voice ? voice.lang : lang;
+        utterance.rate = rate;
+        utterance.onstart = () => { if (token === this.token && options.onSentence) options.onSentence(index); };
+        utterance.onend = () => { if (token === this.token && at === index) { at = index + 1; next(); } };
+        utterance.onerror = event => { if (token !== this.token) return; this.token++; this.current = null; if (options.onEnd) options.onEnd(event.error || 'failed'); };
+        window.speechSynthesis.speak(utterance);
+      };
+      if (!this.supported() || !sentences.length) { this.token++; if (options.onEnd) options.onEnd(this.supported() ? '' : 'unsupported'); return token; }
+      try { window.speechSynthesis.resume(); } catch (e) { /* not paused */ }
+      next();
+      return token;
+    },
+    /** True while the speaking of `token` goes on. */
+    speaking(token) { return !!token && token === this.token; },
+    /** Stops any speaking. */
+    stop() {
+      this.token++;
+      this.current = null;
+      if (this.supported()) { try { window.speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ } }
+    },
+  };
+
+  /** Read aloud: the slide on screen (its words as the reading view reads them, the sentence as a caption) or the reading view's page (the sentence marked). */
+  const readAloud = {
+    BLOCKS: 'h2, h3, h4, h5, p, li, dt, dd, th, td, figcaption, caption, blockquote',
+    token: 0,
+    where: '',            // 'slide' or 'page' while reading
+    scene: null,          // the slide being read
+    sentences: [],        // [{ text, range, block }] (range: on the page, for the mark)
+    marked: null,         // the block of the sentence being read (page)
+
+    /** True while reading. */
+    on() { return !!this.where && speech.speaking(this.token); },
+    /** The language of the words on screen. */
+    lang() { return document.documentElement.lang || deckLanguages.originalCode || 'en'; },
+    /** At start-up: the Settings row (shown only when the browser can speak). */
+    init() {
+      const row = byId('speechRow');
+      if (!row) return;
+      if (!speech.supported()) return;
+      row.hidden = false;
+      const voice = byId('speechVoice'), rate = byId('speechRate');
+      speech.RATES.forEach(value => rate.appendChild(new Option(ui('speech.rateValue', { percent: Math.round(value * 100) }), String(value))));
+      rate.value = String(speech.rate());
+      rate.addEventListener('change', () => speech.setRate(Number(rate.value)));
+      voice.addEventListener('change', () => { speech.choose(this.lang(), voice.value); this.fill(); });
+      const fill = () => this.fill();
+      speech.ready().then(fill);
+      window.speechSynthesis.addEventListener('voiceschanged', fill);
+      byId('btnReadAloud').addEventListener('click', () => { settingsPanel.close(); this.toggleSlide(); });
+      byId('btnSpeechTest').addEventListener('click', () => { this.stop(); speech.say([shownTitle() || ui('speech.testSentence')], { lang: this.lang() }); });
+    },
+    /** The voice select and the note of Settings, for the language on screen. */
+    fill() {
+      const select = byId('speechVoice'), note = byId('speechVoicesNote');
+      if (!select) return;
+      speech.fillSelect(select, this.lang(), speech.chosen(this.lang()));
+      note.textContent = speech.summary(this.lang());
+    },
+
+    toggleSlide() { if (this.where === 'slide' && this.on()) this.stop(); else this.readSlide(); },
+    /** Reads the words of the slide on screen that the audience can see now. */
+    readSlide() {
+      const scene = currentScene();
+      if (!scene || !this.canSpeak()) return;
+      const reading = readingText.read(scene, true), box = document.createElement('div');
+      box.innerHTML = reading.html;
+      const texts = [reading.title].concat(this.blocksOf(box).map(block => block.textContent.replace(/\s+/g, ' ').trim()));
+      const sentences = texts.filter(Boolean).flatMap(text => speechSentences(text)).map(sentence => ({ text: sentence.text, range: null, block: null }));
+      this.scene = scene;
+      this.start('slide', sentences);
+    },
+    togglePage(page) { if (this.where === 'page' && this.on()) this.stop(); else this.readPage(page); },
+    /** Reads the reading view's page (its title and words, not the picture), marking the sentence being read. */
+    readPage(page) {
+      if (!page || !this.canSpeak()) return;
+      const blocks = this.blocksOf(page).filter(block => !block.closest('.rv-slide, .rv-count, .rv-more'));
+      this.start('page', blocks.flatMap(block => this.rangesOf(block)));
+    },
+    /** The innermost text blocks of `root`, in reading order. */
+    blocksOf(root) { return Array.from(root.querySelectorAll(this.BLOCKS)).filter(block => !block.querySelector(this.BLOCKS) && block.textContent.trim()); },
+    /** The sentences of one block with their place on the page (a Range over its text nodes). */
+    rangesOf(block) {
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), nodes = [];
+      let text = '';
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) { nodes.push({ node, start: text.length }); text += node.data; }
+      const place = offset => { let found = nodes[0]; nodes.forEach(item => { if (item.start <= offset) found = item; }); return [found.node, Math.min(offset - found.start, found.node.data.length)]; };
+      return speechSentences(text).map(sentence => {
+        const range = document.createRange();
+        range.setStart(...place(sentence.start));
+        range.setEnd(...place(sentence.end));
+        return { text: sentence.text, range, block };
+      });
+    },
+    /** False (with a message) when this browser has no voices. */
+    canSpeak() {
+      if (speech.supported()) return true;
+      showToast(ui('speech.unsupported'));
+      return false;
+    },
+    start(where, sentences) {
+      this.stop();
+      if (!sentences.length) { showToast(ui('speech.nothing')); return; }
+      this.where = where;
+      this.sentences = sentences;
+      this.token = speech.say(sentences.map(sentence => sentence.text), {
+        lang: this.lang(),
+        onSentence: at => this.mark(at),
+        onEnd: error => { this.finish(); if (error && error !== 'interrupted' && error !== 'canceled') showToast(ui(error === 'unsupported' ? 'speech.unsupported' : 'speech.failed')); },
+      });
+      this.paint();
+    },
+    /** The sentence `at` is being read: marked on the page, or shown as a caption under the slide. */
+    mark(at) {
+      const sentence = this.sentences[at];
+      if (!sentence) return;
+      if (this.where === 'slide') { mediaCaptions.setExtra(sentence.text); return; }
+      if (this.marked && this.marked !== sentence.block) this.marked.classList.remove('is-read-aloud');
+      this.marked = sentence.block;
+      sentence.block.classList.add('is-read-aloud');   // (a browser without highlights still shows the block being read)
+      if (window.CSS && CSS.highlights && typeof window.Highlight === 'function') CSS.highlights.set('read-aloud', new Highlight(sentence.range));
+      sentence.block.scrollIntoView({ block: 'nearest' });
+    },
+    /** Reading ended or was stopped: the marks and caption go. */
+    finish() {
+      if (this.where === 'slide') mediaCaptions.setExtra('');
+      if (this.marked) this.marked.classList.remove('is-read-aloud');
+      if (window.CSS && CSS.highlights) CSS.highlights.delete('read-aloud');
+      this.marked = null;
+      this.where = '';
+      this.scene = null;
+      this.sentences = [];
+      this.paint();
+    },
+    stop() {
+      if (!this.where) return;
+      speech.stop();
+      this.finish();
+    },
+    /** The slide changed (goToSlide): reading the slide stops. */
+    onSlide() { if (this.where === 'slide' && currentScene() !== this.scene) this.stop(); },
+    /** The reading view's button says Read aloud or Stop reading. */
+    paint() {
+      const button = document.querySelector('.rv-read');
+      if (!button) return;
+      const reading = this.where === 'page';
+      button.textContent = ui(reading ? 'speech.stopReading' : 'speech.readAloud');
+      button.setAttribute('aria-pressed', String(reading));
+    },
+  };
   /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
   const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
     'h1 { font-size: 2.2rem; line-height: 1.15; letter-spacing: -.02em; } h2 { font-size: 1.25rem; margin: 0 0 .25rem; } ' +
@@ -52911,7 +53341,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
      slide names it in data-narration and its length in data-narration-length. While you record, Next click (or the Right arrow key)
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
-     kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy. */
+     kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy.
+     Spoken by the computer (round 66): words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
+     voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays. */
   const editorNarration = {
     ALLOWED: { 'audio/webm': 'audio/webm', 'audio/ogg': 'audio/ogg', 'audio/mp4': 'audio/mp4', 'audio/mpeg': 'audio/mpeg', 'audio/mp3': 'audio/mpeg', 'audio/wav': 'audio/wav', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav', 'audio/x-m4a': 'audio/x-m4a', 'audio/aac': 'audio/aac' },
     state: 'idle',        // 'idle', 'counting' (the 3-2-1 before the recording) or 'recording'
@@ -52934,6 +53366,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     history: [],          // the live waveform while recording: one loudness per 0.1 s
     peak: 0,              // the loudest moment since the last history entry
     peaks: {},            // the waveform of each narration sound by file name (read once)
+    ttsFor: '',           // the slide whose spoken words the text box holds (typed words stay while the window draws again)
+    ttsTest: 0,           // the speech token of Test while it speaks
 
     /** "12.4 s". */
     secondsText(seconds) { return ui('editor.narrationSeconds', { seconds: (Math.round(seconds * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); },
@@ -52970,7 +53404,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<h4>' + text('editor.narrationCaptions') + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
         '<div class="narr-media-box"><h4>' + text('editor.narrationMedia') + '</h4>' +
-        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div></div>';
+        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div>' +
+        '<div class="narr-tts"><h4>' + text('editor.ttsHeading') + '</h4><p class="editor-note">' + text('editor.ttsIntro') + '</p>' +
+        '<textarea class="text-field narr-tts-text" rows="4" spellcheck="true" aria-label="' + text('editor.ttsHeading') + '"></textarea>' +
+        '<label class="narr-tts-voice"><span>' + text('editor.ttsVoice') + '</span> <select data-narr-voice></select></label>' +
+        '<p class="editor-note narr-tts-state" role="status"></p>' +
+        '<div class="editor-buttons narr-buttons">' + button('tts-test', 'editor.ttsTest', 'play') + button('tts-save', 'editor.ttsSave', 'check') + button('tts-notes', 'editor.ttsFromNotes') + button('tts-all', 'editor.ttsAll') + button('tts-remove', 'editor.ttsRemove', 'trash') + '</div></div></div>';
       this.box = grid.querySelector('.narr');
       this.box.querySelector('.narr-mic').replaceWith(microphone.picker(true));   // the microphone to record with (shared with the captions)
       this.box.addEventListener('click', event => {
@@ -52982,6 +53421,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value);
         else if (event.target.matches('[data-narr-countin]')) this.countIn = event.target.checked;
       });
+      this.ttsFor = '';
+      speech.ready().then(() => { this.ttsFor = ''; this.draw(); });   // (the voices come a moment later)
       this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
       this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
@@ -53029,6 +53470,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
       policy.disabled = busy;
       box.querySelector('.narr-media-box').hidden = !hasClips;   // (a slide without clips has nothing to choose)
+      this.drawSpoken(scene, busy);
       if (name && !this.peaks[name]) {   // (the waveform of the sound is read once)
         this.peaks[name] = [];
         soundPeaks(editor.modelAssets()[name], 160).then(peaks => { this.peaks[name] = peaks; this.paintWave(); });
@@ -53085,6 +53527,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = editor.modelScenes(), target = this.state === 'idle' && slides[slides.indexOf(this.sceneNow()) + step];
       if (!target) return;
       this.stopPlayer();
+      if (speech.speaking(this.ttsTest)) speech.stop();
       this.name = target.getAttribute('data-name');
       this.note = '';
       editor.select(target);
@@ -53102,11 +53545,97 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'import') this.importFile();
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
+      else if (what === 'tts-test') this.testSpoken();
+      else if (what === 'tts-save') this.saveSpoken(this.box.querySelector('.narr-tts-text').value);
+      else if (what === 'tts-notes') this.spokenFromNotes();
+      else if (what === 'tts-all') this.spokenForAll();
+      else if (what === 'tts-remove') this.saveSpoken('');
+    },
+
+    /* ---- Spoken by the computer (data-narration-tts) ---- */
+    /** The language the slides are written in (the voices of that language). */
+    spokenLang() { return (editor.model.documentElement.getAttribute('lang') || deckLanguages.originalCode || 'en').toLowerCase(); },
+    /** The spoken part of the window: the words and voice of the slide (once per slide), the voices on this device, the buttons. */
+    drawSpoken(scene, busy) {
+      const box = this.box, area = box.querySelector('.narr-tts-text'), select = box.querySelector('[data-narr-voice]'), lang = this.spokenLang();
+      if (this.ttsFor !== this.name) {
+        this.ttsFor = this.name;
+        area.value = scene.getAttribute('data-narration-tts') || '';
+        speech.fillSelect(select, lang, scene.getAttribute('data-narration-voice') || '');
+      }
+      const can = speech.supported(), has = scene.hasAttribute('data-narration-tts'), testing = speech.speaking(this.ttsTest);
+      const notes = [speech.supported() ? speech.summary(lang) : ui('speech.unsupported')];
+      if (has && scene.hasAttribute('data-narration')) notes.push(ui('editor.ttsRecordedWins'));
+      box.querySelector('.narr-tts-state').textContent = notes.join(' ');
+      const test = box.querySelector('[data-narr="tts-test"]');
+      test.disabled = busy || !can;
+      test.querySelector('span').textContent = ui(testing ? 'editor.ttsStop' : 'editor.ttsTest');
+      box.querySelector('[data-narr="tts-remove"]').disabled = busy || !has;
+      ['tts-save', 'tts-notes', 'tts-all'].forEach(name => { box.querySelector('[data-narr="' + name + '"]').disabled = busy; });
+      select.disabled = busy || !can;
+    },
+    /** Test: the words in the box with the chosen voice (a second press stops). */
+    testSpoken() {
+      if (speech.speaking(this.ttsTest)) { speech.stop(); this.draw(); return; }
+      const box = this.box, words = speechScript(box.querySelector('.narr-tts-text').value, 0).map(sentence => sentence.text);
+      if (!words.length) { showToast(ui('editor.ttsEmpty')); return; }
+      this.stopPlayer();
+      this.ttsTest = speech.say(words, { lang: this.spokenLang(), voice: box.querySelector('[data-narr-voice]').value, onEnd: error => { if (error && error !== 'interrupted' && error !== 'canceled') showToast(ui('speech.failed')); this.draw(); } });
+      this.draw();
+    },
+    /** Keeps the words (and the chosen voice) on the slide; empty words remove the spoken narration. One undo step. */
+    saveSpoken(words) {
+      const text = String(words || '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
+      const voice = this.box ? this.box.querySelector('[data-narr-voice]').value : '';
+      const slide = this.sceneNow();
+      if (!slide || (!text && !slide.hasAttribute('data-narration-tts'))) return;
+      this.change(text ? 'editor.ttsHistorySave' : 'editor.ttsHistoryRemove', (assets, scene) => {
+        if (!text) { scene.removeAttribute('data-narration-tts'); scene.removeAttribute('data-narration-voice'); return; }
+        scene.setAttribute('data-narration-tts', text);
+        if (voice) scene.setAttribute('data-narration-voice', voice); else scene.removeAttribute('data-narration-voice');
+      });
+      this.ttsFor = '';
+      showToast(ui(text ? 'editor.ttsSaved' : 'editor.ttsRemoved'), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
+    },
+    /** The speaker notes of a slide as [{ text, step }]. */
+    notesOf(scene) {
+      const aside = scene.querySelector('aside.speaker-notes');
+      if (!aside) return [];
+      const items = Array.from(aside.querySelectorAll('p, li')).filter(item => !item.querySelector('p, li'));
+      return (items.length ? items : [aside]).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));
+    },
+    /** Make narration from notes (this slide): the notes become the words, kept at once. */
+    spokenFromNotes() {
+      const scene = this.sceneNow(), text = scene ? narrationFromNotes(this.notesOf(scene)) : '';
+      if (!text) { showToast(ui('editor.ttsNoNotes')); return; }
+      this.box.querySelector('.narr-tts-text').value = text;
+      this.saveSpoken(text);
+    },
+    /** Make narration from notes for every slide that has notes and no narration yet (recorded or spoken), with the chosen voice. One undo step. */
+    spokenForAll() {
+      const voice = this.box.querySelector('[data-narr-voice]').value;
+      editor.whenModelFree().then(free => {
+        if (!free) { showToast(ui('editor.narrationBusy')); return; }
+        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-tts') && narrationFromNotes(this.notesOf(scene)));
+        if (!slides.length) { showToast(ui('editor.ttsAllNone')); return; }
+        editor.nextLabel = ui('editor.ttsHistoryAll');
+        try {
+          editor.edit(() => slides.forEach(scene => {
+            scene.setAttribute('data-narration-tts', narrationFromNotes(this.notesOf(scene)));
+            if (voice) scene.setAttribute('data-narration-voice', voice);
+            editor.changedNodes.add(scene);
+          }));
+        } finally { editor.nextLabel = null; }
+        this.ttsFor = '';
+        this.draw();
+        showToast(ui('editor.ttsAllDone', { count: slides.length }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
+      });
     },
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
       if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
       if (this.state !== 'idle') { if (replaced || this.state === 'counting') this.discard(); else this.stop(); }
+      if (speech.speaking(this.ttsTest)) speech.stop();
       this.stopPlayer();
       this.box = null;
     },
@@ -53381,7 +53910,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet). */
-    hasAny() { return editor.modelScenes().some(scene => scene.hasAttribute('data-narration')); },
+    hasAny() { return editor.modelScenes().some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
     /** File › Save a narrated copy…: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
@@ -59009,6 +59538,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (select.dataset.slideField === 'transitionSpeed' || select.dataset.elementField === 'tableStyle') this.segments(select);   // (Slow, Normal, Fast: three buttons)
         else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
+      body.querySelectorAll('input[type="color"]').forEach(input => this.pipette(input));
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
@@ -59103,6 +59633,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chosen = select.value = button.dataset.value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
         row.querySelectorAll('.ctl-swatch').forEach(other => other.setAttribute('aria-pressed', String(other === button)));   // (a panel that is not drawn again: the picked one shows)
+      });
+    },
+    /** A colour field gets an eyedropper button after it (Chrome and Edge on a computer): a colour from anywhere on screen goes into the field as if picked there. */
+    pipette(input) {
+      if (!canPickScreenColour() || (input.nextElementSibling && input.nextElementSibling.classList.contains('ctl-pipette'))) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ctl-pipette';
+      button.title = ui('editor.eyedropper');
+      button.setAttribute('aria-label', ui('editor.eyedropper'));
+      button.disabled = input.disabled;
+      button.innerHTML = uiIcon('pipette');
+      input.after(button);
+      button.addEventListener('click', event => {
+        event.stopPropagation();   // (in a row of swatches: not a swatch)
+        pickScreenColour().then(hex => {
+          if (!hex || !input.isConnected) return;
+          input.value = hex;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
       });
     },
     /** A number or time field with a minus and a plus button (the input stays first in its label, so a click on the name focuses it, not a button).
@@ -76285,6 +76835,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     if (hasPresenterView()) hidDevices.start();   // Stream Deck and Logitech Spotlight over WebHID (section 12e; nothing without a device)
+    readAloud.init();              // Settings › Read aloud: voice and rate (round 66)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
     phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
     reopenEditorAfterSave();
