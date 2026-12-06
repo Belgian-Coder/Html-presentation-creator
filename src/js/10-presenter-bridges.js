@@ -3,7 +3,7 @@
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
-  function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too, round 34A)
+  function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */

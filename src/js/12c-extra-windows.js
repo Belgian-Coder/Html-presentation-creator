@@ -154,7 +154,7 @@
     sendState() {
       if (!this.alive().length) return;
       this.send({ source: MESSAGE_SOURCE, type: 'confidence', payload: this.payload() });
-      operatorDesk.check();   // (the cues are worked out again and the operator window hears every second, round 34B)
+      operatorDesk.check();   // (the cues are worked out again and the operator window hears every second)
       operatorDesk.broadcast();
     },
     /** Every second while a window is open: pings them, sends the state and draws the rows again; stops when none is left. */
@@ -231,7 +231,7 @@
         event.currentTarget.blur();
         this.of('confidence').forEach(item => this.closeWindow(item));
       });
-      panel.querySelector('.presenter-prompter-pause').addEventListener('click', event => { event.currentTarget.blur(); this.pausePrompter(); });   // the teleprompter's row (round 32B)
+      panel.querySelector('.presenter-prompter-pause').addEventListener('click', event => { event.currentTarget.blur(); this.pausePrompter(); });   // the teleprompter's row
       panel.querySelector('.presenter-prompter-close').addEventListener('click', event => {
         event.currentTarget.blur();
         this.of('prompter').forEach(item => this.closeWindow(item));
@@ -245,7 +245,7 @@
       if (!panel) return;
       connectHub.render();   // (the open marks of the Connect window, section 12e)
       this.renderPrompterRow();
-      broadcastOverlay.renderRow();   // (round 34B)
+      broadcastOverlay.renderRow();
       const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
       const reading = this.of('reading').length > 0;
       const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');

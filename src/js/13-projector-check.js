@@ -181,8 +181,8 @@
   /** A setting changed in the other window (or another tab with this file). */
   function handleStorageChange(event) {
     if (event.key) storage.forget(event.key);
-    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker (round 17B)
-    if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off (round 19A)
+    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker
+    if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();

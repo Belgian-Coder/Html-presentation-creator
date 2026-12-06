@@ -328,10 +328,10 @@
   };
 
   const presenterView = {
-    update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click, round 34B)
+    update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click)
     openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
-    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first (round 26B)
+    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     close: hidePresenterView,
@@ -341,12 +341,12 @@
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
     restore: () => { if (!sync.isAudience && !presenter.panel) buildPresenterPanel(); },   // after a reload of the presenting window: the view again, without opening a window
-    refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up (round 17B)
+    refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up
     printCuesFromAddress: address => cueSheet.fromAddress(address),
-    printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
+    printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
-    openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
+    openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check
     openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
     openConnect: from => connectHub.open(from),   // Settings and the editor: the Connect window (section 12e)
     techCheckIsOpen: () => techCheck.isOpen(),

@@ -233,8 +233,8 @@
     },
     renderBoothAndCaptions() {
       byId('boothSeconds').value = boothMode.settings().slideSeconds;
-      byId('narratedSection').hidden = !narratedPlay.hasAny();   // (Play narrated: only when a slide has a narration, round 24B)
-      deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language, round 25A)
+      byId('narratedSection').hidden = !narratedPlay.hasAny();   // (Play narrated: only when a slide has a narration)
+      deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language)
       byId('captionsLanguage').value = liveCaptions.language();
       byId('captionsOn').checked = liveCaptions.on;
       const pause = liveCaptions.pauseMs() / 1000;

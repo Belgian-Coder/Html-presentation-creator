@@ -11,7 +11,7 @@
     printFromAddress(location.hash);   // (read now: the first slide changes it)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
-    calmMotion.init();             // Settings › Calm motion (round 26B)
+    calmMotion.init();             // Settings › Calm motion
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
@@ -21,7 +21,7 @@
     themeLibrary.load();
     colorSettings.init();          // theme and saved colours first, so the first paint already uses them
     timePlan.load();
-    clicker.init();                // the keys of this browser's clicker set-up (round 17B)
+    clicker.init();                // the keys of this browser's clicker set-up
     settingsPanel.build();
     window.addEventListener('storage', handleStorageChange);
     setUpAutoHide();
@@ -39,7 +39,7 @@
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
-    mediaCaptions.start();         // captions of videos and sounds: shown or not in this browser (round 19A)
+    mediaCaptions.start();         // captions of videos and sounds: shown or not in this browser
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)
     if (sync.isAudience) setUpAudienceWindow();
@@ -58,13 +58,13 @@
     goToSlide(firstIndex, false, keptPlace || undefined);
     if (keptPlace) resumeKeptPlace(keptPlace);
     boothMode.setUp();             // ?booth=20 starts it at once
-    narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)
-    narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
-    reviewMode.start();            // a review copy: the comment bar (round 23B)
+    narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
+    narratedPlay.setUp();          // a narrated copy asks for its Start click
+    reviewMode.start();            // a review copy: the comment bar
     if (hasPresenterView()) hidDevices.start();   // Stream Deck and Logitech Spotlight over WebHID (section 12e; nothing without a device)
-    readAloud.init();              // Settings › Read aloud: voice and rate (round 66)
-    readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
-    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
+    readAloud.init();              // Settings › Read aloud: voice and rate
+    readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
+    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
     reopenEditorAfterSave();
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
     performance.mark('deck-ready');
@@ -75,8 +75,8 @@
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
-    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
-    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet, round 17B)
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
     }
   }

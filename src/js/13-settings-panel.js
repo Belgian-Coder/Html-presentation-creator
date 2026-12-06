@@ -79,9 +79,9 @@
       this.wireTheme();
       this.wireTimePlan();
       this.wireFiles();
-      clicker.setUp();   // Set up a clicker (round 17B)
+      clicker.setUp();   // Set up a clicker
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
-      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check (round 27B)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
@@ -123,16 +123,16 @@
         event.target.value = seconds;
       });
       byId('btnStartBooth').addEventListener('click', () => boothMode.start());
-      byId('btnStartNarrated').addEventListener('click', () => narratedPlay.toggle());   // (round 24B)
-      byId('slideLanguage').addEventListener('change', event => deckLanguages.choose(event.target.value));   // the language of the slides (section 4b; round 25A)
+      byId('btnStartNarrated').addEventListener('click', () => narratedPlay.toggle());
+      byId('slideLanguage').addEventListener('change', event => deckLanguages.choose(event.target.value));   // the language of the slides (section 4b)
       const languageSelect = byId('captionsLanguage');
       CONFIG.captions.languages.forEach(({ code, label }) => languageSelect.append(new Option(label, code)));
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('captionsPause').addEventListener('input', event => { liveCaptions.save({ pauseMs: Number(event.target.value) * 1000 }); this.renderBoothAndCaptions(); });
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
-      byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
-      byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));   // (round 169)
+      byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));
+      byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));
     },
 
     /** Wires the theme buttons: delete, save under a name, reset the colours (the tiles: buildThemePane). */
@@ -222,7 +222,7 @@
       onClick('btnPrintSlides', () => printFrom(false));
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
       if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
-      if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
+      if (hasPresenterView()) {   // the cue sheet: its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
         onClick('btnPrintCues', () => presenterView.printCues(cueOptions()));

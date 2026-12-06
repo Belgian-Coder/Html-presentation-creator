@@ -156,7 +156,7 @@
         case 'blank': case 'captions': return ui(detail ? 'log.on' : 'log.off');
         case 'timer': return ui(detail === 'pause' ? 'log.timerPause' : detail === 'reset' ? 'log.timerReset' : 'log.timerResume');
         case 'view': return detail === 'open' ? ui('log.viewOpen', { number: slideNumberText(state.currentIndex) }) : ui('log.viewClose');
-        case 'skip': case 'techcheck': return detail;   // (round 27B: the words are made where it happens)
+        case 'skip': case 'techcheck': return detail;   // (the words are made where it happens)
         default: return '';
       }
     },

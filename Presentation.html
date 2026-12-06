@@ -33498,14 +33498,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.accumulatedMs += Date.now() - this.startedAt;
         this.paused = true;
       }
-      logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log, round 23A)
+      logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log)
       this.render();
     },
     reset() {
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
-      logPresenterEvent('timer', 'reset');   // (the presenter view's log, round 23A)
-      putBackRunSkips();   // a new run: what was left out to win time comes back (round 27B)
+      logPresenterEvent('timer', 'reset');   // (the presenter view's log)
+      putBackRunSkips();   // a new run: what was left out to win time comes back
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
       this.render();
     },
@@ -33515,7 +33515,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paused = false;
       this.startedAt = Date.now();
       paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
-      logPresenterEvent('timer', 'resume');   // (the presenter view's log, round 23A)
+      logPresenterEvent('timer', 'resume');   // (the presenter view's log)
       this.render();
     },
     /** Pause button text and timer colour. */
@@ -33803,7 +33803,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!button) return;
       button.classList.toggle('is-on', this.rehearsing);
       button.setAttribute('aria-pressed', String(this.rehearsing));
-      const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal, round 33B)
+      const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal)
       if (voice) { voice.setAttribute('aria-pressed', String(rehearsalAudio.wanted())); voice.classList.toggle('is-recording', !!rehearsalAudio.current); }
       this.renderRec();
     },
@@ -33911,9 +33911,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = this.slideList(inEditor);
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
-      rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
+      rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn)
       if (runs.length) addNode(box, 'p', noteClass, ui('rehearse.note'));
-      this.renderSpeakers(box, slides, runs);   // (round 27B: the time per speaker)
+      this.renderSpeakers(box, slides, runs);   // (the time per speaker)
       if (!runs.length) { this.renderEmpty(box); this.renderOptions(box); return; }
       this.drawPicked(addNode(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
@@ -33923,7 +33923,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
       this.markPicked(box);
       const actions = addNode(box, 'div', 'rehearsal-actions');
-      if (inEditor) {   // (Settings has it in the Time card: Plan from, round 172)
+      if (inEditor) {   // (Settings has it in the Time card: Plan from)
         const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
         usePlan.type = 'button';
         usePlan.dataset.rehearsal = 'plan';
@@ -33948,7 +33948,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       checkbox.checked = this.recordAlways() === 'yes';
       checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
       addNode(always, 'span', '', ui('rehearse.always'));
-      const voiceLabel = addNode(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
+      const voiceLabel = addNode(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse
       const voiceBox = addNode(voiceLabel, 'input');
       voiceBox.type = 'checkbox';
       voiceBox.checked = rehearsalAudio.wanted();
@@ -33965,7 +33965,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const head = addNode(card, 'div', 'rehearsal-head');
       addNode(head, 'b', '', String(slide.number));
       addNode(head, 'span', '', slide.title).title = slide.title;
-      if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);   // (round 27B)
+      if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);
       const plan = formatMinutesSeconds(slide.planSeconds);
       addNode(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
       if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
@@ -33976,7 +33976,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const bar = (ms, classes, label, runAt) => {
         const row = addNode(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
         row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
-        if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
+        if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it)
         const track = addNode(row, 'span', 'rehearsal-track');
         addNode(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
         const time = addNode(row, 'em', '', formatMinutesSeconds(ms / 1000));
@@ -33994,7 +33994,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const last = timed.length ? timed[timed.length - 1].slide : null;
       if (last && Array.isArray(last.steps) && last.steps.length > 1) {
         const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
-        addNode(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (round 33B: its click times press to hear)
+        addNode(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (its click times press to hear)
       }
       // one line per slide: the click most often left before it finished, counted against the runs that reached that
       // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)
@@ -35109,7 +35109,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
-  function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too, round 34A)
+  function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
@@ -35303,7 +35303,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const version = talkRoutes.active ? talkRoutes.active.name : ui('route.fullTalk');
       const summary = [version, ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) })];
       if (start !== null) summary.push(ui('cuesheet.startEnd', { start: this.clockText(start), end: this.clockText(start + total) }));
-      const withSpeakers = rows.some(row => row.speaker);   // (round 27B: a summary line, only when a chapter has a speaker)
+      const withSpeakers = rows.some(row => row.speaker);   // (a summary line, only when a chapter has a speaker)
       const perSpeaker = new Map();
       rows.forEach(row => { if (row.speaker) perSpeaker.set(row.speaker, (perSpeaker.get(row.speaker) || 0) + row.seconds); });
       if (withSpeakers) summary.push(ui('cuesheet.speakers', { list: Array.from(perSpeaker, ([name, seconds]) => name + ' ' + formatMinutesSeconds(seconds)).join(', ') }));
@@ -35487,7 +35487,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const panel = presenter.panel;
     const index = state.currentIndex;
     const clicks = clicksLeft();
-    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live (round 40)
+    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && clicks <= 1;
@@ -35517,7 +35517,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
-    panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar, round 30B)
+    panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
     const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
     Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
     presenterMore.markBusy();
@@ -35526,19 +35526,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.classList.toggle('is-past', talkPosition(buttonIndex) < talkPosition(index) && !isBackupSlide(buttonIndex));   // (along the route when one is chosen)
     });
     updatePace(panel);
-    speakerPanel.render(panel);   // (round 27B)
-    operatorDesk.renderLight();   // (the production cue light, round 34B)
+    speakerPanel.render(panel);
+    operatorDesk.renderLight();   // (the production cue light)
     timeRecovery.render(panel);
     breakControl.render(panel);
-    audienceView.render(panel);   // (round 172)
+    audienceView.render(panel);
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();
     if (settingsPanel.isOpen()) settingsPanel.renderRealized();
     checkRow.render(panel);
-    phoneNav.render(panel);   // (Hold and the connection state beside the thumb buttons, round 32A)
+    phoneNav.render(panel);   // (Hold and the connection state beside the thumb buttons)
     qaPreview.render();   // the way back after Show to audience (section 11b)
-    presenterLog.render();   // (round 23A)
+    presenterLog.render();
   }
 
   /** The buttons of the presenter view's chapter list, one per slide ([] without the view). */
@@ -35660,124 +35660,137 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       audienceConnection.ping();
       updatePresenterView();
     }, CONFIG.presenter.refreshMs);
-    presenterLog.add('view', 'open');   // (round 23A)
-    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
+    presenterLog.add('view', 'open');
+    keepScreenAwake();   // the screen stays on while presenting, also on a phone
     fitStageToWindow();
     updatePresenterView();
   }
 
-  /** The presenter view's markup: the slide, the side column (timer, tools, More list, rows, next cue, notes), the phone buttons
-      and the four drawers. The texts come from the interface texts (data-ui, see section 4). */
+  /** The presenter view's markup: the slide, the side column, the big phone buttons and the four drawers.
+      The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
-    return (
-      '<div class="presenter-main">' + audienceView.html() + '</div>' +   // (what the audience sees, as a corner picture while it differs from this slide; round 172)
+    return '<div class="presenter-main">' + audienceView.html() + '</div>' +   // (what the audience sees, as a corner picture while it differs from this slide)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
-        '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
-          '<button type="button" class="presenter-rec" hidden data-ui-title="rehearse.recStop" data-ui-aria-label="rehearse.recStop"></button>' +   // "REC 0:12" while the voice is recorded (rehearsals.renderRec)
-          '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
-          '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
-        '<div class="presenter-pace"></div>' +
-        // Back, n / N, Next, Full screen and the timer's Start: the audience bar is hidden here, so its main buttons sit in a compact row (round 166)
-        '<div class="presenter-nav" role="group" data-ui-aria-label="controls.label">' +
-          '<button type="button" class="presenter-nav-back" data-ui-aria-label="controls.previous" data-ui-title="controls.previous">' + uiIcon('back') + '</button>' +
-          '<span class="presenter-nav-count"></span>' +
-          '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
-          (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
-          '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button>' +   // the timer's Start / Pause (here, so the tools stay one row)
-          '<button type="button" class="presenter-exit" data-ui="presenter.exitButton"></button>' +   // (its own button at the row's end: leaving is never hidden in a list)
+        presenterTopHtml() + presenterToolsHtml() + presenterRowsHtml() + presenterNotesHtml() +
+      '</aside>' + presenterPhoneNavHtml() + presenterDrawersHtml();
+  }
+
+  /** The top of the side column: the timer, the pace, Back / n of N / Next and the talk version. */
+  function presenterTopHtml() {
+    return (
+      '<div class="presenter-top"><span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span>' +
+        '<button type="button" class="presenter-rec" hidden data-ui-title="rehearse.recStop" data-ui-aria-label="rehearse.recStop"></button>' +   // "REC 0:12" while the voice is recorded (rehearsals.renderRec)
+        '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
+        '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
+      '<div class="presenter-pace"></div>' +
+      '<div class="presenter-nav" role="group" data-ui-aria-label="controls.label">' +
+        '<button type="button" class="presenter-nav-back" data-ui-aria-label="controls.previous" data-ui-title="controls.previous">' + uiIcon('back') + '</button>' +
+        '<span class="presenter-nav-count"></span>' +
+        '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
+        (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
+        '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button>' +   // the timer's Start / Pause (here, so the tools stay one row)
+        '<button type="button" class="presenter-exit" data-ui="presenter.exitButton"></button>' +   // (its own button at the row's end: leaving is never hidden in a list)
+      '</div>' +
+      '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>');   // the talk version presented (section 10 talkRoutes)
+  }
+
+  /** The tools row (what the talk needs stays in view) and its More list (setup, checks, White and Find). */
+  function presenterToolsHtml() {
+    return (
+      '<div class="presenter-tools">' +
+        '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen
+        '<button class="presenter-black" data-ui="presenter.blackButton" data-ui-title="presenter.blackTooltip" aria-pressed="false"></button>' +   // black screen, pen (White and Find are in More: the row stays one row)
+        '<button class="presenter-pen" data-ui="presenter.penButton" data-ui-title="presenter.penTooltip" aria-pressed="false"></button>' +
+        '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip" aria-pressed="false"></button>' +
+        '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip" aria-pressed="false"></button>' +
+        '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
+        '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
+          '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
+        '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
+        '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-hold-type" data-ui="hold.messageButton"></button>' +   // shows the hold message field, to type it before Hold
+          '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
+          '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
+          '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal
+          (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated
+          '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
+          '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log
+          '<button class="presenter-connect" data-ui="connect.button" data-ui-title="connect.tooltip"></button>' +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
+          '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
         '</div>' +
-        '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
-        // round 26B: what the talk needs stays in view (Hold audience, Black, Pen, Spotlight, Zoom); setup, checks, White and Find are behind More
-        '<div class="presenter-tools">' +
-          '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen (round 23A)
-          '<button class="presenter-black" data-ui="presenter.blackButton" data-ui-title="presenter.blackTooltip" aria-pressed="false"></button>' +   // black screen, pen (round 172; White and Find are in More: the row stays one row)
-          '<button class="presenter-pen" data-ui="presenter.penButton" data-ui-title="presenter.penTooltip" aria-pressed="false"></button>' +
-          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip" aria-pressed="false"></button>' +
-          '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip" aria-pressed="false"></button>' +
-          '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
-          '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
-            '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet, round 32A)
-          '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
-          '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
-            '<button class="presenter-hold-type" data-ui="hold.messageButton"></button>' +   // shows the hold message field, to type it before Hold
-            '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
-            '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
-            '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal (round 33B)
-            (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
-            '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
-            '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
-            '<button class="presenter-connect" data-ui="connect.button" data-ui-title="connect.tooltip"></button>' +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
-            '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
-          '</div>' +
+      '</div>');
+  }
+
+  /** The rows that open on demand: hold message, break, stage message, teleprompter, overlay, captions, and the cue light. */
+  function presenterRowsHtml() {
+    return (
+      '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></div>' +
+      breakControl.html() +   // the live break control
+      '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
+        '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
+        '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor)
+      '<div class="presenter-stage-row presenter-prompter-row" hidden><span class="presenter-prompter-label" data-ui="prompter.rowLabel"></span><button class="presenter-prompter-pause"></button><button class="presenter-prompter-close" data-ui="prompter.close"></button></div>' +   // the teleprompter's pause button
+      '<div class="presenter-stage-row presenter-overlay-row" hidden><span class="presenter-prompter-label" data-ui="overlay.rowLabel"></span><button class="presenter-overlay-show"></button>' +   // the broadcast overlay's row
+        '<select class="presenter-overlay-auto" data-ui-aria-label="overlay.autoLabel"><option value="chapter" data-ui="overlay.autoChapter"></option><option value="slide" data-ui="overlay.autoSlide"></option><option value="off" data-ui="overlay.autoOff"></option></select>' +
+        '<select class="presenter-overlay-seconds" data-ui-aria-label="overlay.secondsLabel"><option value="0" data-ui="overlay.secondsStay"></option>' + [4, 6, 8, 12, 20].map(seconds => '<option value="' + seconds + '">' + ui('overlay.seconds', { n: seconds }) + '</option>').join('') + '</select>' +
+        '<label class="presenter-overlay-captions-label"><input class="presenter-overlay-captions" type="checkbox"> <span data-ui="overlay.captions"></span></label><button class="presenter-overlay-close" data-ui="overlay.close"></button></div>' +
+      '<div class="presenter-stage-row presenter-captions-row" hidden><span class="presenter-prompter-label" data-ui="captions.rowLabel"></span><span class="presenter-captions-state" role="status"></span>' +
+        '<button class="presenter-captions-download" hidden></button><button class="presenter-captions-stop" data-ui="captions.stop"></button></div>' +   // the live captions' state (on this computer or through the internet, translations)
+      '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>');   // the production cue that needs attention (operatorDesk)
+  }
+
+  /** The next cue with its preview, the checks, speaker and recovery boxes, the event log and the notes. */
+  function presenterNotesHtml() {
+    return (
+      '<div class="presenter-next-row">' +
+        '<div class="presenter-next-text">' +
+          '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
+            '<span class="presenter-clicks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l14 10.5-6.2 1.1 3.7 7.4-2.7 1.3-3.7-7.5L5 19z"/></svg>' +
+            '<span class="presenter-clicks-count"></span></span></div>' +
+          '<div class="presenter-cue"></div>' +
         '</div>' +
-        '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></div>' +   // (round 23A)
-        breakControl.html() +   // the live break control (round 172)
-        '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
-          '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
-          '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
-        '<div class="presenter-stage-row presenter-prompter-row" hidden><span class="presenter-prompter-label" data-ui="prompter.rowLabel"></span><button class="presenter-prompter-pause"></button><button class="presenter-prompter-close" data-ui="prompter.close"></button></div>' +   // the teleprompter's pause button (round 32B)
-        '<div class="presenter-stage-row presenter-overlay-row" hidden><span class="presenter-prompter-label" data-ui="overlay.rowLabel"></span><button class="presenter-overlay-show"></button>' +   // the broadcast overlay's row (round 34B)
-          '<select class="presenter-overlay-auto" data-ui-aria-label="overlay.autoLabel"><option value="chapter" data-ui="overlay.autoChapter"></option><option value="slide" data-ui="overlay.autoSlide"></option><option value="off" data-ui="overlay.autoOff"></option></select>' +
-          '<select class="presenter-overlay-seconds" data-ui-aria-label="overlay.secondsLabel"><option value="0" data-ui="overlay.secondsStay"></option>' + [4, 6, 8, 12, 20].map(seconds => '<option value="' + seconds + '">' + ui('overlay.seconds', { n: seconds }) + '</option>').join('') + '</select>' +
-          '<label class="presenter-overlay-captions-label"><input class="presenter-overlay-captions" type="checkbox"> <span data-ui="overlay.captions"></span></label><button class="presenter-overlay-close" data-ui="overlay.close"></button></div>' +
-        '<div class="presenter-stage-row presenter-captions-row" hidden><span class="presenter-prompter-label" data-ui="captions.rowLabel"></span><span class="presenter-captions-state" role="status"></span>' +
-          '<button class="presenter-captions-download" hidden></button><button class="presenter-captions-stop" data-ui="captions.stop"></button></div>' +   // the live captions' state (round 39: on this computer or through the internet, translations)
-        '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>' +   // the production cue that needs attention (round 34B, operatorDesk)
-        '<div class="presenter-next-row">' +
-          '<div class="presenter-next-text">' +
-            '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
-              '<span class="presenter-clicks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l14 10.5-6.2 1.1 3.7 7.4-2.7 1.3-3.7-7.5L5 19z"/></svg>' +
-              '<span class="presenter-clicks-count"></span></span></div>' +
-            '<div class="presenter-cue"></div>' +
-          '</div>' +
-          '<div class="presenter-preview still-slide"></div>' +
-        '</div>' +
-        '<div class="presenter-checks" aria-live="polite"></div>' +   // (the audience status and the other checks sit under the next cue, round 26B)
-        '<div class="presenter-speaker" hidden></div>' +   // who speaks, who is next (round 27B, speakerPanel)
-        '<div class="presenter-recover" hidden></div>' +   // the time-recovery suggestion (round 27B, timeRecovery)
-        '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
-          '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
-          '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
-        '<div class="presenter-label presenter-notes-label"><span data-ui="presenter.notesLabel"></span>' +
-          '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
-          '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button>' +
-          '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes; round 32A)
-        '<div class="presenter-notes"></div>' +
-      '</aside>' +
-      // a phone or a portrait tablet: big Back and Next under the notes (round 30B; hidden on a wide screen, see CSS "Presenter view on a phone")
+        '<div class="presenter-preview still-slide"></div>' +
+      '</div>' +
+      '<div class="presenter-checks" aria-live="polite"></div>' +   // (the audience status and the other checks sit under the next cue)
+      '<div class="presenter-speaker" hidden></div>' +   // who speaks, who is next (speakerPanel)
+      '<div class="presenter-recover" hidden></div>' +   // the time-recovery suggestion (timeRecovery)
+      '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
+        '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
+        '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
+      '<div class="presenter-label presenter-notes-label"><span data-ui="presenter.notesLabel"></span>' +
+        '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
+        '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button>' +
+        '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes)
+      '<div class="presenter-notes"></div>');
+  }
+
+  /** Big Back and Next under the notes on a phone or a portrait tablet (hidden on a wide screen). */
+  function presenterPhoneNavHtml() {
+    return (
       '<div class="presenter-phone-nav" role="group" data-ui-aria-label="presenter.phoneNavLabel">' +
-        '<button type="button" class="presenter-phone-back" data-ui="controls.previous"></button>' +
-        '<span class="presenter-phone-mid">' +
-          '<button type="button" class="presenter-phone-hold" hidden aria-pressed="false"></button>' +   // (only while an audience output is connected, round 32A)
-          '<span class="presenter-phone-info"><span class="presenter-phone-count" aria-hidden="true"></span>' +
-          '<span class="presenter-phone-link" role="status" hidden><i aria-hidden="true"></i><span></span></span></span></span>' +
-        '<button type="button" class="presenter-phone-next" data-ui="controls.next"></button></div>' +
-      // right edge: Chapters (upper half) and Keys (lower half); left edge: Slides and Texts
-      '<nav class="presenter-drawer chapters-drawer" data-ui-aria-label="chapters.title">' +
-        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
-        '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="chapters.title"></div>' +
-        '<div class="presenter-label"><span data-ui="chapters.title"></span> <small data-ui="chapters.hint"></small></div>' +
-        '<div class="presenter-chapters"></div>' +
-      '</nav>' +
-      '<aside class="presenter-drawer keys-drawer" data-ui-aria-label="keys.title">' +
-        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
-        '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="keys.title"></div>' +
-        '<div class="presenter-label"><span data-ui="keys.title"></span> <small data-ui="keys.hint"></small></div>' +
-        '<div class="presenter-keys"></div>' +
-        '<div class="presenter-last-key"><span data-ui="keys.lastKey"></span> <kbd>–</kbd></div>' +
-      '</aside>' +
-      '<nav class="presenter-drawer is-left slides-drawer" data-ui-aria-label="slides.title">' +
-        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
-        '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="slides.title"></div>' +
-        '<div class="presenter-label"><span data-ui="slides.title"></span> <small data-ui="slides.hint"></small></div>' +
-        '<div class="slide-grid"></div>' +
-      '</nav>' +
-      '<aside class="presenter-drawer is-left texts-drawer" data-ui-aria-label="texts.title">' +
-        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
-        '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="texts.title"></div>' +
-        '<div class="texts-editor"></div>' +
-      '</aside>'
-    );
+      '<button type="button" class="presenter-phone-back" data-ui="controls.previous"></button>' +
+      '<span class="presenter-phone-mid">' +
+        '<button type="button" class="presenter-phone-hold" hidden aria-pressed="false"></button>' +   // (only while an audience output is connected)
+        '<span class="presenter-phone-info"><span class="presenter-phone-count" aria-hidden="true"></span>' +
+        '<span class="presenter-phone-link" role="status" hidden><i aria-hidden="true"></i><span></span></span></span></span>' +
+      '<button type="button" class="presenter-phone-next" data-ui="controls.next"></button></div>');
+  }
+
+  /** One drawer: its close button (a phone), its edge tab and `inner`. */
+  function presenterDrawerHtml(tag, kind, key, inner) {
+    return '<' + tag + ' class="presenter-drawer ' + kind + '" data-ui-aria-label="' + key + '">' +
+      '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
+      '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="' + key + '"></div>' + inner + '</' + tag + '>';
+  }
+
+  /** The four drawers: Chapters and Keys on the right edge, Slides and Texts on the left. */
+  function presenterDrawersHtml() {
+    const label = name => '<div class="presenter-label"><span data-ui="' + name + '.title"></span> <small data-ui="' + name + '.hint"></small></div>';
+    return presenterDrawerHtml('nav', 'chapters-drawer', 'chapters.title', label('chapters') + '<div class="presenter-chapters"></div>') +
+      presenterDrawerHtml('aside', 'keys-drawer', 'keys.title', label('keys') + '<div class="presenter-keys"></div>' +
+        '<div class="presenter-last-key"><span data-ui="keys.lastKey"></span> <kbd>–</kbd></div>') +
+      presenterDrawerHtml('nav', 'is-left slides-drawer', 'slides.title', label('slides') + '<div class="slide-grid"></div>') +
+      presenterDrawerHtml('aside', 'is-left texts-drawer', 'texts.title', '<div class="texts-editor"></div>');
   }
 
   /** Fills the presenter view's chapter list: a button per slide (backup slides under their own heading), arrow keys along it. */
@@ -35826,22 +35839,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearsals.onTimerReset(() => presenterTimer.reset());   // (a run being recorded is kept; a new one starts)
     });
     onToolClick('.presenter-rehearse', () => rehearsals.toggle());
-    onToolClick('.presenter-rehearse-voice', () => rehearsalAudio.toggleWanted());   // (round 33B)
+    onToolClick('.presenter-rehearse-voice', () => rehearsalAudio.toggleWanted());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
-    onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen (round 23A)
-    onToolClick('.presenter-phone-hold', () => audienceHold.toggle());   // the same, beside the thumb buttons (round 32A)
-    onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());   // (round 32A)
-    if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
-    onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
+    onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen
+    onToolClick('.presenter-phone-hold', () => audienceHold.toggle());   // the same, beside the thumb buttons
+    onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());
+    if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated
+    onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log
     onToolClick('.presenter-connect', () => connectHub.open(panel.querySelector('.presenter-more')));   // (closing it gives the keyboard back to More)   // the Connect window (section 12e)
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
-    timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
+    timeRecovery.setUp(panel);   // the suggestion's buttons
     audienceHold.setUp(panel);
-    extraWindows.setUpPanel(panel);   // the message to the speaker (round 28A)
-    broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
-    captionControls.setUpPanel(panel);   // the live captions' row (round 39)
+    extraWindows.setUpPanel(panel);   // the message to the speaker
+    broadcastOverlay.setUpPanel(panel);   // the overlay's row
+    captionControls.setUpPanel(panel);   // the live captions' row
     presenterLog.setUp(panel);
     breakControl.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
@@ -35856,7 +35869,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     phoneNav.setUp(panel);
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
-    // Back, Next and Full screen of the compact row and the phone layout (round 30B; they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
+    // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
     const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); action(); }));
     onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
     onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
@@ -35944,7 +35957,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */
   function hidePresenterView() {
     if (!presenter.panel) return;
-    presenterLog.add('view', 'close');   // (round 23A)
+    presenterLog.add('view', 'close');
     if (audienceHold.on) audienceHold.set(false);   // (the audience is never left on a hold screen the presenter can no longer see)
     if (isBlank()) setBlank(false);   // (nor on a black screen)
     if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
@@ -36292,10 +36305,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   const presenterView = {
-    update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click, round 34B)
+    update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click)
     openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
-    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first (round 26B)
+    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     close: hidePresenterView,
@@ -36305,12 +36318,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
     restore: () => { if (!sync.isAudience && !presenter.panel) buildPresenterPanel(); },   // after a reload of the presenting window: the view again, without opening a window
-    refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up (round 17B)
+    refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up
     printCuesFromAddress: address => cueSheet.fromAddress(address),
-    printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
+    printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
-    openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
+    openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check
     openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
     openConnect: from => connectHub.open(from),   // Settings and the editor: the Connect window (section 12e)
     techCheckIsOpen: () => techCheck.isOpen(),
@@ -36893,7 +36906,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onAnswer(payload) {
       this.lastAnswerAt = performance.now();
       this.answer = payload;
-      audienceHold.onAnswer(payload);   // (round 23A)
+      audienceHold.onAnswer(payload);
       // the same slide, click and black screen as here (an older audience window sends no click or black screen)
       const same = payload.held === true || (payload.slideIndex === state.currentIndex && (typeof payload.step !== 'number' || payload.step === state.step) &&
         (typeof payload.blank !== 'boolean' || payload.blank === isBlank()) && !payload.waiting);   // (a held audience window waits on its slide on purpose)
@@ -37539,7 +37552,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'blank': case 'captions': return ui(detail ? 'log.on' : 'log.off');
         case 'timer': return ui(detail === 'pause' ? 'log.timerPause' : detail === 'reset' ? 'log.timerReset' : 'log.timerResume');
         case 'view': return detail === 'open' ? ui('log.viewOpen', { number: slideNumberText(state.currentIndex) }) : ui('log.viewClose');
-        case 'skip': case 'techcheck': return detail;   // (round 27B: the words are made where it happens)
+        case 'skip': case 'techcheck': return detail;   // (the words are made where it happens)
         default: return '';
       }
     },
@@ -37781,7 +37794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     sendState() {
       if (!this.alive().length) return;
       this.send({ source: MESSAGE_SOURCE, type: 'confidence', payload: this.payload() });
-      operatorDesk.check();   // (the cues are worked out again and the operator window hears every second, round 34B)
+      operatorDesk.check();   // (the cues are worked out again and the operator window hears every second)
       operatorDesk.broadcast();
     },
     /** Every second while a window is open: pings them, sends the state and draws the rows again; stops when none is left. */
@@ -37858,7 +37871,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.currentTarget.blur();
         this.of('confidence').forEach(item => this.closeWindow(item));
       });
-      panel.querySelector('.presenter-prompter-pause').addEventListener('click', event => { event.currentTarget.blur(); this.pausePrompter(); });   // the teleprompter's row (round 32B)
+      panel.querySelector('.presenter-prompter-pause').addEventListener('click', event => { event.currentTarget.blur(); this.pausePrompter(); });   // the teleprompter's row
       panel.querySelector('.presenter-prompter-close').addEventListener('click', event => {
         event.currentTarget.blur();
         this.of('prompter').forEach(item => this.closeWindow(item));
@@ -37872,7 +37885,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!panel) return;
       connectHub.render();   // (the open marks of the Connect window, section 12e)
       this.renderPrompterRow();
-      broadcastOverlay.renderRow();   // (round 34B)
+      broadcastOverlay.renderRow();
       const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
       const reading = this.of('reading').length > 0;
       const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');
@@ -39377,11 +39390,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
   });
   Object.assign(WINDOW_KINDS.operator, {
-    receive: { cues: payload => operatorDesk.receive(payload) }, reply: { 'cue-ack': (item, payload) => operatorDesk.onAck(payload) },   // (the operator answered a stand by or a go, round 34B)
+    receive: { cues: payload => operatorDesk.receive(payload) }, reply: { 'cue-ack': (item, payload) => operatorDesk.onAck(payload) },   // (the operator answered a stand by or a go)
     state: item => operatorDesk.sendTo(item), setUp: () => operatorDesk.setUp(), key: event => operatorDesk.onKey(event),
   });
   Object.assign(WINDOW_KINDS.overlay, {
-    receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went, round 34B)
+    receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went)
     greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
     setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: (text, lines, lang, only) => broadcastOverlay.caption(text, lines, lang, only),
   });
@@ -42111,9 +42124,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.wireTheme();
       this.wireTimePlan();
       this.wireFiles();
-      clicker.setUp();   // Set up a clicker (round 17B)
+      clicker.setUp();   // Set up a clicker
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
-      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check (round 27B)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
@@ -42155,16 +42168,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.target.value = seconds;
       });
       byId('btnStartBooth').addEventListener('click', () => boothMode.start());
-      byId('btnStartNarrated').addEventListener('click', () => narratedPlay.toggle());   // (round 24B)
-      byId('slideLanguage').addEventListener('change', event => deckLanguages.choose(event.target.value));   // the language of the slides (section 4b; round 25A)
+      byId('btnStartNarrated').addEventListener('click', () => narratedPlay.toggle());
+      byId('slideLanguage').addEventListener('change', event => deckLanguages.choose(event.target.value));   // the language of the slides (section 4b)
       const languageSelect = byId('captionsLanguage');
       CONFIG.captions.languages.forEach(({ code, label }) => languageSelect.append(new Option(label, code)));
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('captionsPause').addEventListener('input', event => { liveCaptions.save({ pauseMs: Number(event.target.value) * 1000 }); this.renderBoothAndCaptions(); });
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
-      byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
-      byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));   // (round 169)
+      byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));
+      byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));
     },
 
     /** Wires the theme buttons: delete, save under a name, reset the colours (the tiles: buildThemePane). */
@@ -42254,7 +42267,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onClick('btnPrintSlides', () => printFrom(false));
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
       if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
-      if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
+      if (hasPresenterView()) {   // the cue sheet: its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
         onClick('btnPrintCues', () => presenterView.printCues(cueOptions()));
@@ -42573,8 +42586,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     renderBoothAndCaptions() {
       byId('boothSeconds').value = boothMode.settings().slideSeconds;
-      byId('narratedSection').hidden = !narratedPlay.hasAny();   // (Play narrated: only when a slide has a narration, round 24B)
-      deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language, round 25A)
+      byId('narratedSection').hidden = !narratedPlay.hasAny();   // (Play narrated: only when a slide has a narration)
+      deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language)
       byId('captionsLanguage').value = liveCaptions.language();
       byId('captionsOn').checked = liveCaptions.on;
       const pause = liveCaptions.pauseMs() / 1000;
@@ -42782,8 +42795,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A setting changed in the other window (or another tab with this file). */
   function handleStorageChange(event) {
     if (event.key) storage.forget(event.key);
-    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker (round 17B)
-    if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off (round 19A)
+    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker
+    if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
@@ -43912,7 +43925,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays, round 171)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -44252,7 +44265,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     barFill: null,
     startOverButton: null,
     startOverTimer: 0,
-    info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf; round 33B)
+    info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf)
     branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
     total: 0,              // the slides the bar counts: the talk's own, without extra help
 
@@ -45557,7 +45570,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     resend() { if (this.on && this.shown) this.show(this.shown); },
     /** Puts the text in the caption bar of this window (also called for a message from the other window). lines: [{ lang, text }] translations; only: '' or 'translated'. */
     display(text, hold, lines, lang, only) {
-      readingView.caption(text, hold, lines, lang, only);   // (the reading view shows them in big type, round 34A)
+      readingView.caption(text, hold, lines, lang, only);   // (the reading view shows them in big type)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
@@ -46083,7 +46096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         afterTag = node.tagName;
       });
       html = html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
-      const own = element.getAttribute('lang');   // a part in a language of its own says so (round 26B)
+      const own = element.getAttribute('lang');   // a part in a language of its own says so
       return own && html ? '<span lang="' + escapeHtml(own) + '">' + html + '</span>' : html;
     },
     /** A link to the web or an e-mail address (other addresses: only the words). */
@@ -78433,9 +78446,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Scales the 1600 x 900 stage to fit its container (the window, or the presenter's main area). */
   function fitStageToWindow() {
-    phoneView.check();   // (a phone held upright: the slide at the top, its words below, round 166)
+    phoneView.check();   // (a phone held upright: the slide at the top, its words below)
     const container = stage.parentElement;
-    const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room, round 32A)
+    const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room)
     const room = container === deck && deck.classList.contains('has-review-room') ? parseFloat(deck.style.getPropertyValue('--review-room')) || 0 : 0;   // (a review copy's comment window beside the slide)
     const height = container === deck ? window.innerHeight : container.clientHeight;
     stage.style.setProperty('--stage-scale', sharedStageScale || Math.min((width - room) / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
@@ -78868,7 +78881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     printFromAddress(location.hash);   // (read now: the first slide changes it)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
-    calmMotion.init();             // Settings › Calm motion (round 26B)
+    calmMotion.init();             // Settings › Calm motion
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
@@ -78878,7 +78891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     themeLibrary.load();
     colorSettings.init();          // theme and saved colours first, so the first paint already uses them
     timePlan.load();
-    clicker.init();                // the keys of this browser's clicker set-up (round 17B)
+    clicker.init();                // the keys of this browser's clicker set-up
     settingsPanel.build();
     window.addEventListener('storage', handleStorageChange);
     setUpAutoHide();
@@ -78896,7 +78909,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
-    mediaCaptions.start();         // captions of videos and sounds: shown or not in this browser (round 19A)
+    mediaCaptions.start();         // captions of videos and sounds: shown or not in this browser
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)
     if (sync.isAudience) setUpAudienceWindow();
@@ -78915,13 +78928,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     goToSlide(firstIndex, false, keptPlace || undefined);
     if (keptPlace) resumeKeptPlace(keptPlace);
     boothMode.setUp();             // ?booth=20 starts it at once
-    narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)
-    narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
-    reviewMode.start();            // a review copy: the comment bar (round 23B)
+    narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
+    narratedPlay.setUp();          // a narrated copy asks for its Start click
+    reviewMode.start();            // a review copy: the comment bar
     if (hasPresenterView()) hidDevices.start();   // Stream Deck and Logitech Spotlight over WebHID (section 12e; nothing without a device)
-    readAloud.init();              // Settings › Read aloud: voice and rate (round 66)
-    readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
-    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
+    readAloud.init();              // Settings › Read aloud: voice and rate
+    readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
+    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
     reopenEditorAfterSave();
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
     performance.mark('deck-ready');
@@ -78932,8 +78945,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
-    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
-    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet, round 17B)
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
     }
   }

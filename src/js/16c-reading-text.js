@@ -191,7 +191,7 @@
         afterTag = node.tagName;
       });
       html = html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
-      const own = element.getAttribute('lang');   // a part in a language of its own says so (round 26B)
+      const own = element.getAttribute('lang');   // a part in a language of its own says so
       return own && html ? '<span lang="' + escapeHtml(own) + '">' + html + '</span>' : html;
     },
     /** A link to the web or an e-mail address (other addresses: only the words). */

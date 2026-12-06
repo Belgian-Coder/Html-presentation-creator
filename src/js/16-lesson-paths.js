@@ -83,7 +83,7 @@
     barFill: null,
     startOverButton: null,
     startOverTimer: 0,
-    info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf; round 33B)
+    info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf)
     branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
     total: 0,              // the slides the bar counts: the talk's own, without extra help
 

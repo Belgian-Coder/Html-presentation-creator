@@ -98,7 +98,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-stills-print.js: slideNumberText, stillDeckBox, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, buildPrintPages
 - js/10-presenter-bridges.js: updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, holdAudience, applyAudienceHold, audienceIsHeld, holdForSnapshot, heldForResume, +21 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet, talkTimeText, nextPreviewCache, renderNextSlidePreview, notesView, plannedTimeLeftMs, +12 more
-- js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView
+- js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterTopHtml, presenterToolsHtml, presenterRowsHtml, presenterNotesHtml, presenterPhoneNavHtml, presenterDrawerHtml, presenterDrawersHtml, fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, +2 more
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-live.js: breakControl, audienceView
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, chapterDrawer, keysDrawer, KEY_HELP, showLastKey, keyListHtml, textsDrawer, slidesDrawer

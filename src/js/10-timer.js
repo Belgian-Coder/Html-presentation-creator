@@ -53,14 +53,14 @@
         this.accumulatedMs += Date.now() - this.startedAt;
         this.paused = true;
       }
-      logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log, round 23A)
+      logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log)
       this.render();
     },
     reset() {
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
-      logPresenterEvent('timer', 'reset');   // (the presenter view's log, round 23A)
-      putBackRunSkips();   // a new run: what was left out to win time comes back (round 27B)
+      logPresenterEvent('timer', 'reset');   // (the presenter view's log)
+      putBackRunSkips();   // a new run: what was left out to win time comes back
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
       this.render();
     },
@@ -70,7 +70,7 @@
       this.paused = false;
       this.startedAt = Date.now();
       paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
-      logPresenterEvent('timer', 'resume');   // (the presenter view's log, round 23A)
+      logPresenterEvent('timer', 'resume');   // (the presenter view's log)
       this.render();
     },
     /** Pause button text and timer colour. */

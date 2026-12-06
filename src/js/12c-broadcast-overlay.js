@@ -216,11 +216,11 @@
     state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
   });
   Object.assign(WINDOW_KINDS.operator, {
-    receive: { cues: payload => operatorDesk.receive(payload) }, reply: { 'cue-ack': (item, payload) => operatorDesk.onAck(payload) },   // (the operator answered a stand by or a go, round 34B)
+    receive: { cues: payload => operatorDesk.receive(payload) }, reply: { 'cue-ack': (item, payload) => operatorDesk.onAck(payload) },   // (the operator answered a stand by or a go)
     state: item => operatorDesk.sendTo(item), setUp: () => operatorDesk.setUp(), key: event => operatorDesk.onKey(event),
   });
   Object.assign(WINDOW_KINDS.overlay, {
-    receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went, round 34B)
+    receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went)
     greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
     setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: (text, lines, lang, only) => broadcastOverlay.caption(text, lines, lang, only),
   });

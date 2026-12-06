@@ -209,7 +209,7 @@
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays, round 171)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {

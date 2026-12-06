@@ -161,7 +161,7 @@
       if (!button) return;
       button.classList.toggle('is-on', this.rehearsing);
       button.setAttribute('aria-pressed', String(this.rehearsing));
-      const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal, round 33B)
+      const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal)
       if (voice) { voice.setAttribute('aria-pressed', String(rehearsalAudio.wanted())); voice.classList.toggle('is-recording', !!rehearsalAudio.current); }
       this.renderRec();
     },
@@ -269,9 +269,9 @@
       const slides = this.slideList(inEditor);
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
-      rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
+      rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn)
       if (runs.length) addNode(box, 'p', noteClass, ui('rehearse.note'));
-      this.renderSpeakers(box, slides, runs);   // (round 27B: the time per speaker)
+      this.renderSpeakers(box, slides, runs);   // (the time per speaker)
       if (!runs.length) { this.renderEmpty(box); this.renderOptions(box); return; }
       this.drawPicked(addNode(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
@@ -281,7 +281,7 @@
       slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
       this.markPicked(box);
       const actions = addNode(box, 'div', 'rehearsal-actions');
-      if (inEditor) {   // (Settings has it in the Time card: Plan from, round 172)
+      if (inEditor) {   // (Settings has it in the Time card: Plan from)
         const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
         usePlan.type = 'button';
         usePlan.dataset.rehearsal = 'plan';
@@ -306,7 +306,7 @@
       checkbox.checked = this.recordAlways() === 'yes';
       checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
       addNode(always, 'span', '', ui('rehearse.always'));
-      const voiceLabel = addNode(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
+      const voiceLabel = addNode(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse
       const voiceBox = addNode(voiceLabel, 'input');
       voiceBox.type = 'checkbox';
       voiceBox.checked = rehearsalAudio.wanted();
@@ -323,7 +323,7 @@
       const head = addNode(card, 'div', 'rehearsal-head');
       addNode(head, 'b', '', String(slide.number));
       addNode(head, 'span', '', slide.title).title = slide.title;
-      if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);   // (round 27B)
+      if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);
       const plan = formatMinutesSeconds(slide.planSeconds);
       addNode(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
       if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
@@ -334,7 +334,7 @@
       const bar = (ms, classes, label, runAt) => {
         const row = addNode(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
         row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
-        if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
+        if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it)
         const track = addNode(row, 'span', 'rehearsal-track');
         addNode(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
         const time = addNode(row, 'em', '', formatMinutesSeconds(ms / 1000));
@@ -352,7 +352,7 @@
       const last = timed.length ? timed[timed.length - 1].slide : null;
       if (last && Array.isArray(last.steps) && last.steps.length > 1) {
         const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
-        addNode(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (round 33B: its click times press to hear)
+        addNode(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (its click times press to hear)
       }
       // one line per slide: the click most often left before it finished, counted against the runs that reached that
       // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)

@@ -43,7 +43,7 @@
     onAnswer(payload) {
       this.lastAnswerAt = performance.now();
       this.answer = payload;
-      audienceHold.onAnswer(payload);   // (round 23A)
+      audienceHold.onAnswer(payload);
       // the same slide, click and black screen as here (an older audience window sends no click or black screen)
       const same = payload.held === true || (payload.slideIndex === state.currentIndex && (typeof payload.step !== 'number' || payload.step === state.step) &&
         (typeof payload.blank !== 'boolean' || payload.blank === isBlank()) && !payload.waiting);   // (a held audience window waits on its slide on purpose)

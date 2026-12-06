@@ -143,7 +143,7 @@
       const version = talkRoutes.active ? talkRoutes.active.name : ui('route.fullTalk');
       const summary = [version, ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) })];
       if (start !== null) summary.push(ui('cuesheet.startEnd', { start: this.clockText(start), end: this.clockText(start + total) }));
-      const withSpeakers = rows.some(row => row.speaker);   // (round 27B: a summary line, only when a chapter has a speaker)
+      const withSpeakers = rows.some(row => row.speaker);   // (a summary line, only when a chapter has a speaker)
       const perSpeaker = new Map();
       rows.forEach(row => { if (row.speaker) perSpeaker.set(row.speaker, (perSpeaker.get(row.speaker) || 0) + row.seconds); });
       if (withSpeakers) summary.push(ui('cuesheet.speakers', { list: Array.from(perSpeaker, ([name, seconds]) => name + ' ' + formatMinutesSeconds(seconds)).join(', ') }));
@@ -327,7 +327,7 @@
     const panel = presenter.panel;
     const index = state.currentIndex;
     const clicks = clicksLeft();
-    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live (round 40)
+    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && clicks <= 1;
@@ -357,7 +357,7 @@
       else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
     notesView.highlightStep(state.step);
-    panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar, round 30B)
+    panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
     const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
     Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
     presenterMore.markBusy();
@@ -366,19 +366,19 @@
       button.classList.toggle('is-past', talkPosition(buttonIndex) < talkPosition(index) && !isBackupSlide(buttonIndex));   // (along the route when one is chosen)
     });
     updatePace(panel);
-    speakerPanel.render(panel);   // (round 27B)
-    operatorDesk.renderLight();   // (the production cue light, round 34B)
+    speakerPanel.render(panel);
+    operatorDesk.renderLight();   // (the production cue light)
     timeRecovery.render(panel);
     breakControl.render(panel);
-    audienceView.render(panel);   // (round 172)
+    audienceView.render(panel);
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();
     if (settingsPanel.isOpen()) settingsPanel.renderRealized();
     checkRow.render(panel);
-    phoneNav.render(panel);   // (Hold and the connection state beside the thumb buttons, round 32A)
+    phoneNav.render(panel);   // (Hold and the connection state beside the thumb buttons)
     qaPreview.render();   // the way back after Show to audience (section 11b)
-    presenterLog.render();   // (round 23A)
+    presenterLog.render();
   }
 
   /** The buttons of the presenter view's chapter list, one per slide ([] without the view). */

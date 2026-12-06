@@ -226,7 +226,7 @@
     resend() { if (this.on && this.shown) this.show(this.shown); },
     /** Puts the text in the caption bar of this window (also called for a message from the other window). lines: [{ lang, text }] translations; only: '' or 'translated'. */
     display(text, hold, lines, lang, only) {
-      readingView.caption(text, hold, lines, lang, only);   // (the reading view shows them in big type, round 34A)
+      readingView.caption(text, hold, lines, lang, only);   // (the reading view shows them in big type)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
