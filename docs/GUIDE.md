@@ -800,6 +800,17 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 
 **Live captions** run on your computer when the browser can (see below). Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
 
+### What needs internet
+
+Everything works offline, except the options with a small globe mark. **Needs internet** means each use goes online. **Internet for the first download** means it goes online once, then works offline. While your computer is offline, a **Needs internet** mark turns red and its action says why it cannot run.
+
+- **Live captions** through the browser's speech service: Needs internet. Once the language is downloaded, they run offline (the mark goes away).
+- **Download of a caption language, a translation language or the on-device AI model** (every item of the AI menu): Internet for the first download.
+- **Read aloud with an online voice** (the voice list says *Needs internet*): offline, a voice on this device is used instead.
+- **Insert › Icon from the library › More icons online**: Needs internet.
+- **A web address on an element, and a QR code** (Element tab): Needs internet to open the page, for you or the audience.
+- **Phone as remote** needs no internet: the phone and the computer only need the same network.
+
 ### Live captions offline and translated
 
 **Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Reading and access › Speech* shows the state for the language you speak:

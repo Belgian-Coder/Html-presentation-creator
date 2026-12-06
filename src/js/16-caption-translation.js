@@ -1,5 +1,5 @@
 //@ Section 16: captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view).
-//@ uses: CONFIG, byId, ui, escapeHtml, showToast, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, mergeCaptionWords, captionStatusKey, microphone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions, 16-microphone)
+//@ uses: CONFIG, byId, ui, escapeHtml, showToast, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, mergeCaptionWords, captionStatusKey, captionNetKind, internetBadge, setInternetBadge, isOffline, microphone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions, 16-microphone)
 //@ where: shared
   /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
      The presenting window translates each finished caption line (and, at most every CONFIG.captions.translateInterimMs, the words
@@ -144,6 +144,7 @@
       download.textContent = label;
       download.disabled = liveCaptions.machine.local === 'downloading';
       byId('captionsOn').checked = liveCaptions.on;
+      setInternetBadge(byId('captionsOn').nextElementSibling.firstElementChild, captionNetKind(liveCaptions.machine));   // (on the words "Live captions")
       this.renderTargets();
     },
     /** The languages to translate to, each with its state; the ones that cannot be used now are hidden with a note. */
@@ -155,7 +156,7 @@
         reason.textContent = ui('captions.translate.unsupported');
         return;
       }
-      const chosen = captionTranslation.targets(), offline = navigator.onLine === false, hidden = [];
+      const chosen = captionTranslation.targets(), offline = isOffline(), hidden = [];
       const rows = captionTranslation.choices().map(code => {
         const item = captionTranslation.item(code), state = item.translator ? 'available' : item.state;
         if (!state) return '';
@@ -163,7 +164,7 @@
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
         const note = state === 'downloading' ? ui('captions.translate.downloading', { percent: item.progress || 0 }) : ui('captions.translate.' + state);
         return '<label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full || state === 'downloading' ? ' disabled' : '') + '>' +
-          '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + '</b><small>' + escapeHtml(note) + '</small></span></label>';
+          '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small>' + escapeHtml(note) + '</small></span></label>';
       }).join('');
       const list = byId('captionsTargets');
       if (list.innerHTML !== rows) list.innerHTML = rows;
@@ -193,6 +194,7 @@
       const state = row.querySelector('.presenter-captions-state');
       state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase()).join(', ') }) : '');
       state.dataset.mode = liveCaptions.machine.mode;
+      setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
       const download = row.querySelector('.presenter-captions-download'), label = this.downloadLabel();
       download.hidden = !label;
       download.textContent = label;

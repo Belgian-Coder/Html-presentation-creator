@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone)
+//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -472,7 +472,7 @@
         return [speech].concat(pairs);
       };
       let missing = parts().filter(part => part.state === 'downloadable');
-      if (missing.length) {
+      if (missing.length && !isOffline()) {   // (offline nothing can be downloaded: the result lists what is missing)
         const answer = await this.ask(ui('tech.offlineAsk', { list: missing.map(part => part.name).join(', ') }), [{ label: ui('tech.offlineDownload'), value: 'download' }, { label: ui('tech.offlineLater'), value: 'later' }]);
         if (answer === 'stop' || this.session !== id) return { status: 'skip', detail: '' };
         if (answer === 'download') { this.setResult('captionsOffline', 'run', ui('tech.offlineDownloading')); await Promise.all(missing.map(part => part.get())); await captionTranslation.check(); }

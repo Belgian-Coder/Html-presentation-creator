@@ -121,6 +121,11 @@
     if (state.mode === 'none') return 'captions.state.waiting';
     return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
   }
+  /** The Needs internet mark of the captions for a captionMode state: none on this computer, 'first' while a download would make them offline, else 'always'. */
+  function captionNetKind(state) {
+    if (state.mode === 'on-device' || state.local === 'available') return '';
+    return state.local === 'downloadable' || state.local === 'downloading' ? 'first' : 'always';
+  }
 
   /* ---- The microphone choice: pure helpers (tests/microphone.test.mjs; the microphone object is in 16-microphone.js) ---- */
   /** A label to compare microphones by: no "Default - " in front, no port number ("2- ") and no USB id ("(2e1a:0001)"), lower case. */

@@ -202,7 +202,7 @@
     /** The two small builders of the Element tab: a labelled field (editor.field) and an <option> marked selected when it is the current value. */
     panelBuilders() {
       return {
-        field: (label, input, note) => editor.field(label, input, note),
+        field: (label, input, note, internet) => editor.field(label, input, note, internet),
         option: (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>',
       };
     },
@@ -248,7 +248,7 @@
       } else if (kind === 'chart') {
         html += this.chartSectionHtml(element);
       } else if (kind === 'qr') {
-        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');
+        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">', '', 'always');
       } else if (kind === 'break') {
         const time = (element.closest('.break-timer') || element).querySelector('.break-time');
         if (time) html += '<h4 data-ui="editor.sectionBreak"></h4>' + field('editor.breakMinutes', '<input type="number" min="1" max="240" data-element-field="minutes" value="' + escapeHtml(time.getAttribute('data-minutes') || '10') + '">');
@@ -332,7 +332,7 @@
       if (!element.matches('.agenda-item')) {
         const goto = element.getAttribute('data-goto') || '';
         linkHtml = '<h5 class="editor-subhead" data-ui="editor.sectionLink"></h5>' + field('editor.linkSlide', '<select data-element-field="linkSlide">' + option('', ui('editor.linkNone'), goto) + (goto && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === goto) ? option(goto, ui('editor.linkMissing', { name: goto }), goto) : '') + editor.modelScenes().filter(scene => scene !== editor.selected).map(scene => option(scene.getAttribute('data-name'), scene.getAttribute('data-title') || scene.getAttribute('data-name'), goto)).join('') + '</select>') +
-          field('editor.linkUrl', '<input type="text" data-element-field="linkUrl" placeholder="https://…" value="' + escapeHtml(element.getAttribute('data-href') || '') + '">') +
+          field('editor.linkUrl', '<input type="text" data-element-field="linkUrl" placeholder="https://…" value="' + escapeHtml(element.getAttribute('data-href') || '') + '">', '', 'always') +
           (goto ? '<label class="editor-check"><input type="checkbox" data-element-field="linkBack"' + (element.hasAttribute('data-goto-back') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.linkBack')) + '</span></label>' : '');
       }
       return linkHtml;

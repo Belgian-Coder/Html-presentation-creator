@@ -47,6 +47,10 @@ test('voice: the chosen one when it speaks the language', () => {
   assert.equal(h.pickSpeechVoice(VOICES, 'nl', 'Zira').name, 'Frank');   // (an English voice is not chosen for Dutch)
   assert.equal(h.pickSpeechVoice(VOICES, 'nl', 'Gone').name, 'Frank');
 });
+test('voice: offline, an online voice is never chosen (also not the chosen one)', () => {
+  assert.equal(h.pickSpeechVoice(VOICES, 'nl', 'Online Nl', true).name, 'Frank');
+  assert.equal(h.pickSpeechVoice(VOICES, 'fr-BE', '', true), null);
+});
 
 test('spoken script: @N lines show their click step, later lines keep it', () => {
   const script = plain(h.speechScript('Intro words. Second.\n@1 First point.\nStill one.\n@3 Third point.', 2));

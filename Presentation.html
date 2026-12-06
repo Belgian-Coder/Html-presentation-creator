@@ -108,6 +108,11 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
+/* the Needs internet mark (internetBadge, js 03c): a small muted pill; an 'always' mark turns to the warning colour while offline */
+.net-badge { display: inline-flex; align-items: center; gap: .3em; margin-left: .5em; padding: .05em .55em; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 99px; font-size: .75em; font-weight: 500; line-height: 1.5; white-space: nowrap; vertical-align: .1em; opacity: .75; }
+.net-badge .ic { width: 1.1em; height: 1.1em; }
+.net-badge.is-compact { padding: .15em; border: 0; }
+.is-offline .net-badge[data-net="always"] { opacity: 1; color: var(--color-rose); border-color: currentColor; }
 
 /* faint grid behind everything (also behind the original in a side-by-side window, round 32A) */
 .deck::before, .split-pane.is-host::before {
@@ -11063,6 +11068,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.captionsUnsupported": "Live captions need Chrome or Edge.",
   "toast.captionsNoMicrophone": "Live captions stopped: the browser may not use the microphone. Allow it in the address bar, then switch captions on again.",
   "toast.captionsNoInternet": "Live captions paused: the speech recognition needs internet. They start again by themselves when it works.",
+  "net.always": "Needs internet",
+  "net.first": "Internet for the first download",
+  "net.alwaysTip": "Works only with an internet connection.",
+  "net.firstTip": "Needs internet once, to download it. After that it works offline.",
+  "net.offlineToast": "No internet connection: this needs the internet. Try again when you are online.",
   "settings.boothHeading": "Booth mode",
   "settings.boothNote": "The presentation plays by itself and starts again after the last slide, for a screen at a stand. Clicks inside a slide come every 4 s. Any key, click or touch stops it. Also: open the file with ?booth=20 at the end of the address.",
   "settings.boothSeconds": "Seconds per slide",
@@ -12918,7 +12928,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "speech.test": "Test the voice",
   "speech.voiceAuto": "Automatic ({name})",
   "speech.onDevice": "on this device",
-  "speech.online": "online (needs the internet)",
   "speech.voicesCount": "{language}: {local} voices on this device, {online} online. A voice on this device also works offline.",
   "speech.noVoice": "This browser has no voice for {language}. Add one in your system's speech settings.",
   "speech.testSentence": "This is how the voice sounds.",
@@ -15941,6 +15950,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.captionsUnsupported": "Live ondertitels vragen Chrome of Edge.",
 "toast.captionsNoMicrophone": "Live ondertitels gestopt: de browser mag de microfoon niet gebruiken. Sta het toe in de adresbalk en zet de ondertitels opnieuw aan.",
 "toast.captionsNoInternet": "Live ondertitels gepauzeerd: de spraakherkenning heeft internet nodig. Ze starten vanzelf opnieuw zodra het werkt.",
+"net.always": "Internet nodig",
+"net.first": "Internet voor de eerste download",
+"net.alwaysTip": "Werkt alleen met een internetverbinding.",
+"net.firstTip": "Heeft één keer internet nodig om te downloaden. Daarna werkt het offline.",
+"net.offlineToast": "Geen internetverbinding: dit heeft internet nodig. Probeer opnieuw zodra je online bent.",
 "settings.boothHeading": "Standmodus",
 "settings.boothNote": "De presentatie speelt vanzelf en begint opnieuw na de laatste dia, voor een scherm op een beursstand. Klikken binnen een dia komen om de 4 s. Elke toets, klik of aanraking stopt hem. Ook: open het bestand met ?booth=20 achter het adres.",
 "settings.boothSeconds": "Seconden per dia",
@@ -16138,7 +16152,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "speech.test": "Test de stem",
 "speech.voiceAuto": "Automatisch ({name})",
 "speech.onDevice": "op dit toestel",
-"speech.online": "online (internet nodig)",
 "speech.voicesCount": "{language}: {local} stemmen op dit toestel, {online} online. Een stem op dit toestel werkt ook offline.",
 "speech.noVoice": "Deze browser heeft geen stem voor {language}. Voeg er een toe in de spraakinstellingen van je systeem.",
 "speech.testSentence": "Zo klinkt de stem.",
@@ -17328,6 +17341,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.captionsUnsupported": "Les sous-titres en direct demandent Chrome ou Edge.",
 "toast.captionsNoMicrophone": "Sous-titres en direct arrêtés : le navigateur ne peut pas utiliser le micro. Autorisez-le dans la barre d’adresse, puis réactivez les sous-titres.",
 "toast.captionsNoInternet": "Sous-titres en direct en pause : la reconnaissance vocale a besoin d’internet. Ils reprennent d’eux-mêmes dès que cela fonctionne.",
+"net.always": "Internet requis",
+"net.first": "Internet pour le premier téléchargement",
+"net.alwaysTip": "Fonctionne uniquement avec une connexion Internet.",
+"net.firstTip": "Nécessite Internet une seule fois, pour le téléchargement. Ensuite, cela fonctionne hors ligne.",
+"net.offlineToast": "Pas de connexion Internet : cette action a besoin d’Internet. Réessayez lorsque vous êtes en ligne.",
 "settings.boothHeading": "Mode stand",
 "settings.boothNote": "La présentation défile toute seule et recommence après la dernière diapositive, pour un écran sur un stand. Les clics dans une diapositive viennent toutes les 4 s. Toute touche, tout clic ou toucher l’arrête. Aussi : ouvrez le fichier avec ?booth=20 à la fin de l’adresse.",
 "settings.boothSeconds": "Secondes par diapositive",
@@ -17525,7 +17543,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "speech.test": "Tester la voix",
 "speech.voiceAuto": "Automatique ({name})",
 "speech.onDevice": "sur cet appareil",
-"speech.online": "en ligne (Internet requis)",
 "speech.voicesCount": "{language} : {local} voix sur cet appareil, {online} en ligne. Une voix sur cet appareil fonctionne aussi hors ligne.",
 "speech.noVoice": "Ce navigateur n’a pas de voix pour {language}. Ajoutez-en une dans les réglages vocaux de votre système.",
 "speech.testSentence": "Voici comment sonne la voix.",
@@ -19674,6 +19691,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (fresh) fresh.focus();
     }, 60);
   }, true);
+
+  /* ---- Needs internet: ONE small mark for every option that goes online ('always': each use; 'first': only the first download).
+     Put data-internet="always|first" next to a data-ui on an element (applyInterfaceTexts adds the mark), or call internetBadge(kind).
+     While the browser is offline the page root has the class is-offline: 'always' marks turn to the warning colour (css/base.css). */
+  /** True when the browser says it has no connection now. */
+  function isOffline() { return navigator.onLine === false; }
+  /** The mark as HTML: a globe and "Needs internet" (or "Internet for the first download"), its explanation as tooltip; `compact`: the globe only. */
+  function internetBadge(kind, compact) {
+    if (kind !== 'always' && kind !== 'first') return '';
+    const words = ui('net.' + kind), tip = ui('net.' + kind + 'Tip');
+    return '<span class="net-badge' + (compact ? ' is-compact' : '') + '" data-net="' + kind + '" title="' + escapeHtml(tip) + '">' + uiIcon('globe') +
+      '<span' + (compact ? ' class="sr-only"' : '') + '>' + escapeHtml(words) + '</span><span class="sr-only">: ' + escapeHtml(tip) + '</span></span>';
+  }
+  /** Puts the mark of `kind` at the end of `element` (or takes it away when `kind` is empty). */
+  function setInternetBadge(element, kind) {
+    const old = element.querySelector(':scope > .net-badge');
+    if (old && old.dataset.net === kind) return;
+    if (old) old.remove();
+    if (kind) element.insertAdjacentHTML('beforeend', internetBadge(kind));
+  }
+  /** Before an action that needs the internet: while offline it says why it cannot run (a toast) and returns true. */
+  function stopWhenOffline() {
+    if (!isOffline()) return false;
+    showToast(ui('net.offlineToast'));
+    return true;
+  }
+  const markOffline = () => document.documentElement.classList.toggle('is-offline', isOffline());
+  window.addEventListener('online', markOffline);
+  window.addEventListener('offline', markOffline);
+  markOffline();
   /* ===========================================================================
      4. INTERFACE TEXTS
      Every text of the presenter view, the settings panel, the drawers and the
@@ -19783,6 +19830,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };
     container.querySelectorAll('[data-ui], [data-ui-title], [data-ui-aria-label], [data-ui-placeholder]').forEach(element => {
       if (element.dataset.ui) element.textContent = ui(element.dataset.ui);
+      if (element.dataset.internet) setInternetBadge(element, element.dataset.internet);   // the Needs internet mark (03c-interface)
       if (!element.closest('#stage, .scene')) markInterface(element);   // (the interface is English whatever language the slides show)
       Object.keys(attributes).forEach(name => {
         if (element.dataset[name]) element.setAttribute(attributes[name], ui(element.dataset[name]));
@@ -36082,7 +36130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return [speech].concat(pairs);
       };
       let missing = parts().filter(part => part.state === 'downloadable');
-      if (missing.length) {
+      if (missing.length && !isOffline()) {   // (offline nothing can be downloaded: the result lists what is missing)
         const answer = await this.ask(ui('tech.offlineAsk', { list: missing.map(part => part.name).join(', ') }), [{ label: ui('tech.offlineDownload'), value: 'download' }, { label: ui('tech.offlineLater'), value: 'later' }]);
         if (answer === 'stop' || this.session !== id) return { status: 'skip', detail: '' };
         if (answer === 'download') { this.setResult('captionsOffline', 'run', ui('tech.offlineDownloading')); await Promise.all(missing.map(part => part.get())); await captionTranslation.check(); }
@@ -43525,6 +43573,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (state.mode === 'none') return 'captions.state.waiting';
     return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
   }
+  /** The Needs internet mark of the captions for a captionMode state: none on this computer, 'first' while a download would make them offline, else 'always'. */
+  function captionNetKind(state) {
+    if (state.mode === 'on-device' || state.local === 'available') return '';
+    return state.local === 'downloadable' || state.local === 'downloading' ? 'first' : 'always';
+  }
 
   /* ---- The microphone choice: pure helpers (tests/microphone.test.mjs; the microphone object is in 16-microphone.js) ---- */
   /** A label to compare microphones by: no "Default - " in front, no port number ("2- ") and no USB id ("(2e1a:0001)"), lower case. */
@@ -43886,7 +43939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Downloads the language for use on this computer (after a click: the browser asks for one). */
     async install() {
       const Recognition = this.Recognition();
-      if (!this.canRunLocally() || typeof Recognition.install !== 'function') return false;
+      if (!this.canRunLocally() || typeof Recognition.install !== 'function' || stopWhenOffline()) return false;
       this.feed({ type: 'local', local: 'downloading' });
       let done = false;
       try { done = await Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { done = false; }
@@ -43935,7 +43988,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.checkedFor !== this.language()) await this.checkLocal();
       await this.takeMicrophone();
       if (!this.on) { this.dropMicrophone(); return; }
-      this.feed({ type: 'start', online: navigator.onLine !== false, local: this.machine.local });
+      this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
     stop() {
@@ -44182,6 +44235,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       download.textContent = label;
       download.disabled = liveCaptions.machine.local === 'downloading';
       byId('captionsOn').checked = liveCaptions.on;
+      setInternetBadge(byId('captionsOn').nextElementSibling.firstElementChild, captionNetKind(liveCaptions.machine));   // (on the words "Live captions")
       this.renderTargets();
     },
     /** The languages to translate to, each with its state; the ones that cannot be used now are hidden with a note. */
@@ -44193,7 +44247,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         reason.textContent = ui('captions.translate.unsupported');
         return;
       }
-      const chosen = captionTranslation.targets(), offline = navigator.onLine === false, hidden = [];
+      const chosen = captionTranslation.targets(), offline = isOffline(), hidden = [];
       const rows = captionTranslation.choices().map(code => {
         const item = captionTranslation.item(code), state = item.translator ? 'available' : item.state;
         if (!state) return '';
@@ -44201,7 +44255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
         const note = state === 'downloading' ? ui('captions.translate.downloading', { percent: item.progress || 0 }) : ui('captions.translate.' + state);
         return '<label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full || state === 'downloading' ? ' disabled' : '') + '>' +
-          '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + '</b><small>' + escapeHtml(note) + '</small></span></label>';
+          '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small>' + escapeHtml(note) + '</small></span></label>';
       }).join('');
       const list = byId('captionsTargets');
       if (list.innerHTML !== rows) list.innerHTML = rows;
@@ -44231,6 +44285,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const state = row.querySelector('.presenter-captions-state');
       state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase()).join(', ') }) : '');
       state.dataset.mode = liveCaptions.machine.mode;
+      setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
       const download = row.querySelector('.presenter-captions-download'), label = this.downloadLabel();
       download.hidden = !label;
       download.textContent = label;
@@ -45025,10 +45080,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return pieces;
   }
   /** The voice for `lang` among [{ name, lang, localService, default }]: the one named `wanted` when it speaks that language; else a voice on
-      this device first, then one of the same region (nl-BE), then the browser's default; null when no voice speaks the language. */
-  function pickSpeechVoice(voices, lang, wanted) {
+      this device first, then one of the same region (nl-BE), then the browser's default; null when no voice speaks the language.
+      `offline`: only voices on this device (an online voice cannot speak without the internet). */
+  function pickSpeechVoice(voices, lang, wanted, offline) {
     const base = captionBase(lang), full = String(lang || '').toLowerCase().replace('_', '-');
-    const fits = (voices || []).filter(voice => voice && captionBase(voice.lang) === base);
+    const fits = (voices || []).filter(voice => voice && captionBase(voice.lang) === base && (voice.localService || !offline));
     const named = wanted ? fits.find(voice => voice.name === wanted) : null;
     if (named) return named;
     const score = voice => (voice.localService ? 4 : 0) + (full.includes('-') && String(voice.lang).toLowerCase().replace('_', '-') === full ? 2 : 0) + (voice.default ? 1 : 0);
@@ -45077,9 +45133,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The voice this viewer chose for a language ('' = automatic). */
     chosen(lang) { const voices = this.prefs().voices || {}; return typeof voices[captionBase(lang)] === 'string' ? voices[captionBase(lang)] : ''; },
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
-    voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang)); },
-    /** "Name · on this device" or "Name · online". */
-    label(voice) { return voice.name + ' · ' + ui(voice.localService ? 'speech.onDevice' : 'speech.online'); },
+    voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
+    /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */
+    label(voice) { return voice.name + ' · ' + ui(voice.localService ? 'speech.onDevice' : 'net.always'); },
     /** The voices of a language, on this device first. */
     voicesOf(lang) { return this.voices().filter(voice => captionBase(voice.lang) === captionBase(lang)).sort((first, second) => Number(second.localService) - Number(first.localService)); },
     /** A select of the voices of `lang`: Automatic first, then each voice (on this device or online); `value` is chosen when it is there. */
@@ -49305,13 +49361,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const section = control && control.closest('.editor-section');
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
     },
-    /** A named field: its label, the control and an optional note that describes it. */
-    field(label, inputHtml, note) {
+    /** A named field: its label, the control, an optional note that describes it and an optional Needs internet mark ('always' or 'first'). */
+    field(label, inputHtml, note, internet) {
       const number = inputHtml.match(/<input type="number"[^>]*>/), scrubs = number && !/disabled|data-step-by/.test(number[0]);   // (a number's name can be dragged; a stepper's cannot)
-      if (!note) return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + '</label>';
+      const name = '<span>' + escapeHtml(ui(label)) + internetBadge(internet) + '</span>';
+      if (!note) return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '">' + name + inputHtml + '</label>';
       const id = 'fieldNote' + (this.noteCount = (this.noteCount || 0) + 1);   // the note describes the field (aria-describedby); it is left out of the field's name
       const described = /aria-describedby/.test(inputHtml) ? inputHtml : inputHtml.replace(/<(input|select|textarea)\b/, match => match + ' aria-describedby="' + id + '"');
-      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
+      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '">' + name + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
     },
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */
@@ -54342,6 +54399,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const global = this.globalOf(api);
       if (!global) throw new Error(ui('ai.missing'));
       const { onProgress, ...asked } = options;
+      if (isOffline() && (await this.available(api, asked)) !== 'available') throw new Error(ui('net.offlineToast'));   // (a first download needs the internet: say so)
       asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
         const share = event.total > 1 ? event.loaded / event.total : event.loaded;
         this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
@@ -54418,7 +54476,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         available: ui('ai.stateReady'), downloadable: ui('ai.stateDownload'), downloading: ui('ai.stateDownloading'), missing: ui('ai.stateMissing'),
         unavailable: ui('ai.stateUnavailable', { language: LANGUAGE_NAMES[language] || language }),
       }[state] || ui('ai.stateAsking');
-      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + '</span>' +
+      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + (state === 'downloadable' ? internetBadge('first') : '') + '</span>' +
         (state === 'downloadable' || state === 'downloading' ? '<button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui(state === 'downloading' ? 'ai.follow' : 'ai.download')) + '</button>' : '');
     },
     /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
@@ -57818,7 +57876,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The two small builders of the Element tab: a labelled field (editor.field) and an <option> marked selected when it is the current value. */
     panelBuilders() {
       return {
-        field: (label, input, note) => editor.field(label, input, note),
+        field: (label, input, note, internet) => editor.field(label, input, note, internet),
         option: (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>',
       };
     },
@@ -57864,7 +57922,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } else if (kind === 'chart') {
         html += this.chartSectionHtml(element);
       } else if (kind === 'qr') {
-        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');
+        html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">', '', 'always');
       } else if (kind === 'break') {
         const time = (element.closest('.break-timer') || element).querySelector('.break-time');
         if (time) html += '<h4 data-ui="editor.sectionBreak"></h4>' + field('editor.breakMinutes', '<input type="number" min="1" max="240" data-element-field="minutes" value="' + escapeHtml(time.getAttribute('data-minutes') || '10') + '">');
@@ -57948,7 +58006,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!element.matches('.agenda-item')) {
         const goto = element.getAttribute('data-goto') || '';
         linkHtml = '<h5 class="editor-subhead" data-ui="editor.sectionLink"></h5>' + field('editor.linkSlide', '<select data-element-field="linkSlide">' + option('', ui('editor.linkNone'), goto) + (goto && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === goto) ? option(goto, ui('editor.linkMissing', { name: goto }), goto) : '') + editor.modelScenes().filter(scene => scene !== editor.selected).map(scene => option(scene.getAttribute('data-name'), scene.getAttribute('data-title') || scene.getAttribute('data-name'), goto)).join('') + '</select>') +
-          field('editor.linkUrl', '<input type="text" data-element-field="linkUrl" placeholder="https://…" value="' + escapeHtml(element.getAttribute('data-href') || '') + '">') +
+          field('editor.linkUrl', '<input type="text" data-element-field="linkUrl" placeholder="https://…" value="' + escapeHtml(element.getAttribute('data-href') || '') + '">', '', 'always') +
           (goto ? '<label class="editor-check"><input type="checkbox" data-element-field="linkBack"' + (element.hasAttribute('data-goto-back') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.linkBack')) + '</span></label>' : '');
       }
       return linkHtml;
@@ -62273,7 +62331,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="icon-picker">' +
         '<div class="icon-picker-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.iconTabsLabel')) + '"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
-        '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + '</button></div>' +
+        '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + internetBadge('always') + '</button></div>' +
         '<div class="icon-pane" data-icon-pane="builtin"><div class="icon-picker-bar"><input type="search" data-icon-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
         '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
         '<div class="icon-pane" data-icon-pane="online" hidden><p class="editor-note is-tip icon-online-intro">' + escapeHtml(ui('editor.iconOnlineIntro')) + '</p>' +
@@ -62450,7 +62508,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         one request per icon set for the drawings of its icons (never one per icon). */
     async searchOnline(query) {
       const number = ++this.searchCount;
-      if (navigator.onLine === false) return { list: null };
+      if (isOffline()) return { list: null };
       const asked = async path => {
         const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
         try { return await fetch(this.API + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(timer); }
@@ -70423,6 +70481,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
     shortcuts: 'keyboard', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'star', 'tips-again': 'info',
   };
+  /** The commands that need the internet (a Needs internet mark in the menus, js 03c): id -> 'always' or 'first' (only the first download). */
+  const COMMAND_INTERNET = {};
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
     'menu.subCopy': 'copy', 'menu.subExport': 'download', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
@@ -70960,7 +71020,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const reason = this.blockedReason(needs);
       const state = this.checked(row);
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(COMMAND_INTERNET[row], true) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
@@ -71943,6 +72003,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
+  AI_COMMAND_IDS.concat(['ai-notes', 'ai-translate']).forEach(id => { COMMAND_INTERNET[id] = 'first'; });   // (the browser downloads its model once)
   Object.assign(COMMAND_WORDS, {
     'ai-shorter': 'ai artificial intelligence rewrite shorten shorter fewer words concise trim', 'ai-clearer': 'ai rewrite clearer simpler plain language easier readable',
     'ai-formal': 'ai rewrite formal professional tone polite business', 'ai-energetic': 'ai rewrite energetic engaging lively punchy exciting tone',

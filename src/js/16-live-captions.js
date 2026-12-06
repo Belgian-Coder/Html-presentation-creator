@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
+//@ uses: CONFIG, stage, storage, showToast, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -84,7 +84,7 @@
     /** Downloads the language for use on this computer (after a click: the browser asks for one). */
     async install() {
       const Recognition = this.Recognition();
-      if (!this.canRunLocally() || typeof Recognition.install !== 'function') return false;
+      if (!this.canRunLocally() || typeof Recognition.install !== 'function' || stopWhenOffline()) return false;
       this.feed({ type: 'local', local: 'downloading' });
       let done = false;
       try { done = await Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { done = false; }
@@ -133,7 +133,7 @@
       if (this.checkedFor !== this.language()) await this.checkLocal();
       await this.takeMicrophone();
       if (!this.on) { this.dropMicrophone(); return; }
-      this.feed({ type: 'start', online: navigator.onLine !== false, local: this.machine.local });
+      this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
     stop() {
