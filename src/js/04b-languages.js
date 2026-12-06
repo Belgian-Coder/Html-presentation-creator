@@ -138,7 +138,8 @@
     init() {
       const wanted = this.asked();
       const code = this.find(wanted);
-      if (wanted && !code && wanted.toLowerCase() !== this.originalCode && this.list().length) showToast(ui('lang.unknown', { code: wanted }));
+      const inAddress = /[?&]lang=/.test(location.search + location.hash);   // (asked in the address: said even when the deck has no other language)
+      if (wanted && !code && wanted.toLowerCase() !== this.originalCode && (this.list().length || inAddress)) showToast(ui('lang.unknown', { code: wanted }));
       this.code = code;
       if (!code) return;
       this.showIn(stage, code, true);

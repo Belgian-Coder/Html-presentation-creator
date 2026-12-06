@@ -8,7 +8,7 @@
      in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-copy-policy): no rule is copied here.
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
-    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs?, language?, more?, go? }
+    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
@@ -16,9 +16,9 @@
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
       ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
     { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
-    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
-    { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
-      ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true }],
+    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
+    { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.why')), fix: ['language-add', 'share.language.fix'], variants: [
+      ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
@@ -39,24 +39,27 @@
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
 
-    /** The window: the cards. */
+    /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send' });
       const grid = dialog.querySelector('.editor-template-grid');
+      const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
-        SHARE_CARDS.map((card, n) => this.cardHtml(card, n)).join('') + '</div></div>';
-      const cards = grid.querySelector('.share-cards');
-      cards.addEventListener('click', event => {
+        SHARE_CARDS.filter(card => !later.includes(card)).map((card, n) => this.cardHtml(card, n)).join('') + '</div>' +
+        (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>';
+      const box = grid.querySelector('.share-box');
+      box.addEventListener('click', event => {
         const button = event.target.closest('button');
         const element = button && button.closest('.share-card');
         if (!button || button.disabled || !element) return;
         const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card);
-        if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
+        if (button.dataset.fix) { editor.closeDialog(); editorCommands.runCommand(card.fix[0]); }
+        else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
         else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
         else if (button.dataset.go) this.run(card);
       });
-      cards.addEventListener('change', event => {
+      box.addEventListener('change', event => {
         const element = event.target.closest('.share-card');
         if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
       });
@@ -72,24 +75,28 @@
     },
     /** One card's markup. */
     cardHtml(card, n) {
-      const sel = this.selection(card), why = card.needs ? card.needs() : '', variants = this.variantsOf(card);
+      const sel = this.selection(card), variants = this.variantsOf(card);
       const choices = variants.length > 1 ? '<div class="share-choices" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
-      const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select' + (why ? ' disabled' : '') + '>' +
+      const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
       const more = card.more ? '<button type="button" data-more="1">' + escapeHtml(ui(card.more[1])) + '</button>' : '';
       const element = document.createElement('article');
-      element.className = 'share-card' + (why ? ' is-off' : '');
+      element.className = 'share-card';
       element.dataset.card = card.id;
       element.style.setProperty('--n', n);
       element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' +
-        '<div class="share-actions"><button type="button" class="is-primary" data-go="1"' + (why ? ' disabled' : '') + '>' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + (why ? '' : more) +
-        (why ? '<span class="share-why">' + escapeHtml(why) + '</span>' : '') + '</div>';
+        '<div class="share-actions"><button type="button" class="is-primary" data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
+    },
+    /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
+    laterHtml(card) {
+      return '<article class="share-card is-off" data-card="' + card.id + '"><span class="share-ic">' + uiIcon(card.icon) + '</span><div><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
+        '<p class="share-why">' + escapeHtml(card.needs()) + '</p></div>' + (card.fix ? '<button type="button" data-fix="1">' + escapeHtml(ui(card.fix[1])) + '</button>' : '') + '</article>';
     },
     /** Marks the chosen variant and writes what this copy holds and what stays private. */
     refresh(element, card) {

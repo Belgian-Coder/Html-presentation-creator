@@ -28,15 +28,16 @@
       this.onClose();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';
-      const draft = editor.dirty, title = editor.model && editor.model.title || '';
+      const title = editor.model && editor.model.title || '', saved = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-saved-at');
+      const own = editor.dirty ? 'draft' : saved ? 'continue' : 'example';   // (the third tile: unsaved changes, a file saved before, or the example as it came)
       layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
-        WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' && draft ? 'welcome.draftTitle' : key)) + '</b><small>' +
-          escapeHtml(id === 'continue' ? ui(draft ? 'welcome.draftHint' : 'welcome.continueHint', { title }) : ui('welcome.' + id + 'Hint')) + '</small></button>').join('') + '</div>' +
+        WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +
+          escapeHtml(ui('welcome.' + (id === 'continue' ? own : id) + 'Hint', { title })) + '</small></button>').join('') + '</div>' +
         '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
         this.end();
-        if (name === 'template') editor.openNewDialog();
+        if (name === 'template') editor.openNewDialog(true);
         else if (name === 'import') editor.importSlides();
         else if (name === 'tour') editorTour.start();
         else this.showCoach(0);
@@ -89,7 +90,9 @@
     /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window; its arrow points at the part's middle. */
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
-      Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      const edge = 3, ringLeft = Math.max(edge, box.left - area.left - 4), ringTop = Math.max(edge, box.top - area.top - 4);   // (a part at the window's edge: the ring stays inside, never cut off)
+      const ringRight = Math.min(area.width - edge, box.right - area.left + 4), ringBottom = Math.min(area.height - edge, box.bottom - area.top + 4);
+      Object.assign(ring.style, { left: ringLeft + 'px', top: ringTop + 'px', width: ringRight - ringLeft + 'px', height: ringBottom - ringTop + 'px' });
       const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
       bubble.style.width = dock && dock.contains(target) ? Math.min(290, dock.getBoundingClientRect().width - 16) + 'px' : '';
       if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)

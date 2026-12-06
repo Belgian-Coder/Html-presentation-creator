@@ -252,9 +252,6 @@
         tab.type = 'button';
         tab.setAttribute('role', 'tab');
         tab.dataset.tab = category;
-        const count = category === 'all' ? this.layoutCount() : buttons.filter(button => layoutFinder.inTab(button, category)).length;
-        tab.textContent = ui('editor.category.' + category) + ' ' + count;
-        tab.hidden = !count;   // (Favourites and Recent only when they have layouts)
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });
         segments.appendChild(tab);
       });
@@ -273,9 +270,9 @@
         this.templateCategory = category;
         layoutPreview.stop();
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
-        placeSegmentMark(segments);
         buttons.forEach(button => { button.hidden = category !== 'all' && !layoutFinder.inTab(button, category); });
-        layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches
+        layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches; the tabs' counts
+        placeSegmentMark(segments);   // (after the counts: a tab's width follows its number)
         buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)
         layoutFinder.arrange(grid, buttons);   // (in the order shown: Tab and the arrows agree) and one Tab stop
         tabs.drawPick();

@@ -447,11 +447,11 @@
         this.saveOne(code, viewOnly);
       });
     },
-    /** Writes the copy: the slides in `code` ('' the original), no other language, as a new file (with its own deck id). */
+    /** Writes the copy: the slides in `code` ('' the original), no other language, as a new file (with its own deck id); view only: also no presenter view or notes. */
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-' + (code || this.originalCode()) + '.html';
-      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true } : {})), viewOnly);
+      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true, withoutPresenter: true, withoutNotes: true } : {})), viewOnly);
     },
   };
 
