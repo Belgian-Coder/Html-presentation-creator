@@ -48,7 +48,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-phone-qa.css [presenter], 114 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-2.css [presenter], 363 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/hid-devices.css [presenter], 23 lines: Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID) and the laser dot of a Spotlight. Whole file is PRESENTER-ONLY
-- css/reading.css, 107 lines: Reading view and audience notebook styles
+- css/reading.css, 114 lines: Reading view and audience notebook styles
 - css/phone-view.css, 40 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
 - css/settings.css, 166 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 149 lines: Section 10: rehearsals, rehearsal voice, projector check
@@ -81,8 +81,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 271 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5147 lines, 309 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 2832 lines, 179 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 5149 lines, 309 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 2836 lines, 179 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -94,7 +94,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/03-helpers.js, 374 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 133 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 293 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys, the Needs internet mark)
-- js/04-texts.js, 131 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
+- js/04-texts.js, 134 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 135 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 410 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/05b-numbers.js, 89 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign, percentText)
@@ -158,7 +158,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12e-hid-devices.js [presenter], 291 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Devices, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
 - js/13-themes.js, 351 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 200 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
-- js/13-copy-policy.js, 197 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
+- js/13-copy-policy.js, 200 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
 - js/13-settings-panel.js, 471 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
 - js/13-projector-check.js, 200 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 88 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
@@ -172,10 +172,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-live-captions.js, 241 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
 - js/16-caption-translation.js, 203 lines: Section 16: captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view)
 - js/16b-custom-code.js, 126 lines: Section 16b: customCode (your own JavaScript through hooks)
-- js/16c-reading-text.js, 360 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
-- js/16c-reading-view.js, 294 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
+- js/16c-reading-text.js, 361 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
+- js/16c-reading-view.js, 299 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 266 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
-- js/16c-notebook.js, 219 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
+- js/16c-notebook.js, 221 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/16c-phone-view.js, 62 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar (round 166)
 - js/17-editor-storage.js [editor], 164 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 146 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts

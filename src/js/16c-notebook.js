@@ -15,8 +15,8 @@
     spotOpen: null,      // the slide and click the window's note field belongs to
     saveTimer: 0,
 
-    /** Only a viewer has it: a copy without the editor (not the window of a presenter), and the reading window. */
-    available() { return sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel); },
+    /** Only a viewer has it: a copy without the editor (not the window of a presenter, not a review copy: it has its comment bar), and the reading window. */
+    available() { return sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel && !deck.hasAttribute('data-review')); },
     /** True while the window is open. */
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** True when this browser keeps what is written (not blocked, not a private window that forgets it). */
@@ -185,10 +185,12 @@
     mdText(text) {
       return String(text).replace(/[\\`*_\[\]<>#~|&!]/g, '\\$&').replace(/^(\s*)([-+])(\s)/, '$1\\$2$3').replace(/^(\s*\d+)([.)])(\s)/, '$1\\$2$3');
     },
+    /** "Made on {date}. 3 items." (1 item: its own words). */
+    madeText(date, count) { return ui(count === 1 ? 'notebook.docMadeOne' : 'notebook.docMadeMany', { date, count }); },
     /** The notes as Markdown: the title, then each slide with its link and note. */
     markdown(list) {
       const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
-      const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: shownTitle() })), '', this.mdText(ui('notebook.docMade', { date, count: list.length })), ''];
+      const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: shownTitle() })), '', this.mdText(this.madeText(date, list.length)), ''];
       list.forEach(item => {
         lines.push('## ' + (item.marked ? '★ ' : '') + this.mdText(this.label(item).replace(/\s+/g, ' ')), '', '[' + this.mdText(ui('notebook.docLink')) + '](' + this.link(item).replace(/[()]/g, bracket => bracket === '(' ? '%28' : '%29') + ')', '');
         if (item.note.trim()) lines.push(...item.note.trim().split(/\r?\n/).map(line => '> ' + this.mdText(line)), '');
@@ -203,7 +205,7 @@
         (item.note.trim() ? '<blockquote>' + item.note.trim().split(/\r?\n/).map(line => escapeHtml(line)).join('<br>\n') + '</blockquote>\n' : '') + '</section>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +
         '<style>' + NOTEBOOK_PAGE_CSS + '</style>\n</head>\n<body>\n' +
-        '<h1>' + escapeHtml(title) + '</h1>\n<p>' + escapeHtml(ui('notebook.docMade', { date, count: list.length })) + '</p>\n' + body + '\n</body>\n</html>\n';
+        '<h1>' + escapeHtml(title) + '</h1>\n<p>' + escapeHtml(this.madeText(date, list.length)) + '</p>\n' + body + '\n</body>\n</html>\n';
     },
     /** Downloads the notes as Markdown ('md') or a web page ('html'). */
     download(kind) {

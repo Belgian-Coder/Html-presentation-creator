@@ -26,7 +26,14 @@
 .rv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rv-group { display: inline-flex; align-items: center; gap: 6px; }
 .rv-size { min-width: 4.6em; text-align: center; color: var(--rv-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
-.rv-field { display: inline-flex; align-items: center; gap: 6px; color: var(--rv-muted); font-size: .9rem; }
+.rv-field:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; color: var(--rv-muted); font-size: .9rem; }
+.rv-look { position: relative; }
+.rv-look > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font: .95rem/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; }
+.rv-look > summary::-webkit-details-marker { display: none; }
+.rv-look > summary::after { content: '▾'; font-size: .8em; color: var(--rv-muted); }
+.rv-look > summary:hover { border-color: var(--rv-link); }
+.rv-look > summary:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
+.rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .18); white-space: nowrap; }
 .rv-state { flex: 1 0 100%; margin: 0; font-size: .9rem; }
 /* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
 .rv-page .is-read-aloud { border-radius: 6px; background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }

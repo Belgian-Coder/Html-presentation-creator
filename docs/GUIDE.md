@@ -220,7 +220,7 @@ Every extra window follows the presenter, answers it every second and keeps its 
 
 ![The teleprompter](teleprompter.png)
 
-**Reading view.** *More › Connect… › Reading view…*, *Settings › Open the reading view*, or `?view=reading` (works in any copy). The current slide as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk. **Pause following** keeps a viewer on one slide (**Back to live** returns; **P** does the same). Text size (**+**, **−**), colours (**T**: light, dark, high contrast) and the pause are the viewer's own.
+**Reading view.** *More › Connect… › Reading view…*, *Settings › Open the reading view*, or `?view=reading` (works in any copy). The current slide as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk. **Pause following** keeps a viewer on one slide (**Back to live** returns; **P** does the same). Text size (**+**, **−**) and colours (**T**: light, dark, high contrast) are in the **Text and colours** menu; they and the pause are the viewer's own. Poll results stay out until their click.
 
 ![The reading view](reading-view.png)
 

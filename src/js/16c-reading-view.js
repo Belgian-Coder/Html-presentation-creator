@@ -52,7 +52,7 @@
     /** The reading window: its bar, its page and its captions; it reads the language, size and colours this viewer chose. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
-      stage.inert = true; stage.setAttribute('aria-hidden', 'true');   // (the live slide under the page: not read, not reached with Tab)
+      stage.inert = true;   // (the live slide under the page: not read, not reached with Tab; no aria-hidden, the reading skips that)
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
@@ -69,8 +69,10 @@
             '<button type="button" class="rv-live" data-ui="readview.live" hidden></button>' +
             '<button type="button" class="rv-previous" data-ui="readview.previous" hidden></button>' +
             '<button type="button" class="rv-next" data-ui="readview.next" hidden></button>' +
-            '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
-            '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
+            '<details class="rv-look"><summary data-ui="readview.look"></summary><div class="rv-look-menu">' +
+              '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
+              '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
+            '</div></details>' +
             '<label class="rv-field rv-caplang-field" hidden><span data-ui="readview.captionLanguage"></span> <select class="rv-caplang"></select></label>' +
             '<button type="button" class="rv-mark" aria-pressed="false"></button>' +
             '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
@@ -101,6 +103,9 @@
       box.querySelector('.rv-mark').addEventListener('click', () => audienceNotebook.toggleBookmark());
       box.querySelector('.rv-notes').addEventListener('click', () => audienceNotebook.open(false));
       box.querySelector('.rv-read').addEventListener('click', () => readAloud.togglePage(box.querySelector('.rv-page')));
+      const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
+      document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
+      look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
       this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
       this.apply();
       this.update();

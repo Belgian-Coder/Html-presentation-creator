@@ -1,5 +1,5 @@
 //@ Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block.
-//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, markInterface, setInternetBadge (from 03-helpers, 01-config, 02-state, 03c-interface)
+//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, scenes, markInterface, setInternetBadge (from 03-helpers, 01-config, 02-state, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      4. INTERFACE TEXTS
@@ -111,10 +111,13 @@
   /** applyInterfaceTexts in English, for a part of the editor. */
   function applyEditorTexts(container) { inEnglish(() => applyInterfaceTexts(container)); }
 
-  /** The presentation's title on a viewer's screen: the page title, or "Presentation" in the slides' language when the page has none of its own. */
+  /** The presentation's title on a viewer's screen: the page title, else the first slide's main heading, else "Presentation" in the slides' language. */
   function shownTitle() {
     const title = String(DEFAULT_TITLE || '').trim();
-    return !title || title === 'Presentation' ? ui('deck.untitled') : title;
+    if (title && title !== 'Presentation') return title;
+    const heading = scenes[0] && scenes[0].querySelector('h1');
+    const words = heading ? (heading.getAttribute('aria-label') || heading.textContent).replace(/\s+/g, ' ').trim() : '';
+    return words || ui('deck.untitled');
   }
 
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */

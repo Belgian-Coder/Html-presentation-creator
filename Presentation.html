@@ -4628,7 +4628,14 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rv-group { display: inline-flex; align-items: center; gap: 6px; }
 .rv-size { min-width: 4.6em; text-align: center; color: var(--rv-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
-.rv-field { display: inline-flex; align-items: center; gap: 6px; color: var(--rv-muted); font-size: .9rem; }
+.rv-field:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; color: var(--rv-muted); font-size: .9rem; }
+.rv-look { position: relative; }
+.rv-look > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font: .95rem/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; }
+.rv-look > summary::-webkit-details-marker { display: none; }
+.rv-look > summary::after { content: '▾'; font-size: .8em; color: var(--rv-muted); }
+.rv-look > summary:hover { border-color: var(--rv-link); }
+.rv-look > summary:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
+.rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .18); white-space: nowrap; }
 .rv-state { flex: 1 0 100%; margin: 0; font-size: .9rem; }
 /* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
 .rv-page .is-read-aloud { border-radius: 6px; background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }
@@ -13021,6 +13028,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "readview.bigger": "Larger text",
   "readview.size": "Text size {percent}%",
   "readview.theme": "Colours",
+  "readview.look": "Text and colours",
   "readview.themeLight": "Light",
   "readview.themeDark": "Dark",
   "readview.themeContrast": "High contrast",
@@ -13067,7 +13075,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "notebook.bookmarkAdded": "Bookmarked: {title}",
   "notebook.bookmarkRemoved": "Bookmark removed: {title}",
   "notebook.docTitle": "My notes on {title}",
-  "notebook.docMade": "Made on {date}. {count} items.",
+  "notebook.docMadeOne": "Made on {date}. 1 item.",
+  "notebook.docMadeMany": "Made on {date}. {count} items.",
   "notebook.docBookmark": "Bookmarked",
   "notebook.docLink": "Open the slide",
   "keys.notebook": "My notes: a private note on this slide (view-only copy and reading view)",
@@ -16254,6 +16263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.bigger": "Grotere tekst",
 "readview.size": "Tekstgrootte {percent}%",
 "readview.theme": "Kleuren",
+"readview.look": "Tekst en kleuren",
 "readview.themeLight": "Licht",
 "readview.themeDark": "Donker",
 "readview.themeContrast": "Hoog contrast",
@@ -16300,7 +16310,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.bookmarkAdded": "Bladwijzer: {title}",
 "notebook.bookmarkRemoved": "Bladwijzer weg: {title}",
 "notebook.docTitle": "Mijn notities bij {title}",
-"notebook.docMade": "Gemaakt op {date}. {count} items.",
+"notebook.docMadeOne": "Gemaakt op {date}. 1 item.",
+"notebook.docMadeMany": "Gemaakt op {date}. {count} items.",
 "notebook.docBookmark": "Met bladwijzer",
 "notebook.docLink": "De dia openen",
 "keys.notebook": "Mijn notities: een privénotitie bij deze dia (kopie om te bekijken en leesweergave)",
@@ -17664,6 +17675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.bigger": "Texte plus grand",
 "readview.size": "Taille du texte {percent} %",
 "readview.theme": "Couleurs",
+"readview.look": "Texte et couleurs",
 "readview.themeLight": "Clair",
 "readview.themeDark": "Sombre",
 "readview.themeContrast": "Contraste élevé",
@@ -17710,7 +17722,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.bookmarkAdded": "Signet : {title}",
 "notebook.bookmarkRemoved": "Signet retiré : {title}",
 "notebook.docTitle": "Mes notes sur {title}",
-"notebook.docMade": "Créé le {date}. {count} éléments.",
+"notebook.docMadeOne": "Créé le {date}. 1 élément.",
+"notebook.docMadeMany": "Créé le {date}. {count} éléments.",
 "notebook.docBookmark": "Avec signet",
 "notebook.docLink": "Ouvrir la diapositive",
 "keys.notebook": "Mes notes : une note privée sur cette diapositive (copie à consulter et vue lecture)",
@@ -19988,10 +20001,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** applyInterfaceTexts in English, for a part of the editor. */
   function applyEditorTexts(container) { inEnglish(() => applyInterfaceTexts(container)); }
 
-  /** The presentation's title on a viewer's screen: the page title, or "Presentation" in the slides' language when the page has none of its own. */
+  /** The presentation's title on a viewer's screen: the page title, else the first slide's main heading, else "Presentation" in the slides' language. */
   function shownTitle() {
     const title = String(DEFAULT_TITLE || '').trim();
-    return !title || title === 'Presentation' ? ui('deck.untitled') : title;
+    if (title && title !== 'Presentation') return title;
+    const heading = scenes[0] && scenes[0].querySelector('h1');
+    const words = heading ? (heading.getAttribute('aria-label') || heading.textContent).replace(/\s+/g, ' ').trim() : '';
+    return words || ui('deck.untitled');
   }
 
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
@@ -20824,7 +20840,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Click items whose layout keeps them on screen before their click (their own parts do the moving): the plan cards, the versus screen, the ranking rows, the zoom spots. They stay readable and reachable for everyone. */
   const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot, .fx-marker .mk, .fx-cycle .cy-steps > li, .fx-multiples > ol > li, .fx-code-diff > .fx-hunk';
   /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil. */
-  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer, .fx-code-diff .fx-hunk:not(.is-revealed) .add, .fx-code-diff .fx-hunk.is-revealed .del';
+  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer, .fx-code-diff .fx-hunk:not(.is-revealed) .add, .fx-code-diff .fx-hunk.is-revealed .del, .fx-poll-list:has(> [data-reveal-step]:not(.is-revealed)) .poll-votes';
   const cueAccess = {
     observer: null,
     /** Whether the cue state keeps an element off the slide now (it, or a click item it sits in, is hidden, or it is held back until its click): the one answer the reading view, the screen reader, the quiz choices, the agenda and the celebration ask. */
@@ -41017,14 +41033,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- What stays private (round 37A): ONE table of the private things and the copies they must not reach ----
      A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
-       view (no editor: also review and narrated copies), share (view without review: no review ids), noPresenter, slidesOnly (no speaker
+       view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
        notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
      A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
-    ['new', 'attr', 'data-routes data-talk-minutes data-optional-chapters'],   // (the talk versions and length belong to the old slides)
+    ['new', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides)
+    ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
+    ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
@@ -41052,6 +41070,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (o.previewCopy) names.push('preview');
     if (o.newDeck) names.push('new');
     if (o.withoutEditor || o.review || o.narrated) names.push('view');
+    if (o.narrated) names.push('narrated');
     if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
     if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
     if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');
@@ -45220,6 +45239,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
+      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer')], polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
       const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
       return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
@@ -45278,7 +45298,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The reading window: its bar, its page and its captions; it reads the language, size and colours this viewer chose. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
-      stage.inert = true; stage.setAttribute('aria-hidden', 'true');   // (the live slide under the page: not read, not reached with Tab)
+      stage.inert = true;   // (the live slide under the page: not read, not reached with Tab; no aria-hidden, the reading skips that)
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
@@ -45295,8 +45315,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button type="button" class="rv-live" data-ui="readview.live" hidden></button>' +
             '<button type="button" class="rv-previous" data-ui="readview.previous" hidden></button>' +
             '<button type="button" class="rv-next" data-ui="readview.next" hidden></button>' +
-            '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
-            '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
+            '<details class="rv-look"><summary data-ui="readview.look"></summary><div class="rv-look-menu">' +
+              '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
+              '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
+            '</div></details>' +
             '<label class="rv-field rv-caplang-field" hidden><span data-ui="readview.captionLanguage"></span> <select class="rv-caplang"></select></label>' +
             '<button type="button" class="rv-mark" aria-pressed="false"></button>' +
             '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
@@ -45327,6 +45349,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('.rv-mark').addEventListener('click', () => audienceNotebook.toggleBookmark());
       box.querySelector('.rv-notes').addEventListener('click', () => audienceNotebook.open(false));
       box.querySelector('.rv-read').addEventListener('click', () => readAloud.togglePage(box.querySelector('.rv-page')));
+      const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
+      document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
+      look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
       this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
       this.apply();
       this.update();
@@ -45795,8 +45820,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     spotOpen: null,      // the slide and click the window's note field belongs to
     saveTimer: 0,
 
-    /** Only a viewer has it: a copy without the editor (not the window of a presenter), and the reading window. */
-    available() { return sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel); },
+    /** Only a viewer has it: a copy without the editor (not the window of a presenter, not a review copy: it has its comment bar), and the reading window. */
+    available() { return sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel && !deck.hasAttribute('data-review')); },
     /** True while the window is open. */
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** True when this browser keeps what is written (not blocked, not a private window that forgets it). */
@@ -45965,10 +45990,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mdText(text) {
       return String(text).replace(/[\\`*_\[\]<>#~|&!]/g, '\\$&').replace(/^(\s*)([-+])(\s)/, '$1\\$2$3').replace(/^(\s*\d+)([.)])(\s)/, '$1\\$2$3');
     },
+    /** "Made on {date}. 3 items." (1 item: its own words). */
+    madeText(date, count) { return ui(count === 1 ? 'notebook.docMadeOne' : 'notebook.docMadeMany', { date, count }); },
     /** The notes as Markdown: the title, then each slide with its link and note. */
     markdown(list) {
       const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
-      const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: shownTitle() })), '', this.mdText(ui('notebook.docMade', { date, count: list.length })), ''];
+      const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: shownTitle() })), '', this.mdText(this.madeText(date, list.length)), ''];
       list.forEach(item => {
         lines.push('## ' + (item.marked ? '★ ' : '') + this.mdText(this.label(item).replace(/\s+/g, ' ')), '', '[' + this.mdText(ui('notebook.docLink')) + '](' + this.link(item).replace(/[()]/g, bracket => bracket === '(' ? '%28' : '%29') + ')', '');
         if (item.note.trim()) lines.push(...item.note.trim().split(/\r?\n/).map(line => '> ' + this.mdText(line)), '');
@@ -45983,7 +46010,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (item.note.trim() ? '<blockquote>' + item.note.trim().split(/\r?\n/).map(line => escapeHtml(line)).join('<br>\n') + '</blockquote>\n' : '') + '</section>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +
         '<style>' + NOTEBOOK_PAGE_CSS + '</style>\n</head>\n<body>\n' +
-        '<h1>' + escapeHtml(title) + '</h1>\n<p>' + escapeHtml(ui('notebook.docMade', { date, count: list.length })) + '</p>\n' + body + '\n</body>\n</html>\n';
+        '<h1>' + escapeHtml(title) + '</h1>\n<p>' + escapeHtml(this.madeText(date, list.length)) + '</p>\n' + body + '\n</body>\n</html>\n';
     },
     /** Downloads the notes as Markdown ('md') or a web page ('html'). */
     download(kind) {

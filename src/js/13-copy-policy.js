@@ -54,14 +54,16 @@
   /* ---- What stays private (round 37A): ONE table of the private things and the copies they must not reach ----
      A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
-       view (no editor: also review and narrated copies), share (view without review: no review ids), noPresenter, slidesOnly (no speaker
+       view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
        notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
      A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
-    ['new', 'attr', 'data-routes data-talk-minutes data-optional-chapters'],   // (the talk versions and length belong to the old slides)
+    ['new', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides)
+    ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
+    ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
@@ -89,6 +91,7 @@
     if (o.previewCopy) names.push('preview');
     if (o.newDeck) names.push('new');
     if (o.withoutEditor || o.review || o.narrated) names.push('view');
+    if (o.narrated) names.push('narrated');
     if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
     if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
     if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');

@@ -37,7 +37,7 @@ const VIEW = ['view', 'showPack', 'review', 'narrated'];   // (no editor)
 const GONE = {
   REHEARSAL: [...VIEW, 'noPresenter', 'slidesOnly', 'preview', 'new'],
   'ROLES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'], 'CUES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'],
-  'ROUTES-private': ['new'], 'TALK-private': ['new'], 'ANIMATION-private': ['new'],
+  'ROUTES-private': ['new', 'review', 'narrated'], 'TALK-private': ['new', 'slidesOnly', 'review', 'narrated'], 'ANIMATION-private': ['new'],
   'GUIDES-private': VIEW, 'NOTE-private': VIEW, 'REVIEWIDS-private': VIEW, 'HOME-private': VIEW, 'EDITORTEXT-private': VIEW, slideTemplates: VIEW,
   'RID-private': ['view', 'showPack', 'narrated'],   // (only a copy for review carries the ids)
   'SAMPLE-private': [...VIEW, 'slidesOnly', 'preview'], 'MARK-private': [...VIEW, 'new'], 'TABLE-private': [...VIEW, 'new'], 'BLOCK-private': [...VIEW, 'new'],
