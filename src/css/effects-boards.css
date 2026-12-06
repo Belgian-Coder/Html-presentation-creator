@@ -100,7 +100,7 @@
 
 /* while the slide plays, run-time copies of the cards stack from the top of their lane */
 .fx-kanban .fx-ghosts { display: none; }
-.fx-kanban:is(.fx-live, .fx-still) .fx-ghosts { display: block; }
+.fx-kanban:is(.fx-live, .fx-still) .fx-ghosts { display: block; position: absolute; inset: 0; }   /* (out of the grid: the lanes keep the board's full height) */
 .fx-kanban:is(.fx-live, .fx-still) .fx-cards { opacity: 0; }
 .fx-kanban .fx-ghost { transition: translate .9s var(--ease-in-out), border-color .4s; }
 .fx-kanban .fx-ghost.fx-at-0 { --tone: var(--color-text-muted); }

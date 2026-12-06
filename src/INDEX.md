@@ -28,8 +28,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 150 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 184 lines: Section 4: slide transitions
-- css/components.css, 334 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
-- css/components-2.css, 257 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
+- css/components.css, 336 lines: Section 5: shared text and components (charts, tables, quotes, code, ...), first half; the rest is in components-2.css
+- css/components-2.css, 264 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
 - css/components-3.css, 28 lines: Section 5: story charts (one state per click) and click-in callouts on charts
 - css/effects-charts.css, 362 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
 - css/effects-diagrams.css, 286 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
@@ -37,11 +37,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-text-compare.css, 310 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
 - css/effects-text-compare-2.css, 293 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - css/effects-audience-analysis.css, 283 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (its END mark is in effects-audience-analysis-2.css)
-- css/effects-compare-charts.css, 84 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
-- css/effects-live-screen.css, 52 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
+- css/effects-compare-charts.css, 85 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
+- css/effects-live-screen.css, 53 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 319 lines: Section 5b: second half of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples, sankey, decision, what-if, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
-- css/slides.css, 322 lines: Sections 6-7: shared animations, per-slide styles
-- css/slides-design-pass.css, 70 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
+- css/slides.css, 320 lines: Sections 6-7: shared animations, per-slide styles
+- css/slides-design-pass.css, 113 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 184 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/review-narrated.css, 142 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
 - css/presenter.css [presenter], 259 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
@@ -75,8 +75,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - templates/layouts.html [editor], 488 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords). Opens the EDITOR-ONLY block
 - templates/layouts-2.html [editor], 444 lines: Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts)
 - templates/layouts-3.html [editor], 469 lines: Hidden slide layouts for + Slide, part 3 (from the word and compare layouts)
-- templates/layouts-4.html [editor], 470 lines: Hidden slide layouts for + Slide, part 4 (the last layouts; closes the template list)
-- data/starters.html [editor], 1135 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
+- templates/layouts-4.html [editor], 472 lines: Hidden slide layouts for + Slide, part 4 (the last layouts; closes the template list)
+- data/starters.html [editor], 1138 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 275 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY

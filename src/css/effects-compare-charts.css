@@ -23,7 +23,8 @@
 /* radar */
 .fx-radar .ring { fill: none; stroke: var(--color-line); stroke-width: 1.5; }
 .fx-radar .axis { stroke-width: 1.5; }
-.fx-radar .lab { font-size: 24px; }
+.fx-radar .lab { font-size: 26px; }
+.fx-radar .ring-num { font-size: 15px; opacity: .8; }
 .fx-radar .shape { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
 .fx-radar .shape.fills .area { fill: color-mix(in srgb, var(--c) 26%, transparent); stroke: none; }   /* (the fills are drawn first, the outlines and dots after them: the highlighted fill is the lightest, so the others keep their colour) */
 .fx-radar .shape.fills.c0 .area { fill: color-mix(in srgb, var(--c) 16%, transparent); }

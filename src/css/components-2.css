@@ -14,9 +14,11 @@
 .agenda-item.is-visited { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .agenda-item.is-visited .agenda-number::after { content: " ✓"; color: var(--color-teal); }
 /* morph template: two cards that swap places and change size between two slides */
-.morph-demo { display: grid; grid-template-columns: 320px 320px; gap: 40px; justify-content: start; }
-.morph-demo.is-after { grid-template-columns: 320px 640px; justify-content: end; }
-.morph-demo.is-after .card:last-child { min-height: 280px; }
+.morph-demo { display: grid; grid-template-columns: repeat(2, minmax(0, 560px)); gap: 48px; margin-top: 24px; }
+.morph-demo .card { min-height: 300px; align-content: center; }
+.morph-demo.is-after { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.morph-demo.is-after .card:last-child { min-height: 460px; }
+.morph-demo.is-after .card:last-child b { font-size: 4rem; }
 
 /* placed freely in the editor ("Place freely"): the element sits at --x / --y on the slide, --w wide */
 .scene .is-free.is-free { position: absolute !important; left: var(--x, 0) !important; top: var(--y, 0) !important; width: var(--w, auto) !important; margin: 0 !important; z-index: 1; }
@@ -144,12 +146,17 @@
    line only shows with the point it leads to. Sizes in em: Text size on the roadmap changes all of it. */
 .roadmap { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: auto 28px auto auto;
   column-gap: 24px; row-gap: 6px; width: 100%; font-size: 1.4rem; }
-.content > .roadmap { flex-grow: 1.6; align-content: center; }   /* (under a heading: the row stands in the middle of the room below it) */
+.content > .roadmap { flex-grow: 1.6; align-content: center; font-size: 1.9rem; grid-template-rows: auto 44px auto auto; row-gap: 14px; }   /* (under a heading: the row stands in the middle of the room below it, at a size that fills it) */
 .roadmap li { grid-row: span 4; display: grid; grid-template-rows: subgrid; }
 .roadmap li::before { content: ""; grid-row: 2; grid-column: 1; align-self: center; justify-self: start; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent); position: relative; z-index: 1; }
 .roadmap li:not(:first-child)::after { content: ""; grid-row: 2; grid-column: 1; align-self: center; justify-self: start; height: 2px; width: calc(100% + 24px); margin-left: calc(9px - 100% - 24px); background: var(--color-line); }
 .roadmap li.is-revealed:not(:first-child)::after { background: var(--color-accent); transform-origin: left; animation: draw-x .6s var(--ease-out) both; }   /* (a revealed point draws its line) */
+/* the last point is the goal: the line runs on through it and fades out, its dot is larger, its title in the accent */
+.roadmap li:last-child:not(:first-child)::after { width: calc(200% + 15px); background: linear-gradient(90deg, var(--color-line) 50%, transparent); }
+.roadmap li.is-revealed:last-child:not(:first-child)::after { background: linear-gradient(90deg, var(--color-accent) 50%, transparent); }
+.roadmap li:last-child::before { width: 28px; height: 28px; margin-left: -5px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 26%, transparent), 0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.roadmap li:last-child b { color: var(--color-accent-text, var(--color-accent)); }
 @keyframes draw-x { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .roadmap li.is-revealed:not(:first-child)::after { animation: none; } }
 .roadmap time { grid-row: 1; align-self: end; font-family: var(--font-mono); font-size: .93em; letter-spacing: .06em; color: var(--color-accent-text, var(--color-accent)); }

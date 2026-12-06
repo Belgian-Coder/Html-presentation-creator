@@ -102,11 +102,12 @@
       if (count < 3 || !good.length) return;
       if (!good.some(row => row.highlight)) good[0].highlight = true;
       const top = parseFloat(el.getAttribute('data-max')) || Math.max(...good.map(row => Math.max(...row.values.slice(0, count))));
-      const ticks = chartTicks(0, top), high = ticks.high, cx = 470, cy = 266, radius = 200;
-      const svg = chartPlot(el, 1280, 540, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
+      const ticks = chartTicks(0, top), high = ticks.high, cx = 430, cy = 280, radius = 230;
+      const svg = chartPlot(el, 1280, 560, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
       const at = (index, size) => { const angle = -Math.PI / 2 + index * 2 * Math.PI / count; return [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]; };
       const ring = size => Array.from({ length: count }, (value, index) => at(index, size).map(number => number.toFixed(1)).join(',')).join(' ');
       ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'polygon', { class: 'ring', points: ring(value / high * radius) }));
+      ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'text', { class: 'tick ring-num', x: cx + 8, y: (cy - value / high * radius + 18).toFixed(1) }, chartSigned(value)));   // (the scale on the first axis, small, under the shapes)
       axes.forEach((name, index) => {
         const [x, y] = at(index, radius), [lx, ly] = at(index, radius + 30), side = Math.cos(-Math.PI / 2 + index * 2 * Math.PI / count);
         chartAdd(svg, 'line', { class: 'axis', x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1) });
@@ -126,10 +127,9 @@
       good.forEach((row, place) => {
         const index = rows.indexOf(row), key = chartGroup(svg, 'key ' + colours[index], index, delays[index] + 0.2);
         const y = cy - (good.length - 1) * 34 + place * 68;
-        chartAdd(key, 'rect', { class: 'swatch', x: 960, y: y - 13, width: 26, height: 26, rx: 6 });
-        chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 1004, y: y + 10 }, row.label);
+        chartAdd(key, 'rect', { class: 'swatch', x: 860, y: y - 13, width: 26, height: 26, rx: 6 });
+        chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 904, y: y + 10 }, row.label);
       });
-      ticks.list.filter(value => value > 0).forEach(value => { const [x, y] = at(0.5, value / high * radius); chartAdd(svg, 'text', { class: 'tick halo', x: x.toFixed(1), y: (y - 4).toFixed(1), 'text-anchor': 'middle' }, chartSigned(value)); });   // (the ring numbers last, on top of the shapes, between the first two axes)
     },
   }, chartMotion));
 
