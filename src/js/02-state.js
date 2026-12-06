@@ -118,7 +118,7 @@
   };
 
   // classes that describe where a slide is in its life; all removed when a slide is reset
-  const SCENE_STATE_CLASSES = ['is-visible', 'is-playing', 'is-finished', 'is-leaving', 'is-returning', 'is-fast-forward', 'has-focus'];
+  const SCENE_STATE_CLASSES = ['is-visible', 'is-playing', 'is-finished', 'is-leaving', 'is-returning', 'is-fast-forward', 'has-focus', 'is-whole'];
 
   const state = {
     currentIndex: -1,          // index in scenes of the slide on screen

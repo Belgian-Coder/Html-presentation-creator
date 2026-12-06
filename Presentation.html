@@ -62,7 +62,8 @@
   --duration-medium: .45s;
   --duration-slow: .8s;
   --duration-step: .8s;                        /* a click's own motion in an effect is done within about this (CONFIG.stepMotionMs) */
-  --scene-enter-delay: 220ms;                  /* the incoming slide waits for the outgoing one */
+  --scene-out: .22s;                           /* the outgoing slide fades (and settles back a hair) */
+  --scene-enter-delay: 110ms;                  /* the incoming slide's parts start while the outgoing one is half gone: no empty frame */
   --reveal-stagger: 90ms;                      /* time between items that rise in one after another */
   /* interface motion (menus, windows, messages, hover and press states): short, with the soft landing above */
   --motion-quick: 120ms;                       /* a colour or a press; something closing */
@@ -170,7 +171,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
   display: grid; align-content: safe center; justify-items: center;
   padding: 64px 64px 84px;
   opacity: 0; visibility: hidden;
-  transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), transform var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast));
+  transition: opacity var(--scene-out) var(--ease-in-out), transform var(--scene-out) var(--ease-in-out), visibility 0s linear var(--scene-out);
 }
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
@@ -181,8 +182,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 .scene.is-warm-show [data-reveal-step] { opacity: 1 !important; }
 .stage[data-direction="forward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(28px); }
 .stage[data-direction="backward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(-28px); }
-.stage[data-direction="forward"] .scene.is-leaving { transform: translateX(-28px); }
-.stage[data-direction="backward"] .scene.is-leaving { transform: translateX(28px); }
+.scene.is-leaving { transform: scale(.985); }   /* the old slide settles back a hair as it fades: no slide sideways, no empty frame */
 .scene.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity var(--scene-in-fade, .4s) cubic-bezier(.16, 1, .3, 1) .06s, transform var(--scene-in-move, .5s) cubic-bezier(.16, 1, .3, 1) .06s, scale .35s var(--ease-out), transform-origin .12s linear; }
 /* the first slide at start-up (the stage still has .no-transitions, js/23) is there at once, its parts rise in as usual: a slide that
    fades in from 0 is not painted for the browser's first-paint measure (LCP), which then waited for the next slide's warm-up */
@@ -215,7 +215,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 /* (blur: only the old slide is blurred, lightly; a blur of the whole stage on the way in froze frames. The new one fades in from a hair larger) */
 .stage[data-transition="blur"] .scene:not(.is-active):not(.is-leaving) { transform: scale(1.03); }
 .stage[data-transition="blur"] .scene.is-leaving { transform: none; filter: blur(8px); }
-.stage[data-transition="blur"] .scene.is-leaving { transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), filter var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast)); }
+.stage[data-transition="blur"] .scene.is-leaving { transition: opacity var(--scene-out) var(--ease-in), filter var(--scene-out) var(--ease-in), visibility 0s linear var(--scene-out); }
 .stage[data-transition="blur"] .scene.is-active { transition: opacity var(--scene-in-fade, .4s) cubic-bezier(.16, 1, .3, 1) .06s, transform var(--scene-in-move, .5s) cubic-bezier(.16, 1, .3, 1) .06s, scale .35s var(--ease-out), transform-origin .12s linear; }
 .stage[data-transition="flip"] .scene:not(.is-active):not(.is-leaving) { transform: perspective(1800px) rotateY(-16deg) scale(.95); }
 .stage[data-transition="flip"] .scene.is-leaving { transform: perspective(1800px) rotateY(16deg) scale(.95); }
@@ -283,8 +283,9 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    the new slide shows at once, and the gliding element skips its own entrance animation */
 .stage.is-morphing .scene.is-leaving, .stage.is-morphing .scene.is-active { transform: none; }
 .stage.is-morphing .scene.is-active { transition: opacity .3s var(--ease-out), scale .35s var(--ease-out); }
-.stage:is([data-transition="push"], [data-transition="cover"], [data-transition="uncover"], [data-transition="wipe"], [data-transition="circle"], [data-transition="split"], [data-transition="cube"]).is-morphing .scene.is-leaving { transform: none; clip-path: none; mask-image: none; opacity: 0; transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast)); }   /* (a morph between push slides: its cross-fade) */
-.scene .is-morph-target, .scene .is-morphed { animation: none !important; opacity: var(--element-opacity, 1) !important; }   /* is-morphed: until the next visit */
+.stage:is([data-transition="push"], [data-transition="cover"], [data-transition="uncover"], [data-transition="wipe"], [data-transition="circle"], [data-transition="split"], [data-transition="cube"]).is-morphing .scene.is-leaving { transform: none; clip-path: none; mask-image: none; opacity: 0; transition: opacity var(--scene-out) var(--ease-in), visibility 0s linear var(--scene-out); }   /* (a morph between push slides: its cross-fade) */
+.scene .is-morph-target, .scene .is-morphed { animation: none !important; }
+.scene :is(.is-morph-target, .is-morphed):not(.is-morph-fade) { opacity: var(--element-opacity, 1) !important; }   /* (is-morph-fade: other words, they cross-fade as they glide) */   /* is-morphed: until the next visit */
 /* what is inside a gliding block glides with it: no entrance of its own again (its click items still wait for their click) */
 .scene :is(.is-morph-target, .is-morphed) :is(.reveal, .split-part):not([data-reveal-step], [data-reveal-step] *) { animation: none !important; opacity: var(--element-opacity, 1) !important; }
 .scene .is-morph-source { animation: none !important; transition: none !important; }   /* (it glides along as its slide fades) */
@@ -345,6 +346,9 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 /* elements with class "reveal" rise in one after another (order set with --order).
    "is-visible" stays on while a slide fades out, so nothing snaps back during the fade */
 .scene.is-visible .reveal { animation: rise-in var(--duration-slow) var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay)); }
+/* a slide that glides in whole (push, cover, uncover, wipe, circle, split, cube: js 8 adds is-whole) brings its parts with it: no empty
+   slide moving in, nothing rising after it; its click items still wait for their click. On until the slide is reset after it left */
+.scene.is-whole :is(.reveal, .reveal[data-split] .split-part) { animation: none !important; }
 
 /* ===========================================================================
    5. SHARED TEXT AND COMPONENTS
@@ -3178,9 +3182,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ===========================================================================
    6. SHARED ANIMATIONS
    =========================================================================== */
-@keyframes rise-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: var(--element-opacity, 1); transform: none; } }   /* (no filter at the end: the element's own, a picture look or a shadow, is its end state) */
+@keyframes rise-in { from { opacity: 0; transform: translateY(calc(10px * var(--rise-scale, 1))); } to { opacity: var(--element-opacity, 1); transform: none; } }   /* (no blur: a blurred start costs frames and reads as out of focus; no filter, so the element's own, a picture look or a shadow, stays) */
 /* text by word or letter (data-split, section 7): the parts rise in one after another, --split-stagger apart */
-@keyframes split-rise { from { opacity: 0; transform: translateY(.45em); } to { opacity: 1; transform: none; } }
+@keyframes split-rise { from { opacity: 0; transform: translateY(calc(.45em * var(--rise-scale, 1))); } to { opacity: 1; transform: none; } }
 .split-word { display: inline-block; white-space: nowrap; }
 .split-part { display: inline-block; }
 [data-split="letter"] { --split-stagger: 25ms; } [data-split="line"] { --split-stagger: 180ms; }   /* their usual time apart (a style attribute wins; word by word: 60ms) */
@@ -5325,13 +5329,18 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } .remote-pointer { box-sizing: border-box; width: auto; max-width: 100%; height: calc(100dvh - 236px); align-self: center; } }   /* (lying down: the pad is as tall as fits, Back and Next stay in view) */
 /* ===========================================================================
    11. REDUCED MOTION
-   When Windows asks for less animation, everything jumps to its end state.
+   When Windows asks for less animation, everything jumps to its end state, except two short fades that only change
+   opacity (nothing moves, turns, grows or blurs): a slide 200 ms, a window or menu 120 ms (js 8 turns every transition into a fade).
    The class "force-motion" on <html> (M key or ?motion=1) turns animations back on.
    =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
+  html:not(.force-motion) .stage .scene { transform: none !important; filter: none !important; transition: opacity 200ms var(--ease-in-out), visibility 0s linear 200ms !important; }
+  html:not(.force-motion) .stage .scene.is-active { transition: opacity 200ms var(--ease-in-out) !important; }
+  html:not(.force-motion) .stage .scene:not(.is-active):not(.is-leaving), html:not(.force-motion) .stage.no-transitions .scene { transition: none !important; }
+  html:not(.force-motion) :is(.toast, .editor-menu, .editor-dialog, .editor-dialog-card, .slide-jump, .fullscreen-hint, .is-leaving:not(.scene)) { --ui-shift: 0px !important; --ui-scale: 1 !important; animation-duration: 120ms !important; }
 }
 
 /* Calm motion (Settings, round 26B): the class "calm-motion" on <html> stops the decorative loops (drifting, floating, glowing, flowing, twinkling);
@@ -5340,6 +5349,7 @@ html.calm-motion :is(.scene img[data-ken-burns], .scene[data-background-drift], 
   .fx-device .fx-phone, .fx-device .fx-page, .fx-parallax .fx-parallax-drift, .fx-cube .fx-cube-box, .fx-cube .fx-cube-shadow) { animation: none !important; }
 html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-card::after, html.calm-motion .fx-zoom-detail .zd-spot::after, html.calm-motion .fx-fireworks .fx-fireworks-title::before { animation: none !important; }
 html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
+html.calm-motion { --rise-scale: .5; }   /* parts rise in from half as far (cube, flip and push become the usual short transition: js 8 pickTransition) */
 html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
 html.calm-motion .fx-fill-text .fx-fill-word { animation-name: fx-fill-in, fx-fill-shine !important; }
 html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s !important; }
@@ -19546,7 +19556,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   // classes that describe where a slide is in its life; all removed when a slide is reset
-  const SCENE_STATE_CLASSES = ['is-visible', 'is-playing', 'is-finished', 'is-leaving', 'is-returning', 'is-fast-forward', 'has-focus'];
+  const SCENE_STATE_CLASSES = ['is-visible', 'is-playing', 'is-finished', 'is-leaving', 'is-returning', 'is-fast-forward', 'has-focus', 'is-whole'];
 
   const state = {
     currentIndex: -1,          // index in scenes of the slide on screen
@@ -23853,10 +23863,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     durationMs: 700,
     /** What an automatic morph may pair: named parts, pictures, headings and lines of text. */
     PARTS: '[data-morph], img[data-asset], h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, .eyebrow',
-    /** The parts of a slide that may glide, and what pairMorphItems compares for each (auto: also pictures, texts and roles). */
-    itemsOf(scene, auto, live) {
+    /** The header of a slide's column (eyebrow and heading): all that glides between two slides that share it (keepsHeader, section 8). */
+    HEADER: ':scope > .content > .eyebrow:first-child, :scope > .content > .eyebrow:first-child + h2',
+    /** The parts of a slide that may glide, and what pairMorphItems compares for each (auto: also pictures, texts and roles; only: a selector instead of PARTS). */
+    itemsOf(scene, auto, live, only) {
       const elements = [], items = [];
-      for (const element of scene.querySelectorAll(auto ? this.PARTS : '[data-morph]')) {
+      for (const element of scene.querySelectorAll(only || (auto ? this.PARTS : '[data-morph]'))) {
         if (elements.length >= 80) break;
         if (element.closest('.speaker-notes, [data-fx-runtime], [hidden], svg, .scene-opening') || (auto && !element.hasAttribute('data-morph') && element.closest('[class*="fx-"]'))) continue;   // (an effect moves its own parts)
         if (live && element.closest('[data-reveal-step]:not(.is-revealed)')) continue;   // (the old slide: only what is on show)
@@ -23873,10 +23885,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return { elements, items };
     },
-    /** The pairs of the slide we leave and the one that comes (no layout read). auto: pictures, texts and roles too. */
-    plan(fromScene, toScene, auto) {
+    /** The pairs of the slide we leave and the one that comes (no layout read). auto: pictures, texts and roles too; only: just these parts. */
+    plan(fromScene, toScene, auto, only) {
       if (!fromScene || !toScene || fromScene === toScene || motion.reduced) return null;
-      const from = this.itemsOf(fromScene, auto, true), to = this.itemsOf(toScene, auto, false);
+      const from = this.itemsOf(fromScene, auto, true, only), to = this.itemsOf(toScene, auto, false, only);
       return { from: from.elements, to: to.elements, pairs: pairMorphItems(from.items, to.items) };
     },
     /** Where the old part of every pair that will glide is, in stage pixels (named pairs always, the others only with the Morph transition). */
@@ -23895,6 +23907,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const pairs = places.filter(({ target }) => target.isConnected && !target.parentElement.closest('.reveal:not(.is-morphed)') && !target.closest('[data-reveal-step]:not(.is-revealed)'));
       if (!pairs.length) return;
       const boxes = pairs.map(({ target }) => stageBoxOf(target));   // (all reads first, then the writes)
+      // other words (a heading that changes): they cross-fade in place of a stretch, scaled only as their letters' size changes
+      const sizes = pairs.map(({ source, target }) => (target.tagName !== 'IMG' && source.textContent.replace(/\s+/g, ' ').trim() !== target.textContent.replace(/\s+/g, ' ').trim()
+        ? parseFloat(getComputedStyle(source).fontSize) / parseFloat(getComputedStyle(target).fontSize) || 1 : 0));
       on.classList.add('is-morphing');
       const easing = 'cubic-bezier(.45,0,.2,1)';
       pairs.forEach(({ source, target, box: from }, index) => {
@@ -23905,6 +23920,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let scaleX = from.width / to.width, scaleY = from.height / to.height;
         // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed
         if (Math.abs(scaleX - scaleY) > .25) scaleX = scaleY;
+        if (sizes[index]) {   // other words: the old fade out in the first 35% of the glide, the new in during the first 45%
+          scaleX = scaleY = sizes[index];
+          target.classList.add('is-morph-fade');
+          target.animate([{ opacity: 0 }, { opacity: 1, offset: .45 }, { opacity: 1 }], this.durationMs);
+          source.animate([{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }], { duration: this.durationMs, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
+        }
         const dx = from.left - to.left, dy = from.top - to.top;
         const animation = target.animate([
           { transformOrigin: '0 0', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scaleX + ',' + scaleY + ')' },
@@ -23917,7 +23938,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         target.classList.add('is-morphed');   // stays until the next visit: its own entrance animation never plays afterwards
         runSafely('count-up', () => animateCountUps(target, true));   // its numbers glide as they were: their end, not counted again
         const done = () => {
-          target.classList.remove('is-morph-target');
+          target.classList.remove('is-morph-target', 'is-morph-fade');
           source.classList.remove('is-morph-source');
           if (!on.querySelector('.is-morph-target')) on.classList.remove('is-morphing');
         };
@@ -31675,16 +31696,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (pairs.some(pair => pair[2] !== 'role')) return 'morph';
     return toTitle && fromTitle !== toTitle && nextTitle === toTitle ? 'push' : '';
   }
+  /** The transition a slide gets with reduced motion or Calm motion (pure): reduced, every one fades (only opacity changes);
+      calm, the cube, the flip and the push become the usual short one (''). */
+  function calmTransitionOf(transition, reduced, calm) {
+    if (reduced) return transition === 'none' ? 'none' : 'fade';
+    return calm && ['cube', 'flip', 'push'].includes(transition) ? '' : transition;
+  }
+  /** True when two slides in a row share their eyebrow and chapter (pure): the eyebrow stays where it is, the heading cross-fades in place. */
+  function sharesHeader(fromEyebrow, toEyebrow, fromTitle, toTitle) {
+    return !!fromEyebrow && fromEyebrow === toEyebrow && fromTitle === toTitle;
+  }
+  /** The eyebrow words of a slide's column ('' without one). */
+  function eyebrowOf(scene) {
+    const eyebrow = scene && scene.querySelector(':scope > .content > .eyebrow:first-child');
+    return eyebrow ? eyebrow.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+  /** True when slide `index` comes in with its header kept from the slide on screen (sharesHeader): a slide without a transition of its own. */
+  function keepsHeader(leaving, index) {
+    return !!leaving && !scenes[index].dataset.transition && !picksTransition(index) && sharesHeader(eyebrowOf(leaving), eyebrowOf(scenes[index]), leaving.dataset.title || '', scenes[index].dataset.title || '');
+  }
   /** True when the deck picks the transition of slide `index` (data-smart-transitions on #deck, the slide has none of its own). */
   function picksTransition(index) { return deck.hasAttribute('data-smart-transitions') && !scenes[index].dataset.transition; }
 
   /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
       or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap).
-      morphPlan (slideMorph.plan): the parts the two slides share, for a smart default. */
-  function pickTransition(index, morphPlan) {
-    let transition = scenes[index].dataset.transition || '';
+      morphPlan (slideMorph.plan): the parts the two slides share, for a smart default. header: the slide keeps the header on screen (keepsHeader): a morph of it. */
+  function pickTransition(index, morphPlan, header) {
+    let transition = header ? 'morph' : scenes[index].dataset.transition || '';
     if (picksTransition(index) && state.currentIndex >= 0) transition = smartTransitionOf(morphPlan ? morphPlan.pairs : [], currentScene().dataset.title || '', scenes[index].dataset.title || '', (scenes[index + 1] && scenes[index + 1].dataset.title) || '');
-    if (transition === 'morph' && motion.reduced) transition = 'fade';   // (reduced motion: a plain fade)
+    transition = calmTransitionOf(transition, motion.reduced, isCalmMotion());
     const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
     if (interrupted) {
       stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
@@ -31720,8 +31760,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
-    const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index)), null);
-    const transition = pickTransition(index, morphPlan);
+    const header = keepsHeader(leaving, index);   // (the same eyebrow and chapter: only the header glides, the body comes in)
+    const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index) || header, header ? slideMorph.HEADER : ''), null);
+    const transition = pickTransition(index, morphPlan, header);
     const morphPlaces = runSafely('morph', () => slideMorph.capture(morphPlan, transition === 'morph'), null);   // parts that glide (section 7): measured once
     stage.dataset.transition = transition;
     if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
@@ -31740,6 +31781,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     forceReflow(scene);                         // so its entrance animations play again
     scene.style.removeProperty('content-visibility');
     scene.classList.add('is-active', 'is-visible');
+    scene.classList.toggle('is-whole', GLIDING_TRANSITIONS.includes(transition));   // (it glides in with its parts in place, css/04)
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
     updateChapterBar();
@@ -31834,6 +31876,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch (error) { /* it cannot be finished: it plays */ }
       });
     } catch (error) { /* no getAnimations: the animations play */ }
+  }
+
+  /** Puts the stage in another place of the page (the presenter view opens or closes, a split window): a moved slide would play
+      its entrances again (the browser starts CSS animations anew), so what the slide on screen already showed is finished at once. */
+  function moveStage(parent, before) {
+    parent.insertBefore(stage, before || null);
+    if (state.currentIndex >= 0) finishQuietly(currentScene());
   }
 
   /** "4 / 16", or "Backup 1 / 2" on a backup slide. */
@@ -35834,7 +35883,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.className = 'presenter-view';
     panel.innerHTML = presenterPanelHtml();
     deck.insertBefore(panel, deck.querySelector('.controls'));
-    panel.querySelector('.presenter-main').appendChild(stage);
+    moveStage(panel.querySelector('.presenter-main'));
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
     applyPresenterTexts();
 
@@ -36164,7 +36213,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenter.refreshTimer = null;
     qaPreview.returnTo = null;   // (the private search and its way back end with the view, section 11b)
     rehearsals.onPresenterClose();   // a run being recorded is kept (section 10)
-    deck.insertBefore(stage, presenter.panel);
+    moveStage(deck, presenter.panel);
     presenter.panel.remove();
     presenter.panel = null;
     deck.classList.remove('is-presenter');
@@ -38201,7 +38250,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.insertBefore(panes, stage);
       panes.appendChild(first);
       deck.querySelectorAll(':scope > .glow').forEach(glow => first.appendChild(glow));   // (the background glow stays behind this window's slides)
-      first.appendChild(stage);
+      moveStage(first);
       first.appendChild(this.label(extraWindows.languageName(deckLanguages.code || deckLanguages.originalCode)));
       if (pair) {
         const second = document.createElement('div');

@@ -89,7 +89,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fitHeroTitleNow, heroTitleTooBig, fitHeroTitles, slideComponents
-- js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, picksTransition, pickTransition, goToSlide, pausedInHiddenSlides, quietHiddenSlide, quietHiddenSlides, wakeHiddenSlide, slideWarmUp, +19 more
+- js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, pausedInHiddenSlides, +24 more
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, talkEnd
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, +19 more
 - js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, slideJump

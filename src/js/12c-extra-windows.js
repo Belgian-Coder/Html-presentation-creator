@@ -356,7 +356,7 @@
       deck.insertBefore(panes, stage);
       panes.appendChild(first);
       deck.querySelectorAll(':scope > .glow').forEach(glow => first.appendChild(glow));   // (the background glow stays behind this window's slides)
-      first.appendChild(stage);
+      moveStage(first);
       first.appendChild(this.label(extraWindows.languageName(deckLanguages.code || deckLanguages.originalCode)));
       if (pair) {
         const second = document.createElement('div');

@@ -3,13 +3,18 @@
 /*@ where: shared */
 /* ===========================================================================
    11. REDUCED MOTION
-   When Windows asks for less animation, everything jumps to its end state.
+   When Windows asks for less animation, everything jumps to its end state, except two short fades that only change
+   opacity (nothing moves, turns, grows or blurs): a slide 200 ms, a window or menu 120 ms (js 8 turns every transition into a fade).
    The class "force-motion" on <html> (M key or ?motion=1) turns animations back on.
    =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
+  html:not(.force-motion) .stage .scene { transform: none !important; filter: none !important; transition: opacity 200ms var(--ease-in-out), visibility 0s linear 200ms !important; }
+  html:not(.force-motion) .stage .scene.is-active { transition: opacity 200ms var(--ease-in-out) !important; }
+  html:not(.force-motion) .stage .scene:not(.is-active):not(.is-leaving), html:not(.force-motion) .stage.no-transitions .scene { transition: none !important; }
+  html:not(.force-motion) :is(.toast, .editor-menu, .editor-dialog, .editor-dialog-card, .slide-jump, .fullscreen-hint, .is-leaving:not(.scene)) { --ui-shift: 0px !important; --ui-scale: 1 !important; animation-duration: 120ms !important; }
 }
 
 /* Calm motion (Settings, round 26B): the class "calm-motion" on <html> stops the decorative loops (drifting, floating, glowing, flowing, twinkling);
@@ -18,6 +23,7 @@ html.calm-motion :is(.scene img[data-ken-burns], .scene[data-background-drift], 
   .fx-device .fx-phone, .fx-device .fx-page, .fx-parallax .fx-parallax-drift, .fx-cube .fx-cube-box, .fx-cube .fx-cube-shadow) { animation: none !important; }
 html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-card::after, html.calm-motion .fx-zoom-detail .zd-spot::after, html.calm-motion .fx-fireworks .fx-fireworks-title::before { animation: none !important; }
 html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
+html.calm-motion { --rise-scale: .5; }   /* parts rise in from half as far (cube, flip and push become the usual short transition: js 8 pickTransition) */
 html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
 html.calm-motion .fx-fill-text .fx-fill-word { animation-name: fx-fill-in, fx-fill-shine !important; }
 html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s !important; }

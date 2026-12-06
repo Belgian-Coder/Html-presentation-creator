@@ -26,8 +26,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 ## The parts
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
-- css/base.css, 152 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
-- css/transitions.css, 189 lines: Section 4: slide transitions
+- css/base.css, 153 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
+- css/transitions.css, 192 lines: Section 4: slide transitions
 - css/components.css, 221 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
 - css/components-media-charts.css, 119 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/components-2.css, 264 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
@@ -57,7 +57,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings-rehearsals.css, 153 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
-- css/print.css, 79 lines: Sections 11-12: reduced motion, accessibility baseline, print
+- css/print.css, 85 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 188 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
 - css/editor-canvas.css [editor], 100 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 212 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
@@ -111,7 +111,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-components-charts-3.js, 265 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 209 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
 - js/07-components-media.js, 499 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
-- js/07-components-agenda-morph.js, 189 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
+- js/07-components-agenda-morph.js, 200 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 341 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
 - js/07-effects-registry.js, 279 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 652 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
@@ -131,7 +131,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effect-settings-2.js [editor], 415 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
 - js/07-cover-title.js, 149 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
-- js/08-navigation.js, 526 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
+- js/08-navigation.js, 554 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/08-talk-end.js, 169 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
 - js/09-controls-bar.js, 547 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 223 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list

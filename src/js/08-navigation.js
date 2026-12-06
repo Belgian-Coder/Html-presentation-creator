@@ -93,16 +93,35 @@
     if (pairs.some(pair => pair[2] !== 'role')) return 'morph';
     return toTitle && fromTitle !== toTitle && nextTitle === toTitle ? 'push' : '';
   }
+  /** The transition a slide gets with reduced motion or Calm motion (pure): reduced, every one fades (only opacity changes);
+      calm, the cube, the flip and the push become the usual short one (''). */
+  function calmTransitionOf(transition, reduced, calm) {
+    if (reduced) return transition === 'none' ? 'none' : 'fade';
+    return calm && ['cube', 'flip', 'push'].includes(transition) ? '' : transition;
+  }
+  /** True when two slides in a row share their eyebrow and chapter (pure): the eyebrow stays where it is, the heading cross-fades in place. */
+  function sharesHeader(fromEyebrow, toEyebrow, fromTitle, toTitle) {
+    return !!fromEyebrow && fromEyebrow === toEyebrow && fromTitle === toTitle;
+  }
+  /** The eyebrow words of a slide's column ('' without one). */
+  function eyebrowOf(scene) {
+    const eyebrow = scene && scene.querySelector(':scope > .content > .eyebrow:first-child');
+    return eyebrow ? eyebrow.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+  /** True when slide `index` comes in with its header kept from the slide on screen (sharesHeader): a slide without a transition of its own. */
+  function keepsHeader(leaving, index) {
+    return !!leaving && !scenes[index].dataset.transition && !picksTransition(index) && sharesHeader(eyebrowOf(leaving), eyebrowOf(scenes[index]), leaving.dataset.title || '', scenes[index].dataset.title || '');
+  }
   /** True when the deck picks the transition of slide `index` (data-smart-transitions on #deck, the slide has none of its own). */
   function picksTransition(index) { return deck.hasAttribute('data-smart-transitions') && !scenes[index].dataset.transition; }
 
   /** The transition slide `index` comes in with (CSS section 4), chosen before it starts: a push over a slide zoomed in on a click,
       or while the last push still runs (quick Next), fades instead (two pushes at once would leave a gap or overlap).
-      morphPlan (slideMorph.plan): the parts the two slides share, for a smart default. */
-  function pickTransition(index, morphPlan) {
-    let transition = scenes[index].dataset.transition || '';
+      morphPlan (slideMorph.plan): the parts the two slides share, for a smart default. header: the slide keeps the header on screen (keepsHeader): a morph of it. */
+  function pickTransition(index, morphPlan, header) {
+    let transition = header ? 'morph' : scenes[index].dataset.transition || '';
     if (picksTransition(index) && state.currentIndex >= 0) transition = smartTransitionOf(morphPlan ? morphPlan.pairs : [], currentScene().dataset.title || '', scenes[index].dataset.title || '', (scenes[index + 1] && scenes[index + 1].dataset.title) || '');
-    if (transition === 'morph' && motion.reduced) transition = 'fade';   // (reduced motion: a plain fade)
+    transition = calmTransitionOf(transition, motion.reduced, isCalmMotion());
     const interrupted = performance.now() < (state.pushBusyUntil || 0);   // a push or cover still moving: whatever comes next fades, and what moves stays where it is
     if (interrupted) {
       stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
@@ -138,8 +157,9 @@
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
-    const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index)), null);
-    const transition = pickTransition(index, morphPlan);
+    const header = keepsHeader(leaving, index);   // (the same eyebrow and chapter: only the header glides, the body comes in)
+    const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index) || header, header ? slideMorph.HEADER : ''), null);
+    const transition = pickTransition(index, morphPlan, header);
     const morphPlaces = runSafely('morph', () => slideMorph.capture(morphPlan, transition === 'morph'), null);   // parts that glide (section 7): measured once
     stage.dataset.transition = transition;
     if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
@@ -158,6 +178,7 @@
     forceReflow(scene);                         // so its entrance animations play again
     scene.style.removeProperty('content-visibility');
     scene.classList.add('is-active', 'is-visible');
+    scene.classList.toggle('is-whole', GLIDING_TRANSITIONS.includes(transition));   // (it glides in with its parts in place, css/04)
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
     updateChapterBar();
@@ -252,6 +273,13 @@
         try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch (error) { /* it cannot be finished: it plays */ }
       });
     } catch (error) { /* no getAnimations: the animations play */ }
+  }
+
+  /** Puts the stage in another place of the page (the presenter view opens or closes, a split window): a moved slide would play
+      its entrances again (the browser starts CSS animations anew), so what the slide on screen already showed is finished at once. */
+  function moveStage(parent, before) {
+    parent.insertBefore(stage, before || null);
+    if (state.currentIndex >= 0) finishQuietly(currentScene());
   }
 
   /** "4 / 16", or "Backup 1 / 2" on a backup slide. */

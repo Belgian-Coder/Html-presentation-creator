@@ -102,10 +102,12 @@
     durationMs: 700,
     /** What an automatic morph may pair: named parts, pictures, headings and lines of text. */
     PARTS: '[data-morph], img[data-asset], h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, .eyebrow',
-    /** The parts of a slide that may glide, and what pairMorphItems compares for each (auto: also pictures, texts and roles). */
-    itemsOf(scene, auto, live) {
+    /** The header of a slide's column (eyebrow and heading): all that glides between two slides that share it (keepsHeader, section 8). */
+    HEADER: ':scope > .content > .eyebrow:first-child, :scope > .content > .eyebrow:first-child + h2',
+    /** The parts of a slide that may glide, and what pairMorphItems compares for each (auto: also pictures, texts and roles; only: a selector instead of PARTS). */
+    itemsOf(scene, auto, live, only) {
       const elements = [], items = [];
-      for (const element of scene.querySelectorAll(auto ? this.PARTS : '[data-morph]')) {
+      for (const element of scene.querySelectorAll(only || (auto ? this.PARTS : '[data-morph]'))) {
         if (elements.length >= 80) break;
         if (element.closest('.speaker-notes, [data-fx-runtime], [hidden], svg, .scene-opening') || (auto && !element.hasAttribute('data-morph') && element.closest('[class*="fx-"]'))) continue;   // (an effect moves its own parts)
         if (live && element.closest('[data-reveal-step]:not(.is-revealed)')) continue;   // (the old slide: only what is on show)
@@ -122,10 +124,10 @@
       }
       return { elements, items };
     },
-    /** The pairs of the slide we leave and the one that comes (no layout read). auto: pictures, texts and roles too. */
-    plan(fromScene, toScene, auto) {
+    /** The pairs of the slide we leave and the one that comes (no layout read). auto: pictures, texts and roles too; only: just these parts. */
+    plan(fromScene, toScene, auto, only) {
       if (!fromScene || !toScene || fromScene === toScene || motion.reduced) return null;
-      const from = this.itemsOf(fromScene, auto, true), to = this.itemsOf(toScene, auto, false);
+      const from = this.itemsOf(fromScene, auto, true, only), to = this.itemsOf(toScene, auto, false, only);
       return { from: from.elements, to: to.elements, pairs: pairMorphItems(from.items, to.items) };
     },
     /** Where the old part of every pair that will glide is, in stage pixels (named pairs always, the others only with the Morph transition). */
@@ -144,6 +146,9 @@
       const pairs = places.filter(({ target }) => target.isConnected && !target.parentElement.closest('.reveal:not(.is-morphed)') && !target.closest('[data-reveal-step]:not(.is-revealed)'));
       if (!pairs.length) return;
       const boxes = pairs.map(({ target }) => stageBoxOf(target));   // (all reads first, then the writes)
+      // other words (a heading that changes): they cross-fade in place of a stretch, scaled only as their letters' size changes
+      const sizes = pairs.map(({ source, target }) => (target.tagName !== 'IMG' && source.textContent.replace(/\s+/g, ' ').trim() !== target.textContent.replace(/\s+/g, ' ').trim()
+        ? parseFloat(getComputedStyle(source).fontSize) / parseFloat(getComputedStyle(target).fontSize) || 1 : 0));
       on.classList.add('is-morphing');
       const easing = 'cubic-bezier(.45,0,.2,1)';
       pairs.forEach(({ source, target, box: from }, index) => {
@@ -154,6 +159,12 @@
         let scaleX = from.width / to.width, scaleY = from.height / to.height;
         // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed
         if (Math.abs(scaleX - scaleY) > .25) scaleX = scaleY;
+        if (sizes[index]) {   // other words: the old fade out in the first 35% of the glide, the new in during the first 45%
+          scaleX = scaleY = sizes[index];
+          target.classList.add('is-morph-fade');
+          target.animate([{ opacity: 0 }, { opacity: 1, offset: .45 }, { opacity: 1 }], this.durationMs);
+          source.animate([{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }], { duration: this.durationMs, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
+        }
         const dx = from.left - to.left, dy = from.top - to.top;
         const animation = target.animate([
           { transformOrigin: '0 0', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scaleX + ',' + scaleY + ')' },
@@ -166,7 +177,7 @@
         target.classList.add('is-morphed');   // stays until the next visit: its own entrance animation never plays afterwards
         runSafely('count-up', () => animateCountUps(target, true));   // its numbers glide as they were: their end, not counted again
         const done = () => {
-          target.classList.remove('is-morph-target');
+          target.classList.remove('is-morph-target', 'is-morph-fade');
           source.classList.remove('is-morph-source');
           if (!on.querySelector('.is-morph-target')) on.classList.remove('is-morphing');
         };

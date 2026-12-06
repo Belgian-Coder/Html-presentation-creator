@@ -11,7 +11,7 @@
   display: grid; align-content: safe center; justify-items: center;
   padding: 64px 64px 84px;
   opacity: 0; visibility: hidden;
-  transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), transform var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast));
+  transition: opacity var(--scene-out) var(--ease-in-out), transform var(--scene-out) var(--ease-in-out), visibility 0s linear var(--scene-out);
 }
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
@@ -22,8 +22,7 @@
 .scene.is-warm-show [data-reveal-step] { opacity: 1 !important; }
 .stage[data-direction="forward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(28px); }
 .stage[data-direction="backward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(-28px); }
-.stage[data-direction="forward"] .scene.is-leaving { transform: translateX(-28px); }
-.stage[data-direction="backward"] .scene.is-leaving { transform: translateX(28px); }
+.scene.is-leaving { transform: scale(.985); }   /* the old slide settles back a hair as it fades: no slide sideways, no empty frame */
 .scene.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity var(--scene-in-fade, .4s) cubic-bezier(.16, 1, .3, 1) .06s, transform var(--scene-in-move, .5s) cubic-bezier(.16, 1, .3, 1) .06s, scale .35s var(--ease-out), transform-origin .12s linear; }
 /* the first slide at start-up (the stage still has .no-transitions, js/23) is there at once, its parts rise in as usual: a slide that
    fades in from 0 is not painted for the browser's first-paint measure (LCP), which then waited for the next slide's warm-up */
@@ -56,7 +55,7 @@
 /* (blur: only the old slide is blurred, lightly; a blur of the whole stage on the way in froze frames. The new one fades in from a hair larger) */
 .stage[data-transition="blur"] .scene:not(.is-active):not(.is-leaving) { transform: scale(1.03); }
 .stage[data-transition="blur"] .scene.is-leaving { transform: none; filter: blur(8px); }
-.stage[data-transition="blur"] .scene.is-leaving { transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), filter var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast)); }
+.stage[data-transition="blur"] .scene.is-leaving { transition: opacity var(--scene-out) var(--ease-in), filter var(--scene-out) var(--ease-in), visibility 0s linear var(--scene-out); }
 .stage[data-transition="blur"] .scene.is-active { transition: opacity var(--scene-in-fade, .4s) cubic-bezier(.16, 1, .3, 1) .06s, transform var(--scene-in-move, .5s) cubic-bezier(.16, 1, .3, 1) .06s, scale .35s var(--ease-out), transform-origin .12s linear; }
 .stage[data-transition="flip"] .scene:not(.is-active):not(.is-leaving) { transform: perspective(1800px) rotateY(-16deg) scale(.95); }
 .stage[data-transition="flip"] .scene.is-leaving { transform: perspective(1800px) rotateY(16deg) scale(.95); }
@@ -124,8 +123,9 @@
    the new slide shows at once, and the gliding element skips its own entrance animation */
 .stage.is-morphing .scene.is-leaving, .stage.is-morphing .scene.is-active { transform: none; }
 .stage.is-morphing .scene.is-active { transition: opacity .3s var(--ease-out), scale .35s var(--ease-out); }
-.stage:is([data-transition="push"], [data-transition="cover"], [data-transition="uncover"], [data-transition="wipe"], [data-transition="circle"], [data-transition="split"], [data-transition="cube"]).is-morphing .scene.is-leaving { transform: none; clip-path: none; mask-image: none; opacity: 0; transition: opacity var(--scene-out, var(--duration-fast)) var(--ease-in), visibility 0s linear var(--scene-out, var(--duration-fast)); }   /* (a morph between push slides: its cross-fade) */
-.scene .is-morph-target, .scene .is-morphed { animation: none !important; opacity: var(--element-opacity, 1) !important; }   /* is-morphed: until the next visit */
+.stage:is([data-transition="push"], [data-transition="cover"], [data-transition="uncover"], [data-transition="wipe"], [data-transition="circle"], [data-transition="split"], [data-transition="cube"]).is-morphing .scene.is-leaving { transform: none; clip-path: none; mask-image: none; opacity: 0; transition: opacity var(--scene-out) var(--ease-in), visibility 0s linear var(--scene-out); }   /* (a morph between push slides: its cross-fade) */
+.scene .is-morph-target, .scene .is-morphed { animation: none !important; }
+.scene :is(.is-morph-target, .is-morphed):not(.is-morph-fade) { opacity: var(--element-opacity, 1) !important; }   /* (is-morph-fade: other words, they cross-fade as they glide) */   /* is-morphed: until the next visit */
 /* what is inside a gliding block glides with it: no entrance of its own again (its click items still wait for their click) */
 .scene :is(.is-morph-target, .is-morphed) :is(.reveal, .split-part):not([data-reveal-step], [data-reveal-step] *) { animation: none !important; opacity: var(--element-opacity, 1) !important; }
 .scene .is-morph-source { animation: none !important; transition: none !important; }   /* (it glides along as its slide fades) */
@@ -186,4 +186,7 @@
 /* elements with class "reveal" rise in one after another (order set with --order).
    "is-visible" stays on while a slide fades out, so nothing snaps back during the fade */
 .scene.is-visible .reveal { animation: rise-in var(--duration-slow) var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay)); }
+/* a slide that glides in whole (push, cover, uncover, wipe, circle, split, cube: js 8 adds is-whole) brings its parts with it: no empty
+   slide moving in, nothing rising after it; its click items still wait for their click. On until the slide is reset after it left */
+.scene.is-whole :is(.reveal, .reveal[data-split] .split-part) { animation: none !important; }
 

@@ -9,7 +9,7 @@
     panel.className = 'presenter-view';
     panel.innerHTML = presenterPanelHtml();
     deck.insertBefore(panel, deck.querySelector('.controls'));
-    panel.querySelector('.presenter-main').appendChild(stage);
+    moveStage(panel.querySelector('.presenter-main'));
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
     applyPresenterTexts();
 
@@ -339,7 +339,7 @@
     presenter.refreshTimer = null;
     qaPreview.returnTo = null;   // (the private search and its way back end with the view, section 11b)
     rehearsals.onPresenterClose();   // a run being recorded is kept (section 10)
-    deck.insertBefore(stage, presenter.panel);
+    moveStage(deck, presenter.panel);
     presenter.panel.remove();
     presenter.panel = null;
     deck.classList.remove('is-presenter');

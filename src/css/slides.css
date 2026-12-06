@@ -4,9 +4,9 @@
 /* ===========================================================================
    6. SHARED ANIMATIONS
    =========================================================================== */
-@keyframes rise-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: var(--element-opacity, 1); transform: none; } }   /* (no filter at the end: the element's own, a picture look or a shadow, is its end state) */
+@keyframes rise-in { from { opacity: 0; transform: translateY(calc(10px * var(--rise-scale, 1))); } to { opacity: var(--element-opacity, 1); transform: none; } }   /* (no blur: a blurred start costs frames and reads as out of focus; no filter, so the element's own, a picture look or a shadow, stays) */
 /* text by word or letter (data-split, section 7): the parts rise in one after another, --split-stagger apart */
-@keyframes split-rise { from { opacity: 0; transform: translateY(.45em); } to { opacity: 1; transform: none; } }
+@keyframes split-rise { from { opacity: 0; transform: translateY(calc(.45em * var(--rise-scale, 1))); } to { opacity: 1; transform: none; } }
 .split-word { display: inline-block; white-space: nowrap; }
 .split-part { display: inline-block; }
 [data-split="letter"] { --split-stagger: 25ms; } [data-split="line"] { --split-stagger: 180ms; }   /* their usual time apart (a style attribute wins; word by word: 60ms) */

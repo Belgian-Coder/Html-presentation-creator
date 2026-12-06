@@ -1,9 +1,9 @@
-// Unit tests of the morph pairing and the smart default transition (08-navigation.js: pairMorphItems, smartTransitionOf).
+// Unit tests of the morph pairing and the smart default transition (08-navigation.js: pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['pairMorphItems', 'smartTransitionOf']);
+const ctx = load(['pairMorphItems', 'smartTransitionOf', 'calmTransitionOf', 'sharesHeader']);
 const item = (fields = {}) => ({ name: '', asset: '', text: '', role: '', within: [], ...fields });
 
 test('pairMorphItems: a data-morph name first, then a picture, a text, a heading level', () => {
@@ -42,4 +42,20 @@ test('smartTransitionOf: morph for a shared part, push into a new chapter of sev
   assert.equal(ctx.smartTransitionOf([], 'One', 'Two', 'Three'), '');   // (a chapter of one slide: no push)
   assert.equal(ctx.smartTransitionOf([], 'One', 'One'), '');
   assert.equal(ctx.smartTransitionOf([], 'One', ''), '');
+});
+
+test('calmTransitionOf: reduced motion fades every transition; Calm motion makes cube, flip and push the usual one', () => {
+  assert.equal(ctx.calmTransitionOf('cube', true, false), 'fade');
+  assert.equal(ctx.calmTransitionOf('', true, false), 'fade');
+  assert.equal(ctx.calmTransitionOf('none', true, false), 'none');
+  for (const kind of ['cube', 'flip', 'push']) assert.equal(ctx.calmTransitionOf(kind, false, true), '');
+  assert.equal(ctx.calmTransitionOf('wipe', false, true), 'wipe');
+  assert.equal(ctx.calmTransitionOf('cube', false, false), 'cube');
+});
+
+test('sharesHeader: the same eyebrow in the same chapter keeps the header', () => {
+  assert.equal(ctx.sharesHeader('Results', 'Results', 'Q3', 'Q3'), true);
+  assert.equal(ctx.sharesHeader('Results', 'Results', 'Q3', 'Q4'), false);
+  assert.equal(ctx.sharesHeader('Results', 'Plans', 'Q3', 'Q3'), false);
+  assert.equal(ctx.sharesHeader('', '', 'Q3', 'Q3'), false);
 });
