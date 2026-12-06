@@ -93,26 +93,26 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 197 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/02-state.js, 133 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
-- js/03-helpers.js, 379 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
+- js/03-helpers.js, 381 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 133 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
-- js/03c-interface.js, 307 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys, the Needs internet mark)
-- js/04-texts.js, 137 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
+- js/03c-interface.js, 310 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys, the Needs internet mark)
+- js/04-texts.js, 140 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 176 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
-- js/05-sync.js, 430 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
+- js/05-sync.js, 432 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/05b-numbers.js, 89 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign, percentText)
 - js/05c-count-ups.js, 153 lines: Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure)
-- js/06-behaviours.js, 306 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
+- js/06-behaviours.js, 307 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
 - js/07-chart-helpers.js, 176 lines: Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures
 - js/07-components-charts.js, 334 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
 - js/07-qr-code.js, 239 lines: Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing
 - js/07-components-charts-2.js, 342 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
 - js/07-components-charts-3.js, 265 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 188 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
-- js/07-components-media.js, 495 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
-- js/07-components-agenda-morph.js, 187 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
-- js/07-components-motion.js, 338 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
-- js/07-effects-registry.js, 278 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
-- js/07-fx-charts.js, 651 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
+- js/07-components-media.js, 499 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
+- js/07-components-agenda-morph.js, 189 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
+- js/07-components-motion.js, 341 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
+- js/07-effects-registry.js, 279 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
+- js/07-fx-charts.js, 652 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
 - js/07-fx-charts-2.js, 461 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
 - js/07-fx-diagrams.js, 569 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js, 554 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
@@ -128,12 +128,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effect-settings.js [editor], 405 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 415 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
-- js/07-cover-title.js, 148 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
+- js/07-cover-title.js, 149 lines: Section 7: the cover title (.hero h1) shrinks to fit its room
 - js/08-navigation.js, 526 lines: Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk
 - js/08-talk-end.js, 169 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
 - js/09-controls-bar.js, 546 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
-- js/09-controls-modal.js, 222 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
-- js/09-controls-input.js, 454 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
+- js/09-controls-modal.js, 223 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
+- js/09-controls-input.js, 456 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
 - js/09-controls-touch.js, 140 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
 - js/10-timer.js, 200 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 478 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan

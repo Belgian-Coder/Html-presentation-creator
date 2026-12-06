@@ -61,7 +61,9 @@
   /* ---- Letter keys (Settings, WCAG 2.1.4): off, a key of one character without Ctrl, Alt or Meta does nothing
      (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */
   const letterKeys = {
+    /** True unless Letter keys is switched off in Settings. */
     isOn() { return storage.read(CONFIG.storageKeys.letterKeys) !== false; },
+    /** Switches the letter keys on or off in this browser. */
     set(on) { storage.write(CONFIG.storageKeys.letterKeys, on ? null : false); },
   };
   /** True for a key that Letter keys off ignores: one character (not Space) without Ctrl, Alt or Meta, not among `learned` (a clicker's keys). */

@@ -281,6 +281,7 @@
      Written into each slide when the page opens (and on the editor's canvas), never into the file: a slide with
      data-no-footer has none. Still copies (print, the next-slide preview) are copies of these slides, so they have it too. */
   const slideFooter = {
+    /** Writes the footer (number, text or both) into a slide, as the deck's data-footer says. */
     apply(scene, numberText, deckElement) {
       scene.querySelectorAll(':scope > .slide-footer').forEach(old => old.remove());
       const mode = deckElement.getAttribute('data-footer') || '';
@@ -321,6 +322,7 @@
      opens, never written into the file. */
   const progressLine = {
     bar: null,
+    /** Makes the progress line when the deck asks for one. */
     init() {
       if (!['top', 'bottom'].includes(deck.getAttribute('data-progress-line'))) return;
       this.bar = document.createElement('div');
@@ -328,6 +330,7 @@
       this.bar.setAttribute('aria-hidden', 'true');
       stage.insertBefore(this.bar, stage.querySelector(':scope > .spotlight'));   // (under the spotlight: it dims with the slide)
     },
+    /** Sets the length of the progress line for this slide (hidden on a backup slide or one the talk version leaves out). */
     show(scene) {
       if (!this.bar) return;
       const index = scenes.indexOf(scene);

@@ -260,6 +260,7 @@
      What is on show at that step is then ONE question, cueAccess.hidden(element): the reading view, the screen reader, the quiz choices, the agenda
      and the celebration ask it instead of looking at classes, styles or special selectors of their own. */
   const CUE_PARTS = '.gate-badge, .missed .missed-word, .chosen-stamp';   // (what a layout's own CSS shows on a click: a still copy before that click leaves them to the page's rules)
+  /** Sets everything that depends on the click step of a slide (see the comment above); returns { changed, newlyShown }. */
   function applyCueState(scene, step, options = {}) {
     const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();
     const at = step === undefined ? total : step;   // (a still copy without a step: its end)

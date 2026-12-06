@@ -30,6 +30,7 @@
      Decorative endless movement (floating, drifting, glowing, flowing colours, twinkling) stops: the class "calm-motion" on <html>
      (CSS section 11). Reveals and the signals that mean something go on. Saved in this browser; the other window follows. */
   const calmMotion = {
+    /** True when Calm motion is chosen in this browser. */
     isOn() { return storage.read(CONFIG.storageKeys.calmMotion) === true; },
     /** At start-up: the saved choice. */
     init() { root.classList.toggle('calm-motion', this.isOn()); },
@@ -400,6 +401,7 @@
      again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
      too), keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
   const talkResume = {
+    /** The session storage key of the place in the talk. */
     key() { return SESSION_KEYS.talkPlace; },
     /** As the page goes: the slide, click, media places and running break timers. */
     save() {

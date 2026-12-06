@@ -19691,6 +19691,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const storage = {
     memory: new Map(),   // fallback when the browser blocks storage: settings then last until the page closes
 
+    /** A saved value (parsed JSON), or null when there is none or storage is blocked. */
     read(key) {
       if (this.memory.has(key)) return JSON.parse(this.memory.get(key));   // newest value written here
       try {
@@ -19702,6 +19703,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Drops the in-memory copy, so the next read sees what another window saved. */
     forget(key) { this.memory.delete(key); },
+    /** Saves a value (null removes it); kept in memory too, so it also works when storage is blocked. */
     write(key, value) {
       if (value === null) this.memory.delete(key);
       else this.memory.set(key, JSON.stringify(value));
@@ -20110,6 +20112,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience) sendToPeer('hint', { text: message });
     else showToast(message, null, action);
   }
+  /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
     const toast = document.createElement('div');
@@ -20229,6 +20232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pattern: /(^| )is-(current|selected|active|on)( |$)/,
     own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
     seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
+    /** Watches the page for controls and keeps their aria state in step with their classes. */
     start() {
       const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => { this.sync(element); this.rove(element); }); };
       new MutationObserver(records => records.forEach(record => {
@@ -20240,6 +20244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected'] });
       scan(document.body);
     },
+    /** Sets a control's aria-selected or aria-current from its is-* class. */
     sync(element) {
       if (!element.matches('button, [role="tab"]') || element.closest('.scene')) return;
       const on = this.pattern.test(element.getAttribute('class') || ''), tab = element.getAttribute('role') === 'tab';
@@ -20391,6 +20396,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return key;
     },
+    /** True when this interface text was changed in this browser. */
     isChanged(key) { return hasOwn(this.overrides(), key); },
     /** Saves a changed text in this browser; the text of the file removes the change. */
     set(key, text) {
@@ -20399,7 +20405,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else changed[key] = text;
       this.save(changed);
     },
+    /** Removes every changed interface text. */
     resetAll() { this.save({}); },
+    /** Keeps the changed texts (key to text) and stores them in this browser. */
     save(changed) {
       this.changed = changed;
       storage.write(CONFIG.storageKeys.interfaceTexts, Object.keys(changed).length ? changed : null);
@@ -20658,6 +20666,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Decorative endless movement (floating, drifting, glowing, flowing colours, twinkling) stops: the class "calm-motion" on <html>
      (CSS section 11). Reveals and the signals that mean something go on. Saved in this browser; the other window follows. */
   const calmMotion = {
+    /** True when Calm motion is chosen in this browser. */
     isOn() { return storage.read(CONFIG.storageKeys.calmMotion) === true; },
     /** At start-up: the saved choice. */
     init() { root.classList.toggle('calm-motion', this.isOn()); },
@@ -21028,6 +21037,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
      too), keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
   const talkResume = {
+    /** The session storage key of the place in the talk. */
     key() { return SESSION_KEYS.talkPlace; },
     /** As the page goes: the slide, click, media places and running break timers. */
     save() {
@@ -21551,6 +21561,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      What is on show at that step is then ONE question, cueAccess.hidden(element): the reading view, the screen reader, the quiz choices, the agenda
      and the celebration ask it instead of looking at classes, styles or special selectors of their own. */
   const CUE_PARTS = '.gate-badge, .missed .missed-word, .chosen-stamp';   // (what a layout's own CSS shows on a click: a still copy before that click leaves them to the page's rules)
+  /** Sets everything that depends on the click step of a slide (see the comment above); returns { changed, newlyShown }. */
   function applyCueState(scene, step, options = {}) {
     const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();
     const at = step === undefined ? total : step;   // (a still copy without a step: its end)
@@ -23197,6 +23208,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----
      The presenter view plays it without sound: the sound comes from the audience window. */
   const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio, video.slide-bg-video';   // (the last: a slide's background clip, backgroundVideo)
+  /** The click on which a video or sound starts (0: when the slide comes on). */
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
   /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
@@ -23276,6 +23288,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
   const mediaKey = {
+    /** The videos of the current slide. */
     videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
     available() { return this.videos().some(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
     /** One playing video pauses; else the first one plays (from its start when it has ended). */
@@ -23357,6 +23370,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const narrationMix = {
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
+    /** Audience window: turns the clips down while the narration speaks, and back up after. */
     apply(payload) {
       if (!sync.isAudience || sync.kind.follows) return;   // (only the audience window plays clip sound; an extra window is always quiet)
       clearTimeout(this.timer);
@@ -23501,6 +23515,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True on a slide that has captions to show or hide. */
     available() { return !!this.scene && this.captioned(this.scene).length > 0; },
 
+    /** Switches the captions on or off. */
     toggle() { this.setOn(!this.on); },
     /** Shows or hides the captions and remembers it (fromPeer: the other window said so). */
     setOn(on, fromPeer) {
@@ -23622,6 +23637,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const agenda = {
     returnTo: null,   // { agendaIndex, firstIndex, untilIndex } while a chapter opened from the agenda is shown
 
+    /** Listens for clicks on agenda items, data-goto and data-href elements, and text links. */
     setUp() {
       stage.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
@@ -23643,6 +23659,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (target !== state.currentIndex) goToSlide(target);
       });
     },
+    /** Goes to the slide an item names and remembers the way back to the agenda. */
     open(item) {
       const target = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-goto'));
       if (target < 0) { showToast(ui('components.agendaMissing', { name: item.getAttribute('data-goto') })); return; }
@@ -24077,6 +24094,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Written into each slide when the page opens (and on the editor's canvas), never into the file: a slide with
      data-no-footer has none. Still copies (print, the next-slide preview) are copies of these slides, so they have it too. */
   const slideFooter = {
+    /** Writes the footer (number, text or both) into a slide, as the deck's data-footer says. */
     apply(scene, numberText, deckElement) {
       scene.querySelectorAll(':scope > .slide-footer').forEach(old => old.remove());
       const mode = deckElement.getAttribute('data-footer') || '';
@@ -24117,6 +24135,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      opens, never written into the file. */
   const progressLine = {
     bar: null,
+    /** Makes the progress line when the deck asks for one. */
     init() {
       if (!['top', 'bottom'].includes(deck.getAttribute('data-progress-line'))) return;
       this.bar = document.createElement('div');
@@ -24124,6 +24143,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.bar.setAttribute('aria-hidden', 'true');
       stage.insertBefore(this.bar, stage.querySelector(':scope > .spotlight'));   // (under the spotlight: it dims with the slide)
     },
+    /** Sets the length of the progress line for this slide (hidden on a backup slide or one the talk version leaves out). */
     show(scene) {
       if (!this.bar) return;
       const index = scenes.indexOf(scene);
@@ -24308,6 +24328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return !fx || !(fx.raf || fx.spinning || fx.pending || fx.running);
   }
   const SLOW_DRIFT_MS = 12000;
+  /** True when the current slide has stopped moving: no running animation, count-up or effect. */
   function deckSettled() {
     const scene = currentScene();
     if (!scene) return true;
@@ -24764,6 +24785,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const mark = like ? like.mark : '.';
       return { periods, items, decimals, mark, group: like && like.group ? like.group : mark === ',' ? '.' : ',' };
     },
+    /** A text that changes when the numbers of the table change. */
     signature(el) { return JSON.stringify(this.read(el)); },
     /** A number written with the decimals of the table. */
     format(el, value) {
@@ -31373,6 +31395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fitHeroTitles(scene);
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
     },
+    /** A slide comes on: measures it for the fonts, sets its progress line and starts its effects, drawings, break timers and agenda marks. */
     enter(scene, showEndState) {
       this.settle(scene);   // (the fonts' new widths, before it shows)
       runSafely('progress line', () => progressLine.show(scene));
@@ -32771,6 +32794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = owner.element || owner.dialog, english = this.english.has(owner);
       if (element && element.textsEnglish !== english) { applyInterfaceTexts(element); element.textsEnglish = english; }   // (its fixed texts, made once)
     },
+    /** The window closed: its texts follow the interface language again. */
     close(owner) { if (this.english.delete(owner)) interfaceTexts.english--; },
   };
 
@@ -32947,7 +32971,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Letter keys (Settings, WCAG 2.1.4): off, a key of one character without Ctrl, Alt or Meta does nothing
      (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */
   const letterKeys = {
+    /** True unless Letter keys is switched off in Settings. */
     isOn() { return storage.read(CONFIG.storageKeys.letterKeys) !== false; },
+    /** Switches the letter keys on or off in this browser. */
     set(on) { storage.write(CONFIG.storageKeys.letterKeys, on ? null : false); },
   };
   /** True for a key that Letter keys off ignores: one character (not Space) without Ctrl, Alt or Meta, not among `learned` (a clicker's keys). */

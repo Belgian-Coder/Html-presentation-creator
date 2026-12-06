@@ -10,6 +10,7 @@
   const agenda = {
     returnTo: null,   // { agendaIndex, firstIndex, untilIndex } while a chapter opened from the agenda is shown
 
+    /** Listens for clicks on agenda items, data-goto and data-href elements, and text links. */
     setUp() {
       stage.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
@@ -31,6 +32,7 @@
         else if (target !== state.currentIndex) goToSlide(target);
       });
     },
+    /** Goes to the slide an item names and remembers the way back to the agenda. */
     open(item) {
       const target = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-goto'));
       if (target < 0) { showToast(ui('components.agendaMissing', { name: item.getAttribute('data-goto') })); return; }

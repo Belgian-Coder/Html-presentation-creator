@@ -77,6 +77,7 @@
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----
      The presenter view plays it without sound: the sound comes from the audience window. */
   const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio, video.slide-bg-video';   // (the last: a slide's background clip, backgroundVideo)
+  /** The click on which a video or sound starts (0: when the slide comes on). */
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
   /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
@@ -156,6 +157,7 @@
 
   /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
   const mediaKey = {
+    /** The videos of the current slide. */
     videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
     available() { return this.videos().some(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
     /** One playing video pauses; else the first one plays (from its start when it has ended). */
@@ -237,6 +239,7 @@
   const narrationMix = {
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
+    /** Audience window: turns the clips down while the narration speaks, and back up after. */
     apply(payload) {
       if (!sync.isAudience || sync.kind.follows) return;   // (only the audience window plays clip sound; an extra window is always quiet)
       clearTimeout(this.timer);
@@ -381,6 +384,7 @@
     /** True on a slide that has captions to show or hide. */
     available() { return !!this.scene && this.captioned(this.scene).length > 0; },
 
+    /** Switches the captions on or off. */
     toggle() { this.setOn(!this.on); },
     /** Shows or hides the captions and remembers it (fromPeer: the other window said so). */
     setOn(on, fromPeer) {

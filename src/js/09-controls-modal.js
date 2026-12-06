@@ -104,6 +104,7 @@
       const element = owner.element || owner.dialog, english = this.english.has(owner);
       if (element && element.textsEnglish !== english) { applyInterfaceTexts(element); element.textsEnglish = english; }   // (its fixed texts, made once)
     },
+    /** The window closed: its texts follow the interface language again. */
     close(owner) { if (this.english.delete(owner)) interfaceTexts.english--; },
   };
 

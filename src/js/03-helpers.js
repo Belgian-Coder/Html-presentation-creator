@@ -180,6 +180,7 @@
   const storage = {
     memory: new Map(),   // fallback when the browser blocks storage: settings then last until the page closes
 
+    /** A saved value (parsed JSON), or null when there is none or storage is blocked. */
     read(key) {
       if (this.memory.has(key)) return JSON.parse(this.memory.get(key));   // newest value written here
       try {
@@ -191,6 +192,7 @@
     },
     /** Drops the in-memory copy, so the next read sees what another window saved. */
     forget(key) { this.memory.delete(key); },
+    /** Saves a value (null removes it); kept in memory too, so it also works when storage is blocked. */
     write(key, value) {
       if (value === null) this.memory.delete(key);
       else this.memory.set(key, JSON.stringify(value));

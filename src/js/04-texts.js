@@ -70,6 +70,7 @@
       }
       return key;
     },
+    /** True when this interface text was changed in this browser. */
     isChanged(key) { return hasOwn(this.overrides(), key); },
     /** Saves a changed text in this browser; the text of the file removes the change. */
     set(key, text) {
@@ -78,7 +79,9 @@
       else changed[key] = text;
       this.save(changed);
     },
+    /** Removes every changed interface text. */
     resetAll() { this.save({}); },
+    /** Keeps the changed texts (key to text) and stores them in this browser. */
     save(changed) {
       this.changed = changed;
       storage.write(CONFIG.storageKeys.interfaceTexts, Object.keys(changed).length ? changed : null);
