@@ -464,6 +464,7 @@
     },
     /** The row's name button gets the keyboard back after a redraw. */
     focusRow(element) {
+      editor.flushRedraw();   // (the row as it is now: a move just asked for a redraw)
       const label = editor.element.querySelector('.editor-panel-body .layer-label[data-path="' + editorCanvas.pathOf(element).join('/') + '"]');
       if (label) label.focus();
     },

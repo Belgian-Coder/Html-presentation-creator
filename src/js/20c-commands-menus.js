@@ -1,5 +1,5 @@
 //@ Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar.
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, internetBadge, COMMAND_INTERNET (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, internetBadge, COMMAND_INTERNET, setPlainText (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface)
 //@ where: editor-only
   /** The rows of a menu as HTML (`htmlOf` draws one, '' when it is left out); a heading with no rows under it, and a line with none before or after it, are left out. */
   function menuRowsHtml(rows, htmlOf) {
@@ -590,7 +590,7 @@
       const status = element.querySelector('.status-selection');
       const selected = editorCanvas.selected;
       if (!status) return;
-      const show = text => { if (status.textContent !== text) status.textContent = text; };
+      const show = text => setPlainText(status, text);   // (in place: X and Y change at every arrow press, and a replaced text restyles the whole editor)
       if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { show(''); return; }
       const name = editorTools.labelOf(selected);
       if (editorCanvas.isFree(selected)) {

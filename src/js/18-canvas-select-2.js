@@ -374,8 +374,7 @@
       if (mode === 'resize') editorTools.refit(element);   // Keep fitting: its text fills the new size
       if (mode === 'resize' && members) members.forEach(({ child }) => editorTools.refit(child));   // (and the texts of a group that was resized)
       this.writeBack();
-      editor.renderSlideList();
-      editor.renderPanel();
+      editor.redrawSoon(['list', 'panel']);
     },
     /** Snaps to the grid, to the middle of the slide and to the edges and middles of other free elements and of the
         slide's own blocks (`anchors`); equal gaps only between free elements. */

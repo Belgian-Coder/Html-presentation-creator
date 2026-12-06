@@ -125,6 +125,7 @@
     draftWrites: 0,           // draft writes still running (see flushDraft)
     fileHandle: null,         // the file Save writes into (Chrome / Edge)
     panelTab: 'slide',
+    redrawParts: new Set(),   // the panel and/or slide list to draw soon (redrawSoon)
 
     /** True while the editor is shown. */
     isOpen() { return !!this.element && !this.element.hidden; },
@@ -332,7 +333,7 @@
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
       if (['animations', 'layers', 'code', 'deck', 'comments'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();
-      this.renderAll();
+      this.renderAll(undefined, true);   // (the slide at once; the list and the panel just after it shows)
     },
     /** Remembers the state before a change (for undo). */
     record() {
