@@ -329,22 +329,26 @@
       showToast(ui('editor.splitDone'));
     },
     /** Put it on a new slide: a block that made the slide too full goes to a copy of the slide right after it, which keeps
-        only the heading and that block; the new slide opens. One undo step. */
+        only the heading and that block (only the block itself when it sits in a group); the new slide opens. One undo step. */
     moveToNewSlide(block) {
-      const part = block.closest('.content > *');
-      if (!part) return;
+      if (!block.closest('.content > *')) return;
       editorCanvas.finishTyping();
       editor.nextLabel = ui('cmd.overflowNewSlide');
       let second = null;
       try {
         editor.edit(() => {
-          part.setAttribute('data-move-block', '');   // (found again in the model and in the copy, then taken away)
+          block.setAttribute('data-move-block', '');   // (found again in the model and in the copy, then taken away)
           editorCanvas.writeBack();
-          part.removeAttribute('data-move-block');
+          block.removeAttribute('data-move-block');
           const first = editor.selected;
           second = editor.insertSlide(first, first);
           first.querySelectorAll('[data-move-block]').forEach(moved => moved.remove());
-          second.querySelectorAll(':scope > .content > *').forEach(child => { if (!child.matches('[data-move-block], h1, h2') && !child.querySelector('h1, h2')) child.remove(); });
+          second.querySelectorAll(':scope > .content > *').forEach(child => {
+            const moved = child.matches('[data-move-block]') ? child : child.querySelector('[data-move-block]');
+            const heading = child.matches('h1, h2') || child.querySelector('h1, h2');
+            if (moved && moved !== child) child.after(moved);   // (out of its group, which stays on the first slide)
+            if (moved !== child && !heading) child.remove();
+          });
           second.querySelectorAll('[data-move-block]').forEach(moved => moved.removeAttribute('data-move-block'));
           second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
           [first, second].forEach(scene => { this.closeClickGaps(scene); editor.changed(scene); });

@@ -8,7 +8,7 @@ import { jsParts, sourceOf } from './helpers.mjs';
 const FILE = '17-editor-layouts.js';
 const part = jsParts.find(p => p.name === FILE).text;
 const table = part.match(/FOREIGN_WORDS: (\{[\s\S]*?\n {4}\}),/)[1];
-const finder = vm.runInNewContext('({ FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'fits'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
+const finder = vm.runInNewContext('({ FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'singulars', 'fits'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
 const DIR = new URL('../src/templates/', import.meta.url);
 const layouts = readdirSync(DIR).flatMap(file => [...readFileSync(new URL(file, DIR), 'utf8').matchAll(/data-name="template-([^"]+)"[^>]*data-keywords="([^"]*)"/g)]).map(([, name, words]) => ({ name, keywords: finder.wordsOf(words) }));
 /** The layouts whose task words a search word fits (through its English words). */
@@ -17,6 +17,13 @@ const found = query => { const words = finder.wordsOf(query); return layouts.fil
 test('layout search: Dutch and French words find layouts', () => {
   for (const word of ['grafiek', 'tijdlijn', 'citaat', 'cijfers', 'stappen', 'bedankt', 'hoofdstuk', 'citation', 'équipe', 'equipe', 'chiffres', 'sondage', 'merci', 'chronologie', 'comparer'])
     assert.ok(found(word).length > 0, word + ' finds nothing');
+});
+
+test('layout search: Dutch and French plurals find what the singular finds', () => {
+  for (const [plural, singular] of [['citaten', 'citaat'], ['prijzen', 'prijs'], ['staven', 'staaf'], ['grafieken', 'grafiek'], ['tabellen', 'tabel'], ['stappen', 'stap'], ['tableaux', 'tableau'], ['citations', 'citation']]) {
+    assert.ok(found(singular).length > 0, singular + ' finds nothing');
+    assert.deepEqual(found(plural), found(singular), plural);
+  }
 });
 
 test('layout search: the foreign word finds the same layouts as its English word', () => {

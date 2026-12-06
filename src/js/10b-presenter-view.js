@@ -446,7 +446,7 @@
       audienceConnection.onOpened();
       if (sync.audienceWindow) screenPlacement.afterOpen();
       if (!sync.audienceWindow) {   // blocked (no click of the person, e.g. P in the preview tab): the presenter view opens anyway, a button opens the window with a real click
-        showToast(ui('toast.popupBlocked'), null, { label: ui('presenter.openAudienceButton'), run: () => showPresenterView(true) });
+        showToast(authorUi('toast.popupBlocked'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) });
       } else {
         setTimeout(() => {
           if (!sync.helloReceived) showToast(ui('toast.audienceDidNotConnect'));

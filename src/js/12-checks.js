@@ -222,11 +222,13 @@
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
     open() {
-      if (!this.element) this.build();
-      this.reset();
-      this.resetStartButton();
-      this.draw();
-      modalWindow.show(this.element, this.element.querySelector('.tech-check-start'));
+      authorWindow.open(this, () => {
+        if (!this.element) this.build();
+        this.reset();
+        this.resetStartButton();
+        this.draw();
+        modalWindow.show(this.element, this.element.querySelector('.tech-check-start'));
+      });
     },
     /** Run button back to "Run the check" and enabled (a run cut short by closing the window leaves it disabled). */
     resetStartButton() {
@@ -241,6 +243,7 @@
       this.reset();
       this.resetStartButton();
       modalWindow.hide(this.element);
+      authorWindow.close(this);
     },
     /** Stops whatever waits (a run, a key, a question, an answer from the audience window). */
     stop() {

@@ -100,10 +100,12 @@
     /** Opens the pairing window; a new offer is made unless a phone is connected or one is waiting. */
     open() {
       if (sync.isAudience) return;
-      if (!this.element) this.build();
-      modalWindow.show(this.element, this.element.querySelector('.phone-remote-close'));
-      if (!this.isConnected() && !this.connection) this.pair();
-      else this.render();
+      authorWindow.open(this, () => {
+        if (!this.element) this.build();
+        modalWindow.show(this.element, this.element.querySelector('.phone-remote-close'));
+        if (!this.isConnected() && !this.connection) this.pair();
+        else this.render();
+      });
       remoteSupport.scanner().then(can => {
         this.element.querySelector('.phone-remote-camera').hidden = !can;
         this.element.querySelector('.phone-remote-noscanner').hidden = can;
@@ -116,6 +118,7 @@
       remoteScanner.stop();
       clearTimeout(this.cycleTimer);
       modalWindow.hide(this.element);
+      authorWindow.close(this);
     },
     /** The window, once. */
     build() {

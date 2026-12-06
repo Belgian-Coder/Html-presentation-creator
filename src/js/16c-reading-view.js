@@ -43,7 +43,7 @@
       url.searchParams.set('t', Date.now());
       url.hash = location.hash;
       const win = window.open(url.href, 'presentation-reading', 'popup,width=1100,height=800');
-      if (!win) { showToast(ui('readview.popupBlocked')); return null; }
+      if (!win) { showToast(authorUi('readview.popupBlocked')); return null; }
       this.popup = sync.audienceWindow = win;   // (the window sync sends it every slide, click and caption; it says hello when it is ready)
       showToast(ui('readview.opened'));
       return true;

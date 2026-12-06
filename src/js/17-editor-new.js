@@ -164,6 +164,7 @@
       const used = new Set();
       const scenes = [];
       const lang = this.starterLang;   // the language chosen in the New presentation window: its words from the SAMPLE WORDS block
+      const given = new Set(), titles = new Set();   // (the starter's own words and its slide titles: never examples, unless a prompt)
       (this.starters()[id] || []).forEach(spec => runSafely('starter ' + id, () => {   // (a slide that cannot be made is reported and left out)
         const source = templates && templates.content.querySelector('section[data-name="template-' + spec.layout + '"]');
         if (!source) { console.error('Starter ' + id + ': no layout named ' + spec.layout); return; }
@@ -191,12 +192,26 @@
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
         this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
         this.translateSamples(scene, lang);
-        const prompts = new Set();   // (the starter's words, such as "Your name · Date": prompts to type over, so examples too; not a bare number)
-        (Array.isArray(spec.texts) ? spec.texts : []).forEach(pair => { if (Array.isArray(pair) && typeof pair[1] === 'string' && pair[1].trim().length >= 3 && !/^[\d\s.,:%+-]*$/.test(pair[1])) [pair[1], this.sampleWord(pair[1], lang)].forEach(text => { if (text) prompts.add(text.trim()); }); });
+        const prompts = new Set();   // (the starter's prompts, such as "Your name · Date": to type over, so examples too)
+        (Array.isArray(spec.texts) ? spec.texts : []).forEach(pair => { if (Array.isArray(pair) && typeof pair[1] === 'string') [pair[1], this.sampleWord(pair[1], lang)].forEach(text => { if (text) (this.isStarterPrompt(text) ? prompts : given).add(text.trim()); }); });
+        titles.add(scene.getAttribute('data-title').trim());
         editorTools.markLayoutSamples(scene, prompts);   // (the layout's texts it kept and the starter's prompts: examples until typed over)
         scenes.push(scene);
       }));
+      scenes.forEach(scene => {   // (a label, a column or plan name, a title or a part of a heading that is one: the starter's real words)
+        scene.querySelectorAll('[data-sample]').forEach(element => {
+          const text = element.textContent.trim(), heading = element.closest('h1, h2, h3');
+          if (given.has(text) || titles.has(text) || (heading && titles.has(heading.textContent.replace(/\s+/g, ' ').trim()))) element.removeAttribute('data-sample');
+        });
+        if (!scene.querySelector('[data-sample]')) scene.removeAttribute('data-samples');
+      });
       return scenes;
+    },
+    /** A starter text that asks to be typed over: "Your …", "… :" or "…", or a name, date or organisation to fill in (in English, Dutch or French). */
+    isStarterPrompt(text) {
+      const words = String(text).replace(/\s+/g, ' ').trim();
+      return /^(your|je|jouw|uw|votre|vos|ton|ta|tes)\s/i.test(words) || /(…|\.\.\.|:)$/.test(words)
+        || /(^|[\s(·,])(name|date|organi[sz]ation|naam|datum|organisatie|nom)([\s),·.]|$)/i.test(words);
     },
     /** Replaces texts of a slide by the pairs [text now, new text] (see the STARTERS comment); returns the texts not found. */
     replaceStarterTexts(scene, pairs) {
@@ -351,7 +366,7 @@
       this.lastPreview = opened;   // (the preview may ask this tab for the presenter view: handlePeerMessage)
       // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
       const empty = this.selected ? editorTools.emptyTextsOf(this.selected).length : 0;
-      if (!opened) showToast(ui('toast.popupBlockedTab'));
+      if (!opened) showToast(editorUi('toast.popupBlockedTab'));
       else if (empty) showToast(ui(empty === 1 ? 'editor.playEmptyText' : 'editor.playEmptyTexts', { count: empty }));
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
     },
@@ -361,7 +376,7 @@
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout)
       editorCanvas.finishTyping();
       const opened = this.openPreviewTab((handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
-      if (!opened) showToast(ui('toast.popupBlockedTab'));
+      if (!opened) showToast(editorUi('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },
 
@@ -395,7 +410,7 @@
         const address = '#print-cues?route=' + encodeURIComponent(version.value) + '&start=' + encodeURIComponent(options.start) + '&thumbs=' + (options.thumbs ? '1' : '0');
         const opened = this.openPreviewTab(address);
         this.closeDialog();
-        showToast(ui(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
+        showToast(editorUi(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
       });
       version.focus();
     },

@@ -3,11 +3,13 @@
 //@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
 //@ where: editor-only
     /* ---- Add a slide: a template, or an empty slide ---- */
+    /** An empty slide (a small label and a title), its words in the deck's language (the SAMPLE WORDS block). */
     blankSlide() {
+      const lang = editorLanguages.originalCode(), word = key => { const english = editorUi(key); return escapeHtml(this.sampleWord(english, lang) || english); };
       const template = this.model.createElement('template');
-      template.innerHTML = '<section class="scene" data-name="slide" data-title="' + escapeHtml(ui('editor.blankTitle')) + '" data-estimate="40">\n' +
-        '      <div class="content">\n        <div class="eyebrow reveal" style="--order:0">' + escapeHtml(ui('editor.blankEyebrow')) + '</div>\n' +
-        '        <h2 class="reveal" style="--order:1">' + escapeHtml(ui('editor.blankHeading')) + '</h2>\n      </div>\n    </section>';
+      template.innerHTML = '<section class="scene" data-name="slide" data-title="' + word('editor.blankTitle') + '" data-estimate="40">\n' +
+        '      <div class="content">\n        <div class="eyebrow reveal" style="--order:0">' + word('editor.blankEyebrow') + '</div>\n' +
+        '        <h2 class="reveal" style="--order:1">' + word('editor.blankHeading') + '</h2>\n      </div>\n    </section>';
       return template.content.firstElementChild;
     },
     /** File › Insert slides from another presentation… (also the Slide menu, Ctrl+K): another file made with this

@@ -79,4 +79,6 @@ test('countUpSeparator: the thousands separator as typed, else the deck language
   assert.deepEqual(typed(nl, '2024'), ['2024', '']);
   assert.deepEqual(typed(nl, '125000'), ['125000', '.']);
   assert.deepEqual(typed(fr, '125000'), ['125000', ' ']);
+  assert.equal(nl.countUpSeparator('125000', '125000', true), '');   // (a counter set to None: no separator of the language)
+  assert.equal(nl.countUpSeparator('125.000', '125000', true), '.');
 });
