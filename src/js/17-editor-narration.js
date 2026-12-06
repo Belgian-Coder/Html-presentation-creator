@@ -607,7 +607,7 @@
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
       const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
-      showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
+      showToast(editorUi(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
     },
   };
 

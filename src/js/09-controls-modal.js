@@ -88,6 +88,20 @@
     },
   };
 
+  /* ---- Settings, Tech check and Connect opened from the editor are the author's tools: English while open, like the
+     editor (round 168); opened while presenting, they speak the slides' language. ---- */
+  const authorWindow = {
+    english: new Set(),   // the windows open in English now
+    /** Runs `show` (the window's opening); from the editor its texts are English until close(owner). */
+    open(owner, show) {
+      if (editorIsOpen() && !this.english.has(owner)) { this.english.add(owner); interfaceTexts.english++; }
+      show();
+      const element = owner.element || owner.dialog, english = this.english.has(owner);
+      if (element && element.textsEnglish !== english) { applyInterfaceTexts(element); element.textsEnglish = english; }   // (its fixed texts, made once)
+    },
+    close(owner) { if (this.english.delete(owner)) interfaceTexts.english--; },
+  };
+
   /* ---- Buttons: they drop focus after a click, so a clicker's Space/Enter never fires them twice ---- */
   function setUpButtons() {
     Object.entries({ btnPrevious: 'back', btnNext: 'chevron', btnPen: 'pen', btnPresenter: 'present', btnEditor: 'edit', btnSettings: 'settings', btnFullscreen: 'fullscreen' })

@@ -100,7 +100,7 @@ test('cueTableHtml: one table for the printout and the show pack, a speaker colu
 
 test('the Needs internet mark: words and tooltip per kind, the globe only when compact, nothing for another kind', () => {
   const texts = { 'net.always': 'Needs internet', 'net.alwaysTip': 'Online only.', 'net.first': 'Internet once', 'net.firstTip': 'Download once.' };
-  const n = load(['escapeHtml', 'internetBadge'], { ui: key => texts[key], uiIcon: name => '<svg ' + name + '>' });
+  const n = load(['escapeHtml', 'internetBadge'], { authorUi: key => texts[key], uiIcon: name => '<svg ' + name + '>' });
   const always = n.internetBadge('always');
   assert.match(always, /data-net="always" title="Online only\."/);
   assert.match(always, /<svg globe><span>Needs internet<\/span>/);

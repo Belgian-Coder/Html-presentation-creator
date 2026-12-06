@@ -387,8 +387,16 @@
     },
     /** A searched word and, for a Dutch or French one, the English task words it stands for. */
     alternatives(word) {
-      const found = Object.keys(this.FOREIGN_WORDS).filter(key => key.startsWith(word) ? word.length >= 4 : word.startsWith(key));
-      return [word, ...found.flatMap(key => this.FOREIGN_WORDS[key].split(' '))];
+      const forms = this.singulars(word);
+      const found = Object.keys(this.FOREIGN_WORDS).filter(key => forms.some(form => (key.startsWith(form) ? form.length >= 4 : form.startsWith(key))));
+      return [word, ...found.flatMap(key => this.wordsOf(this.FOREIGN_WORDS[key]))];   // (simplified like the layouts' words: "bars" fits "bar")
+    },
+    /** A Dutch or French plural and the singulars it may stand for ("citaten" → "citaat", "prijzen" → "prijs", "staven" → "staaf", "tableaux" → "tableau"). */
+    singulars(word) {
+      const base = word.replace(/(en|x)$/, '');
+      if (base === word || base.length < 3) return [word];
+      const soft = base.replace(/([^aeiou])\1$/, '$1').replace(/z$/, 's').replace(/v$/, 'f');   // (stappen → stap, prijzen → prijs, staven → staf)
+      return [word, base, soft, soft.replace(/([aeou])([^aeiou])$/, '$1$1$2')];   // (citat → citaat, staf → staaf)
     },
     /** True when a searched word fits a word of a layout: its start ("num" → "numbers"), or the same stem ("comparison" → "compare"). */
     fits(word, other) {

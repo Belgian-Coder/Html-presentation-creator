@@ -46,17 +46,20 @@
     },
     /** Shows the window; `row`: the keyboard goes to that row's button (back from its dialog), else to the window. */
     show(row) {
-      if (!this.dialog) this.build();
-      this.lastKey = '';
-      this.render();
+      authorWindow.open(this, () => {
+        if (!this.dialog) this.build();
+        this.lastKey = '';
+        this.render();
+        modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
+      });
       const button = row && this.dialog.querySelector('[data-connect-run="' + row + '"]');
-      modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
       if (button && button.getClientRects().length) button.focus({ preventScroll: false });
     },
     /** Closes the window; `toRow`: a row's own window opens now (the keyboard goes there, not back). */
     close(toRow) {
       if (!this.isOpen()) return;
       modalWindow.hide(this.dialog);
+      authorWindow.close(this);
       const from = this.from;
       if (toRow) return;
       this.from = null;

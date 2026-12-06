@@ -147,7 +147,7 @@
         this.start('rehearsal');
         this.rehearsing = !!this.run;
         if (this.rehearsing) {
-          showToast(ui('rehearse.started'));
+          showToast(authorUi('rehearse.started'));
           if (presenter.panel) presenter.panel.querySelectorAll('.rehearse-ask').forEach(ask => ask.remove());   // (every run of a rehearsal is recorded: the question is moot)
         }
       }
@@ -252,6 +252,7 @@
         clicks pressed before the slide had finished. */
     renderView(box, inEditor) {
       if (!box) return;
+      if (inEditor && !interfaceTexts.english) { inEnglish(() => this.renderView(box, inEditor)); return; }   // (the editor is English, also in a Dutch or French deck)
       const runs = this.saved();
       const slides = this.slideList(inEditor);
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
@@ -276,7 +277,7 @@
       clear.type = 'button';
       clear.dataset.rehearsal = 'clear';
       clear.addEventListener('click', () => {
-        if (!askToConfirm(ui('rehearse.confirmClear'))) return;
+        if (!askToConfirm(authorUi('rehearse.confirmClear'))) return;
         storage.write(CONFIG.storageKeys.rehearsals, null);
         this.renderView(box, inEditor);
       });
@@ -438,9 +439,9 @@
     usePlan(box, inEditor) {
       const averages = this.averages(this.saved());
       const slides = this.slideList(inEditor).filter(slide => hasOwn(averages, slide.name));
-      if (!slides.length) { showToast(ui('rehearse.noTimes')); return; }
+      if (!slides.length) { showToast(authorUi('rehearse.noTimes')); return; }
       const changes = slides.filter(slide => slide.planSeconds !== averages[slide.name]);
-      if (!changes.length) { showToast(ui('rehearse.planSame')); return; }
+      if (!changes.length) { showToast(authorUi('rehearse.planSame')); return; }
       const inFile = inEditor && editorIsOpen();
       const numbers = box.querySelector('.rehearsal-numbers');   // the proposed plan, old → new per slide, before anything changes
       numbers.innerHTML = '<p></p><ul></ul><button type="button"></button>';
@@ -461,7 +462,7 @@
     writePlan(box, averages) {
       if (!editorIsOpen()) return;
       const changing = editor.modelScenes().filter(scene => hasOwn(averages, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(averages[scene.getAttribute('data-name')]));
-      if (!changing.length) { showToast(ui('rehearse.planSame')); return; }
+      if (!changing.length) { showToast(authorUi('rehearse.planSame')); return; }
       editor.nextLabel = ui('rehearse.historyPlan');
       try {
         editor.edit(() => changing.forEach(scene => {
@@ -471,12 +472,12 @@
       } finally {
         editor.nextLabel = null;
       }
-      showToast(ui('rehearse.planWritten', { count: changing.length }));
+      showToast(authorUi('rehearse.planWritten', { count: changing.length }));
       this.renderView(box, true);
     },
     /** The proposed plan as this browser's time plan (Settings), outside the editor. */
     usePlanHere(averages) {
-      showToast(ui('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
+      showToast(authorUi('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
       if (settingsPanel.isOpen()) settingsPanel.render();
       updatePresenterView();
     },

@@ -108,6 +108,8 @@
   }
   /** ui(key, values) in English: for the editor's panels and dialogs that read a text the audience also sees (chart kinds, theme names). */
   function editorUi(key, values) { return inEnglish(() => ui(key, values)); }
+  /** ui(key, values) for the person at the keyboard (a toast, a mark, a window): English while the editor is open (the author's tool), else the slides' language. */
+  function authorUi(key, values) { return editorIsOpen() ? editorUi(key, values) : ui(key, values); }
   /** applyInterfaceTexts in English, for a part of the editor. */
   function applyEditorTexts(container) { inEnglish(() => applyInterfaceTexts(container)); }
 

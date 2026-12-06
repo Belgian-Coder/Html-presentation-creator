@@ -122,7 +122,7 @@
         countUp: () => {
           const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
           if (!parts) { showToast(this.badNumberText()); return; }
-          const separator = countUpSeparator(parts.number, parts.value);   // ("12.500,5": a point between the thousands, as typed)
+          const separator = countUpSeparator(parts.number, parts.value, numberElement.hasAttribute('data-separator'));   // ("12.500,5": a point between the thousands, as typed; the language's only for a counter without a choice)
           if (separator) numberElement.setAttribute('data-separator', separator);
           writeTextItem({ kind: 'number', element: numberElement, typed: parts.number }, parts.value);
           this.placeCountUpWords(numberElement, parts);
@@ -132,7 +132,7 @@
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
         countSeparator: () => {
           const separator = value === ' ,' ? ' ' : value;   // (" ,": 12 500,5, a space and a decimal comma)
-          if ([',', ' ', '.'].includes(separator)) numberElement.setAttribute('data-separator', separator); else numberElement.removeAttribute('data-separator');
+          numberElement.setAttribute('data-separator', [',', ' ', '.'].includes(separator) ? separator : '');   // (None stays None: "" is a choice, typing a number keeps it)
           if (value === ' ,') numberElement.setAttribute('data-decimal', ',');
           else if ((value === ' ' || value === ',') && numberElement.getAttribute('data-decimal') === ',') numberElement.removeAttribute('data-decimal');
           numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },

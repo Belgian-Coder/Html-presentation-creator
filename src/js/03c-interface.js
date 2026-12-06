@@ -270,7 +270,7 @@
   /** The mark as HTML: a globe and "Needs internet" (or "Internet for the first download"), its explanation as tooltip; `compact`: the globe only. */
   function internetBadge(kind, compact) {
     if (kind !== 'always' && kind !== 'first') return '';
-    const words = ui('net.' + kind), tip = ui('net.' + kind + 'Tip');
+    const words = authorUi('net.' + kind), tip = authorUi('net.' + kind + 'Tip');
     return '<span class="net-badge' + (compact ? ' is-compact' : '') + '" data-net="' + kind + '" title="' + escapeHtml(tip) + '">' + uiIcon('globe') +
       '<span' + (compact ? ' class="sr-only"' : '') + '>' + escapeHtml(words) + '</span><span class="sr-only">: ' + escapeHtml(tip) + '</span></span>';
   }

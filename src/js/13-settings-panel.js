@@ -20,7 +20,9 @@
     estimateTitles: [],   // the slide title next to each time field
 
     isOpen() { return !this.element.hidden; },
-    open() {
+    open() { authorWindow.open(this, () => this.show()); },
+    /** Shows the panel (open: in English when the editor opened it). */
+    show() {
       if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
@@ -37,6 +39,7 @@
     close(toSlides) {
       if (this.element.hidden) return;
       this.element.hidden = true;
+      authorWindow.close(this);
       this.stopThemePreview();
       if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
