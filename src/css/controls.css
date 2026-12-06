@@ -155,6 +155,7 @@
 .toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
 .toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
 .toast.has-action button:hover { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+@media (pointer: coarse) { .toast.has-action button { min-height: 44px; } }   /* (a finger: Highlighter, Wipe, Undo are easy to hit) */
 .toast > .ic { color: var(--color-accent-text, var(--color-accent)); }
 /* a message with a button: a thin line along its foot runs out over its time (--toast-ms, js 3c showToast); it stops while the pointer or the keyboard is on it */
 .toast.has-action::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: currentColor; opacity: .25; transform-origin: left; animation: toast-countdown var(--toast-ms, 8s) linear forwards; pointer-events: none; }

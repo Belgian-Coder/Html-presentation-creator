@@ -3,7 +3,7 @@
 /*@ where: shared */
 /* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
-.phone-text { display: none; }
+.phone-text, #btnPhoneMore, .phone-menu { display: none; }
 @media screen {
   .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; }
   .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -31,9 +31,17 @@
   .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
-  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }
+  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar) { display: none; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; pointer-events: none; }   /* (the dots show the way through the talk: too small to aim at with a finger) */
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
+  .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
+  /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
+  .deck.is-phone-view:not(.is-editing) > .phone-menu:not([hidden]) { display: grid; position: absolute; z-index: 40; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding: 8px;
+    border-radius: 18px; border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / .4); animation: ui-in var(--motion-base) var(--ease-out); }
+  .phone-menu button { all: unset; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; color: var(--color-text); font: 1rem var(--font-body); cursor: pointer; }
+  .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+  .phone-menu button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+  .phone-menu .ic { width: 20px; height: 20px; flex: none; }
   .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) ease; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current::before { width: min(18px, 100%); box-shadow: none; }

@@ -412,7 +412,8 @@
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
+      const highlighter = this.mode === 'pen' && matchMedia('(pointer: coarse)').matches ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
+      if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'), highlighter);
       else this.offToast();
     },
     /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */

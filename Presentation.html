@@ -107,6 +107,8 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck { position: relative; height: 100%; height: 100dvh; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
+.stage { -webkit-touch-callout: none; }   /* (a long press on the slide shows no copy or save menu) */
+.stage :is(input, textarea, [contenteditable="true"]) { -webkit-touch-callout: default; }
 img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zoom (js 02: a cut-out copy where object-view-box is missing) */
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce()) */
 /* the Needs internet mark (internetBadge, js 03c): a small muted pill; an 'always' mark turns to the warning colour while offline */
@@ -3749,6 +3751,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
 .toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
 .toast.has-action button:hover { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+@media (pointer: coarse) { .toast.has-action button { min-height: 44px; } }   /* (a finger: Highlighter, Wipe, Undo are easy to hit) */
 .toast > .ic { color: var(--color-accent-text, var(--color-accent)); }
 /* a message with a button: a thin line along its foot runs out over its time (--toast-ms, js 3c showToast); it stops while the pointer or the keyboard is on it */
 .toast.has-action::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: currentColor; opacity: .25; transform-origin: left; animation: toast-countdown var(--toast-ms, 8s) linear forwards; pointer-events: none; }
@@ -4092,6 +4095,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .presenter-drawer.is-left { transform: translateX(calc(-100% + 56px)); padding-left: 20px; padding-right: 68px; }
   .presenter-drawer:hover, .presenter-drawer:focus-within, .presenter-drawer.is-open, .presenter-drawer.is-left:hover, .presenter-drawer.is-left:focus-within, .presenter-drawer.is-left.is-open { transform: none; }
   .presenter-drawer-tab { width: 44px; }
+  .presenter-main { left: 64px; right: calc(var(--presenter-side-width) + 84px); }   /* (the slide and the side column start past the wider tabs) */
+  .presenter-side { right: 64px; }
+  .presenter-nav button { min-width: 44px; min-height: 44px; }
 }
 .slides-drawer { width: min(1180px, calc(100% - var(--presenter-side-width) - 70px)); }
 .texts-drawer { width: min(600px, calc(100% - var(--presenter-side-width) - 70px)); }
@@ -4233,7 +4239,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .presenter-phone-info { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; }
   .presenter-phone-nav.has-output { grid-template-columns: minmax(0, 1fr) minmax(112px, 1.1fr) minmax(0, 1.3fr); }
   .presenter-phone-nav.has-output .presenter-phone-count { min-width: 0; font-size: .8rem; }
-  .presenter-phone-nav button.presenter-phone-hold { height: 40px; width: 100%; max-width: 150px; border-radius: 12px; border-color: var(--color-accent); font-size: 1rem; }
+  .presenter-phone-nav button.presenter-phone-hold { min-height: 44px; width: 100%; max-width: 150px; border-radius: 12px; border-color: var(--color-accent); font-size: 1rem; }
   .presenter-phone-nav button.presenter-phone-hold[hidden] { display: none; }
   .presenter-phone-nav button.presenter-phone-hold.is-on { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
   .presenter-phone-link { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: .75rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4536,7 +4542,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
 @media (pointer: coarse) { .presenter-notes-label :is(.notes-smaller, .notes-bigger) { min-width: 44px; justify-content: center; } .presenter-hold-message { min-height: 44px; } }
-@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-tools button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; display: inline-flex; align-items: center; } }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-tools button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; } }
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }
@@ -4789,7 +4795,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 }
 /* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
-.phone-text { display: none; }
+.phone-text, #btnPhoneMore, .phone-menu { display: none; }
 @media screen {
   .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; }
   .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -4817,9 +4823,17 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
-  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }
+  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar) { display: none; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; pointer-events: none; }   /* (the dots show the way through the talk: too small to aim at with a finger) */
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
+  .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
+  /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
+  .deck.is-phone-view:not(.is-editing) > .phone-menu:not([hidden]) { display: grid; position: absolute; z-index: 40; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding: 8px;
+    border-radius: 18px; border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / .4); animation: ui-in var(--motion-base) var(--ease-out); }
+  .phone-menu button { all: unset; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; color: var(--color-text); font: 1rem var(--font-body); cursor: pointer; }
+  .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+  .phone-menu button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+  .phone-menu .ic { width: 20px; height: 20px; flex: none; }
   .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) ease; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current::before { width: min(18px, 100%); box-shadow: none; }
@@ -4912,6 +4926,14 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-panel[hidden] .settings-card { translate: 0 48px; scale: 1; }
   .settings-card.is-dragging { transition: none; }
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
+}
+/* a phone lying down: the cards get the height (no description, a smaller title, a search field a finger hits) */
+@media (max-height: 500px) {
+  .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
+  .settings-header h2 { font-size: 1.15rem; }
+  .settings-top > .settings-source { display: none; }
+  .settings-top { margin: 0 0 6px; }
+  .settings-card .text-field.settings-search { min-height: 44px; }
 }
 /* the search field, Reset everything kept in this browser, the More folds of a group and the folds inside a card (round 172) */
 .settings-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -6px 0 14px; }
@@ -5296,7 +5318,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .remote-nav button { min-height: 110px; font-size: 1.3rem; font-weight: 700; }
 .remote-nav .remote-forward { background: #2f5fd0; border-color: #2f5fd0; }
 .remote-page [aria-pressed="true"] { background: #f3f4f6; color: #111418; }
-@media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } }
+@media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } .remote-pointer { box-sizing: border-box; width: auto; max-width: 100%; height: calc(100dvh - 236px); align-self: center; } }   /* (lying down: the pad is as tall as fits, Back and Next stay in view) */
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -10423,6 +10445,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <nav class="controls" data-ui-aria-label="controls.label">
     <button id="btnPrevious" data-ui-aria-label="controls.previous"></button>
     <button id="btnNext" data-ui-aria-label="controls.next"></button>
+    <button id="btnPhoneMore" data-ui-aria-label="phone.more" data-ui-title="phone.more" aria-haspopup="menu" aria-expanded="false"></button>
     <ol class="chapter-bar" id="chapterBar" data-ui-aria-label="controls.chapterBar"></ol>
     <button class="slide-counter" id="slideCounter" aria-haspopup="dialog" aria-expanded="false" data-ui-title="controls.slideList"></button>
     <button id="btnCaptions" hidden aria-pressed="false" data-ui-aria-label="controls.captions" data-ui-title="controls.captions">CC</button>
@@ -13736,6 +13759,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "touch.turnHint": "Tip: turn your phone sideways for a bigger slide",
   "touch.zoomHint": "Double-tap to fit the slide again",
   "phone.words": "The words of this slide",
+  "phone.more": "More",
+  "phone.allSlides": "All slides",
+  "phone.edit": "Edit",
+  "phone.presenter": "Presenter view",
   "audience.waiting": "Waiting for the presenter window… (B shows the slides here)",
   "cmd.rehearsals": "Rehearsals…",
   "rehearse.button": "Rehearse",
@@ -16643,6 +16670,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
 "touch.zoomHint": "Dubbeltik om de dia weer passend te maken",
 "phone.words": "De woorden van deze dia",
+"phone.more": "Meer",
+"phone.allSlides": "Alle dia's",
+"phone.edit": "Bewerken",
+"phone.presenter": "Presentatorweergave",
 "audience.waiting": "Wachten op het venster van de presentator… (B toont hier de dia's)",
 "keys.search": "Een dia zoeken zonder dat het publiek het ziet (ook Ctrl+F)",
 "settings.projectorHeading": "Projectortest",
@@ -18111,6 +18142,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
 "touch.zoomHint": "Touchez deux fois pour réajuster la diapositive",
 "phone.words": "Les mots de cette diapositive",
+"phone.more": "Plus",
+"phone.allSlides": "Toutes les diapositives",
+"phone.edit": "Modifier",
+"phone.presenter": "Mode présentateur",
 "audience.waiting": "En attente de la fenêtre du présentateur… (B affiche les diapositives ici)",
 "keys.search": "Chercher une diapositive sans que le public la voie (aussi Ctrl+F)",
 "settings.projectorHeading": "Test du projecteur",
@@ -32611,7 +32646,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
+      const highlighter = this.mode === 'pen' && matchMedia('(pointer: coarse)').matches ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
+      if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'), highlighter);
       else this.offToast();
     },
     /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
@@ -33432,6 +33468,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
     /** True when a touch is on the audience slide (not on the presenter view's own). */
     onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
+    /** True when a touch is on the presenter view's own slide (not on its private search). */
+    onOwnSlide(target) { return !!presenter.panel && !!target.closest('.presenter-main') && !target.closest('.qa-layer'); },
 
     /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
     start(event) {
@@ -33442,7 +33480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
       else if (touches.length === 1 && !event.target.closest(this.own)) {
-        this.gesture = { kind: 'tap', onSlide, press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+        this.gesture = { kind: 'tap', onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
         if (onSlide) this.hintTurn();
       }
       else this.gesture = null;
@@ -33476,6 +33514,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
+      else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when it went to another slide or step. */
@@ -33489,6 +33528,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
+      return false;
+    },
+    /** A tap on the presenter's own slide: its left third goes back, its right third on. True when it did. */
+    tappedOwn(x) {
+      const box = presenter.panel.querySelector('.presenter-main').getBoundingClientRect();
+      if (x < box.left + box.width / 3) { goBack(); return true; }
+      if (x > box.right - box.width / 3) { goNext(); return true; }
       return false;
     },
 
@@ -33534,8 +33580,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
-      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden])')).some(open => open.getClientRects().length);
-      if (covered) {   // (a dialog or panel is open: the tip waits, so it never covers its buttons)
+      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
+      if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
         clearTimeout(this.turnTimer);
         if (tries < 40) this.turnTimer = setTimeout(() => this.hintTurn(tries + 1), 1500);
         return;
@@ -47252,13 +47298,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const on = phoneViewApplies({ coarse: matchMedia('(pointer: coarse)').matches, width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
       deck.classList.toggle('is-phone-view', on);
+      if (on && !this.menuWired) {   // (the ⋯ button of the slim bar, wired the first time it shows)
+        this.menuWired = true;
+        byId('btnPhoneMore').insertAdjacentHTML('afterbegin', uiIcon('more'));
+        byId('btnPhoneMore').addEventListener('click', () => this.toggleMenu());
+      }
+      if (!on) this.closeMenu();
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on === this.on) return;
       this.on = on;
       if (!on) return;
       this.drawnKey = '';
       this.update();
-      setTimeout(() => touchView.hintTurn(), 1500);   // (once: "turn your phone for a bigger slide")
+      setTimeout(() => touchView.hintTurn(), CONFIG.viewerHint.delayMs + 500);   // (once: "turn your phone for a bigger slide"; after the swipe tip has come, so it waits for that one)
+    },
+    /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides). */
+    toggleMenu() {
+      if (this.menu && !this.menu.hidden) { this.closeMenu(); return; }
+      if (!this.menu) {
+        const menu = this.menu = document.createElement('div');
+        menu.className = 'phone-menu';
+        menu.setAttribute('role', 'menu');
+        menu.addEventListener('click', event => { const item = event.target.closest('[data-opens]'); if (item) { this.closeMenu(); byId(item.dataset.opens).click(); } });
+        menu.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); } });
+        document.addEventListener('pointerdown', event => { if (!event.target.closest('.phone-menu, #btnPhoneMore')) this.closeMenu(); }, true);   // (a touch elsewhere closes it)
+        deck.appendChild(menu);
+      }
+      const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid']];
+      if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
+      if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
+      this.menu.innerHTML = items.map(([id, key, icon]) => '<button type="button" role="menuitem" data-opens="' + id + '">' + uiIcon(icon) + escapeHtml(ui(key)) + '</button>').join('');
+      this.menu.hidden = false;
+      byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
+      this.menu.querySelector('button').focus({ preventScroll: true });
+    },
+    /** Closes the ⋯ sheet. */
+    closeMenu() {
+      if (!this.menu || this.menu.hidden) return;
+      this.menu.hidden = true;
+      byId('btnPhoneMore').setAttribute('aria-expanded', 'false');
     },
     /** The slide or click changed: draws the words again, a moment later so the slide's own marks are in place. */
     update() {
@@ -76562,6 +76640,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       window.addEventListener('resize', onResize);
       if (!index) setTimeout(onResize, 400);   // (the slide list slides open first)
       this.coach = { ring, bubble, onResize };
+      if (this.openedDock) {   // (the slide list it opened is closed by hand: on to the next mark, never a bubble pointing at nothing)
+        const dock = editorCommands.dockOf('left');
+        this.coach.watch = new MutationObserver(() => { if (!dock.classList.contains('is-open')) { this.openedDock = false; this.showCoach(index + 1); } });
+        this.coach.watch.observe(dock, { attributes: true, attributeFilter: ['class'] });
+      }
       onResize();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
@@ -76597,6 +76680,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Takes the coach mark away. */
     endCoach() {
       if (!this.coach) return;
+      if (this.coach.watch) this.coach.watch.disconnect();
       if (this.openedDock) { this.openedDock = false; editorCommands.closeDock('left'); }
       if (this.coach.bubble.contains(document.activeElement)) setTimeout(() => { if (!this.coach && !this.layer) this.focusSlide(); });
       window.removeEventListener('resize', this.coach.onResize);

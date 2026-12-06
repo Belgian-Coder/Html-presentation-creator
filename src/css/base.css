@@ -97,6 +97,8 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck { position: relative; height: 100%; height: 100dvh; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
+.stage { -webkit-touch-callout: none; }   /* (a long press on the slide shows no copy or save menu) */
+.stage :is(input, textarea, [contenteditable="true"]) { -webkit-touch-callout: default; }
 img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zoom (js 02: a cut-out copy where object-view-box is missing) */
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce()) */
 /* the Needs internet mark (internetBadge, js 03c): a small muted pill; an 'always' mark turns to the warning colour while offline */

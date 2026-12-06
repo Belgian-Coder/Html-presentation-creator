@@ -90,6 +90,14 @@
   .settings-card.is-dragging { transition: none; }
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
 }
+/* a phone lying down: the cards get the height (no description, a smaller title, a search field a finger hits) */
+@media (max-height: 500px) {
+  .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
+  .settings-header h2 { font-size: 1.15rem; }
+  .settings-top > .settings-source { display: none; }
+  .settings-top { margin: 0 0 6px; }
+  .settings-card .text-field.settings-search { min-height: 44px; }
+}
 /* the search field, Reset everything kept in this browser, the More folds of a group and the folds inside a card (round 172) */
 .settings-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -6px 0 14px; }
 .settings-top > .settings-source { flex: 1 1 320px; margin: 0; }
