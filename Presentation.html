@@ -5627,7 +5627,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-keyframe-table input::-webkit-inner-spin-button, .editor-keyframe-table input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .editor-keyframe-table button { padding: 1px 6px; }
 .editor-keyframe-table .keyframe-ease { display: block; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }   /* a long easing name never widens the panel */
-.editor-panel-body { grid-template-columns: minmax(0, 1fr); }   /* nothing in it makes the panel scroll sideways */
+.editor-panel-body { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; }   /* nothing in it makes the panel scroll sideways; a row is as tall as its content (auto rows of a panel that scrolls shrink to a min-height: two switches overlapped) */
 .quickbar-count { padding: 0 8px; font-size: var(--fs-xs); color: var(--color-text-muted); white-space: nowrap; }
 .editor-align-menu { width: auto; min-width: 220px; }
 
@@ -11943,6 +11943,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "ai.checkAgain": "Check again",
   "ai.downloaded": "{name} is ready.",
   "ai.failed": "The on-device AI could not do this: {reason}",
+  "ai.offline": "No internet connection. The AI model downloads once; try again when you are online.",
   "ai.previewIntro": "Made on this computer by the browser's own AI. Change it if you like, then Accept. One Undo takes it back.",
   "ai.original": "Now",
   "ai.instruction": "What should it write?",
@@ -12223,7 +12224,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.aiReading": "Reading part {part} of {parts}…",
   "editor.aiSlidesSoFar": "Reading part {part} of {parts}: {count} slides so far…",
   "editor.aiStopped": "Stopped. Nothing was changed.",
-  "editor.aiFailed": "The built-in AI stopped with an error: {error}",
   "editor.aiNothing": "The AI made no slides from this text. Try a longer text, or write an outline yourself.",
   "editor.aiLanguageSeen": "Language of this text: {name}.",
   "editor.aiLanguageDiffers": "This text looks {name}, but the slides are set to {original}.",
@@ -54612,6 +54612,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** True for a state a tool can work with (now, or after a download). */
   function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading'; }
+  /** The words for a failed AI task: one calm line while offline (the model downloads once), else the reason. */
+  function aiFailedText(error) { return isOffline() ? ui('ai.offline') : ui('ai.failed', { reason: (error && error.message) || String(error) }); }
   /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
   function aiBrowserOf(userAgent) {
     const text = String(userAgent || '');
@@ -54696,6 +54698,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('ai language', () => { code = editorLanguages.code() || editorLanguages.originalCode(); });
       return aiBaseLanguage(code || (editor.model && editor.model.documentElement.getAttribute('lang')) || 'en');
     },
+    /** The options a state is asked with for `api` (the Translator: from the language to French, or English). */
+    wantFor(api, language = this.language()) { return api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {}; },
     keyOf(api, language, want) { return api + ' ' + JSON.stringify(aiOptionsFor(api, language, want)); },
     /** The state already known (from `check`): a state, 'missing', or '' when not asked yet. */
     known(api, language = this.language(), want = {}) { return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing'; },
@@ -54718,7 +54722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     refresh(then, maxAgeMs = 60000) {
       if (!this.checking && Date.now() - this.checkedAt > maxAgeMs) {
         const language = this.language();
-        this.checking = Promise.all(AI_APIS.map(entry => (entry.id === 'translator' ? this.check('translator', language, { source: language, target: language === 'en' ? 'fr' : 'en' }) : this.check(entry.id, language)))
+        this.checking = Promise.all(AI_APIS.map(entry => this.check(entry.id, language, this.wantFor(entry.id, language)))
           .concat([this.check('prompt', language, { image: true })]))
           .finally(() => { this.checking = null; this.checkedAt = Date.now(); });
       }
@@ -54737,7 +54741,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const global = this.globalOf(api);
       if (!global) throw new Error(ui('ai.missing'));
       const { onProgress, ...asked } = options;
-      if (isOffline() && (await this.available(api, asked)) !== 'available') throw new Error(ui('net.offlineToast'));   // (a first download needs the internet: say so)
+      if (isOffline() && (await this.available(api, asked)) !== 'available') throw new Error(ui('ai.offline'));   // (a first download needs the internet: say so)
       asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
         const share = event.total > 1 ? event.loaded / event.total : event.loaded;
         this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
@@ -54839,7 +54843,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {
-          const want = entry.id === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {};
+          const want = this.wantFor(entry.id, language);
           return '<tr data-api="' + entry.id + '"><th scope="row">' + escapeHtml(ui(entry.name)) + '<small>' + escapeHtml(entry.global) + '</small></th><td>' + escapeHtml(ui(entry.use)) + '</td><td>' + this.stateHtml(entry, this.known(entry.id, language, want), language) + '</td></tr>';
         }).join('');
       };
@@ -54854,13 +54858,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const button = event.target.closest('[data-ai-download]');
         if (!button) return;
         const api = button.dataset.aiDownload, language = this.language();
-        const want = api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {};
+        const want = this.wantFor(api, language);
         button.disabled = true;
         this.downloads[api] = 0;
         draw();
         this.session(api, language, want, { onProgress: () => { if (box.isConnected) draw(); } })   // (the click lets the browser start the download)
           .then(() => { if (box.isConnected) draw(); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
-          .catch(error => { delete this.downloads[api]; if (box.isConnected) draw(); showToast(ui('ai.failed', { reason: (error && error.message) || String(error) })); });
+          .catch(error => { delete this.downloads[api]; if (box.isConnected) draw(); showToast(aiFailedText(error)); });
       });
       ask();
     },
@@ -54919,7 +54923,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           made = true; accept.disabled = !canAccept();
         }).catch(error => {
           if (replaced()) return;
-          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : ui('ai.failed', { reason: (error && error.message) || String(error) });
+          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
         }).finally(() => {
           if (replaced()) return;
           this.controller = null;
@@ -55044,20 +55048,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     return out;
   }
-  /** Where `offset` characters into `host`'s text are: a Range from `start` to `end` over its text nodes (formatting inside stays). */
+  /** Which of text nodes of `lengths` holds `offset`: { node, at }. A start goes into the node that begins there (a word in bold stays bold), an end into the node it closes; past the end: the end of the last node. */
+  function aiNodePoint(lengths, offset, isStart) {
+    let at = 0;
+    for (let node = 0; node < lengths.length; node++) {
+      if (isStart ? offset < at + lengths[node] : offset <= at + lengths[node]) return { node, at: offset - at };
+      at += lengths[node];
+    }
+    return lengths.length ? { node: lengths.length - 1, at: lengths[lengths.length - 1] } : null;
+  }
+  /** A Range from `start` to `end` characters into `host`'s text, over its text nodes (formatting inside stays). */
   function aiRangeAt(host, start, end) {
     const range = host.ownerDocument.createRange();
-    const walker = host.ownerDocument.createTreeWalker(host, 4);   // (4: text nodes)
-    let at = 0, startSet = false, last = null;
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const length = node.data.length;
-      if (!startSet && start <= at + length) { range.setStart(node, start - at); startSet = true; }
-      if (startSet && end <= at + length) { range.setEnd(node, end - at); return range; }
-      at += length;
-      last = node;
-    }
-    if (!startSet) range.selectNodeContents(host);
-    else if (last) range.setEnd(last, last.data.length);
+    const walker = host.ownerDocument.createTreeWalker(host, 4), nodes = [];   // (4: text nodes)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+    const lengths = nodes.map(node => node.data.length);
+    const from = aiNodePoint(lengths, start, true), to = end > start ? aiNodePoint(lengths, end, false) : from;
+    if (!from) { range.selectNodeContents(host); return range; }
+    range.setStart(nodes[from.node], from.at);
+    range.setEnd(nodes[to.node], to.at);
     return range;
   }
   /** Makes the corrections `items` ({ start, end, to }, places in `host`'s text) from the end backwards, so the places stay right; formatting around them stays. */
@@ -55112,8 +55121,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** True for a tool that cannot work in this browser (its command and buttons hide). Asks the browser once in a while. */
     leftOut(id) {
-      if (this.DECK_TOOLS[id]) return !onDeviceAI.has(this.DECK_TOOLS[id]);   // (Slides from my notes, Translate the whole deck: 17-editor-ai-deck)
-      if (!this.TOOLS[id]) return false;
+      const deckApi = this.DECK_TOOLS[id];   // (Slides from my notes, Translate the whole deck, the assistant: 17-editor-ai-deck)
+      if (!deckApi && !this.TOOLS[id]) return false;
       if (!this.waiting && onDeviceAI.any()) {
         const first = !onDeviceAI.checkedAt;
         onDeviceAI.refresh();
@@ -55122,7 +55131,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           onDeviceAI.checking.then(() => { this.waiting = false; if (first && editor.isOpen()) editor.renderPanel(); });
         }
       }
-      return !this.apiFor(id);
+      return deckApi ? !onDeviceAI.usable(deckApi, onDeviceAI.language(), onDeviceAI.wantFor(deckApi)) : !this.apiFor(id);
+    },
+    /** 'first' (the mark "Internet for the first download") while the model a command uses must still be downloaded, else ''. */
+    downloadMark(id) {
+      const api = this.DECK_TOOLS[id] || this.apiFor(id), image = api === 'prompt' && this.TOOLS[id] && this.TOOLS[id].image;
+      const state = api ? onDeviceAI.known(api, onDeviceAI.language(), image ? { image: true } : onDeviceAI.wantFor(api)) : '';
+      return state === 'downloadable' || state === 'downloading' ? 'first' : '';
     },
     /** True when a tool needing `needs` (or any) may show. */
     anyFor(needs) { return Object.keys(this.TOOLS).some(id => (!needs || this.TOOLS[id].needs === needs) && !this.leftOut(id)); },
@@ -55446,7 +55461,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (this.proof === proof) editor.renderPanel();
         }
       } catch (error) {
-        if (!proof.controller.signal.aborted) proof.error = ui('ai.failed', { reason: (error && error.message) || String(error) });
+        if (!proof.controller.signal.aborted) proof.error = aiFailedText(error);
       }
       proof.running = false;
       proof.controller = null;
@@ -55807,14 +55822,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The words for an error ('' when it was stopped). */
     errorText(error) {
       if (error && error.name === 'AbortError') return ui('editor.aiStopped');
-      return ui('editor.aiFailed', { error: String((error && error.message) || error).slice(0, 160) });
+      return aiFailedText(error);
     },
     /** Before a window works: the state of an API; a note when it cannot run, a word when it downloads first. False when it cannot. */
     async ready(api, options, view) {
       if (!aiDeckEngine.has(api)) { view.say(ui('editor.aiNoApi')); return false; }
       const state = await aiDeckEngine.available(api, options);
       if (state === 'unavailable') return false;
-      if (state !== 'available') view.say(ui('editor.aiDownload'));
+      if (state !== 'available') view.say(ui(isOffline() ? 'ai.offline' : 'editor.aiDownload'));   // (offline: no promise of a download now)
       return true;
     },
 
@@ -55961,7 +55976,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       view.busy(true);
       box.querySelector('.ai-deck-show').hidden = true;
       try {
-        view.say(ui('editor.aiDownload'), null);
         translator = await aiDeckEngine.create('translator', Object.assign({}, pair, { signal, onProgress: fraction => view.say(ui('editor.aiDownloading', { percent: Math.round(fraction * 100) }), fraction) }));
         const translate = async text => {
           if (!known.has(text)) known.set(text, String(await translator.translate(text, { signal })).trim());
@@ -56320,7 +56334,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         say(answer.ok.length ? answer.message || ui('ai.done') : ui('ai.assistantNothing'));
         this.drawActions(box);
       } catch (error) {
-        say(signal.aborted ? ui('ai.stopped') : ui('ai.failed', { reason: (error && error.message) || String(error) }));
+        say(signal.aborted ? ui('ai.stopped') : aiFailedText(error));
       } finally {
         if (session && this.base && session !== this.base.session) runSafely('ai session', () => session.destroy());
         if (this.controller === controller) this.controller = null;
@@ -71401,7 +71415,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const reason = this.blockedReason(needs);
       const state = this.checked(row);
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(COMMAND_INTERNET[row], true) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
@@ -72390,7 +72404,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
-  AI_COMMAND_IDS.concat(['ai-notes', 'ai-translate']).forEach(id => { COMMAND_INTERNET[id] = 'first'; });   // (the browser downloads its model once)
+  AI_COMMAND_IDS.concat(['ai-notes', 'ai-translate']).forEach(id => { COMMAND_INTERNET[id] = () => aiWriting.downloadMark(id); });   // (the mark only while the model must still be downloaded, once)
   Object.assign(COMMAND_WORDS, {
     'ai-shorter': 'ai artificial intelligence rewrite shorten shorter fewer words concise trim', 'ai-clearer': 'ai rewrite clearer simpler plain language easier readable',
     'ai-formal': 'ai rewrite formal professional tone polite business', 'ai-energetic': 'ai rewrite energetic engaging lively punchy exciting tone',

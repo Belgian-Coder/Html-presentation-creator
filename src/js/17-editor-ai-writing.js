@@ -1,5 +1,5 @@
 //@ Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text; their prompts and how a result is read.
-//@ uses: onDeviceAI, aiPreview, aiChunks, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, runSafely, LANGUAGE_NAMES (from 17-editor-ai, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages)
+//@ uses: onDeviceAI, aiFailedText, aiPreview, aiChunks, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, runSafely, LANGUAGE_NAMES (from 17-editor-ai, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages)
 //@ where: editor-only
   /* ---- Writing tools with the on-device AI (round 60A) ----
      On the words selected on the slide (or the whole selected text): Rewrite (shorter, clearer, more formal, more
@@ -95,20 +95,25 @@
     });
     return out;
   }
-  /** Where `offset` characters into `host`'s text are: a Range from `start` to `end` over its text nodes (formatting inside stays). */
+  /** Which of text nodes of `lengths` holds `offset`: { node, at }. A start goes into the node that begins there (a word in bold stays bold), an end into the node it closes; past the end: the end of the last node. */
+  function aiNodePoint(lengths, offset, isStart) {
+    let at = 0;
+    for (let node = 0; node < lengths.length; node++) {
+      if (isStart ? offset < at + lengths[node] : offset <= at + lengths[node]) return { node, at: offset - at };
+      at += lengths[node];
+    }
+    return lengths.length ? { node: lengths.length - 1, at: lengths[lengths.length - 1] } : null;
+  }
+  /** A Range from `start` to `end` characters into `host`'s text, over its text nodes (formatting inside stays). */
   function aiRangeAt(host, start, end) {
     const range = host.ownerDocument.createRange();
-    const walker = host.ownerDocument.createTreeWalker(host, 4);   // (4: text nodes)
-    let at = 0, startSet = false, last = null;
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const length = node.data.length;
-      if (!startSet && start <= at + length) { range.setStart(node, start - at); startSet = true; }
-      if (startSet && end <= at + length) { range.setEnd(node, end - at); return range; }
-      at += length;
-      last = node;
-    }
-    if (!startSet) range.selectNodeContents(host);
-    else if (last) range.setEnd(last, last.data.length);
+    const walker = host.ownerDocument.createTreeWalker(host, 4), nodes = [];   // (4: text nodes)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+    const lengths = nodes.map(node => node.data.length);
+    const from = aiNodePoint(lengths, start, true), to = end > start ? aiNodePoint(lengths, end, false) : from;
+    if (!from) { range.selectNodeContents(host); return range; }
+    range.setStart(nodes[from.node], from.at);
+    range.setEnd(nodes[to.node], to.at);
     return range;
   }
   /** Makes the corrections `items` ({ start, end, to }, places in `host`'s text) from the end backwards, so the places stay right; formatting around them stays. */
@@ -163,8 +168,8 @@
     },
     /** True for a tool that cannot work in this browser (its command and buttons hide). Asks the browser once in a while. */
     leftOut(id) {
-      if (this.DECK_TOOLS[id]) return !onDeviceAI.has(this.DECK_TOOLS[id]);   // (Slides from my notes, Translate the whole deck: 17-editor-ai-deck)
-      if (!this.TOOLS[id]) return false;
+      const deckApi = this.DECK_TOOLS[id];   // (Slides from my notes, Translate the whole deck, the assistant: 17-editor-ai-deck)
+      if (!deckApi && !this.TOOLS[id]) return false;
       if (!this.waiting && onDeviceAI.any()) {
         const first = !onDeviceAI.checkedAt;
         onDeviceAI.refresh();
@@ -173,7 +178,13 @@
           onDeviceAI.checking.then(() => { this.waiting = false; if (first && editor.isOpen()) editor.renderPanel(); });
         }
       }
-      return !this.apiFor(id);
+      return deckApi ? !onDeviceAI.usable(deckApi, onDeviceAI.language(), onDeviceAI.wantFor(deckApi)) : !this.apiFor(id);
+    },
+    /** 'first' (the mark "Internet for the first download") while the model a command uses must still be downloaded, else ''. */
+    downloadMark(id) {
+      const api = this.DECK_TOOLS[id] || this.apiFor(id), image = api === 'prompt' && this.TOOLS[id] && this.TOOLS[id].image;
+      const state = api ? onDeviceAI.known(api, onDeviceAI.language(), image ? { image: true } : onDeviceAI.wantFor(api)) : '';
+      return state === 'downloadable' || state === 'downloading' ? 'first' : '';
     },
     /** True when a tool needing `needs` (or any) may show. */
     anyFor(needs) { return Object.keys(this.TOOLS).some(id => (!needs || this.TOOLS[id].needs === needs) && !this.leftOut(id)); },
@@ -497,7 +508,7 @@
           if (this.proof === proof) editor.renderPanel();
         }
       } catch (error) {
-        if (!proof.controller.signal.aborted) proof.error = ui('ai.failed', { reason: (error && error.message) || String(error) });
+        if (!proof.controller.signal.aborted) proof.error = aiFailedText(error);
       }
       proof.running = false;
       proof.controller = null;

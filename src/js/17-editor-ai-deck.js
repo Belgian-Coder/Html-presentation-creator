@@ -1,5 +1,5 @@
 //@ Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI).
-//@ uses: editor, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers)
+//@ uses: editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers)
 //@ where: editor-only
   /* ---- The layouts a "layout:" line of an outline asks for (round 53B) ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's
@@ -337,14 +337,14 @@
     /** The words for an error ('' when it was stopped). */
     errorText(error) {
       if (error && error.name === 'AbortError') return ui('editor.aiStopped');
-      return ui('editor.aiFailed', { error: String((error && error.message) || error).slice(0, 160) });
+      return aiFailedText(error);
     },
     /** Before a window works: the state of an API; a note when it cannot run, a word when it downloads first. False when it cannot. */
     async ready(api, options, view) {
       if (!aiDeckEngine.has(api)) { view.say(ui('editor.aiNoApi')); return false; }
       const state = await aiDeckEngine.available(api, options);
       if (state === 'unavailable') return false;
-      if (state !== 'available') view.say(ui('editor.aiDownload'));
+      if (state !== 'available') view.say(ui(isOffline() ? 'ai.offline' : 'editor.aiDownload'));   // (offline: no promise of a download now)
       return true;
     },
 
@@ -491,7 +491,6 @@
       view.busy(true);
       box.querySelector('.ai-deck-show').hidden = true;
       try {
-        view.say(ui('editor.aiDownload'), null);
         translator = await aiDeckEngine.create('translator', Object.assign({}, pair, { signal, onProgress: fraction => view.say(ui('editor.aiDownloading', { percent: Math.round(fraction * 100) }), fraction) }));
         const translate = async text => {
           if (!known.has(text)) known.set(text, String(await translator.translate(text, { signal })).trim());
