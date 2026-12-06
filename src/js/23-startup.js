@@ -105,6 +105,7 @@
     root.classList.remove('is-reopening');
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
+    if (hasEditor()) prepareEditorSoon();   // the editor's copy of the file, made ahead in a free moment (17)
   }
 
   init();

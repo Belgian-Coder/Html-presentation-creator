@@ -52,6 +52,10 @@
   function scaleSlideList(list, freshStages, measure) {
     if (!list) return;
     let width = slideListWidths.get(list) || 0;
+    if (!width && !measure) {   // (not measured yet, e.g. the editor opening: in the next frame, when the page is laid out anyway, round 169)
+      if (!list.scaleFrame) list.scaleFrame = requestAnimationFrame(() => { list.scaleFrame = 0; scaleSlideList(list, [], true); });
+      return;
+    }
     if (measure || !width) {
       const box = list.querySelector('li.is-selected .editor-thumb') || list.querySelector('.editor-thumb');
       const measured = box ? box.clientWidth : 0;   // (hidden: 0 wide; scaled once it shows)

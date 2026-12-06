@@ -57,7 +57,7 @@
 
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
-.deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle:has(> .slide-jump:not([hidden])) .controls { opacity: 1; translate: 0; pointer-events: auto; }
+.deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle > .controls:has(~ .slide-jump:not([hidden])) { opacity: 1; translate: 0; pointer-events: auto; }
 .controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
 .controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
 /* a finger: every button 44 px; the chapter bar is one 44 px strip a finger can also drag along (js 9 buildChapterBar), as the segments of a long talk are narrower than a finger */

@@ -383,10 +383,16 @@
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
       runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)
     },
-    /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again. */
-    placeTabLine() {
-      const tabs = this.element.querySelector('.editor-tabs'), tab = tabs.querySelector('.is-selected');
-      if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine()); tabs.lineWatch.observe(tabs); }
+    /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again.
+        Measured in the next frame, when the page is laid out anyway (a panel just drawn is not laid out twice, round 169). */
+    placeTabLine(laidOut) {
+      const tabs = this.element.querySelector('.editor-tabs');
+      if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine(true)); tabs.lineWatch.observe(tabs); }
+      if (!laidOut) {
+        if (!tabs.lineFrame) tabs.lineFrame = requestAnimationFrame(() => { tabs.lineFrame = 0; this.placeTabLine(true); });
+        return;
+      }
+      const tab = tabs.querySelector('.is-selected');
       if (!tab || !tab.offsetWidth) return;   // (the tabs are not on screen now: the observer comes back when they are)
       tabs.style.setProperty('--line-x', tab.offsetLeft + 'px');
       tabs.style.setProperty('--line-y', tab.offsetTop + tab.offsetHeight - 2 + 'px');

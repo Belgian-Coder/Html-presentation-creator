@@ -41,7 +41,7 @@ test('deckLanguages.find: exact, any case, a region of a listed language; never 
 /** ui() with a file table, a translation, this browser's changes, and a touch screen or not. */
 function texts({ touch = false, file = {}, translated = null, changed = {} } = {}) {
   const blocks = { deckUiTexts: JSON.stringify(file), deckUiTextsLang: JSON.stringify(translated ? { nl: translated } : {}) };
-  return load(['hasOwn', 'parseJsonOr', 'interfaceTexts', 'SHORTCUT_HINT', 'ui', 'inEnglish', 'editorUi'], {
+  return load(['hasOwn', 'parseJsonOr', 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui', 'inEnglish', 'editorUi'], {
     byId: id => ({ textContent: blocks[id] }),
     root: { getAttribute: () => (translated ? 'nl' : 'en') },
     storage: { read: () => changed },

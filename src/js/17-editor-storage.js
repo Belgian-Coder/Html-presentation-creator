@@ -105,9 +105,11 @@
   function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
+    const keys = (await editorDrafts.keys()) || [];
+    if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out, round 169)
     const own = 'draft-' + fileFingerprint();
     const found = [];
-    for (const key of (await editorDrafts.keys()) || []) {
+    for (const key of keys) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
       const draft = await editorDrafts.get(key);
       if (!isDraft(draft)) continue;

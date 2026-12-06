@@ -69,6 +69,7 @@
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
       if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
       status.classList.toggle('is-unsaved', this.dirty);
+      this.element.classList.toggle('is-unsaved', this.dirty);   // (the dot on Save of a phone's bar: css/13, a class instead of a :has() rule)
       status.classList.toggle('is-saving', !!this.saving);   // (the dot before the words: css/13)
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
@@ -178,10 +179,13 @@
       if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; }
       if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
         list.hasFitWatch = true;
-        list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) fitListPicture(event.target); }, true);
+        list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) { this.buildListPicture(event.target.listPicture); fitListPicture(event.target); } }, true);
       }
-      const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns();
-      this.modelScenes().forEach((scene, index) => {
+      const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
+      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them (round 169)
+      const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
+      let waiting = false;
+      scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
         // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
         const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
@@ -197,7 +201,7 @@
           return;
         }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
-        if (newCopy) { picture = { markup, copy: editorCanvas.stillCopyOf(scene, assets) }; if (!repeated) this.listPictures.set(pictureKey, picture); }
+        if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
         const item = document.createElement('li');
         item.dataset.index = index;
         item.draggable = true;
@@ -214,10 +218,9 @@
         item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
         item.setAttribute('aria-label', [(index + 1) + '. ' + (editorLanguages.titleOf(scene) || scene.getAttribute('data-name'))].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
-        const pictureStage = item.querySelector('.editor-thumb-stage');
-        pictureStage.appendChild(picture.copy);
-        freshStages.push(pictureStage);
         Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
+        item.listPicture = picture;
+        if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
         items.push(item);
       });
       // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
@@ -227,6 +230,32 @@
       applyEditorTexts(list);
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
+      if (waiting) this.fillListPictures(list);
+    },
+    /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already
+        had it. `fresh`: the line was just made (its picture is scaled with the others; else at once, at the list's width). */
+    buildListPicture(picture, assets, fresh) {
+      if (!picture || !picture.item) return null;
+      const stage = picture.item.querySelector('.editor-thumb-stage');
+      if (picture.copy && stage.firstChild === picture.copy) return null;
+      if (!picture.copy) picture.copy = editorCanvas.stillCopyOf(picture.node, assets || this.modelAssets());
+      stage.appendChild(picture.copy);
+      if (!fresh) scaleSlideList(picture.item.parentElement, [stage]);
+      return stage;
+    },
+    /** Builds the slide-list pictures still waiting, a few at a time in free moments. */
+    fillListPictures(list) {
+      if (this.listFilling) return;
+      this.listFilling = true;
+      whenIdle(deadline => {
+        this.listFilling = false;
+        const until = performance.now() + Math.max(4, deadline ? deadline.timeRemaining() - 2 : 8), assets = this.modelAssets();
+        for (const item of list.children) {
+          if (!item.listPicture || item.listPicture.copy) continue;
+          this.buildListPicture(item.listPicture, assets);
+          if (performance.now() > until) { this.fillListPictures(list); return; }
+        }
+      });
     },
     /** The open slide's line glides into view and keeps the keyboard (Find or the form view went to another slide). */
     showOpenLine(list, hadKeyboard) {

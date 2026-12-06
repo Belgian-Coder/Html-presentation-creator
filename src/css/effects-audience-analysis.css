@@ -155,7 +155,7 @@
 .fx-checklist .cl-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-teal), var(--color-accent)); transition: width .7s var(--ease-out); }
 .fx-checklist .cl-count { min-width: 4.5em; text-align: right; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .fx-checklist .cl-meter[data-complete] .cl-count { color: var(--color-accent); }
-.fx-checklist .big-list > li { position: relative; font-size: 2.6rem; }
+.fx-checklist .big-list > li { position: relative; font-size: var(--pic-list-size, 2.6rem); }
 /* end state: every item done (greyed, lightly struck); while playing an item is plain until its click */
 .fx-checklist .big-list > li > span { color: var(--color-text-muted); background: linear-gradient(color-mix(in srgb, var(--color-text-muted) 80%, transparent), color-mix(in srgb, var(--color-text-muted) 80%, transparent)) no-repeat 0 58% / 100% 3px; transition: color .4s var(--ease-out), background-size .5s var(--ease-out); }
 .fx-checklist.fx-live .big-list > li:not(.is-revealed) > span { color: var(--color-text); background-size: 0 3px; }
