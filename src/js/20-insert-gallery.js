@@ -99,6 +99,7 @@
       if (!html) return false;
       const template = document.createElement('template');
       template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
+      if (!box.dataset.blockName) editor.translateSamples(template.content, editorLanguages.originalCode());   // (the tile shows the words the block gets)
       stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
       const root = stage.querySelector('.content > *, .scene > .is-free');
       box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind) || !!(root && root.matches('h1, h2, h3, h4, p, ul, ol, blockquote')));

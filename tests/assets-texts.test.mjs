@@ -66,3 +66,17 @@ test('narratedPlay.planOf: marked times are clamped before the end, missing step
   assert.deepEqual(plain(planOf.call(player, scene(2, '1, x, 5, 7'), 0)), { steps: [1, 5], length: 0 });
   assert.deepEqual(plain(planOf.call(player, scene(0, '1'), 5)), { steps: [], length: 5 });
 });
+
+test('countUpSeparator: the thousands separator as typed, else the deck language for big numbers', () => {
+  const inLang = lang => load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'readCountUpValue', 'parseCountUpValue', 'splitCountUpTyped', 'countUpSeparator'], { hasOwn, Intl, ...pageStub(lang) });
+  const nl = inLang('nl'), fr = inLang('fr'), en = inLang('en');
+  const typed = (page, text) => { const parts = page.splitCountUpTyped(text); return [parts.value, page.countUpSeparator(parts.number, parts.value)]; };
+  assert.deepEqual(typed(nl, '12.500,5'), ['12500.5', '.']);
+  assert.deepEqual(typed(fr, '12 500,5'), ['12500.5', ' ']);
+  assert.deepEqual(typed(fr, '12 500,5'), ['12500.5', ' ']);
+  assert.deepEqual(typed(en, '12,500.5'), ['12500.5', ',']);
+  assert.deepEqual(typed(nl, '1,5'), ['1.5', '']);
+  assert.deepEqual(typed(nl, '2024'), ['2024', '']);
+  assert.deepEqual(typed(nl, '125000'), ['125000', '.']);
+  assert.deepEqual(typed(fr, '125000'), ['125000', ' ']);
+});

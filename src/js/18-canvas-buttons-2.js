@@ -205,6 +205,8 @@
       const template = document.createElement('template');
       template.innerHTML = html;
       const block = template.content.firstElementChild;
+      [block, ...block.querySelectorAll('*')].forEach(element => { if (!element.children.length && !element.closest('svg') && editorTools.isSampleText(element.textContent)) element.setAttribute('data-sample', ''); });   // (its place-holders: examples, also once in the slide language)
+      editor.translateSamples(template.content, editorLanguages.originalCode());
       const isFree = block.classList.contains('is-free');   // --x / --y count from the slide itself
       const anchor = isFree ? null : this.insertAnchor();
       return this.placeBlock(block, anchor);
@@ -216,7 +218,7 @@
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + kind);
         writeAssetsOf(editor.model, assets);
-        if (kind === 'sound') { const label = block.querySelector('.sound-name'); if (label) label.textContent = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '); }
+        if (kind === 'sound') { const label = block.querySelector('.sound-name'); if (label) { label.textContent = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '); label.removeAttribute('data-sample'); } }
         const video = block.querySelector('video, audio');
         video.setAttribute('data-asset', name);
         video.setAttribute('src', dataUrl);
@@ -246,7 +248,7 @@
         if (block) {
           resolveAssets(block, editor.modelAssets());
           this.selected = block;
-          if (words) block.textContent = words;
+          if (words) { block.textContent = words; block.removeAttribute('data-sample'); }
           runSafely('block size', () => this.fitNewPicture(block));
         }
       }, { rerender: true });

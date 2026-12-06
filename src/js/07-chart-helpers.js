@@ -88,7 +88,7 @@
     return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
-  function chartShown(row, unit) { const text = chartNiceText(row.valueText); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
+  function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
   /** A value label in the word of its axis: a number counted in k, k€ or M (in its cell or by data-unit) under an axis that steps up to a bigger word (`top`, the axis' highest number) is written in that word, two decimals at most ("1,2 mln." under "1 mln.", never "1.200k"); else chartShown. */
   function chartAxisWord(row, unit, top) {
     const post = chartUnits(row.valueText).post, scaled = chartUnitScale(post) || /^\s?(k|K|M|bn)$/.test(post) || (!post.trim() && (chartUnitScale(unit) || /^\s?(k|K|M|bn)$/.test(unit || '')));
@@ -116,13 +116,18 @@
     const digits = body.replace(/[\s\u00a0\u202f][\s\S]*$/, '');
     return /[.,]\d{3}/.test(digits) && /[.,]/.test(digits.replace(writtenDecimalSign(digits) || '\u0000', ''));
   }
+  /** The decimals a chart cell shows ("12,5" 1; "12.500" in a decimal-comma deck 0: thousands; "4.00" 0). */
+  function chartTextDecimals(text) {
+    const body = (/\d[\d.,]*\d|\d/.exec(String(text)) || [''])[0], mark = writtenDecimalSign(body), fraction = mark ? body.slice(body.lastIndexOf(mark) + 1) : '';
+    return /^0{2,}$/.test(fraction) ? 0 : fraction.length;
+  }
   /** A value's text with one look in every chart: the deck's decimal mark, thousands marks from five digits ("52310" is "52,310"), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays "1.200"), and text it does not understand stays as typed. */
-  function chartNiceText(text) {
+  function chartNiceText(text, decimals = 0) {
     const match = /^([€$£¥]?\s?)(-?)(\d+)(?:([.,])(\d+))?(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
     if (!match) return text;
     const [, before, minus, whole, mark, fraction = '', suffix, after] = match;
     const decimal = documentDecimalMark(), group = chartGroupMark(), thousands = !!mark && !writtenDecimalSign(whole + mark + fraction);
-    const digits = thousands ? whole + fraction : whole, kept = thousands || /^0{2,}$/.test(fraction) ? '' : fraction;
+    const digits = thousands ? whole + fraction : whole, kept = (thousands || /^0{2,}$/.test(fraction) ? '' : fraction).padEnd(decimals, '0');   // (`decimals`: as many as the other numbers of its series)
     return (minus ? '\u2212' : '') + before + (digits.length >= (thousands ? 4 : chartGroupFrom) ? digits.replace(/\B(?=(\d{3})+$)/g, group) : digits) + (kept ? decimal + kept : '') + suffix + after;
   }
   /** The deck's thousands mark: the language's own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */

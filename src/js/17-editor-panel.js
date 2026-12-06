@@ -187,7 +187,10 @@
       };
       add(this.blankSlide(), '', ui('editor.blankSlide'));
       grid.lastChild.firstChild.dataset.category = 'basics';
-      this.templateScenes().forEach(scene => {
+      const lang = editorLanguages.originalCode(), translated = this.sampleWords().languages.includes(lang.split('-')[0]);
+      this.templateScenes().forEach(layout => {
+        const scene = translated ? layout.cloneNode(true) : layout;   // (a French or Dutch deck: the tile shows the example words of the slide it adds)
+        if (translated) this.translateSamples(scene, lang);
         add(scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()));
         grid.lastChild.firstChild.dataset.category = scene.getAttribute('data-category') || 'mine';
       });

@@ -122,6 +122,8 @@
         countUp: () => {
           const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
           if (!parts) { showToast(this.badNumberText()); return; }
+          const separator = countUpSeparator(parts.number, parts.value);   // ("12.500,5": a point between the thousands, as typed)
+          if (separator) numberElement.setAttribute('data-separator', separator);
           writeTextItem({ kind: 'number', element: numberElement, typed: parts.number }, parts.value);
           this.placeCountUpWords(numberElement, parts);
         },

@@ -243,7 +243,21 @@
   const layoutFinder = {
     TABS: ['favourites', 'recent'],
     RECENT_MAX: 6,
-    STOP_WORDS: new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'my', 'our', 'your', 'i', 'we', 'want', 'need', 'show', 'make', 'some', 'about', 'this', 'that', 'slide', 'slides', 'layout', 'layouts', 'is', 'are', 'it']),
+    STOP_WORDS: new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'my', 'our', 'your', 'i', 'we', 'want', 'need', 'show', 'make', 'some', 'about', 'this', 'that', 'slide', 'slides', 'layout', 'layouts', 'is', 'are', 'it',
+      'een', 'de', 'het', 'van', 'met', 'mijn', 'onze', 'dia', 'le', 'la', 'les', 'un', 'une', 'des', 'du', 'pour', 'avec', 'mon', 'ma', 'nos', 'et', 'en']),
+    /** Dutch and French search words (a start, without accents) and the English task words they find: one table for both. */
+    FOREIGN_WORDS: {
+      grafiek: 'chart graph', diagram: 'chart', tijdlijn: 'timeline', planning: 'roadmap schedule plan', citaat: 'quote', uitspraak: 'quote saying', cijfer: 'numbers figures stat kpi',
+      getal: 'number', stemming: 'vote poll', peiling: 'poll survey', vraag: 'question', vragen: 'question', stap: 'steps process', bedankt: 'thank', dank: 'thank',
+      hoofdstuk: 'chapter', vergelijk: 'compare versus', afbeelding: 'picture image photo', kaart: 'map card', inleiding: 'intro', welkom: 'welcome', doel: 'goals objectives',
+      resultat: 'results', groei: 'growth', omzet: 'revenue sales', taart: 'pie', staaf: 'bars', balk: 'bars', tabel: 'table', overzicht: 'overview summary',
+      samenvatting: 'summary', mensen: 'people team', aftellen: 'countdown', lijst: 'list', opsomming: 'bullets list', trechter: 'funnel', woordwolk: 'cloud words',
+      prijs: 'price pricing', afsluit: 'closing end', einde: 'end closing', graphique: 'chart graph', chronologie: 'timeline', calendrier: 'schedule calendar',
+      citation: 'quote', equipe: 'team', chiffre: 'numbers figures stat kpi', nombre: 'number', sondage: 'poll survey vote', etape: 'steps process', merci: 'thank',
+      chapitre: 'chapter', compar: 'compare versus', carte: 'map card', objectif: 'goals objectives', croissance: 'growth', vente: 'sales', tableau: 'table',
+      camembert: 'pie', barre: 'bars', bienvenue: 'welcome', resume: 'summary', apercu: 'overview', liste: 'list', entonnoir: 'funnel', rebours: 'countdown',
+      minuteur: 'timer', prix: 'price pricing', conclusion: 'closing end', avant: 'before', apres: 'after', personne: 'people', nuage: 'cloud'
+    },
     favourites: [], recent: [],
     query: '', tabBeforeSearch: null,
     /** A list kept in this browser ('favourites' or 'recent'): layout names ('' = the empty slide). */
@@ -369,7 +383,12 @@
     },
     /** The words of a text, simplified: small letters, no plural s ("charts" finds "chart"). */
     wordsOf(text) {
-      return String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word));
+      return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word));
+    },
+    /** A searched word and, for a Dutch or French one, the English task words it stands for. */
+    alternatives(word) {
+      const found = Object.keys(this.FOREIGN_WORDS).filter(key => key.startsWith(word) ? word.length >= 4 : word.startsWith(key));
+      return [word, ...found.flatMap(key => this.FOREIGN_WORDS[key].split(' '))];
     },
     /** True when a searched word fits a word of a layout: its start ("num" → "numbers"), or the same stem ("comparison" → "compare"). */
     fits(word, other) {
@@ -387,9 +406,11 @@
       const keywords = this.wordsOf(scene && scene.getAttribute('data-keywords'));
       const category = this.wordsOf(button.dataset.category === 'mine' ? ui('editor.category.mine') : ui('editor.category.' + button.dataset.category) + ' ' + button.dataset.category);
       let matched = 0, points = 0;
-      words.forEach(word => {
-        const at = keywords.findIndex(other => this.fits(word, other));   // (a task word early in the list is what the layout is most for: a small extra)
-        const value = name.some(other => this.fits(word, other)) ? 3 : at >= 0 ? 2 + 0.5 / (at + 1) : category.some(other => this.fits(word, other)) ? 1 : 0;
+      words.forEach(searched => {
+        const value = Math.max(...this.alternatives(searched).map(word => {
+          const at = keywords.findIndex(other => this.fits(word, other));   // (a task word early in the list is what the layout is most for: a small extra)
+          return name.some(other => this.fits(word, other)) ? 3 : at >= 0 ? 2 + 0.5 / (at + 1) : category.some(other => this.fits(word, other)) ? 1 : 0;
+        }));
         if (value) { matched++; points += value; }
       });
       return { matched, points };

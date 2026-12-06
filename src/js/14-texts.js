@@ -83,6 +83,16 @@
     const value = match ? parseCountUpValue(match[2]) : null;
     return value === null ? null : { before: match[1], number: match[2], value, after: match[3] };
   }
+  /** The thousands separator of a count-up typed as `number` (its value `value`, data-to's form): the one typed ("12.500,5" → ".", "12 500,5" → " ");
+      none typed in a number of 5 digits or more: the deck language's ("." in Dutch, " " in French, "," in English); else "". */
+  function countUpSeparator(number, value) {
+    const decimals = (value.split('.')[1] || '').length, whole = decimals ? number.slice(0, -decimals - 1) : number;
+    const typed = (whole.match(/[.,\s]/) || [''])[0];
+    if (typed || value.replace(/^-/, '').split('.')[0].length < 5) return /\s/.test(typed) ? ' ' : typed;
+    let own = ',';
+    try { own = new Intl.NumberFormat(document.documentElement.lang || 'en').format(12345).replace(/\d/g, ''); } catch (error) { /* an unknown language: English */ }
+    return /\s/.test(own) ? ' ' : own;
+  }
   /** A count-up keeps the decimal sign that was typed: a comma always, a point when it would otherwise show a comma. */
   function keepCountUpMark(element, text) {
     const read = readCountUpValue(text);

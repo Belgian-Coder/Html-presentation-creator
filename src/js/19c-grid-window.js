@@ -23,6 +23,8 @@
     },
     /** True when cell (row, column) of the grid holds a number (the header line of a table of series does not). */
     isNumber(state, row, column) { return (state.spec.numbers || []).includes(column) && !(state.spec.series && row === 0); },
+    /** The highest number in the number cells (-Infinity when there is none). */
+    highest(state) { return Math.max(-Infinity, ...state.rows.flatMap((row, r) => row.cells.map((cell, c) => (cell && this.isNumber(state, r, c) ? parseWrittenNumber(cell).value : NaN)).filter(Number.isFinite))); },
     /** What is wrong with a cell, as words ('' when it is fine): a number cell that holds no digit. */
     problem(state, row, column) {
       const text = state.rows[row].cells[column];
@@ -60,6 +62,7 @@
       state.preview.setAttribute('aria-hidden', 'true');
       state.file = Object.assign(document.createElement('input'), { type: 'file', hidden: true, accept: '.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values' });
       state.file.addEventListener('change', () => { const file = state.file.files[0]; state.file.value = ''; if (file) this.importFile(state, file); });
+      state.percentOnly = String(this.unitOf(state) || '').trim() === '%' && this.highest(state) <= 100;   // (a layout's "%": cleared once the numbers clearly are no percentages)
       this.listen(state);
       dialog.querySelector('.editor-template-grid').whenClosed = () => { clearTimeout(state.timer); this.commit(state, true); return () => this.focusBack(state); };   // (the changes stay, Undo takes them all back in one step)
       this.render(state, editorTouch.on ? null : { row: 0, column: 0 });   // (a tablet: no keyboard coming up by itself)
@@ -288,6 +291,7 @@
       if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget && !state.restoreTarget && !state.setDecimal) return;
       if (lines.split('\n').length < min || !lines) { if (final) showToast(ui('fx.set.tooFew', { min })); return; }   // (the field keeps its lines)
       const field = state.locate(), top = editor.history[editor.history.length - 1];
+      if (state.percentOnly && String(this.unitOf(state) || '').trim() === '%' && this.highest(state) > 100) { state.percentOnly = false; state.unit = ''; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = ''; this.say(state, ui('grid.percentReset')); }
       field.value = lines;
       if (state.unit !== undefined) field.dataset.gridUnit = state.unit;   // (the Rows change writes the unit with the rows: one undo step)
       state.dirtyUnit = false;
