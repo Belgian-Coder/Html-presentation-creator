@@ -21,7 +21,7 @@
 
     isOpen() { return !this.element.hidden; },
     open() {
-      if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
+      if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       this.element.hidden = false;
@@ -40,9 +40,10 @@
       this.stopThemePreview();
       if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
-      const target = toSlides ? null : this.returnFocus;
-      this.returnFocus = null;
-      focusReturn.restore(target);
+      const target = toSlides ? null : this.returnFocus, after = toSlides ? null : this.afterClose;
+      this.returnFocus = this.afterClose = null;
+      if (after) after();
+      else focusReturn.restore(target);
     },
 
     /** Creates the pickers, the time fields and the button actions once. */
@@ -63,7 +64,7 @@
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
-      if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect(); });   // the Connect window (section 12e)
+      if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
@@ -107,6 +108,7 @@
       CONFIG.captions.languages.forEach(({ code, label }) => languageSelect.append(new Option(label, code)));
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
+      byId('captionsPause').addEventListener('input', event => { liveCaptions.save({ pauseMs: Number(event.target.value) * 1000 }); this.renderBoothAndCaptions(); });
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
     },
@@ -443,6 +445,9 @@
       deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language, round 25A)
       byId('captionsLanguage').value = liveCaptions.language();
       byId('captionsOn').checked = liveCaptions.on;
+      const pause = liveCaptions.pauseMs() / 1000;
+      byId('captionsPause').value = pause;
+      byId('captionsPauseValue').textContent = ui('settings.captionsPauseValue', { seconds: pause.toLocaleString(document.documentElement.lang || undefined) });
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
       byId('calmMotion').disabled = systemCalm;

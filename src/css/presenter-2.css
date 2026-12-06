@@ -142,7 +142,7 @@
 .second-none[hidden], .second-form[hidden], .second-listing[hidden] { display: none; }
 .second-form { display: grid; gap: 10px; }
 .second-field { display: flex; align-items: center; gap: 10px; }
-.second-field select { flex: 1; font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.second-field select, .connect-mic .mic-select { flex: 1; font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .second-layouts { display: grid; gap: 4px; margin: 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); }
 .second-layouts legend { padding: 0 6px; font-size: .85rem; color: var(--color-text-muted); }
 .second-layouts label { display: flex; align-items: center; gap: 8px; }
@@ -166,7 +166,18 @@
 .connect-on { flex: none; font-size: .8rem; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); }
 .connect-on[hidden] { display: none; }
 .connect-hub li.is-on { border-color: var(--color-accent); }
-.connect-mic .mic-picker { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.connect-mic .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the heading says Microphone: the label stays for screen readers only, as .sr-only) */
+.connect-mic .mic-select { max-width: 100%; min-width: 0; }
+.connect-mic .mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
+.connect-group[hidden] { display: none; }
+.connect-more > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: 1rem; padding: 2px 0; list-style: none; }   /* More windows: a closed group, with a heading that looks like the others */
+.connect-more > summary::-webkit-details-marker { display: none; }
+.connect-more > summary::before { content: ""; width: .5em; height: .5em; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .15s; }
+.connect-more[open] > summary::before { rotate: 45deg; }
+.connect-more > summary:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; border-radius: 6px; }
+.connect-more[open] > summary { margin-bottom: 6px; }
+.connect-more .connect-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each) */
 /* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
 .presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
@@ -337,7 +348,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } .deck.is-presenter .controls { opacity: 1; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
 .screen-picker h3 { margin: 0 0 4px; font-size: 1rem; }

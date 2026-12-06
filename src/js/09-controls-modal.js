@@ -40,6 +40,8 @@
   const modalWindow = {
     returns: new WeakMap(),   // window -> the control the keyboard goes back to
     behind: new WeakMap(),    // window -> what it made inert
+    after: new WeakMap(),     // window -> what runs when it closes, instead of the keyboard going back (the Connect window opens again)
+    pending: null,            // { run, at }: given to the next window that opens within 2 s (thenReturn)
     /** Makes an element a modal window: Tab stays inside, Esc calls onEscape. */
     wire(element, onEscape) {
       element.setAttribute('role', 'dialog');
@@ -54,6 +56,8 @@
     /** Opens a modal window: the rest of the page goes inert and the keyboard goes in. */
     show(element, focus) {
       if (element.hidden) {
+        const after = this.claim();
+        if (after) this.after.set(element, after);
         this.returns.set(element, focusReturn.take(element));
         element.hidden = false;
         const behind = Array.from(element.parentNode.children).filter(node => node !== element && !node.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName));
@@ -68,9 +72,19 @@
       element.hidden = true;
       (this.behind.get(element) || []).forEach(node => { node.inert = false; });
       this.behind.delete(element);
-      const back = this.returns.get(element);
+      const back = this.returns.get(element), after = this.after.get(element);
       this.returns.delete(element);
-      if (lost) focusReturn.restore(back);
+      this.after.delete(element);
+      if (after) after();
+      else if (lost) focusReturn.restore(back);
+    },
+    /** The next window that opens (a modal window or Settings) runs `run` when it closes, in place of giving the keyboard back. */
+    thenReturn(run) { this.pending = { run, at: performance.now() }; },
+    /** Takes what thenReturn left for the window opening now (nothing when it is older than 2 s). */
+    claim() {
+      const pending = this.pending;
+      this.pending = null;
+      return pending && performance.now() - pending.at < 2000 ? pending.run : null;
     },
   };
 

@@ -10,7 +10,7 @@
    =========================================================================== */
 .deck.is-presenter { background: var(--color-presenter-background); --presenter-side-width: clamp(352px, 30vw, 440px); }   /* (352: the tools row stays one row) */
 .deck.is-presenter .glow { display: none; }
-.deck.is-presenter .controls { opacity: 1 !important; pointer-events: auto !important; }   /* never hide the controls here */
+.deck.is-presenter .controls { display: none; }   /* the presenter view has its own buttons and keys; the bar would repeat them */
 .deck.is-presenter.is-cursor-hidden { cursor: auto; }
 .deck.is-audience #btnPresenter { display: none; }
 /* black screen: only the slide area goes black here, with a label */
@@ -21,8 +21,8 @@
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
 
-.presenter-main { position: absolute; left: 30px;   /* room at the left edge for the Slides and Texts tabs */ top: 20px; right: calc(var(--presenter-side-width) + 50px); bottom: 76px; border-radius: 16px; overflow: hidden; background: var(--color-background); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); box-shadow: 0 18px 48px rgb(0 0 0 / .38), 0 0 0 5px color-mix(in srgb, var(--color-text) 4%, transparent); }   /* (a soft frame) */
-.presenter-side { position: absolute; right: 30px;   /* room at the right edge for the chapter drawer tab */ top: 20px; bottom: 76px; width: var(--presenter-side-width); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; font-family: var(--font-body); }   /* (a short window scrolls the column, so the notes are never cut off) */
+.presenter-main { position: absolute; left: 30px;   /* room at the left edge for the Slides and Texts tabs */ top: 20px; right: calc(var(--presenter-side-width) + 50px); bottom: 20px; border-radius: 16px; overflow: hidden; background: var(--color-background); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); box-shadow: 0 18px 48px rgb(0 0 0 / .38), 0 0 0 5px color-mix(in srgb, var(--color-text) 4%, transparent); }   /* (a soft frame) */
+.presenter-side { position: absolute; right: 30px;   /* room at the right edge for the chapter drawer tab */ top: 20px; bottom: 20px; width: var(--presenter-side-width); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; font-family: var(--font-body); }   /* (a short window scrolls the column, so the notes are never cut off) */
 .presenter-top { position: relative; flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 12px 16px 18px; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); font-family: var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 /* the time bar along the bottom of the card: the share of the planned talk that is spent, in the colour of the pace (ahead, on time, behind) */
 .presenter-top::before, .presenter-top::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; }
@@ -136,7 +136,7 @@
    Slides (upper half of the left edge) and Texts (lower half). Only a thin tab shows; a drawer
    slides in while the mouse is over its tab or the open drawer, while a field in it has the
    keyboard, or stays open with C / K / G / T. A closed drawer only reacts on its own tab. */
-.presenter-drawer { position: absolute; top: 20px; right: 0; bottom: 76px; z-index: 8; width: calc(var(--presenter-side-width) + 40px); box-sizing: border-box;
+.presenter-drawer { position: absolute; top: 20px; right: 0; bottom: 20px; z-index: 8; width: calc(var(--presenter-side-width) + 40px); box-sizing: border-box;
   display: flex; flex-direction: column; gap: 8px; padding: 14px 20px 14px 30px; font-family: var(--font-body);
   background: var(--color-presenter-background); border: 1px solid var(--color-line); border-right: 0; border-radius: 12px 0 0 12px; box-shadow: -14px 0 30px rgba(0, 0, 0, .35);
   transform: translateX(calc(100% - 18px)); transition: transform var(--duration-fast) var(--ease-out); }

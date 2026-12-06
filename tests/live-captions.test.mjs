@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionMode', 'captionStatusKey', 'captionNetKind']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionMode', 'captionStatusKey', 'captionNetKind']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -103,4 +103,12 @@ test('captionPaused: a new line after a pause longer than the gap, and for the f
   assert.equal(h.captionPaused(0, 5000, 1800), true);
   assert.equal(h.captionPaused(1000, 2500, 1800), false);
   assert.equal(h.captionPaused(1000, 3000, 1800), true);
+});
+
+test('captionDefaultLanguage: the language of the slides, else the first', () => {
+  const languages = [{ code: 'en-US' }, { code: 'nl-BE' }, { code: 'fr-BE' }];
+  assert.equal(h.captionDefaultLanguage(languages, 'fr'), 'fr-BE');
+  assert.equal(h.captionDefaultLanguage(languages, 'nl-NL'), 'nl-BE');
+  assert.equal(h.captionDefaultLanguage(languages, 'de'), 'en-US');
+  assert.equal(h.captionDefaultLanguage(languages, ''), 'en-US');
 });

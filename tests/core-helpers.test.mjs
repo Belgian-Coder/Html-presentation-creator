@@ -65,6 +65,16 @@ test('ui: shortcut hints are dropped on a touch screen only; other brackets stay
   assert.equal(desk('close'), 'Close (Esc)');
 });
 
+test('ui: French and Enter shortcut hints are dropped on a touch screen too', () => {
+  const file = { close: 'Fermer (Échap)', hold: 'Attente (Maj+H)', remove: 'Effacer (Suppr)', go: 'Go (Enter)', word: 'Mot (Majuscule au début)' };
+  const touch = texts({ touch: true, file }).ui;
+  assert.equal(touch('close'), 'Fermer');
+  assert.equal(touch('hold'), 'Attente');
+  assert.equal(touch('remove'), 'Effacer');
+  assert.equal(touch('go'), 'Go');
+  assert.equal(touch('word'), 'Mot (Majuscule au début)');
+});
+
 test('interfaceTexts.template: this browser, then the translation, then the file, then the key', () => {
   const file = { a: 'file a', b: 'file b', c: 'file c' };
   const { interfaceTexts } = texts({ file, translated: { a: 'nl a', b: 'nl b' }, changed: { a: 'mine a' } });
