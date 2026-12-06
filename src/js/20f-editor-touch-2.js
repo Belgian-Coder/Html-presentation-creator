@@ -2,6 +2,7 @@
 //@ inside: const editorTouch = { ... } (from 20f-editor-touch; the object ends here)
 //@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
+    /** Fingers moving on the canvas: a pinch zooms, one finger moves a held element. */
     onTouchMove(event) {
       if (!this.on) return;
       if (this.pinch && event.touches.length >= 2) {
@@ -35,6 +36,7 @@
       clearTimeout(this.chipTimer);
       this.chipTimer = setTimeout(() => this.chip.classList.remove('is-shown'), 700);
     },
+    /** Fingers lifted: a pinch ends, a tap selects, a hold that moved is dropped. */
     onTouchEnd(event) {
       if (!this.on) return;
       if (this.pinch) {   // (until every finger is up: no tap)
@@ -76,7 +78,9 @@
       const target = onHandles ? editorCanvas.selected : press.target;
       runSafely('touch: hold', () => editorTools.openMenu({ target, clientX: press.x, clientY: press.y, preventDefault() {} }));
     },
+    /** True for a moment after a long press (its click is no tap). */
     recentLong() { return Date.now() - (this.longAt || 0) < 1500; },
+    /** Stops a long press that is under way (the ring goes). */
     endPress() {
       if (this.press) clearTimeout(this.press.timer);
       if (this.ring && !this.ring.classList.contains('is-done')) this.ring.className = 'editor-hold-ring';

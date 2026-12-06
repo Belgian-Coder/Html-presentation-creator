@@ -233,36 +233,36 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-clipboard.js [editor], 379 lines: Section 19: editorTools methods for clipboard and keys
 - js/19-tools-clipboard-2.js [editor], 385 lines: Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard
 - js/19-tools-groups.js [editor], 542 lines: Section 19: editorTools methods for groups, stagger, zoom, timeline drag, right-click menu, find and replace. Closes `editorTools`
-- js/20-editor-extras.js [editor], 503 lines: Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names
-- js/20-extras-style-appearance.js [editor], 368 lines: Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing
-- js/20-extras-canvas-slides.js [editor], 476 lines: Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list
+- js/20-editor-extras.js [editor], 510 lines: Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names
+- js/20-extras-style-appearance.js [editor], 379 lines: Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing
+- js/20-extras-canvas-slides.js [editor], 484 lines: Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list
 - js/20-editor-gallery.js [editor], 200 lines: Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step)
-- js/20-insert-gallery.js [editor], 195 lines: Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide
+- js/20-insert-gallery.js [editor], 198 lines: Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide
 - js/20-editor-comments.js [editor], 197 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
-- js/20-editor-find.js [editor], 279 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
-- js/20b-editor-motion.js [editor], 429 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, Record state
-- js/20b-motion-timeline.js [editor], 160 lines: Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead)
-- js/20b-motion-path.js [editor], 437 lines: Section 20b: editorMotion methods for Record, the easing window, motion path
-- js/20b-motion-path-2.js [editor], 353 lines: Section 20b: editorMotion methods for drawing a path and morph pairing, second half of 20b-motion-path
+- js/20-editor-find.js [editor], 283 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
+- js/20b-editor-motion.js [editor], 436 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, Record state
+- js/20b-motion-timeline.js [editor], 164 lines: Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead)
+- js/20b-motion-path.js [editor], 440 lines: Section 20b: editorMotion methods for Record, the easing window, motion path
+- js/20b-motion-path-2.js [editor], 355 lines: Section 20b: editorMotion methods for drawing a path and morph pairing, second half of 20b-motion-path
 - js/20c-editor-commands.js [editor], 287 lines: Section 20c: COMMANDS table, MENUS, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
-- js/20c-editor-commands-2.js [editor], 321 lines: Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
+- js/20c-editor-commands-2.js [editor], 323 lines: Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
 - js/20c-commands-menus.js [editor], 218 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
 - js/20c-commands-menubar.js [editor], 388 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys), spelling, docks, status bar
-- js/20c-commands-palette.js [editor], 311 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
-- js/20c-commands-bar.js [editor], 340 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
+- js/20c-commands-palette.js [editor], 319 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
+- js/20c-commands-bar.js [editor], 342 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
 - js/20c-commands-ai.js [editor], 36 lines: Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
 - js/20d-editor-timeline.js [editor], 444 lines: Section 20d: editorTimeline, the animation panel along the bottom. (first half; the rest is in 20d-editor-timeline-2)
-- js/20d-editor-timeline-2.js [editor], 497 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
-- js/20e-editor-code.js [editor], 434 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)
-- js/20e-editor-code-2.js [editor], 311 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
-- js/20e-editor-help.js [editor], 157 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
+- js/20d-editor-timeline-2.js [editor], 506 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
+- js/20e-editor-code.js [editor], 450 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)
+- js/20e-editor-code-2.js [editor], 313 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
+- js/20e-editor-help.js [editor], 159 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-welcome.js [editor], 129 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
 - js/20e-editor-share.js [editor], 124 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
-- js/20e-editor-video-export.js [editor], 437 lines: Section 20e: videoExport, File › Export as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
-- js/20f-editor-touch.js [editor], 511 lines: Section 20f: editorTouch, tablets and phones
-- js/20f-editor-touch-2.js [editor], 489 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
-- js/20g-editor-form.js [editor], 441 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
-- js/20g-editor-form-2.js [editor], 378 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
+- js/20e-editor-video-export.js [editor], 439 lines: Section 20e: videoExport, File › Export as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
+- js/20f-editor-touch.js [editor], 517 lines: Section 20f: editorTouch, tablets and phones
+- js/20f-editor-touch-2.js [editor], 493 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
+- js/20g-editor-form.js [editor], 442 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
+- js/20g-editor-form-2.js [editor], 380 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 161 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 84 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/22b-review.js, 332 lines: Section 22b: reviewMode, the comment bar of a review copy

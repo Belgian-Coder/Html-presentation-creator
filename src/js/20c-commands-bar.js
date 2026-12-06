@@ -317,11 +317,13 @@
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
       showToast(keyWords(ui(tip[1])), 'info');
     },
+    /** Shows the tips that were already seen again. */
     resetTips() {
       try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* no storage */ }
       this.tippedElement = null;
       showToast(ui('cmd.tipsReset'));
     },
+    /** The hint on an empty slide (how to start), shown only while the slide is empty. */
     showHint() {
       const box = editorCanvas.stageElement && editorCanvas.stageElement.closest('.editor-canvas');
       if (!box) return;

@@ -4,10 +4,12 @@
 //@ where: editor-only
     /* ======== RECORD ======== */
 
+    /** Turns Record on or off (the editor shows it). */
     setRecording(on) {
       this.recording = !!on;
       if (editor.element) editor.element.classList.toggle('is-recording', this.recording);
     },
+    /** The Record button: drags on the slide become keyframes at the playhead, or stop doing so. */
     toggleRecording() {
       if (this.drawing) this.setDrawing(false);
       if (editorCode.running) editorTools.stopPlaying();   // scripts ran on the playing copy: never written (section 20e)
@@ -360,6 +362,7 @@
         return Math.hypot(a.x + (b.x - a.x) * t - at.x, a.y + (b.y - a.y) * t - at.y) * editorCanvas.scale < 10;
       });
     },
+    /** A double click on the motion path: adds a point there, or removes the point clicked. */
     onPathDoubleClick(event) {
       const stage = editorCanvas.stageElement, element = editorCanvas.selected;
       if (!editor.isOpen() || !stage || !element || !stage.contains(event.target) || !stage.querySelector('.editor-motion-path')) return;

@@ -108,6 +108,7 @@
       clearTimeout(this.thumbTimer);
       this.thumbTimer = setTimeout(() => this.drawThumb(), ms);
     },
+    /** Draws the small picture of the slide in the open card. */
     drawThumb() {
       clearTimeout(this.thumbTimer);
       const card = this.currentCard();
@@ -255,6 +256,7 @@
     pointsOf(list) { return Array.from(list.children).filter(child => child.matches('li')); },
     /** When each place in the list appears (its click step, its order): a point that moves takes the place's. */
     placesOf(list) { return this.pointsOf(list).map(item => ({ step: item.getAttribute('data-reveal-step'), order: item.style.getPropertyValue('--order') })); },
+    /** Gives the points of a list the click step and order of `places`, by position (a moved point keeps the place of its row). */
     givePlaces(list, places) {
       this.pointsOf(list).forEach((item, index) => {
         const place = places[index];

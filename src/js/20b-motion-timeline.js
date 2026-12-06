@@ -48,6 +48,7 @@
       const frames = sortedKeyframes(definition), first = editorTimeline.valueOf(frames[0], 'opacity'), last = editorTimeline.valueOf(frames[frames.length - 1], 'opacity');
       return first < .5 && last >= .5 ? 'in' : first >= .5 && last < .5 ? 'out' : 'emphasis';
     },
+    /** The name of an easing for a tooltip or menu. */
     easeLabel(value) {
       const choice = EASE_CHOICES.find(([key]) => key === value);
       if (choice) return ui(choice[1]);
@@ -83,6 +84,7 @@
       if (key && event.button === 0 && !endKey) { event.preventDefault(); this.startKeyDrag(event, key); return true; }
       return false;
     },
+    /** Drags the playhead along the Animations tab's ruler; the slide shows that moment. */
     startScrub(event, ruler) {
       const total = Number(ruler.dataset.total) || 1000;
       const at = clientX => { const box = ruler.getBoundingClientRect(); return clamp(Math.round((clientX - box.left) / box.width * total / 10) * 10, 0, total); };
@@ -117,10 +119,12 @@
       const ms = this.playhead;
       requestAnimationFrame(() => { if (this.playhead === ms && editorTools.playStep < 0) this.scrubTo(ms); });
     },
+    /** Takes the playhead away (and stops Record). */
     stopScrub() {
       this.playhead = null;
       this.setRecording(false);
     },
+    /** Drags a keyframe of the Animations tab's timeline to another time. */
     startKeyDrag(event, key) {
       const element = editorCanvas.elementAtPath(key.dataset.path.split('/').map(Number));
       const name = element && element.getAttribute('data-animation');

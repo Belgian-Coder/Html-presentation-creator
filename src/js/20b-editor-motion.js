@@ -219,12 +219,14 @@
     },
     /* ======== MY ANIMATIONS ======== */
 
+    /** Your own animations, saved in this browser: { name: definition } (empty when none or unreadable). */
     myAnimations() {
       try {
         const data = JSON.parse(localStorage.getItem(MY_ANIMATIONS_KEY) || '{}');
         return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
       } catch (e) { return {}; }
     },
+    /** Saves your own animations in this browser; false (and a message) when that is not possible. */
     saveMyAnimations(list) {
       try { localStorage.setItem(MY_ANIMATIONS_KEY, JSON.stringify(list)); return true; } catch (e) { showToast(ui('editor.mineNoStorage')); return false; }
     },
@@ -285,6 +287,7 @@
       editor.nextLabel = null;
       runSafely('mine preview', () => editorCanvas.previewAnimation());
     },
+    /** Removes one of your own animations (after asking). */
     removeMine(name) {
       const list = this.myAnimations();
       if (!hasOwn(list, name) || !askToConfirm(ui('editor.mineRemove', { name }))) return;
@@ -293,11 +296,13 @@
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-quick-menu')) { editorLayers.historyList.innerHTML = this.quickHtml(); editorGallery.playDemos(editorLayers.historyList); }   // the Animate popover too
       editor.renderPanel();
     },
+    /** Saves your own animations as a JSON file to share. */
     exportMine() {
       const list = this.myAnimations();
       if (!Object.keys(list).length) { showToast(ui('editor.mineEmpty')); return; }
       downloadFile('my-animations.json', JSON.stringify({ format: 'presentation-animations', animations: list }, null, 2), 'application/json');
     },
+    /** Adds the animations of a chosen JSON file to your own. */
     importMine() {
       editorCanvas.pickFile('.json,application/json', file => file.text().then(text => {
         const data = parseJsonOr(text, null);
@@ -322,9 +327,11 @@
         editor.renderPanel();
       }));
     },
+    /** The quick animations given last, newest first. */
     recentQuick() {
       try { const list = JSON.parse(localStorage.getItem(RECENT_QUICK_KEY) || '[]'); return Array.isArray(list) ? list.filter(name => typeof name === 'string').slice(0, RECENT_QUICK_COUNT) : []; } catch (e) { return []; }
     },
+    /** Puts a quick animation first in the recent ones. */
     rememberQuick(name) {
       try { localStorage.setItem(RECENT_QUICK_KEY, JSON.stringify([name].concat(this.recentQuick().filter(other => other !== name)).slice(0, RECENT_QUICK_COUNT))); } catch (e) { /* no storage: no Recent row */ }
     },

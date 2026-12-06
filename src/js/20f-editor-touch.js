@@ -20,7 +20,9 @@
     kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide)
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
+    /** True unless the row of slides was turned off (remembered in this browser). */
     wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
+    /** True while the row of slides shows under the slide. */
     active() { return !!editor.element && editor.element.classList.contains('has-bottom'); },
     /** Called with the layout: the classes, and the slide, the row and the bar find their places when they change. */
     applyLayout(element, can) {
@@ -234,6 +236,7 @@
     /** True when this side shows as a drawer now (folded to the edge, opened over the slide). */
     /** The properties drawer is folded and closed: a selection does not draw the panel now (it is drawn when the drawer opens). */
     panelHidden() { return this.on && this.isFolded('right') && !editorCommands.dockOf('right').classList.contains('is-open'); },
+    /** True when the dock of `side` is folded to its tab (a drawer). */
     isFolded(side) { return editor.element.classList.contains(side + '-unpinned'); },
     /** ▤ Slides / ⚙ Properties: a drawer opens or closes; a side docked beside the slide hides or comes back (📌). */
     toggleDock(side) {
@@ -267,6 +270,7 @@
       if (this.isFolded(side)) this.closeDock(side);
       else editorCommands.pin(side);
     },
+    /** Closes both drawers. */
     closeDrawers() { ['left', 'right'].forEach(side => this.closeDock(side)); },
     /** A menu (a sheet from the bottom, css/13) opened with the slide drawer open: where the screen has room it lies beside the
         drawer and the drawer stays; where it would lie over the drawer (a phone) the drawer closes, as for the Insert menu. */
@@ -370,6 +374,7 @@
         if (this.backEntry) { this.backEntry = false; this.closeSheets(); }
       });
     },
+    /** Gives a sheet its grip on top: drag it up to make it taller, down to close it. */
     addGrip(menu) {
       const grip = document.createElement('div');
       grip.className = 'sheet-handle';
@@ -386,6 +391,7 @@
         else if (far) close();
       }, () => this.compact);   // (a docked panel beside the slide is no sheet)
     },
+    /** Makes a sheet tall or back to its normal height. */
     setTall(sheet, tall) {
       sheet.classList.toggle('is-tall', tall);
       this.docksChanged();

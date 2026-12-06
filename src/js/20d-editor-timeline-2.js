@@ -37,6 +37,7 @@
       const box = button.getBoundingClientRect();
       this.openEaseMenu(box.left, box.bottom + 4, targets);
     },
+    /** The right-click menu of easings for the selected segments, at x, y. */
     openEaseMenu(x, y, targets) {
       this.closeEaseMenu();
       const segments = targets.reduce((sum, target) => sum + target.indexes.length, 0);
@@ -65,6 +66,7 @@
       const first = menu.querySelector('button');
       if (first) first.focus();
     },
+    /** Closes the easing menu (the keyboard goes back to the timeline). */
     closeEaseMenu() {
       if (!this.easeMenu) return;
       const hadFocus = this.easeMenu.contains(document.activeElement);
@@ -101,6 +103,7 @@
       if (!element.hasAttribute('data-animation')) { showToast(ui('editor.tlKeyNeedsOwn')); return; }
       editorMotion.addKey(element, ms, {}, editorMotion.shownValues(element));
     },
+    /** A field of the timeline changed: a new lane, or the click number of an element. */
     onChange(event) {
       const lane = event.target.closest('[data-tl-add-lane]');
       if (lane) { const target = this.rowOf(lane.dataset.path); if (target && target.own && lane.value) this.setLane(target, lane.value, true); return; }
@@ -113,11 +116,13 @@
       this.section = revealStepOf(element) || number;   // follow it to its click
       this.render();
     },
+    /** Ctrl and the wheel zoom the timeline at the pointer. */
     onWheel(event) {
       if (!(event.ctrlKey || event.metaKey) || !this.scale) return;   // a plain wheel scrolls
       event.preventDefault();
       this.zoomBy(Math.exp(-event.deltaY * 0.0015), event.clientX);
     },
+    /** Zooms the timeline by `factor`, keeping the time under `clientX` in its place. */
     zoomBy(factor, clientX) {
       if (!this.scale) return;
       const body = this.box().querySelector('.timeline-body');
@@ -153,6 +158,7 @@
       if (!line) { grid.insertAdjacentHTML('beforeend', '<div class="tl-snap"></div>'); line = grid.lastElementChild; }
       line.style.left = (CONFIG.editor.timelineLabelPx + ms * this.scale.px) + 'px';
     },
+    /** The small time label beside the pointer while dragging (no text: hidden). */
     readout(event, text) {
       const box = this.box().querySelector('.tl-readout');
       box.hidden = !text;
@@ -180,6 +186,7 @@
       window.addEventListener('pointerup', up, true);
       window.addEventListener('pointercancel', up, true);
     },
+    /** Drags the playhead along the timeline's ruler; the slide shows that moment. */
     startScrub(event, ruler) {
       const left = ruler.getBoundingClientRect().left;   // (the first scrub draws the panel again: the old ruler is gone then)
       const at = clientX => { const now = this.box().querySelector('.tl-ruler'); return clamp(Math.round((clientX - (now && now.isConnected ? now.getBoundingClientRect().left : left)) / this.scale.px / 10) * 10, 0, Math.round(this.scale.total)); };
@@ -275,6 +282,7 @@
         return path + ':' + (name ? JSON.stringify(definitions[name] || null) : '');
       }).join(';');
     },
+    /** Marks the selected keyframes and dots on the timeline. */
     markSelected() {
       this.selectionStamp = this.stamp();
       this.box().querySelectorAll('.tl-key, .tl-dot').forEach(node => node.classList.toggle('is-selected', this.selectedKeys.has(node.dataset.path + '|' + node.dataset.index)));
@@ -385,6 +393,7 @@
       window.addEventListener('pointermove', move, true);
       window.addEventListener('pointerup', up, true);
     },
+    /** Drags the top edge of the timeline to make it taller or lower. */
     startResize(event) {
       event.preventDefault();
       const startY = event.clientY, from = this.height;

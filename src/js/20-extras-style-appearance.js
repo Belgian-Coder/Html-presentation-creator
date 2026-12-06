@@ -13,6 +13,7 @@
       probe.remove();
       return px;
     },
+    /** Copy style: keeps the look of the selected element (its inline CSS of COPIED_STYLE). */
     copyStyle() {
       const element = editorCanvas.selected;
       if (!element) return;
@@ -25,6 +26,7 @@
       showToast(ui('editor.styleCopied'));
       editor.renderPanel();   // Paste style can be pressed now
     },
+    /** Paste style: gives the copied look to the selected elements, as one undo step. */
     pasteStyle() {
       const style = this.copiedStyle;
       if (!style) { showToast(ui('editor.noStyleCopied')); return; }
@@ -92,6 +94,7 @@
       editor.renderPanel();
       showToast(ui('editor.styleSaved', { name: clean }));
     },
+    /** Removes one of your own text styles (after asking). */
     removeTextStyle(id) {
       const key = String(id || '').replace(/^own:/, '');
       const styles = editor.textStyles();
@@ -146,6 +149,7 @@
       }).join('');
       return editorGallery.group(ui('editor.textStyles'), tiles) + '<button class="text-style-add" data-action="text-style-new" title="' + escapeHtml(ui('editor.styleSaveTooltip')) + '">' + escapeHtml(ui('editor.styleSave')) + '</button>';
     },
+    /** The Copy style and Paste style buttons. */
     styleButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-style" data-ui="editor.copyStyle" data-ui-title="editor.copyStyleTooltip"></button>' +
         '<button data-action="paste-style"' + (this.copiedStyle ? '' : ' disabled') + ' data-ui="editor.pasteStyle" data-ui-title="editor.pasteStyleTooltip"></button></div>';
@@ -180,6 +184,7 @@
     speedOf(element) { return element.style.getPropertyValue('animation-duration').trim() || element.style.getPropertyValue('transition-duration').trim(); },
     /** Rising in with the slide is an animation; appearing on a click is a transition. */
     speedProperty(element) { return element.hasAttribute('data-reveal-step') ? 'transition-duration' : 'animation-duration'; },
+    /** The Speed field of how `element` appears (a value written by hand in the file is listed too). */
     speedFieldHtml(element) {
       const current = this.speedOf(element);
       const choices = APPEAR_SPEEDS.slice();
@@ -196,7 +201,9 @@
 
     /* ---- Easing of appearing (Element tab, How it appears) ---- */
     easeProperty(element) { return element.hasAttribute('data-reveal-step') ? 'transition-timing-function' : 'animation-timing-function'; },
+    /** The easing of how `element` appears, from its own style ('' when the slide's CSS decides). */
     easeOf(element) { return element.style.getPropertyValue('animation-timing-function').trim() || element.style.getPropertyValue('transition-timing-function').trim(); },
+    /** The Movement field of how `element` appears (a value written by hand in the file is listed too). */
     easeFieldHtml(element) {
       const current = this.easeOf(element);
       const choices = APPEAR_EASINGS.slice();
@@ -216,6 +223,7 @@
       return { mode: element.hasAttribute('data-reveal-step') ? 'click' : element.classList.contains('reveal') ? 'slide' : 'always',
         step: element.getAttribute('data-reveal-step') || '', effect: element.getAttribute('data-reveal-effect') || '', speed: this.speedOf(element), ease: this.easeOf(element) };
     },
+    /** Copy how it appears: keeps the appearing of the selected element (not one made by an animation). */
     copyAppear() {
       const element = editorCanvas.selected;
       if (!element) return;
@@ -224,6 +232,7 @@
       showToast(ui('editor.appearCopied'));
       editor.renderPanel();
     },
+    /** Paste how it appears: gives the copied appearing to the selected elements, as one undo step. */
     pasteAppear() {
       const source = this.copiedAppear;
       if (!source) { showToast(ui('editor.noAppearCopied')); return; }
@@ -241,6 +250,7 @@
       }), { rerender: true });
       showToast(ui('editor.appearPasted', { count: targets.length }) + (targets.length < all.length ? ' ' + ui('editor.appearSkipped', { count: all.length - targets.length }) : ''));
     },
+    /** The Copy and Paste buttons of how it appears. */
     appearButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-appear" data-ui="editor.copyAppear" data-ui-title="editor.copyAppearTooltip"></button>' +
         '<button data-action="paste-appear"' + (this.copiedAppear ? '' : ' disabled') + ' data-ui="editor.pasteAppear" data-ui-title="editor.pasteAppearTooltip"></button></div>';
@@ -284,6 +294,7 @@
       items.push(value.slice(start).trim());
       return items;
     },
+    /** A CSS time ('300ms', '0.3s') in milliseconds. */
     toMs(value) { return /ms$/.test(value) ? parseFloat(value) : (parseFloat(value) || 0) * 1000; },
     /** Plays how the element appears, with what the slide's CSS gives it (read from the invisible copy, section 19):
         with the slide its @keyframes; on a click each changing property with its own duration, easing and delay. */

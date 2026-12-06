@@ -230,6 +230,7 @@
       deck.appendChild(box);
       if (first) first.focus();
     },
+    /** Removes the card of the recording tab. */
     closeCard() { if (this.card) { this.card.remove(); this.card = null; } },
 
     /** Start recording: the share prompt (straight from the click: the browser asks for one), the cut to the stage, then the talk plays. */
@@ -307,6 +308,7 @@
       if (this.narrated) { narratedPlay.start(); return; }
       this.enterSlide();
     },
+    /** A new slide in the recording: its plan of clicks and how long it stays. */
     enterSlide() {
       this.scene = currentScene();
       this.slideStart = performance.now();

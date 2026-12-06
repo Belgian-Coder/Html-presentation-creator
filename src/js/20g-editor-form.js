@@ -102,6 +102,7 @@
       }
       this.drawSwitch();
     },
+    /** Switches between the Form view and the Slide view. */
     toggle() { this.setView(!this.on); },
     /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
     setView(form, chosen = true) {

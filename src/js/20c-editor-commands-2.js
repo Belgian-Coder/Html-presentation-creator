@@ -301,6 +301,7 @@
       this.target = button;
       if (delay && Date.now() - this.hiddenAt > 500) this.timer = setTimeout(() => this.show(button, text), delay); else this.show(button, text);
     },
+    /** Shows the quick label `text` under or above `button`. */
     show(button, text) {
       const box = this.box, place = button.getBoundingClientRect();
       box.textContent = text;
@@ -310,6 +311,7 @@
       box.style.top = (this.finger ? above >= 8 : below + box.offsetHeight > window.innerHeight) ? above + 'px' : below + 'px';   // (a finger covers what is under the button: above it when there is room)
       button.setAttribute('aria-describedby', 'editorTip');
     },
+    /** Hides the quick label. */
     hide() {
       clearTimeout(this.timer);
       if (!this.target) return;

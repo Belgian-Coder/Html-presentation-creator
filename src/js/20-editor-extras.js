@@ -119,6 +119,7 @@
     grid: false,          // the grid on the canvas (Grid under the canvas, G)
     snapping: true,       // free elements snap to the grid, the middle and other elements while dragging
 
+    /** Once, when the editor is built: the Layers tab's clicks (a double click renames) and row drags. */
     setUp() {
       if (this.setUpDone) return;
       this.setUpDone = true;
@@ -293,6 +294,7 @@
         item.removeAttribute('data-connect');
       });
     },
+    /** The element a Layers row stands for (its data-path), or null. */
     elementOf(button) {
       return button && button.dataset.path ? editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number)) : null;
     },
@@ -314,6 +316,7 @@
     },
     /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
     listedLayers() { return this.layerElements().filter(element => element.children.length || !element.matches('.content')); },
+    /** The Layers tab: a row per element of the slide, with its name, hide and lock buttons. */
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';
@@ -362,6 +365,7 @@
         }
       });
     },
+    /** A press on a Layers row or its buttons: select (Shift: add), rename, hide or show, lock or unlock. */
     onLayerButton(button, shift) {
       const action = button.dataset.layerAction;
       if (editorTools.playStep >= 0) editorTools.stopPlaying();   // the still slide again (paths stay the same)
@@ -377,6 +381,7 @@
       }
       this.toggle(element, action === 'hide' ? 'data-editor-hidden' : 'data-editor-locked');
     },
+    /** Turns `attribute` (hidden while editing, or locked) on or off on `element`, as one undo step. */
     toggle(element, attribute) {
       const on = element.hasAttribute(attribute);   // (before the change)
       editor.nextLabel = ui('editor.history' + (attribute === 'data-editor-hidden' ? (on ? 'Show' : 'Hide') : (on ? 'Unlock' : 'Lock')), { name: editorTools.labelOf(element) });
@@ -488,12 +493,14 @@
       editorCanvas.change(() => this.applyName(element, value));
       editor.nextLabel = null;
     },
+    /** An element's name as kept: one line, at most 60 characters. */
     cleanName(name) { return String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/[\uD800-\uDBFF]$/, '').trim(); },   // never half an emoji
     /** Inside a change (Element tab field, or setName above). */
     applyName(element, name) {
       const value = this.cleanName(name);
       if (value) element.setAttribute('data-editor-name', value); else element.removeAttribute('data-editor-name');
     },
+    /** The Element tab's Name field for `element`. */
     nameFieldHtml(element) {
       return editor.field('editor.elementName', '<input data-element-field="editorName" maxlength="60" value="' + escapeHtml(element.getAttribute('data-editor-name') || '') + '" placeholder="' + escapeHtml(editorTools.textOf(element).slice(0, 40)) + '">', ui('editor.elementNameNote'));
     },
