@@ -5,7 +5,7 @@
      21b. KEYS FOR A VIEWER
      Someone who opens a copy without the editor sees a small hint at the bottom once (the arrows, F, ?): it fades by itself
      after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. A file with the
-     editor shows "E edit · → present" instead, until the first key or click. ? (or K)
+     editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
   const viewerKeys = {

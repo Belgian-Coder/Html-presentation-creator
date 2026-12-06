@@ -46,6 +46,14 @@
   function heroTitleTooBig(title) {
     return title.isConnected && title.clientWidth > 0 && parseFloat(getComputedStyle(title).fontSize) <= HERO_TITLE_FLOOR + 1 && title.offsetHeight > heroTitleRoom(title);
   }
+  /** At start-up: loads the theme's three fonts (they are in the file) while the slides wait unseen (data-fonts, css/base), so no word moves when they come. */
+  function loadThemeFonts() {
+    if (!document.fonts) return;
+    const look = getComputedStyle(deck);
+    root.dataset.fonts = 'loading';
+    const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
+    Promise.race([Promise.all(loads), new Promise(done => setTimeout(done, CONFIG.fontWaitMs))]).then(() => root.removeAttribute('data-fonts'));
+  }
   /** Every cover title in `container` (a slide, the stage, a list of pictures) fitted again. */
   function fitHeroTitles(container) {
     if (container) container.querySelectorAll('.hero h1').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));

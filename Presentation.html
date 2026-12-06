@@ -93,6 +93,7 @@ html::after { content: ""; position: fixed; left: 50%; top: 50%; width: 40px; he
   animation: boot-in var(--motion-slow) .45s backwards, boot-spin .9s linear infinite, boot-out var(--motion-slow) 10s forwards;
   transition: opacity var(--motion-slow) var(--ease-out), display var(--motion-slow) allow-discrete; }
 html[data-ready]::after { opacity: 0; display: none; }
+html[data-fonts="loading"] .stage > .scene { visibility: hidden; }   /* (the theme's fonts first, js loadThemeFonts: the words then never move as they come) */
 html.is-reopening :is(#stage, .controls) { visibility: hidden; }   /* after Save: no flash of the deck before the editor is back (stage-start.html, js/23) */
 ::placeholder { color: var(--color-text-muted); opacity: 1; }   /* the browser's grey (#757575) fails on the dark and the Launch themes; the muted text colour is checked in all ten */
 /* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
@@ -3720,6 +3721,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
    in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */
 .deck.is-talk-end .controls { display: none; }
 .talk-end { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--color-background); }
+.talk-end.is-waiting { visibility: hidden; }   /* (laid out ahead on the last slide, unseen: opening it only changes classes, js talkEnd.build; */
+.deck.is-editing .talk-end.is-waiting { display: none; }   /*  not in the editor) */
 .talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
 .talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; text-align: start; cursor: pointer;
   transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 2.4s, scale 1.2s 2.4s, border-color 1.2s 2.4s, border-radius 1.2s 2.4s, background-color 1.2s 2.4s;
@@ -4738,6 +4741,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-look > summary:hover { border-color: var(--rv-link); }
 .rv-look > summary:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
 .rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .18); white-space: nowrap; }
+@media (max-width: 479px) { .rv-look-menu { left: 0; right: auto; max-width: calc(100vw - 32px); } }   /* (a phone: the bar wraps and the menu's button sits at the left, so the menu opens to the right) */
 .rv-state { flex: 1 0 100%; margin: 0; font-size: .9rem; }
 /* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
 .rv-page .is-read-aloud { border-radius: 6px; background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }
@@ -11164,8 +11168,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.nextLabel": "Next",
   "presenter.nextClickLabel": "Next click",
   "presenter.clicksOne": "The next click goes to the next slide",
-  "presenter.clicksMany": "{clicks} clicks left before the next slide",
   "presenter.clicksLeftOne": "1 click left",
+  "presenter.clicksNextSlide": "Next slide",
   "presenter.clicksLeftMany": "{clicks} clicks left",
   "presenter.clicksLast": "Clicks left on this last slide: {clicks}",
   "presenter.lastSlide": "Last slide",
@@ -11314,9 +11318,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "checks.batteryTip": "Not charging. Plug in the power cable for the talk.",
   "checks.batteryCharging": "Battery {percent}% · charging",
   "checks.batteryChargingTip": "The power cable is plugged in.",
-  "checks.fonts": "Fonts",
-  "checks.fontsTip": "The fonts of the presentation are loaded.",
-  "checks.fontsLoading": "Fonts loading",
+  "checks.fontsLoading": "Fonts still loading",
   "checks.fontsLoadingTip": "The fonts are still loading.",
   "checks.fontsMissing": "Fonts missing",
   "checks.fontsMissingTip": "A font could not be loaded: texts use a replacement font. Build the file again with build.py.",
@@ -13672,7 +13674,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "conf.elapsed": "elapsed",
   "conf.held": "Audience on hold",
   "conf.blank": "Audience sees black",
-  "conf.clicksLeft": "{clicks} clicks left",
   "conf.noNotes": "No notes for this slide.",
   "cue.fx.sankey": "traces the next source through the flow",
   "cue.fx.decision": "opens the chosen branch",
@@ -17323,12 +17324,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "checks.extraLostTip": "{name} antwoordt al enkele seconden niet. Het is misschien vastgelopen of dicht. Gelijkzetten stuurt de dia opnieuw.",
 "checks.extraOut": "{name}: op een andere dia",
 "checks.extraOutTip": "{name} toont een andere dia of klik dan dit venster. Gelijkzetten zet het recht.",
-"checks.fonts": "Lettertypen",
-"checks.fontsLoading": "Lettertypen laden",
+"checks.fontsLoading": "Lettertypen laden nog",
 "checks.fontsLoadingTip": "De lettertypen worden nog geladen.",
 "checks.fontsMissing": "Lettertypen ontbreken",
 "checks.fontsMissingTip": "Een lettertype kon niet geladen worden: teksten gebruiken een vervanglettertype. Bouw het bestand opnieuw met build.py.",
-"checks.fontsTip": "De lettertypen van de presentatie zijn geladen.",
 "checks.mightSleep": "Scherm kan slapen",
 "checks.mightSleepTip": "De browser hield het scherm niet wakker. Klik één keer in het venster, of controleer de energie-instellingen van Windows.",
 "checks.oneScreen": "Eén scherm",
@@ -17343,7 +17342,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "conf.blank": "Publiek ziet zwart",
 "conf.button": "Spreekmonitor…",
 "conf.clear": "Wissen",
-"conf.clicksLeft": "Nog {clicks} klikken",
 "conf.close": "Monitor sluiten",
 "conf.elapsed": "verstreken",
 "conf.held": "Publiek wacht",
@@ -17518,7 +17516,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.clicksLast": "Klikken over op deze laatste dia: {clicks}",
 "presenter.clicksLeftMany": "Nog {clicks} klikken",
 "presenter.clicksLeftOne": "Nog 1 klik",
-"presenter.clicksMany": "Nog {clicks} klikken voor de volgende dia",
+"presenter.clicksNextSlide": "Volgende dia",
 "presenter.clicksOne": "De volgende klik gaat naar de volgende dia",
 "presenter.clockTooltip": "Klok",
 "presenter.countdownTooltip": "Geplande tijd over: totaal van de tijdsplanning min de timer",
@@ -18870,12 +18868,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "checks.extraLostTip": "{name} ne répond plus depuis quelques secondes. Elle est peut-être figée ou fermée. Resynchroniser lui renvoie la diapositive.",
 "checks.extraOut": "{name} : sur une autre diapositive",
 "checks.extraOutTip": "{name} affiche une autre diapositive ou un autre clic que cette fenêtre. Resynchroniser corrige cela.",
-"checks.fonts": "Polices",
-"checks.fontsLoading": "Polices en chargement",
+"checks.fontsLoading": "Polices encore en chargement",
 "checks.fontsLoadingTip": "Les polices sont encore en chargement.",
 "checks.fontsMissing": "Polices manquantes",
 "checks.fontsMissingTip": "Une police n’a pas pu être chargée : les textes utilisent une police de remplacement. Reconstruisez le fichier avec build.py.",
-"checks.fontsTip": "Les polices de la présentation sont chargées.",
 "checks.mightSleep": "L’écran peut se mettre en veille",
 "checks.mightSleepTip": "Le navigateur n’a pas gardé l’écran allumé. Cliquez une fois dans la fenêtre, ou vérifiez les options d’alimentation de Windows.",
 "checks.oneScreen": "Un seul écran",
@@ -18890,7 +18886,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "conf.blank": "Le public voit du noir",
 "conf.button": "Moniteur de retour…",
 "conf.clear": "Effacer",
-"conf.clicksLeft": "Encore {clicks} clics",
 "conf.close": "Fermer le moniteur",
 "conf.elapsed": "écoulé",
 "conf.held": "Public en attente",
@@ -19065,7 +19060,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.clicksLast": "Clics restants sur cette dernière diapositive : {clicks}",
 "presenter.clicksLeftMany": "Encore {clicks} clics",
 "presenter.clicksLeftOne": "Encore 1 clic",
-"presenter.clicksMany": "Encore {clicks} clics avant la diapositive suivante",
+"presenter.clicksNextSlide": "Diapositive suivante",
 "presenter.clicksOne": "Le prochain clic passe à la diapositive suivante",
 "presenter.clockTooltip": "Horloge",
 "presenter.countdownTooltip": "Temps prévu restant : total du plan de temps moins le minuteur",
@@ -19765,6 +19760,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
+    fontWaitMs: 1500,                                 // at start-up the slides wait unseen at most this long for the theme's fonts (loadThemeFonts)
     warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
@@ -19810,7 +19806,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       draftMaxMs: 3000,
       draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
-      prepareAfterMs: 4000,                           // the editor's copy of the file is made in a free moment this long after start-up, so E opens it at once
+      prepareStillMs: 4000,                           // the editor's copy of the file is made once the slides stood still this long (prepareEditorWhenStill), so E opens it at once
+      prepareAfterMs: 0,                              // ... in the first free moment after that
       listPicturesFirst: 12,                          // the slide list builds the pictures of this many lines before and after the open slide at once, the rest in free moments
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
@@ -19876,7 +19873,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     recovery: { askAgainMs: 60000 },                    // after "Not now" the time-recovery suggestion comes back when the talk is this much later
     phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
-    viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
+    viewerHint: { delayMs: 1800, shownMs: 3000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long (it sits over the slide's bottom line)
     audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, shareSettleMs: 400, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
     screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 }, shareMinHeight: 720 },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame; the least slide height (device pixels) for the window for screen sharing
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
@@ -32120,6 +32117,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function heroTitleTooBig(title) {
     return title.isConnected && title.clientWidth > 0 && parseFloat(getComputedStyle(title).fontSize) <= HERO_TITLE_FLOOR + 1 && title.offsetHeight > heroTitleRoom(title);
   }
+  /** At start-up: loads the theme's three fonts (they are in the file) while the slides wait unseen (data-fonts, css/base), so no word moves when they come. */
+  function loadThemeFonts() {
+    if (!document.fonts) return;
+    const look = getComputedStyle(deck);
+    root.dataset.fonts = 'loading';
+    const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
+    Promise.race([Promise.all(loads), new Promise(done => setTimeout(done, CONFIG.fontWaitMs))]).then(() => root.removeAttribute('data-fonts'));
+  }
   /** Every cover title in `container` (a slide, the stage, a list of pictures) fitted again. */
   function fitHeroTitles(container) {
     if (container) container.querySelectorAll('.hero h1').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
@@ -32409,7 +32414,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (restore) state.step = clamp(Math.round(Number(restore.step) || 0), 0, stepsOf(scene));
     if (restore) slideComponents.resumeMedia(scene, restore.media);   // (its videos go on from where they were, below)
     enterScene(scene, showEndState, !!restore);
-    if (restore) finishQuietly(scene);   // (back to a cue seen before: the slide's own animations are done at once, nothing replays)
+    if (restore || showEndState) finishQuietly(scene, !restore);   // (Back, or back to a cue seen before: its entrances are done at once, nothing replays; Back keeps the slide's own glide in)
     selfRunning.schedule();   // a slide that moves on by itself (below)
     readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
@@ -32488,10 +32493,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** Puts every finite CSS animation and transition of a slide at its end at once: a quiet arrival (a snapshot, Back to where I was). */
-  function finishQuietly(scene) {
+  /** Puts every finite CSS animation and transition of a slide at its end at once (keepOwn: not the slide's own transition): a quiet arrival. */
+  function finishQuietly(scene, keepOwn) {
     try {
       scene.getAnimations({ subtree: true }).forEach(animation => {
+        if (keepOwn && animation.effect.target === scene) return;
         try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch (error) { /* it cannot be finished: it plays */ }
       });
     } catch (error) { /* no getAnimations: the animations play */ }
@@ -32799,9 +32805,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const shift = (layout.columns - inRow) * (layout.tileWidth + gap) / 2;
     return { left: layout.left + shift + (at % layout.columns) * (layout.tileWidth + gap), top: layout.top + row * (layout.tileHeight + gap) };
   }
+  /** The tile an arrow key moves to from tile `at` of `count` in rows of `columns` (it stays at the edges). */
+  function endGridMove(at, key, count, columns) {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[key] || 0;
+    const to = at + step;
+    return to >= 0 && to < count ? to : at;
+  }
 
   const talkEnd = {
-    element: null,
+    element: null,  // the open grid (null again as soon as it starts to close)
+    waiting: null,  // the grid laid out ahead, unseen, on the last slide (open() only changes its classes)
+    leaving: null,  // the grid that is zooming back (removed at the end)
     talkMs: 0,      // the talk's time when it ended (the presenter view shows it)
     built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles }
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
@@ -32842,17 +32856,53 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         built.tiles.push(tile);
       }
     },
-    /** A slide was shown: on the last slide of the talk the tiles are made ahead, a few in each idle moment, so the grid opens at once. */
+    /** A slide was shown: on the last slide of the talk the grid is laid out ahead, unseen, a few tiles in each idle moment, so it opens at once. */
     prepare() {
+      if (this.waiting) { this.waiting.remove(); this.waiting = null; }   // (it lit the slide shown before)
       if (!endsTheTalk(state.currentIndex) || editorIsOpen()) { this.built = null; return; }
       const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 50));
       const work = deadline => {
-        if (this.element || !endsTheTalk(state.currentIndex)) return;
-        const built = this.tiles();
-        this.fill(built, () => deadline.timeRemaining() > 4);
-        if (built.tiles.length < built.order.length) idle(work);
+        if (this.element || !endsTheTalk(state.currentIndex) || editorIsOpen()) return;
+        let made = 0;
+        this.waiting = this.build(this.waiting, () => made++ < 3 && deadline.timeRemaining() > 4);   // (a few at a time: the browser styles the new ones in the next frame)
+        if (this.built.tiles.length < this.built.order.length) idle(work);
       };
-      idle(work);
+      setTimeout(() => idle(work), CONFIG.warmUpAfterMs);   // (after the slide's own entrance)
+    },
+    /** The grid `view` (made and put in the stage unseen, is-waiting, when there is none) with the tiles made while `more()` says yes, the slide on show lit. */
+    build(view, more) {
+      if (!view) {
+        view = document.createElement('div');
+        view.className = 'talk-end is-waiting';
+        view.setAttribute('role', 'group');
+        view.setAttribute('aria-label', ui('stage.talkEndLabel'));
+        const grid = document.createElement('div');
+        grid.className = 'talk-end-grid';
+        grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
+        view.appendChild(grid);
+        stage.appendChild(view);
+      }
+      const built = this.tiles(), grid = view.firstChild;
+      Array.from(grid.children).forEach(tile => { if (!built.tiles.includes(tile)) tile.remove(); });   // (the talk's slides changed since)
+      this.fill(built, more);
+      built.tiles.forEach(tile => {
+        tile.classList.toggle('is-current', Number(tile.dataset.index) === state.currentIndex);
+        if (tile.parentNode !== grid) grid.appendChild(tile);
+      });
+      return view;
+    },
+    /** Keys while the grid is open: the arrows move between the tiles, Enter and Space go to the focused one. True when the key is taken. */
+    onKey(event) {
+      const view = this.element;
+      if (!view || event.ctrlKey || event.altKey || event.metaKey) return false;
+      const tiles = Array.from(view.querySelectorAll('.talk-end-tile')), at = tiles.indexOf(document.activeElement);
+      if (event.key.startsWith('Arrow')) {
+        event.preventDefault();
+        tiles[endGridMove(Math.max(at, 0), event.key, tiles.length, this.built ? this.built.layout.columns : tiles.length)].focus();
+        return true;
+      }
+      if ((event.key === 'Enter' || event.key === ' ') && at >= 0) { event.preventDefault(); this.goTo(tiles[at]); return true; }
+      return false;
     },
     /** Where the grid is scaled up so that `tile` fills the stage: the transform and its origin (none when the tile is the stage's size). */
     zoomOn(tile) {
@@ -32866,39 +32916,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.talkMs = presenterTimer.elapsedMs();
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
-      const built = this.tiles();
-      this.fill(built, () => true);
-      const view = document.createElement('div');
-      view.className = 'talk-end';
-      view.setAttribute('role', 'group');
-      view.setAttribute('aria-label', ui('stage.talkEndLabel'));
-      const grid = document.createElement('div');
-      grid.className = 'talk-end-grid';
-      let lit = null;
-      built.tiles.forEach(tile => {
-        const current = Number(tile.dataset.index) === state.currentIndex;
-        tile.classList.toggle('is-current', current);
-        if (current) lit = tile;
-        grid.appendChild(tile);
-      });
-      grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
-      view.appendChild(grid);
+      const view = this.build(this.waiting, () => true);   // (the tiles not made ahead yet are made now)
+      this.waiting = null;
+      const grid = view.firstChild, lit = grid.querySelector('.talk-end-tile.is-current');
       const calm = motion.reduced || root.classList.contains('calm-motion');
       view.classList.add(calm ? 'is-fading' : 'is-zooming');
       const zoom = !calm && lit && this.zoomOn(lit);
       if (zoom) Object.assign(grid.style, { transformOrigin: zoom.origin, transform: zoom.transform });   // (starts as the last slide, full size: a zoom around the one point that keeps it in place)
-      stage.appendChild(view);
+      view.classList.remove('is-waiting');
       deck.classList.add('is-talk-end');   // (the audience bar hides: css/controls)
       this.element = view;
       void view.offsetWidth;
       view.classList.add('is-open');
       grid.style.removeProperty('transform');
+      const first = lit || grid.querySelector('.talk-end-tile');
+      if (first) first.focus({ preventScroll: true });   // (the arrows move from the lit slide)
       announce(ui('stage.talkEndLabel'), true);
       sendToPeer('talkend', { on: true });
     },
     /** Leaves the grid `view`, zooming back into `tile` (or fading out), then removes it. */
     leave(view, tile) {
       const grid = view.querySelector('.talk-end-grid');
+      this.release(view);   // (the talk goes on at once: Next may open the grid again while this one zooms back)
+      this.leaving = view;
       sendToPeer('talkend', { on: false });
       view.querySelectorAll('.talk-end-tile').forEach(other => other.classList.toggle('is-current', other === tile));
       const zoom = view.classList.contains('is-zooming') && this.zoomOn(tile);
@@ -32913,11 +32953,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       view.addEventListener('transitionend', event => { if (event.target === view || event.target === grid) finish(); });
       setTimeout(finish, 1400);   // (no transition ran: a hidden window, or nothing to zoom)
     },
-    /** Takes the grid `view` away and lets the talk go on (the presenter's clock runs again). */
+    /** Takes the grid `view` away; on the last slide the next one is laid out ahead again. */
     remove(view) {
       view.remove();
-      if (this.element === view) this.element = null;
-      if (this.element) return;
+      if (this.leaving === view) this.leaving = null;
+      this.release(view);
+      if (!this.element) this.prepare();
+    },
+    /** The open grid `view` stops being open: the talk goes on (the presenter's clock runs again). */
+    release(view) {
+      if (this.element !== view) return;
+      this.element = null;
       deck.classList.remove('is-talk-end');
       if (this.paused && presenterTimer.paused) presenterTimer.togglePause();
       this.paused = false;
@@ -32926,17 +32972,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A press on a tile: goes to that slide at once, under the grid (the old last slide never shows), and zooms into it (the Q&A navigator). */
     goTo(tile) {
       const view = this.element;
-      if (!view || view.classList.contains('is-closing')) return;
-      this.element = null;   // (the grid is leaving: goToSlide finds none to close, the presenter view shows the new slide)
+      if (!view) return;
+      this.release(view);   // (the grid is leaving: goToSlide finds none to close, the presenter view shows the new slide)
       goToSlide(Number(tile.dataset.index));
       this.leave(view, tile);
     },
     /** Back to the last slide: true when the end was open. Back and Esc zoom back into the lit slide; `instant` (another slide chosen) removes it at once. */
     close(instant) {
+      if (instant && this.leaving) this.remove(this.leaving);   // (another slide: a grid still zooming back goes at once)
       const view = this.element;
       if (!view) return false;
-      if (view.classList.contains('is-closing')) this.remove(view);
-      else if (instant) { sendToPeer('talkend', { on: false }); this.remove(view); }
+      if (instant) { sendToPeer('talkend', { on: false }); this.remove(view); }
       else this.leave(view, view.querySelector('.talk-end-tile.is-current') || view.querySelector('.talk-end-tile'));
       return true;
     },
@@ -34164,6 +34210,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.kind.key && sync.kind.key(event)) return true;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
     if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return true;   // (an extra window only follows the presenter: no keys but full screen)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
+    if (talkEnd.onKey(event)) return true;   // the closing grid: the arrows move between its slides, Enter opens one (08-talk-end)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
@@ -34594,7 +34641,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Next clicks left before the next slide. */
   function clicksLeft() {
-    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
+    return stepsLeft() + 1;
+  }
+  /** Click steps of the slide on show that have not come yet. */
+  function stepsLeft() {
+    return Math.max(0, stepsOf(currentScene()) - state.step);
+  }
+  /** The clicks badge for `left` click steps to come: their number, or "Next slide" when none is left (hidden on the last slide then). */
+  function clicksBadgeOf(left, isLastSlide) {
+    return { hidden: !left && isLastSlide, key: !left ? 'presenter.clicksNextSlide' : left === 1 ? 'presenter.clicksLeftOne' : 'presenter.clicksLeftMany' };
   }
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
@@ -36737,17 +36792,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function refreshPresenterPanel() {
     const panel = presenter.panel;
     const index = state.currentIndex;
-    const clicks = clicksLeft();
+    const left = stepsLeft();
     liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
-    const isLastClick = isLastSlide && clicks <= 1;
-    const shownClicks = isLastSlide ? clicks - 1 : clicks;   // (on the last slide no click goes on to a next slide)
-    const clicksBadge = panel.querySelector('.presenter-clicks');
-    clicksBadge.hidden = isLastClick || (!isLastSlide && clicks <= 1);   // (only the slide change left: no "1 click left")
-    clicksBadge.classList.toggle('is-many', shownClicks > 1);
-    clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(shownClicks === 1 ? 'presenter.clicksLeftOne' : 'presenter.clicksLeftMany', { clicks: shownClicks });
-    clicksBadge.title = isLastSlide ? ui('presenter.clicksLast', { clicks: shownClicks }) : clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
+    const isLastClick = isLastSlide && !left;
+    const badge = clicksBadgeOf(left, isLastSlide), clicksBadge = panel.querySelector('.presenter-clicks');
+    clicksBadge.hidden = badge.hidden;
+    clicksBadge.classList.toggle('is-many', left > 1);
+    clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(badge.key, { clicks: left });
+    clicksBadge.title = !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
     panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
@@ -38282,8 +38336,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const fontFaces = document.fonts ? Array.from(document.fonts) : [];
       if (fontFaces.some(face => face.status === 'error')) items.push({ level: 'bad', text: ui('checks.fontsMissing'), tip: ui('checks.fontsMissingTip') });
-      else if (document.fonts && document.fonts.status === 'loading') items.push({ level: 'warn', text: ui('checks.fontsLoading'), tip: ui('checks.fontsLoadingTip') });
-      else items.push({ level: 'ok', text: ui('checks.fonts'), tip: ui('checks.fontsTip') });
+      else if (document.fonts && document.fonts.status === 'loading') items.push({ level: 'warn', text: ui('checks.fontsLoading'), tip: ui('checks.fontsLoadingTip') });   // (fonts that are fine say nothing)
       if (motion.reduced) items.push({ level: 'warn', text: ui('checks.animationsOff'), tip: ui('checks.animationsOffTip') });
       if (scriptErrors.count) {
         items.push({ level: 'bad', text: ui('checks.scriptErrors', { count: scriptErrors.count }), tip: ui('checks.scriptErrorsTip', { last: scriptErrors.last }) });
@@ -39467,14 +39520,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.shown.title = null;   // (the room for the title changed: it fits again at the next look)
       });
       // the next click and the next slide
-      const clicks = clicksLeft();
-      const isLastClick = nextSlideIndex(index) < 0 && clicks <= 1;
+      const stepsToCome = stepsLeft();
+      const isLastClick = nextSlideIndex(index) < 0 && !stepsToCome;
       const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextClickCue() || ui('cue.goesOn'));
-      this.put('cue', cue + '|' + clicks + '|' + isLastClick, () => {
+      this.put('cue', cue + '|' + stepsToCome + '|' + isLastClick, () => {
         box.querySelector('.conf-cue').textContent = cue;
         const badge = box.querySelector('.conf-clicks');
-        badge.hidden = isLastClick || clicks <= 1;
-        badge.textContent = ui('conf.clicksLeft', { clicks });
+        badge.hidden = !stepsToCome;   // (the cue above already says the slide goes on)
+        badge.textContent = ui(clicksBadgeOf(stepsToCome, false).key, { clicks: stepsToCome });
       });
       const next = agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index);
       this.put('preview', index + '|' + next + '|' + box.clientWidth, () => this.drawPreview(next));
@@ -82905,7 +82958,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      21b. KEYS FOR A VIEWER
      Someone who opens a copy without the editor sees a small hint at the bottom once (the arrows, F, ?): it fades by itself
      after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. A file with the
-     editor shows "E edit · → present" instead, until the first key or click. ? (or K)
+     editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
   const viewerKeys = {
@@ -83340,6 +83393,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     imageSwaps.loadSaved();        // images swapped in this browser (they arrive a moment later)
     themeLibrary.load();
     colorSettings.init();          // theme and saved colours first, so the first paint already uses them
+    loadThemeFonts();              // (and its fonts, 07)
     timePlan.load();
     clicker.init();                // the keys of this browser's clicker set-up
     settingsPanel.build();
@@ -83426,7 +83480,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
     settingsPanel.warmUp();
-    if (hasEditor()) prepareEditorSoon();   // the editor's copy of the file, made ahead in a free moment (17)
+    if (hasEditor()) prepareEditorWhenStill();   // the editor's copy of the file, made ahead in a free moment (17)
+  }
+
+  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs: its 0.3 s of work never meets a Next. */
+  function prepareEditorWhenStill() {
+    let place = '';
+    const check = () => {
+      const now = state.currentIndex + ':' + state.step;
+      if (now === place) prepareEditorSoon();
+      else { place = now; setTimeout(check, CONFIG.editor.prepareStillMs); }
+    };
+    check();
   }
 
   init();

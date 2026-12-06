@@ -20,6 +20,7 @@
     imageSwaps.loadSaved();        // images swapped in this browser (they arrive a moment later)
     themeLibrary.load();
     colorSettings.init();          // theme and saved colours first, so the first paint already uses them
+    loadThemeFonts();              // (and its fonts, 07)
     timePlan.load();
     clicker.init();                // the keys of this browser's clicker set-up
     settingsPanel.build();
@@ -106,7 +107,18 @@
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
     settingsPanel.warmUp();
-    if (hasEditor()) prepareEditorSoon();   // the editor's copy of the file, made ahead in a free moment (17)
+    if (hasEditor()) prepareEditorWhenStill();   // the editor's copy of the file, made ahead in a free moment (17)
+  }
+
+  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs: its 0.3 s of work never meets a Next. */
+  function prepareEditorWhenStill() {
+    let place = '';
+    const check = () => {
+      const now = state.currentIndex + ':' + state.step;
+      if (now === place) prepareEditorSoon();
+      else { place = now; setTimeout(check, CONFIG.editor.prepareStillMs); }
+    };
+    check();
   }
 
   init();

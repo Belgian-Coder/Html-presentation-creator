@@ -202,5 +202,13 @@
 
   /** Next clicks left before the next slide. */
   function clicksLeft() {
-    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
+    return stepsLeft() + 1;
+  }
+  /** Click steps of the slide on show that have not come yet. */
+  function stepsLeft() {
+    return Math.max(0, stepsOf(currentScene()) - state.step);
+  }
+  /** The clicks badge for `left` click steps to come: their number, or "Next slide" when none is left (hidden on the last slide then). */
+  function clicksBadgeOf(left, isLastSlide) {
+    return { hidden: !left && isLastSlide, key: !left ? 'presenter.clicksNextSlide' : left === 1 ? 'presenter.clicksLeftOne' : 'presenter.clicksLeftMany' };
   }

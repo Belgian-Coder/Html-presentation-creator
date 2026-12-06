@@ -25,9 +25,17 @@
     const shift = (layout.columns - inRow) * (layout.tileWidth + gap) / 2;
     return { left: layout.left + shift + (at % layout.columns) * (layout.tileWidth + gap), top: layout.top + row * (layout.tileHeight + gap) };
   }
+  /** The tile an arrow key moves to from tile `at` of `count` in rows of `columns` (it stays at the edges). */
+  function endGridMove(at, key, count, columns) {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[key] || 0;
+    const to = at + step;
+    return to >= 0 && to < count ? to : at;
+  }
 
   const talkEnd = {
-    element: null,
+    element: null,  // the open grid (null again as soon as it starts to close)
+    waiting: null,  // the grid laid out ahead, unseen, on the last slide (open() only changes its classes)
+    leaving: null,  // the grid that is zooming back (removed at the end)
     talkMs: 0,      // the talk's time when it ended (the presenter view shows it)
     built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles }
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
@@ -68,17 +76,53 @@
         built.tiles.push(tile);
       }
     },
-    /** A slide was shown: on the last slide of the talk the tiles are made ahead, a few in each idle moment, so the grid opens at once. */
+    /** A slide was shown: on the last slide of the talk the grid is laid out ahead, unseen, a few tiles in each idle moment, so it opens at once. */
     prepare() {
+      if (this.waiting) { this.waiting.remove(); this.waiting = null; }   // (it lit the slide shown before)
       if (!endsTheTalk(state.currentIndex) || editorIsOpen()) { this.built = null; return; }
       const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 50));
       const work = deadline => {
-        if (this.element || !endsTheTalk(state.currentIndex)) return;
-        const built = this.tiles();
-        this.fill(built, () => deadline.timeRemaining() > 4);
-        if (built.tiles.length < built.order.length) idle(work);
+        if (this.element || !endsTheTalk(state.currentIndex) || editorIsOpen()) return;
+        let made = 0;
+        this.waiting = this.build(this.waiting, () => made++ < 3 && deadline.timeRemaining() > 4);   // (a few at a time: the browser styles the new ones in the next frame)
+        if (this.built.tiles.length < this.built.order.length) idle(work);
       };
-      idle(work);
+      setTimeout(() => idle(work), CONFIG.warmUpAfterMs);   // (after the slide's own entrance)
+    },
+    /** The grid `view` (made and put in the stage unseen, is-waiting, when there is none) with the tiles made while `more()` says yes, the slide on show lit. */
+    build(view, more) {
+      if (!view) {
+        view = document.createElement('div');
+        view.className = 'talk-end is-waiting';
+        view.setAttribute('role', 'group');
+        view.setAttribute('aria-label', ui('stage.talkEndLabel'));
+        const grid = document.createElement('div');
+        grid.className = 'talk-end-grid';
+        grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
+        view.appendChild(grid);
+        stage.appendChild(view);
+      }
+      const built = this.tiles(), grid = view.firstChild;
+      Array.from(grid.children).forEach(tile => { if (!built.tiles.includes(tile)) tile.remove(); });   // (the talk's slides changed since)
+      this.fill(built, more);
+      built.tiles.forEach(tile => {
+        tile.classList.toggle('is-current', Number(tile.dataset.index) === state.currentIndex);
+        if (tile.parentNode !== grid) grid.appendChild(tile);
+      });
+      return view;
+    },
+    /** Keys while the grid is open: the arrows move between the tiles, Enter and Space go to the focused one. True when the key is taken. */
+    onKey(event) {
+      const view = this.element;
+      if (!view || event.ctrlKey || event.altKey || event.metaKey) return false;
+      const tiles = Array.from(view.querySelectorAll('.talk-end-tile')), at = tiles.indexOf(document.activeElement);
+      if (event.key.startsWith('Arrow')) {
+        event.preventDefault();
+        tiles[endGridMove(Math.max(at, 0), event.key, tiles.length, this.built ? this.built.layout.columns : tiles.length)].focus();
+        return true;
+      }
+      if ((event.key === 'Enter' || event.key === ' ') && at >= 0) { event.preventDefault(); this.goTo(tiles[at]); return true; }
+      return false;
     },
     /** Where the grid is scaled up so that `tile` fills the stage: the transform and its origin (none when the tile is the stage's size). */
     zoomOn(tile) {
@@ -92,39 +136,29 @@
       this.talkMs = presenterTimer.elapsedMs();
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
-      const built = this.tiles();
-      this.fill(built, () => true);
-      const view = document.createElement('div');
-      view.className = 'talk-end';
-      view.setAttribute('role', 'group');
-      view.setAttribute('aria-label', ui('stage.talkEndLabel'));
-      const grid = document.createElement('div');
-      grid.className = 'talk-end-grid';
-      let lit = null;
-      built.tiles.forEach(tile => {
-        const current = Number(tile.dataset.index) === state.currentIndex;
-        tile.classList.toggle('is-current', current);
-        if (current) lit = tile;
-        grid.appendChild(tile);
-      });
-      grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
-      view.appendChild(grid);
+      const view = this.build(this.waiting, () => true);   // (the tiles not made ahead yet are made now)
+      this.waiting = null;
+      const grid = view.firstChild, lit = grid.querySelector('.talk-end-tile.is-current');
       const calm = motion.reduced || root.classList.contains('calm-motion');
       view.classList.add(calm ? 'is-fading' : 'is-zooming');
       const zoom = !calm && lit && this.zoomOn(lit);
       if (zoom) Object.assign(grid.style, { transformOrigin: zoom.origin, transform: zoom.transform });   // (starts as the last slide, full size: a zoom around the one point that keeps it in place)
-      stage.appendChild(view);
+      view.classList.remove('is-waiting');
       deck.classList.add('is-talk-end');   // (the audience bar hides: css/controls)
       this.element = view;
       void view.offsetWidth;
       view.classList.add('is-open');
       grid.style.removeProperty('transform');
+      const first = lit || grid.querySelector('.talk-end-tile');
+      if (first) first.focus({ preventScroll: true });   // (the arrows move from the lit slide)
       announce(ui('stage.talkEndLabel'), true);
       sendToPeer('talkend', { on: true });
     },
     /** Leaves the grid `view`, zooming back into `tile` (or fading out), then removes it. */
     leave(view, tile) {
       const grid = view.querySelector('.talk-end-grid');
+      this.release(view);   // (the talk goes on at once: Next may open the grid again while this one zooms back)
+      this.leaving = view;
       sendToPeer('talkend', { on: false });
       view.querySelectorAll('.talk-end-tile').forEach(other => other.classList.toggle('is-current', other === tile));
       const zoom = view.classList.contains('is-zooming') && this.zoomOn(tile);
@@ -139,11 +173,17 @@
       view.addEventListener('transitionend', event => { if (event.target === view || event.target === grid) finish(); });
       setTimeout(finish, 1400);   // (no transition ran: a hidden window, or nothing to zoom)
     },
-    /** Takes the grid `view` away and lets the talk go on (the presenter's clock runs again). */
+    /** Takes the grid `view` away; on the last slide the next one is laid out ahead again. */
     remove(view) {
       view.remove();
-      if (this.element === view) this.element = null;
-      if (this.element) return;
+      if (this.leaving === view) this.leaving = null;
+      this.release(view);
+      if (!this.element) this.prepare();
+    },
+    /** The open grid `view` stops being open: the talk goes on (the presenter's clock runs again). */
+    release(view) {
+      if (this.element !== view) return;
+      this.element = null;
       deck.classList.remove('is-talk-end');
       if (this.paused && presenterTimer.paused) presenterTimer.togglePause();
       this.paused = false;
@@ -152,17 +192,17 @@
     /** A press on a tile: goes to that slide at once, under the grid (the old last slide never shows), and zooms into it (the Q&A navigator). */
     goTo(tile) {
       const view = this.element;
-      if (!view || view.classList.contains('is-closing')) return;
-      this.element = null;   // (the grid is leaving: goToSlide finds none to close, the presenter view shows the new slide)
+      if (!view) return;
+      this.release(view);   // (the grid is leaving: goToSlide finds none to close, the presenter view shows the new slide)
       goToSlide(Number(tile.dataset.index));
       this.leave(view, tile);
     },
     /** Back to the last slide: true when the end was open. Back and Esc zoom back into the lit slide; `instant` (another slide chosen) removes it at once. */
     close(instant) {
+      if (instant && this.leaving) this.remove(this.leaving);   // (another slide: a grid still zooming back goes at once)
       const view = this.element;
       if (!view) return false;
-      if (view.classList.contains('is-closing')) this.remove(view);
-      else if (instant) { sendToPeer('talkend', { on: false }); this.remove(view); }
+      if (instant) { sendToPeer('talkend', { on: false }); this.remove(view); }
       else this.leave(view, view.querySelector('.talk-end-tile.is-current') || view.querySelector('.talk-end-tile'));
       return true;
     },

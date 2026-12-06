@@ -61,7 +61,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 ![Slide 7](slide-07-road.png)
 
-**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question. **Back** or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
+**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
 

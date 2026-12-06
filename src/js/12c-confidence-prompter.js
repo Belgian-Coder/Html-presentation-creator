@@ -136,14 +136,14 @@
         this.shown.title = null;   // (the room for the title changed: it fits again at the next look)
       });
       // the next click and the next slide
-      const clicks = clicksLeft();
-      const isLastClick = nextSlideIndex(index) < 0 && clicks <= 1;
+      const stepsToCome = stepsLeft();
+      const isLastClick = nextSlideIndex(index) < 0 && !stepsToCome;
       const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextClickCue() || ui('cue.goesOn'));
-      this.put('cue', cue + '|' + clicks + '|' + isLastClick, () => {
+      this.put('cue', cue + '|' + stepsToCome + '|' + isLastClick, () => {
         box.querySelector('.conf-cue').textContent = cue;
         const badge = box.querySelector('.conf-clicks');
-        badge.hidden = isLastClick || clicks <= 1;
-        badge.textContent = ui('conf.clicksLeft', { clicks });
+        badge.hidden = !stepsToCome;   // (the cue above already says the slide goes on)
+        badge.textContent = ui(clicksBadgeOf(stepsToCome, false).key, { clicks: stepsToCome });
       });
       const next = agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index);
       this.put('preview', index + '|' + next + '|' + box.clientWidth, () => this.drawPreview(next));

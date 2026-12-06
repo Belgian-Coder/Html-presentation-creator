@@ -15,6 +15,7 @@
     stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
+    fontWaitMs: 1500,                                 // at start-up the slides wait unseen at most this long for the theme's fonts (loadThemeFonts)
     warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
@@ -60,7 +61,8 @@
       draftMaxMs: 3000,
       draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
-      prepareAfterMs: 4000,                           // the editor's copy of the file is made in a free moment this long after start-up, so E opens it at once
+      prepareStillMs: 4000,                           // the editor's copy of the file is made once the slides stood still this long (prepareEditorWhenStill), so E opens it at once
+      prepareAfterMs: 0,                              // ... in the first free moment after that
       listPicturesFirst: 12,                          // the slide list builds the pictures of this many lines before and after the open slide at once, the rest in free moments
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
@@ -126,7 +128,7 @@
     recovery: { askAgainMs: 60000 },                    // after "Not now" the time-recovery suggestion comes back when the talk is this much later
     phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
-    viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
+    viewerHint: { delayMs: 1800, shownMs: 3000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long (it sits over the slide's bottom line)
     audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, shareSettleMs: 400, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
     screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 }, shareMinHeight: 720 },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame; the least slide height (device pixels) for the window for screen sharing
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size

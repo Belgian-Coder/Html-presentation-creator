@@ -51,3 +51,12 @@ test('a shared copy keeps only the fonts the theme or its slides name', () => {
   assert.match(kept, /url\(d\)/);   // a rule without a family stays
   assert.match(kept, /\.x \{ color: red; \}/);
 });
+
+test('clicks badge: the click steps still to come, "Next slide" when none, nothing on the last slide', () => {
+  const { stepsLeft, clicksBadgeOf } = load(['stepsLeft', 'clicksBadgeOf'], { stepsOf: scene => scene.steps, currentScene: () => ({ steps: 1 }), state: { step: 0 } });
+  assert.equal(stepsLeft(), 1);   // a slide with one click, before it: 1 click left (not 2)
+  assert.deepEqual(plain(clicksBadgeOf(1, false)), { hidden: false, key: 'presenter.clicksLeftOne' });
+  assert.deepEqual(plain(clicksBadgeOf(3, true)), { hidden: false, key: 'presenter.clicksLeftMany' });
+  assert.deepEqual(plain(clicksBadgeOf(0, false)), { hidden: false, key: 'presenter.clicksNextSlide' });
+  assert.deepEqual(plain(clicksBadgeOf(0, true)), { hidden: true, key: 'presenter.clicksNextSlide' });
+});

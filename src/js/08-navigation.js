@@ -189,7 +189,7 @@
     else if (restore) state.step = clamp(Math.round(Number(restore.step) || 0), 0, stepsOf(scene));
     if (restore) slideComponents.resumeMedia(scene, restore.media);   // (its videos go on from where they were, below)
     enterScene(scene, showEndState, !!restore);
-    if (restore) finishQuietly(scene);   // (back to a cue seen before: the slide's own animations are done at once, nothing replays)
+    if (restore || showEndState) finishQuietly(scene, !restore);   // (Back, or back to a cue seen before: its entrances are done at once, nothing replays; Back keeps the slide's own glide in)
     selfRunning.schedule();   // a slide that moves on by itself (below)
     readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
@@ -268,10 +268,11 @@
     },
   };
 
-  /** Puts every finite CSS animation and transition of a slide at its end at once: a quiet arrival (a snapshot, Back to where I was). */
-  function finishQuietly(scene) {
+  /** Puts every finite CSS animation and transition of a slide at its end at once (keepOwn: not the slide's own transition): a quiet arrival. */
+  function finishQuietly(scene, keepOwn) {
     try {
       scene.getAnimations({ subtree: true }).forEach(animation => {
+        if (keepOwn && animation.effect.target === scene) return;
         try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch (error) { /* it cannot be finished: it plays */ }
       });
     } catch (error) { /* no getAnimations: the animations play */ }

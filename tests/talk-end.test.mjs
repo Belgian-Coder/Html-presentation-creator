@@ -53,3 +53,13 @@ test('talkTimeText: the talk time against the plan, ahead or behind', () => {
   assert.deepEqual(text(0)(1122000), ['presenter.talkTime 18:42']);
   assert.deepEqual(text(0)(1122900), ['presenter.talkTime 18:42']);   // (whole seconds, as the stopped clock: never a second ahead)
 });
+
+test('endGridMove: the arrows move one tile or one row and stop at the edges', () => {
+  const { endGridMove } = load(['endGridMove']);
+  assert.equal(endGridMove(0, 'ArrowRight', 10, 4), 1);
+  assert.equal(endGridMove(0, 'ArrowLeft', 10, 4), 0);
+  assert.equal(endGridMove(1, 'ArrowDown', 10, 4), 5);
+  assert.equal(endGridMove(7, 'ArrowDown', 10, 4), 7);   // (no tile below in the last row)
+  assert.equal(endGridMove(5, 'ArrowUp', 10, 4), 1);
+  assert.equal(endGridMove(9, 'ArrowRight', 10, 4), 9);
+});

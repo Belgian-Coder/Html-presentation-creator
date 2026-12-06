@@ -112,6 +112,8 @@
    in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */
 .deck.is-talk-end .controls { display: none; }
 .talk-end { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--color-background); }
+.talk-end.is-waiting { visibility: hidden; }   /* (laid out ahead on the last slide, unseen: opening it only changes classes, js talkEnd.build; */
+.deck.is-editing .talk-end.is-waiting { display: none; }   /*  not in the editor) */
 .talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
 .talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; text-align: start; cursor: pointer;
   transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 2.4s, scale 1.2s 2.4s, border-color 1.2s 2.4s, border-radius 1.2s 2.4s, background-color 1.2s 2.4s;
