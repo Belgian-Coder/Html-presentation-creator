@@ -3820,11 +3820,15 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-booth:not(.is-presenter) { cursor: none; }   /* the presenter view keeps its pointer, to stop it */
 .deck.is-kiosk :is(#btnEditor, #btnPresenter, #btnSettings) { display: none; }   /* a kiosk (?booth=): visitors never reach the editor, the presenter view or the settings */
 
-/* live captions: a bar at the bottom of the slide (inside the stage, so it scales with it) */
-.live-captions { position: absolute; left: 50%; bottom: 46px; z-index: 7; max-width: 1360px; transform: translateX(-50%); padding: 12px 26px; border-radius: 16px;
-  background: rgba(0, 0, 0, .74); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: 2.1rem; line-height: 1.3; text-align: center;
-  opacity: 0; transition: opacity var(--duration-fast) ease; pointer-events: none; }
+/* live captions: a bar at the bottom of the slide (inside the stage, so it scales with it); while it shows, the slide shrinks a little toward
+   its top (js 16 liveCaptions.display: has-captions), so the bar sits in the room freed below it and covers no chart labels */
+.live-captions { position: absolute; left: 50%; bottom: 8px; z-index: 7; max-width: 1360px; transform: translateX(-50%); padding: 8px 24px; border-radius: 14px;
+  background: rgba(0, 0, 0, .7); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: 1.8rem; line-height: 1.25; text-align: center;
+  opacity: 0; transition: opacity var(--duration-fast) ease, translate var(--duration-medium) var(--ease-in-out); pointer-events: none; }
 .live-captions.is-shown { opacity: 1; }
+.deck:not(.is-idle) .live-captions { translate: 0 -72px; }   /* (above the controls bar while it shows) */
+.stage.has-captions:not(.is-zoomed):not([data-step-zoomed]) > .scene.is-active { scale: .9; transform-origin: 50% 0; }
+.deck.is-talk-end .live-captions { display: none; }   /* (the closing grid of the talk: no captions over its tiles) */
 /* translated live captions (round 39): the original, then up to two translations, each with a small language tag (also the reading view and the overlay) */
 .cap-line { display: flex; justify-content: center; align-items: baseline; gap: .5em; }
 .cap-line + .cap-line { margin-top: .2em; }
@@ -13552,6 +13556,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.transShown": "{count} texts shown.",
   "editor.transRowLabel": "Translation of text {number}",
   "editor.transKind_title": "Slide title",
+  "editor.transKind_deckTitle": "Presentation title",
   "editor.transKind_heading": "Heading",
   "editor.transKind_point": "List item",
   "editor.transKind_button": "Button",
@@ -20530,9 +20535,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const value = element.getAttribute('data-tr-' + code);
       return value ? value : null;
     },
-    /** What an element shows of its kind: a slide its title, a picture its alt text, anything else its inner HTML. */
+    /** What an element shows of its kind: a slide its title, a picture its alt text, the page's <title> its text, anything else its inner HTML. */
     readUnit(element) {
       if (element.matches('section.scene')) return element.getAttribute('data-title') || '';
+      if (element.tagName === 'TITLE') return element.textContent;
       if (element.tagName === 'IMG') return element.getAttribute('alt') || '';
       if (element.matches('td[data-note]')) return element.getAttribute('data-note');
       return element.innerHTML;
@@ -20540,6 +20546,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Puts `value` where readUnit reads it. */
     writeUnit(element, value) {
       if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }
+      if (element.tagName === 'TITLE') { element.textContent = value; return; }
       if (element.tagName === 'IMG') { element.setAttribute('alt', value); return; }
       if (element.matches('td[data-note]')) { element.setAttribute('data-note', value); return; }
       element.innerHTML = value;
@@ -20603,6 +20610,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.code = code;
       if (!code) return;
       this.showIn(stage, code, true);
+      this.showIn(document.head, code);   // (the deck's title in the browser tab)
       this.narrated = new Set(this.showNarration(stage, code));
       root.setAttribute('lang', code);
       // mixed languages: the slides stay in the original language, each translated part says its own (showIn),
@@ -21114,6 +21122,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       percentText.gap = gap;
     }
     return number + percentText.gap + '%';
+  }
+  /** An amount of money written the way the slides' language writes it: "€12,480.50" and "€5k" in English, "€ 12.480,50" in Dutch, "12 480,50 €" and "5 k€" in French
+      (where the sign goes and the space beside it, as Intl writes euros); a text without one currency sign stays as it is. */
+  function moneyText(text) {
+    const found = /^([-\u2212]?)([$\u20ac\u00a3\u00a5]?)[\s\u00a0\u202f]*([^$\u20ac\u00a3\u00a5]*\d[^$\u20ac\u00a3\u00a5]*?)[\s\u00a0\u202f]*([$\u20ac\u00a3\u00a5]?)$/.exec(String(text));
+    if (!found || !found[2] === !found[4]) return text;
+    const lang = numberLanguage(), [, minus, pre, body, post] = found, sign = pre || post;
+    if (moneyText.lang !== lang) {
+      let shown = '\u20ac1';
+      try { shown = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(1); } catch (error) { /* an unknown language: as English */ }
+      moneyText.lang = lang;
+      moneyText.after = shown.indexOf('\u20ac') > shown.search(/\d/);
+      moneyText.gap = /\u20ac[\s\u00a0\u202f]\d|\d[\s\u00a0\u202f]\u20ac/.test(shown);
+    }
+    if (!moneyText.after) return minus + sign + (moneyText.gap ? '\u00a0' : '') + body.replace(/(\d)[\s\u00a0\u202f](k|K|M|bn)$/, '$1$2');
+    const scaled = /^(.*\d)[\s\u00a0\u202f]?(k|K|M|Md|bn)$/.exec(body);   // ("5 k€": the sign right after the short word)
+    return minus + (scaled ? scaled[1] + '\u00a0' + scaled[2] + sign : body + (moneyText.gap ? '\u202f' : '') + sign);
   }
   /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). A minus is - or any of
       the dashes people type for it (hyphens, figure dash, en dash U+2013, minus sign U+2212, small and full-width minus; not the em dash, a separator). */
@@ -21692,8 +21717,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const best = Math.max(0, ...counts);
     return { total, best, lengths: counts.map(count => (best ? count / best : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
-  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
-  function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
+  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"; money as the language writes it). */
+  function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return moneyText(unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit)); }   // (data-unit="%": "25 %" in French)
   /** A value label in the word of its axis: a number counted in k, k€ or M (in its cell or by data-unit) under an axis that steps up to a bigger word (`top`, the axis' highest number) is written in that word, two decimals at most ("1,2 mln." under "1 mln.", never "1.200k"); else chartShown. */
   function chartAxisWord(row, unit, top) {
     const post = chartUnits(row.valueText).post, scaled = chartUnitScale(post) || /^\s?(k|K|M|bn)$/.test(post) || (!post.trim() && (chartUnitScale(unit) || /^\s?(k|K|M|bn)$/.test(unit || '')));
@@ -22364,7 +22389,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands
       (in the words of the slides' language: "1,5 mln."), `group` the digits from which thousands marks start (else the chart being drawn decides), `top` (with `compact`) an axis top whose word every number takes
       ("0,8 mln." under "3 mln."). A unit with a space before it (" k€") counts as the unit itself and keeps the space when it steps up ("1 M€"); a data-unit of "%" is written as the language writes it ("25 %" in French). */
-  function chartAmount(value, token, unit, options = {}) {
+  function chartAmount(value, token, unit, options = {}) { return moneyText(chartAmountText(value, token, unit, options)); }
+  /** chartAmount before its money is placed the language's way. */
+  function chartAmountText(value, token, unit, options = {}) {
     const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit), bare = String(unit || '').trim(), group = options.group || undefined;
     const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
     const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number, group), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")
@@ -45702,8 +45729,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       paintCaption(bar, text, lang, lines, only || '');
       bar.classList.toggle('is-shown', !!text);
+      stage.classList.toggle('has-captions', !!text);   // (the slide makes room for the bar: css review-narrated)
       clearTimeout(this.hideTimer);
-      if (text && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+      if (text && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); stage.classList.remove('has-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
     },
   };
   /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
@@ -46781,20 +46809,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
     voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
     /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */
-    label(voice) { return voice.name + ' · ' + ui(voice.localService ? 'speech.onDevice' : 'net.always'); },
+    label(voice) { return voice.name + ' · ' + authorUi(voice.localService ? 'speech.onDevice' : 'net.always'); },
     /** The voices of a language, on this device first. */
     voicesOf(lang) { return this.voices().filter(voice => captionBase(voice.lang) === captionBase(lang)).sort((first, second) => Number(second.localService) - Number(first.localService)); },
     /** A select of the voices of `lang`: Automatic first, then each voice (on this device or online); `value` is chosen when it is there. */
     fillSelect(select, lang, value) {
       const list = this.voicesOf(lang), auto = pickSpeechVoice(this.voices(), lang, '');
-      select.replaceChildren(new Option(ui('speech.voiceAuto', { name: auto ? auto.name : '–' }), ''), ...list.map(voice => new Option(this.label(voice), voice.name)));
+      select.replaceChildren(new Option(authorUi('speech.voiceAuto', { name: auto ? auto.name : '–' }), ''), ...list.map(voice => new Option(this.label(voice), voice.name)));
       select.value = list.some(voice => voice.name === value) ? value : '';
     },
     /** "2 voices on this device, 1 online (needs the internet)" for a language. */
     summary(lang) {
       const list = this.voicesOf(lang), local = list.filter(voice => voice.localService).length;
       const name = LANGUAGE_NAMES[captionBase(lang)] || captionBase(lang);
-      return list.length ? ui('speech.voicesCount', { local, online: list.length - local, language: name }) : ui('speech.noVoice', { language: name });
+      return list.length ? authorUi('speech.voicesCount', { local, online: list.length - local, language: name }) : authorUi('speech.noVoice', { language: name });   // (English in the editor)
     },
     /** Says `sentences` (texts) one after the other; returns its token. options: lang, voice (a name), rate, onSentence(index) when one
         starts, onEnd(error) when all are said ('' ) or speaking failed ('not-allowed': the browser wants a click first). */
@@ -48920,6 +48948,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return {
         children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
         title: this.model.title,
+        titleTranslations: (this.model.querySelector('title') || this.model.createElement('title')).getAttributeNames().map(name => [name, this.model.querySelector('title').getAttribute(name)]),   // (data-tr-<code> of the deck's title)
         lang: this.model.documentElement.getAttribute('lang'),   // the language of the slides
         deckAttributes: UNDO_DECK_ATTRIBUTES.map(name => deckElement.getAttribute(name)),
         blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
@@ -48934,6 +48963,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     restore(snapshot) {
       this.modelStage().innerHTML = snapshot.children.join('');
       this.model.title = snapshot.title;
+      const title = this.model.querySelector('title');   // (made by the line above when the file had none)
+      title.getAttributeNames().forEach(name => title.removeAttribute(name));
+      snapshot.titleTranslations.forEach(([name, value]) => title.setAttribute(name, value));
       if (snapshot.lang) this.model.documentElement.setAttribute('lang', snapshot.lang); else if (snapshot.lang === null) this.model.documentElement.removeAttribute('lang');
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
@@ -49787,6 +49819,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const row = (before && words[before + '|' + key]) || words[key];
       return Array.isArray(row) && typeof row[at] === 'string' ? row[at] : null;
     },
+    /** The names of the + Slide layouts, lower case, in English and in the slide language `code` (what a new slide is called before its heading is typed). */
+    layoutNames(code) {
+      const names = this.templateScenes().map(template => (template.getAttribute('data-title') || '').replace(/^Template: /, '').trim()).map(name => name.charAt(0).toUpperCase() + name.slice(1));   // (as a new slide is named: 17-editor-slides)
+      return names.concat(names.map(name => this.sampleWord(name, code)).filter(Boolean)).map(name => name.toLowerCase());
+    },
     /** Every text of `root` (a slide made from a layout or a starter) that is an English sample text is written in the slide language `code` (its spaces kept). */
     translateSamples(root, code) {
       if (!root || this.sampleWords().languages.indexOf(String(code || '').split('-')[0]) < 0) return;
@@ -49852,6 +49889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.useStarterLang(this.model);
           this.model.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
           this.model.title = this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
+          this.model.querySelector('title').getAttributeNames().forEach(name => this.model.querySelector('title').removeAttribute(name));   // (and so do its translations)
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
@@ -52042,11 +52080,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hoofdstuk: 'chapter', vergelijk: 'compare versus', afbeelding: 'picture image photo', kaart: 'map card', inleiding: 'intro', welkom: 'welcome', doel: 'goals objectives',
       resultat: 'results', groei: 'growth', omzet: 'revenue sales', taart: 'pie', staaf: 'bars', balk: 'bars', tabel: 'table', overzicht: 'overview summary',
       samenvatting: 'summary', mensen: 'people team', aftellen: 'countdown', lijst: 'list', opsomming: 'bullets list', trechter: 'funnel', woordwolk: 'cloud words',
-      prijs: 'price pricing', afsluit: 'closing end', einde: 'end closing', graphique: 'chart graph', chronologie: 'timeline', calendrier: 'schedule calendar',
+      prijs: 'price pricing', afsluit: 'closing end', einde: 'end closing', foto: 'photo picture image', beeld: 'picture image photo', meerkeuze: 'quiz multiple choice',
+      oefening: 'exercise activity quiz', opdracht: 'exercise activity task', pauze: 'break pause', staafdiagram: 'chart bars', graphique: 'chart graph', chronologie: 'timeline', calendrier: 'schedule calendar',
       citation: 'quote', equipe: 'team', chiffre: 'numbers figures stat kpi', nombre: 'number', sondage: 'poll survey vote', etape: 'steps process', merci: 'thank',
       chapitre: 'chapter', compar: 'compare versus', carte: 'map card', objectif: 'goals objectives', croissance: 'growth', vente: 'sales', tableau: 'table',
       camembert: 'pie', barre: 'bars', bienvenue: 'welcome', resume: 'summary', apercu: 'overview', liste: 'list', entonnoir: 'funnel', rebours: 'countdown',
-      minuteur: 'timer', prix: 'price pricing', conclusion: 'closing end', avant: 'before', apres: 'after', personne: 'people', nuage: 'cloud'
+      minuteur: 'timer', prix: 'price pricing', conclusion: 'closing end', avant: 'before', apres: 'after', personne: 'people', nuage: 'cloud',
+      exercice: 'exercise activity quiz', consigne: 'exercise activity task', histogramme: 'chart bars'
     },
     favourites: [], recent: [],
     query: '', tabBeforeSearch: null,
@@ -54174,7 +54214,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Every part of every slide as rows, in slide order: { scene, element, kind, label, id } (id: "slide-name#number"). */
     rows() {
-      const rows = [];
+      const rows = [], title = editor.model.querySelector('title'), first = editor.modelScenes()[0];
+      if (title && first && (title.textContent.trim() || this.hasTranslations(title))) rows.push({ scene: first, element: title, kind: 'title', label: 'deckTitle', id: 'deck-title' });   // (the deck's title first: the browser tab and Save one language)
       editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1) }, unit))));
       return rows;
     },
@@ -54314,7 +54355,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A copy of the document with one language written into its slides and every other language (and the list) taken out. */
     bake(copy, code) {
       const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
-      const shown = !!code && code !== original;
+      const shown = !!code && code !== original, title = copy.querySelector('title');
+      if (shown && title) {   // the deck's title: its translation, else the translated first heading
+        const heading = copy.getElementById('stage').querySelector('section.scene h1, section.scene h2'), translated = heading && deckLanguages.translationOf(heading, code), words = document.createElement('template');
+        words.innerHTML = translated ? translated.replace(/<br\s*\/?>/gi, ' ') : '';
+        title.textContent = deckLanguages.translationOf(title, code) || words.content.textContent.replace(/\s+/g, ' ').trim() || title.textContent;
+      }
       if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language
         copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
@@ -54437,12 +54483,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Languages: add and remove ---- */
-    /** The language code for a code or a name typed ("nl", "pt_BR", "German", "Deutsch"); checked by the caller. */
+    /** The language code for a code or a name typed ("nl", "pt_BR", "German", "Deutsch", and in the deck's or the browser's language "Frans", "Néerlandais"); checked by the caller. */
     codeOf(codeText) {
       const code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
       if (deckLanguages.PATTERN.test(code)) return code;
-      const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
-      return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
+      const namers = typeof Intl === 'object' && Intl.DisplayNames ? ['en', this.originalCode(), ...(navigator.languages || [])].map(lang => { try { return new Intl.DisplayNames([lang], { type: 'language' }); } catch (error) { return null; } }).filter(Boolean) : [];
+      return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || namers.some(namer => (namer.of(known) || '').toLowerCase() === code)) || code;
     },
     /** Adds a language to the deck (one undo step); false when the code is wrong or already there. */
     addLanguage(codeText, nameText) {
@@ -58484,6 +58530,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const groupPaths = this.groupPathsToRestore || (sameSlide ? editorTools.group.filter(item => this.scene.contains(item)).map(item => this.pathOf(item)) : []);   // (Undo hands back its own)
       this.groupPathsToRestore = null;
       stageElement.innerHTML = '';
+      stageElement.setAttribute('lang', editorLanguages.code() || editorLanguages.originalCode());   // (the slide in the deck's language, not the editor's English: hyphenation and spell check)
       this.scene = null;
       editorTools.leavePlaying();   // a redraw shows the still slide again
       editorTools.cancelCrop();   // (crop mode ends with the slide it was on)
@@ -58826,7 +58873,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (name) { editor.model.title = name; editor.changed(scene); }
       }
       if (!watch || !scene || (scene.getAttribute('data-title') || '').trim() !== watch.title) return;
-      const layoutNames = editor.templateScenes().map(template => (template.getAttribute('data-title') || '').replace(/^Template: /, '').trim().toLowerCase());
+      const layoutNames = editor.layoutNames(editor.model.documentElement.getAttribute('lang'));
       if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start)
       const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));   // (a title on two lines: a space between them)

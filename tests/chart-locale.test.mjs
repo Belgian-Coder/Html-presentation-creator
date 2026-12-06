@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
 const NAMES = ['CHART_SCALE', 'chartCompactDiv', 'documentDecimalMark', 'writtenDecimalSign', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'chartGroupMark', 'chartNiceText', 'chartNumberText', 'formatChartNumber',
-  'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartDeltaOf', 'chartPointsText', 'chartGroupFor', 'chartGroupAdd'];
+  'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'moneyText', 'chartAmountText', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartDeltaOf', 'chartPointsText', 'chartGroupFor', 'chartGroupAdd'];
 /** The chart helpers of a deck in `lang`, with `decimal` set on #deck (data-decimal) or not. */
 const deck = (lang, decimal) => load(NAMES, {
   Math, chartGroupFrom: 5, ui: (key, values) => key + ' ' + (values && values.n),
@@ -49,21 +49,21 @@ test('compact words follow the language: k M B, mln. mld., k M Md', () => {
 });
 
 test('scaled money units step up as a unit (k€ to M€), also written with a space', () => {
-  assert.equal(nl.chartAmount(1500, '1500', 'k€', { compact: true, post: 2 }), '1,5M€');
-  assert.equal(nl.chartAmount(1500, '1500', ' k€', { compact: true, post: 2 }), '1,5\u00a0M€');
-  assert.equal(en.chartAmount(500, '500', ' k€', { compact: true, post: 2 }), '500 k€');
+  assert.equal(nl.chartAmount(1500, '1500', 'k€', { compact: true, post: 2 }), '€\u00a01,5M');   // (money as Dutch writes it: the sign first)
+  assert.equal(nl.chartAmount(1500, '1500', ' k€', { compact: true, post: 2 }), '€\u00a01,5M');
+  assert.equal(en.chartAmount(500, '500', ' k€', { compact: true, post: 2 }), '€500k');
   assert.equal(en.chartAmount(1500, '1500', ' k', { compact: true, post: 2 }), '1.5M');
 });
 
 test('a single-series axis keeps the cells’ currency', () => {
-  assert.equal(en.chartAmount(1000, '€ 1,200', '', { compact: true, post: 2, step: 500 }), '€ 1k');
-  assert.equal(nl.chartAmount(2000000, '€ 1.245.300,00', '', { compact: true, post: 2, step: 500000 }), '€ 2 mln.');
+  assert.equal(en.chartAmount(1000, '€ 1,200', '', { compact: true, post: 2, step: 500 }), '€1k');
+  assert.equal(nl.chartAmount(2000000, '€ 1.245.300,00', '', { compact: true, post: 2, step: 500000 }), '€\u00a02\u00a0mln.');
 });
 
 test('a target is shortened like the ticks and never rounded', () => {
   assert.equal(en.chartTargetText('Goal', 2000, '1800', 'k'), 'Goal 2M');
   assert.equal(en.chartTargetText('Goal', 2450, '1800', 'k'), 'Goal 2.45M');
-  assert.equal(nl.chartTargetText('Doel', 2000000, '€ 1.200.000', ''), 'Doel € 2 mln.');
+  assert.equal(nl.chartTargetText('Doel', 2000000, '€ 1.200.000', ''), 'Doel €\u00a02\u00a0mln.');
   assert.equal(en.chartTargetText('', 80, '72%', ''), '80%');
 });
 

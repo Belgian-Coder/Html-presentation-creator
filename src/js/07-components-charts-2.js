@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click.
-//@ uses: chartUnitScale, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, chartTicks, chartAxisStart, chartAxisWord, chartGroupAdd, chartZeroTicks, chartLabelLayout, chartGridSvg, chartLabelBox, chartLabelSvg, chartShow, chartNotesDraw, chartStoryDraw, drawStackedBars (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts, 07-components-charts-4)
+//@ uses: chartUnitScale, moneyText, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, chartTicks, chartAxisStart, chartAxisWord, chartGroupAdd, chartZeroTicks, chartLabelLayout, chartGridSvg, chartLabelBox, chartLabelSvg, chartShow, chartNotesDraw, chartStoryDraw, drawStackedBars (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts, 07-components-charts-4)
 //@ where: shared
   /* ---- Charts with several series ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -19,7 +19,9 @@
   /** A number in the unit of the written `token` (or the figure's `unit`): "€12", "34%", "−5k"; `post` is the longest suffix to keep, `compact` shortens thousands
       (in the words of the slides' language: "1,5 mln."), `group` the digits from which thousands marks start (else the chart being drawn decides), `top` (with `compact`) an axis top whose word every number takes
       ("0,8 mln." under "3 mln."). A unit with a space before it (" k€") counts as the unit itself and keeps the space when it steps up ("1 M€"); a data-unit of "%" is written as the language writes it ("25 %" in French). */
-  function chartAmount(value, token, unit, options = {}) {
+  function chartAmount(value, token, unit, options = {}) { return moneyText(chartAmountText(value, token, unit, options)); }
+  /** chartAmount before its money is placed the language's way. */
+  function chartAmountText(value, token, unit, options = {}) {
     const units = chartUnits(token), sign = value < 0 ? '\u2212' : '', counted = chartUnitScale(units.post), byUnit = !counted && chartUnitScale(unit), bare = String(unit || '').trim(), group = options.group || undefined;
     const size = options.decimals === undefined ? Math.abs(value) : Number(Math.abs(value).toFixed(options.decimals));   // (a sum of whole numbers stays whole: no lone .5 from rounding)
     const money = /[$\u20ac\u00a3\u00a5]/.test(units.pre), written = number => { const text = chartNumberText(number, group), mark = documentDecimalMark(), at = text.lastIndexOf(mark), have = at < 0 ? 0 : text.length - at - 1; return money && options.decimals > have ? text + (at < 0 ? mark : '') + '0'.repeat(options.decimals - have) : text; };   // (money with cents keeps its cents: "€2,040,170.50", never a lone ".5")

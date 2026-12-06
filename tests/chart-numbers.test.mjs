@@ -3,13 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const make = mark => load(['CHART_SCALE', 'chartCompactDiv', 'chartCompactLocal', 'chartCompactWords', 'numberLanguage', 'chartExactStep', 'chartTargetText', 'percentText', 'writtenDecimalSign', 'chartTypedGroup', 'chartUnits', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually', 'chartGroupMark'], { Math, chartGroupFrom: 5, documentDecimalMark: () => mark });
+const make = mark => load(['CHART_SCALE', 'chartCompactDiv', 'chartCompactLocal', 'chartCompactWords', 'numberLanguage', 'chartExactStep', 'chartTargetText', 'percentText', 'writtenDecimalSign', 'chartTypedGroup', 'chartUnits', 'moneyText', 'chartAmountText', 'chartAmount', 'chartNumberText', 'chartLocal', 'chartUnitScale', 'chartCompact', 'formatChartNumber', 'chartTicks', 'chartNiceMax', 'chartStackSpans', 'chartWrapEqually', 'chartGroupMark'], { Math, chartGroupFrom: 5, documentDecimalMark: () => mark });
 const en = make('.'), nl = make(',');
 
 test('scaled units are not shortened again', () => {
-  assert.equal(en.chartAmount(5000000, '4.215 k€', ''), '5000 k€');
-  assert.equal(nl.chartAmount(19227000, '4215 k€', ''), '19.227 k€');
-  assert.equal(en.chartAmount(2000000, '3M€', '', { compact: true, post: 2 }), '2M€');
+  assert.equal(en.chartAmount(5000000, '4.215 k€', ''), '€5000k');
+  assert.equal(nl.chartAmount(19227000, '4215 k€', ''), '€19.227k');
+  assert.equal(en.chartAmount(2000000, '3M€', '', { compact: true, post: 2 }), '€2M');
   assert.equal(en.chartAmount(5, '3 mln', '', { compact: true, post: 2 }), '5 mln');
   assert.equal(en.chartAmount(1500, '34k', ''), '1.5k');
 });
@@ -44,11 +44,11 @@ test('when one label wraps all of them wrap at the same word', () => {
 });
 
 test('a unit set on the chart (data-unit k€) is not shortened again in totals; an axis steps up instead (k€ to M€)', () => {
-  assert.equal(en.chartAmount(9710, '9710', 'k€'), '9710k€');
-  assert.equal(en.chartAmount(500, '500', 'k€', { compact: true, post: 2 }), '500k€');
-  assert.equal(en.chartAmount(9710, '9710', 'k€', { compact: true, post: 2 }), '9.7M€');
-  assert.equal(nl.chartAmount(12500, '12500', 'k€', { compact: true, post: 2 }), '12,5M€');
-  assert.equal(nl.chartAmount(-2500, '-2500', 'k€', { compact: true, post: 2 }), '\u22122,5M€');
+  assert.equal(en.chartAmount(9710, '9710', 'k€'), '€9710k');
+  assert.equal(en.chartAmount(500, '500', 'k€', { compact: true, post: 2 }), '€500k');
+  assert.equal(en.chartAmount(9710, '9710', 'k€', { compact: true, post: 2 }), '€9.7M');
+  assert.equal(nl.chartAmount(12500, '12500', 'k€', { compact: true, post: 2 }), '€12,5M');
+  assert.equal(nl.chartAmount(-2500, '-2500', 'k€', { compact: true, post: 2 }), '\u2212€2,5M');
   assert.equal(en.chartAmount(5, '5', 'mln', { compact: true, post: 2 }), '5');
   assert.equal(en.chartAmount(5, '5', 'mln'), '5mln');
 });

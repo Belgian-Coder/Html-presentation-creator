@@ -30,11 +30,13 @@
       hoofdstuk: 'chapter', vergelijk: 'compare versus', afbeelding: 'picture image photo', kaart: 'map card', inleiding: 'intro', welkom: 'welcome', doel: 'goals objectives',
       resultat: 'results', groei: 'growth', omzet: 'revenue sales', taart: 'pie', staaf: 'bars', balk: 'bars', tabel: 'table', overzicht: 'overview summary',
       samenvatting: 'summary', mensen: 'people team', aftellen: 'countdown', lijst: 'list', opsomming: 'bullets list', trechter: 'funnel', woordwolk: 'cloud words',
-      prijs: 'price pricing', afsluit: 'closing end', einde: 'end closing', graphique: 'chart graph', chronologie: 'timeline', calendrier: 'schedule calendar',
+      prijs: 'price pricing', afsluit: 'closing end', einde: 'end closing', foto: 'photo picture image', beeld: 'picture image photo', meerkeuze: 'quiz multiple choice',
+      oefening: 'exercise activity quiz', opdracht: 'exercise activity task', pauze: 'break pause', staafdiagram: 'chart bars', graphique: 'chart graph', chronologie: 'timeline', calendrier: 'schedule calendar',
       citation: 'quote', equipe: 'team', chiffre: 'numbers figures stat kpi', nombre: 'number', sondage: 'poll survey vote', etape: 'steps process', merci: 'thank',
       chapitre: 'chapter', compar: 'compare versus', carte: 'map card', objectif: 'goals objectives', croissance: 'growth', vente: 'sales', tableau: 'table',
       camembert: 'pie', barre: 'bars', bienvenue: 'welcome', resume: 'summary', apercu: 'overview', liste: 'list', entonnoir: 'funnel', rebours: 'countdown',
-      minuteur: 'timer', prix: 'price pricing', conclusion: 'closing end', avant: 'before', apres: 'after', personne: 'people', nuage: 'cloud'
+      minuteur: 'timer', prix: 'price pricing', conclusion: 'closing end', avant: 'before', apres: 'after', personne: 'people', nuage: 'cloud',
+      exercice: 'exercise activity quiz', consigne: 'exercise activity task', histogramme: 'chart bars'
     },
     favourites: [], recent: [],
     query: '', tabBeforeSearch: null,

@@ -289,6 +289,7 @@
       const groupPaths = this.groupPathsToRestore || (sameSlide ? editorTools.group.filter(item => this.scene.contains(item)).map(item => this.pathOf(item)) : []);   // (Undo hands back its own)
       this.groupPathsToRestore = null;
       stageElement.innerHTML = '';
+      stageElement.setAttribute('lang', editorLanguages.code() || editorLanguages.originalCode());   // (the slide in the deck's language, not the editor's English: hyphenation and spell check)
       this.scene = null;
       editorTools.leavePlaying();   // a redraw shows the still slide again
       editorTools.cancelCrop();   // (crop mode ends with the slide it was on)

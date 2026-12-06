@@ -1,5 +1,5 @@
 //@ Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers.
-//@ uses: CONFIG, byId, storage, ui, showToast, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES, isOffline (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16-caption-helpers, 16c-reading-text)
+//@ uses: CONFIG, byId, storage, ui, authorUi, showToast, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES, isOffline (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16-caption-helpers, 16c-reading-text)
 //@ where: shared
   /* ---- Speech (the browser's voices: speechSynthesis) ----
      Read aloud (Settings › Reading view, and the reading view's own button, key A) reads the words of the slide on screen, one
@@ -88,20 +88,20 @@
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
     voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
     /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */
-    label(voice) { return voice.name + ' · ' + ui(voice.localService ? 'speech.onDevice' : 'net.always'); },
+    label(voice) { return voice.name + ' · ' + authorUi(voice.localService ? 'speech.onDevice' : 'net.always'); },
     /** The voices of a language, on this device first. */
     voicesOf(lang) { return this.voices().filter(voice => captionBase(voice.lang) === captionBase(lang)).sort((first, second) => Number(second.localService) - Number(first.localService)); },
     /** A select of the voices of `lang`: Automatic first, then each voice (on this device or online); `value` is chosen when it is there. */
     fillSelect(select, lang, value) {
       const list = this.voicesOf(lang), auto = pickSpeechVoice(this.voices(), lang, '');
-      select.replaceChildren(new Option(ui('speech.voiceAuto', { name: auto ? auto.name : '–' }), ''), ...list.map(voice => new Option(this.label(voice), voice.name)));
+      select.replaceChildren(new Option(authorUi('speech.voiceAuto', { name: auto ? auto.name : '–' }), ''), ...list.map(voice => new Option(this.label(voice), voice.name)));
       select.value = list.some(voice => voice.name === value) ? value : '';
     },
     /** "2 voices on this device, 1 online (needs the internet)" for a language. */
     summary(lang) {
       const list = this.voicesOf(lang), local = list.filter(voice => voice.localService).length;
       const name = LANGUAGE_NAMES[captionBase(lang)] || captionBase(lang);
-      return list.length ? ui('speech.voicesCount', { local, online: list.length - local, language: name }) : ui('speech.noVoice', { language: name });
+      return list.length ? authorUi('speech.voicesCount', { local, online: list.length - local, language: name }) : authorUi('speech.noVoice', { language: name });   // (English in the editor)
     },
     /** Says `sentences` (texts) one after the other; returns its token. options: lang, voice (a name), rate, onSentence(index) when one
         starts, onEnd(error) when all are said ('' ) or speaking failed ('not-allowed': the browser wants a click first). */

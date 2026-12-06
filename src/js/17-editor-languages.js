@@ -138,7 +138,8 @@
     },
     /** Every part of every slide as rows, in slide order: { scene, element, kind, label, id } (id: "slide-name#number"). */
     rows() {
-      const rows = [];
+      const rows = [], title = editor.model.querySelector('title'), first = editor.modelScenes()[0];
+      if (title && first && (title.textContent.trim() || this.hasTranslations(title))) rows.push({ scene: first, element: title, kind: 'title', label: 'deckTitle', id: 'deck-title' });   // (the deck's title first: the browser tab and Save one language)
       editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1) }, unit))));
       return rows;
     },
@@ -278,7 +279,12 @@
     /** A copy of the document with one language written into its slides and every other language (and the list) taken out. */
     bake(copy, code) {
       const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
-      const shown = !!code && code !== original;
+      const shown = !!code && code !== original, title = copy.querySelector('title');
+      if (shown && title) {   // the deck's title: its translation, else the translated first heading
+        const heading = copy.getElementById('stage').querySelector('section.scene h1, section.scene h2'), translated = heading && deckLanguages.translationOf(heading, code), words = document.createElement('template');
+        words.innerHTML = translated ? translated.replace(/<br\s*\/?>/gi, ' ') : '';
+        title.textContent = deckLanguages.translationOf(title, code) || words.content.textContent.replace(/\s+/g, ' ').trim() || title.textContent;
+      }
       if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language
         copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
