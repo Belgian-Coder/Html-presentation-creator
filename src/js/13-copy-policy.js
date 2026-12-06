@@ -23,6 +23,8 @@
       const seconds = savedTimes[section.getAttribute('data-name')];
       if (Number.isFinite(seconds)) section.setAttribute('data-estimate', seconds);
     });
+    const talk = storage.read(CONFIG.storageKeys.talkMinutes), copyDeck = copy.getElementById('deck');
+    if (Number.isFinite(talk) && copyDeck) { if (talk) copyDeck.setAttribute('data-talk-minutes', talk); else copyDeck.removeAttribute('data-talk-minutes'); }
     slideTexts.writeInto(copy);
     imageSwaps.writeInto(copy);
   }

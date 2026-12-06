@@ -129,14 +129,24 @@
     openThemeStep() {
       this.themeStep = this.snapshot();
     },
-    /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step and the file counts as changed. */
-    closeThemeStep() {
+    /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step (named `label`), the file counts as changed
+        and the panel is drawn again (an open Check my slides checks the new colours). */
+    closeThemeStep(label) {
       const step = this.themeStep;
       this.themeStep = null;
       if (!step || step.themeState === this.snapshot().themeState) return;
-      Object.assign(step, { label: ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
+      Object.assign(step, { label: label || ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
       this.pushStep(step);
       this.changed();
+      this.renderPanel();
+    },
+    /** A colour change in Settings (Fix) as an undo step of its own: the changes before it are a step, and so is this one. */
+    ownThemeStep(work, label) {
+      this.closeThemeStep();
+      this.openThemeStep();
+      work();
+      this.closeThemeStep(label);
+      this.openThemeStep();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     async pickTheme(name, beforePick) {

@@ -4842,6 +4842,14 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
    Colour pickers and the estimated time per slide. Saved in this browser.
    =========================================================================== */
 .settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(4px); user-select: text; -webkit-user-select: text; }
+/* the panel reads in any colours: its text and accent are the theme's, moved until they read on the card (js panelColors sets --panel-*);
+   the previews of the theme (mini slide, font tiles) keep the theme's own (--theme-*, taken on the page root) */
+:root { --panel-text: var(--color-text); --panel-text-muted: var(--color-text-muted); --panel-accent: var(--color-accent); --panel-accent-text: var(--color-accent-text, var(--color-accent));
+  --theme-text: var(--color-text); --theme-text-muted: var(--color-text-muted); --theme-accent: var(--color-accent); --theme-accent-text: var(--color-accent-text, var(--color-accent)); }
+.settings-card { --color-text: var(--panel-text); --color-text-muted: var(--panel-text-muted); --color-accent: var(--panel-accent); --color-accent-text: var(--panel-accent-text); color: var(--color-text); }
+.settings-card :is(.theme-mini, .gallery-demo) { --color-text: var(--theme-text); --color-text-muted: var(--theme-text-muted); --color-accent: var(--theme-accent); --color-accent-text: var(--theme-accent-text); }
+.colour-fix { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; margin: 0; color: var(--color-text); }
+.colour-fix[hidden] { display: none; }
 .settings-panel[hidden] { display: none; opacity: 0; pointer-events: none; }
 .settings-panel, .settings-card { transition: var(--exit-transition); }
 .settings-panel[hidden] .settings-card { translate: 0 10px; scale: .98; }
@@ -4963,6 +4971,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+.estimate-total.is-over-time { color: var(--color-rose); font-weight: 600; }
+.talk-length { margin-top: 0; margin-bottom: 12px; }
+#realizedNote { margin-top: 10px; }
 /* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
    Shared by the editor's gallery panes and the theme tiles of the settings. */
 :is(.editor-gallery-menu, .settings-card) .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }
@@ -10497,11 +10508,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section data-group="time">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
+        <div class="settings-actions talk-length">
+          <label class="range-field"><span><b data-ui="settings.talkMinutes"></b></span><input class="text-field number-field" type="number" id="talkMinutes" min="0" max="600" step="1"></label>
+          <span class="estimate-total" id="estimateTotal"></span>
+        </div>
         <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
         <div class="settings-actions">
           <button id="btnResetEstimates" data-ui="settings.resetTimes"></button>
-          <button id="btnUseRealizedTimes" data-ui="settings.useRealizedTimes"></button>
-          <span class="estimate-total" id="estimateTotal"></span>
+          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource"></select></label>
+          <button id="btnUsePlanFrom" data-ui="settings.usePlanFrom"></button>
+        </div>
+        <!-- PRESENTER-ONLY-START -->
+        <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
+        <div class="settings-actions">
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
         </div>
       </section>
       <!-- PRESENTER-ONLY-START -->
@@ -10514,13 +10537,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <summary></summary>
       <section data-group="time">
         <h3 data-ui="settings.exportHeading"></h3>
-        <!-- PRESENTER-ONLY-START -->
-        <p class="settings-note" id="realizedNote"></p>
-        <!-- PRESENTER-ONLY-END -->
         <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
           <button id="btnImport" data-ui="settings.import"></button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
@@ -11145,7 +11162,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "confirm.resetTimer": "Reset the timer? The realized slide times of this run are cleared (export them first in Settings).",
   "confirm.importThemeLosesColours": "Your changed colours are not saved as a theme. Import this theme anyway?",
   "confirm.switchThemeLosesColours": "Your changed colours are not saved as a theme. Switch to \"{name}\" anyway?",
-  "confirm.useRealizedTimes": "Replace the planned time of {count} slides with the realized time? (The slide on screen and slides shown less than {seconds} s keep their plan.)",
   "confirm.reloadForTemplates": "This reloads the presentation: the realized slide times of this run are lost and the audience window must be reopened (P). Continue?",
   "confirm.resetTexts": "Undo all text changes made in this browser (slide texts and interface texts)?",
   "import.timePlan": "{count} slide times imported",
@@ -11257,7 +11273,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.timesHeading": "Time per slide",
   "settings.timesNote": "Minutes:seconds (1:30) or seconds (90). The presenter view uses this plan to show if you are ahead or behind. Backup slides are not part of the plan.",
   "settings.resetTimes": "Reset times",
-  "settings.useRealizedTimes": "Use realized times as plan",
+  "settings.talkMinutes": "Talk length (minutes)",
+  "settings.totalOf": "Total {time} of {talk}",
+  "settings.totalOver": "Total {time} of {talk} · {diff} over",
+  "settings.totalLeft": "Total {time} of {talk} · {diff} to spare",
+  "settings.planFrom": "Plan from",
+  "settings.planFromTalk": "This talk (realized times)",
+  "settings.planFromAverage": "Average of my rehearsals",
+  "settings.planFromRun": "Rehearsal {when}",
+  "settings.usePlanFrom": "Use as the plan",
+  "settings.confirmPlanFrom": "Replace the planned time of {count} slides?",
+  "settings.planUsed": "{count} slides have a new planned time.",
+  "settings.coloursHardOne": "1 colour is hard to read",
+  "settings.coloursHard": "{count} colours are hard to read",
+  "settings.fixColours": "Fix",
   "settings.total": "Total {time}",
   "settings.realizedNow": "now {time}",
   "settings.realizedTook": "took {time}",
@@ -13714,9 +13743,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.planSame": "The plan already matches your average times.",
   "rehearse.historyPlan": "Plan from rehearsals",
   "rehearse.planWritten": "The planned time of {count} slides now follows your rehearsals. It is not saved yet: Undo takes it back.",
-  "rehearse.planNumbers": "The plan your rehearsals propose (visits under {seconds} s left out). To make it the plan in the file, open the editor (E) and choose Rehearsals… in the Slide menu.",
-  "rehearse.useHere": "Use them in this browser",
-  "rehearse.usedHere": "The planned time of {count} slides changed in this browser.",
   "keys.search": "Find a slide privately (also Ctrl+F)",
   "qa.findButton": "Find",
   "qa.findTooltip": "Find a slide by its words and look at it privately before you show it (Ctrl+F or /)",
@@ -15081,6 +15107,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.standOutOff": "Back to how it looked.",
   "editor.historyTheme": "Theme {name}",
   "editor.historyThemeColours": "Theme and colours",
+  "editor.historyTimes": "Slide times",
+  "editor.historyTalkLength": "Talk length",
+  "editor.historyFixColours": "Readable colours",
   "editor.historyDelete": "Deleted {what}",
   "editor.zoomGroup": "Zoom",
   "editor.viewGroup": "Slide view",
@@ -16230,7 +16259,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.timesHeading": "Tijd per dia",
 "settings.timesNote": "Minuten:seconden (1:30) of seconden (90). De presentatorweergave toont met deze planning of je voor of achter ligt. Reservedia's horen niet bij de planning.",
 "settings.resetTimes": "Tijden herstellen",
-"settings.useRealizedTimes": "Echte tijden als planning gebruiken",
+"settings.talkMinutes": "Duur van de presentatie (minuten)",
+"settings.totalOf": "Totaal {time} van {talk}",
+"settings.totalOver": "Totaal {time} van {talk} · {diff} te lang",
+"settings.totalLeft": "Totaal {time} van {talk} · {diff} speling",
+"settings.planFrom": "Planning uit",
+"settings.planFromTalk": "Deze presentatie (echte tijden)",
+"settings.planFromAverage": "Gemiddelde van je repetities",
+"settings.planFromRun": "Repetitie {when}",
+"settings.usePlanFrom": "Als planning gebruiken",
+"settings.confirmPlanFrom": "De geplande tijd van {count} dia's vervangen?",
+"settings.planUsed": "{count} dia's hebben een nieuwe geplande tijd.",
+"settings.coloursHardOne": "1 kleur is moeilijk leesbaar",
+"settings.coloursHard": "{count} kleuren zijn moeilijk leesbaar",
+"settings.fixColours": "Verbeteren",
 "settings.total": "Totaal {time}",
 "settings.realizedNow": "nu {time}",
 "settings.realizedTook": "duurde {time}",
@@ -17095,7 +17137,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.note": "Je laatste 5 runs, dia per dia, tegenover je planning. Druk op Oefenen in de presentatorweergave om er een toe te voegen.",
 "rehearse.planChange": "{slide}: {from} → {to}",
 "rehearse.planLabel": "Planning",
-"rehearse.planNumbers": "De planning die je repetities voorstellen (bezoeken korter dan {seconds} s weggelaten). Om het de planning in het bestand te maken, open je de editor (E) en kies je Repetities… in het menu Dia.",
 "rehearse.planPreview": "De planning die je repetities voorstellen (bezoeken korter dan {seconds} s weggelaten). Er verandert niets tot je op de knop drukt.",
 "rehearse.planSame": "De planning komt al overeen met je gemiddelde tijden.",
 "rehearse.planWritten": "De geplande tijd van {count} dia's volgt nu je repetities. Nog niet bewaard: Ongedaan maken draait het terug.",
@@ -17141,9 +17182,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.today": "Vandaag {time}",
 "rehearse.tooShort": "Repetitie gestopt. Ze was te kort om te bewaren.",
 "rehearse.totalLine": "van {plan} gepland",
-"rehearse.useHere": "Gebruiken in deze browser",
 "rehearse.usePlan": "Mijn gemiddelde tijden als planning gebruiken",
-"rehearse.usedHere": "De geplande tijd van {count} dia's is veranderd in deze browser.",
 "rehearse.voice": "Mijn stem opnemen tijdens het oefenen",
 "rehearse.voiceButton": "Stem",
 "rehearse.voiceNoMic": "De microfoon kon niet gebruikt worden. De repetitie gaat verder zonder je stem.",
@@ -17667,7 +17706,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.timesHeading": "Temps par diapositive",
 "settings.timesNote": "Minutes:secondes (1:30) ou secondes (90). Le mode présentateur utilise ce plan pour montrer si vous êtes en avance ou en retard. Les diapositives de réserve n’en font pas partie.",
 "settings.resetTimes": "Rétablir les temps",
-"settings.useRealizedTimes": "Utiliser les temps réels comme plan",
+"settings.talkMinutes": "Durée de l’exposé (minutes)",
+"settings.totalOf": "Total {time} sur {talk}",
+"settings.totalOver": "Total {time} sur {talk} · {diff} de trop",
+"settings.totalLeft": "Total {time} sur {talk} · {diff} de marge",
+"settings.planFrom": "Plan d’après",
+"settings.planFromTalk": "Cet exposé (temps réels)",
+"settings.planFromAverage": "Moyenne de mes répétitions",
+"settings.planFromRun": "Répétition {when}",
+"settings.usePlanFrom": "Utiliser comme plan",
+"settings.confirmPlanFrom": "Remplacer le temps prévu de {count} diapositives ?",
+"settings.planUsed": "{count} diapositives ont un nouveau temps prévu.",
+"settings.coloursHardOne": "1 couleur difficile à lire",
+"settings.coloursHard": "{count} couleurs difficiles à lire",
+"settings.fixColours": "Corriger",
 "settings.total": "Total {time}",
 "settings.realizedNow": "maintenant {time}",
 "settings.realizedTook": "a pris {time}",
@@ -18532,7 +18584,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.note": "Vos 5 derniers passages, diapositive par diapositive, comparés à votre plan. Appuyez sur Répéter dans le mode présentateur pour en ajouter un.",
 "rehearse.planChange": "{slide} : {from} → {to}",
 "rehearse.planLabel": "Plan",
-"rehearse.planNumbers": "Le plan que proposent vos répétitions (passages de moins de {seconds} s exclus). Pour en faire le plan du fichier, ouvrez l’éditeur (E) et choisissez Répétitions… dans le menu Diapositive.",
 "rehearse.planPreview": "Le plan que proposent vos répétitions (passages de moins de {seconds} s exclus). Rien ne change tant que vous n’appuyez pas sur le bouton.",
 "rehearse.planSame": "Le plan correspond déjà à vos temps moyens.",
 "rehearse.planWritten": "Le temps prévu de {count} diapositives suit maintenant vos répétitions. Pas encore enregistré : Annuler le défait.",
@@ -18578,9 +18629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.today": "Aujourd’hui {time}",
 "rehearse.tooShort": "Répétition arrêtée. Elle était trop courte pour être gardée.",
 "rehearse.totalLine": "sur un plan de {plan}",
-"rehearse.useHere": "Les utiliser dans ce navigateur",
 "rehearse.usePlan": "Utiliser mes temps moyens comme plan",
-"rehearse.usedHere": "Le temps prévu de {count} diapositives a changé dans ce navigateur.",
 "rehearse.voice": "Enregistrer ma voix pendant la répétition",
 "rehearse.voiceButton": "Voix",
 "rehearse.voiceNoMic": "Le micro n’a pas pu être utilisé. La répétition continue sans votre voix.",
@@ -19206,6 +19255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       themes: 'themes',
       backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
       estimates: 'estimates',
+      talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Time (data-talk-minutes of the file otherwise)
       notesScale: 'notesScale',
       previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview (round 32A)
       spotlight: 'spotlight',
@@ -33338,15 +33388,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return Number.isFinite(value) ? value : this.defaultSeconds[index];
       });
     },
-    set(index, seconds) {
-      const saved = storage.read(CONFIG.storageKeys.estimates) || {};
-      saved[scenes[index].dataset.name] = seconds;
-      storage.write(CONFIG.storageKeys.estimates, saved);
+    set(index, seconds) { this.setMany({ [scenes[index].dataset.name]: seconds }); },
+    /** Plans slides by name ({ name: seconds }) in this browser; with the editor open also in its slides (ONE undo step: Save writes them). */
+    setMany(secondsByName, label) {
+      storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, secondsByName));
+      if (editorIsOpen()) editor.writeEstimates(secondsByName, label);
       this.load();
     },
+    /** The times of the file again (with the editor open: in its slides too). */
     reset() {
+      if (editorIsOpen()) editor.writeEstimates(Object.fromEntries(scenes.map((scene, index) => [scene.dataset.name, this.defaultSeconds[index]])));
       storage.write(CONFIG.storageKeys.estimates, null);
       this.load();
+    },
+    /** The length of the whole talk in minutes (0: none): the editor's file, else this browser's, else data-talk-minutes. */
+    talkMinutes() {
+      if (editorIsOpen()) return parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
+      const saved = storage.read(CONFIG.storageKeys.talkMinutes);
+      return Number.isFinite(saved) ? saved : parseInt(deck.dataset.talkMinutes, 10) || 0;
+    },
+    /** Sets the talk length in this browser; with the editor open also in its file (ONE undo step). */
+    setTalkMinutes(minutes) {
+      storage.write(CONFIG.storageKeys.talkMinutes, minutes);
+      if (editorIsOpen()) editor.writeTalkMinutes(minutes);
     },
     durationMs(index) { return this.seconds[index] * 1000; },
     /** Planned time from the start of the deck until slide `index` begins. */
@@ -33356,6 +33420,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     totalMs() { return this.startMs(mainSlideCount); },   // backup slides are not part of the plan
   };
+
+  /** The total line of the time plan: "Total 23:55", or against the talk length "Total 23:55 of 20:00 · 3:55 over" (as [key, values] for ui). */
+  function planTotalText(totalSeconds, talkMinutes) {
+    const time = formatMinutesSeconds(totalSeconds), talk = formatMinutesSeconds(talkMinutes * 60), diff = formatMinutesSeconds(Math.abs(totalSeconds - talkMinutes * 60));
+    if (!talkMinutes) return ['settings.total', { time }];
+    return [totalSeconds > talkMinutes * 60 ? 'settings.totalOver' : totalSeconds < talkMinutes * 60 ? 'settings.totalLeft' : 'settings.totalOf', { time, talk, diff }];
+  }
 
   /* ---- Pace tracker: compares the presenter timer with the time plan ----
      The plan counts from the slide where the timer (re)started. Going Back to
@@ -33427,8 +33498,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Rehearsals changes it). The time is the presenter timer's, so a pause does not count. The last 5 runs per deck stay
      in this browser (localStorage, by slide name). A Next pressed in the first half of the animation a click started
      (not the slide's own entrance) is noted on that click: "you moved on before it finished"; the view shows one line per slide. Settings › Rehearsals and the editor's Rehearsals… show
-     the runs next to the plan; "Use my average times as the plan" writes data-estimate in the editor (one undo step),
-     elsewhere it shows the numbers. The navigation (section 8) calls beforeNext and follow. */
+     the runs next to the plan; "Use my average times as the plan" writes data-estimate in the editor (one undo step;
+     Settings has it under Plan from). The navigation (section 8) calls beforeNext and follow. */
   const rehearsals = {
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
@@ -33701,10 +33772,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
       this.markPicked(box);
       const actions = addNode(box, 'div', 'rehearsal-actions');
-      const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
-      usePlan.type = 'button';
-      usePlan.dataset.rehearsal = 'plan';
-      usePlan.addEventListener('click', () => this.usePlan(box, inEditor));
+      if (inEditor) {   // (Settings has it in the Time card: Plan from, round 172)
+        const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
+        usePlan.type = 'button';
+        usePlan.dataset.rehearsal = 'plan';
+        usePlan.addEventListener('click', () => this.usePlan(box));
+      }
       const clear = addNode(actions, 'button', '', ui('rehearse.clear'));
       clear.type = 'button';
       clear.dataset.rehearsal = 'clear';
@@ -33866,52 +33939,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         line.dataset.speaker = name;
       });
     },
-    /** "Use my average times as the plan": in the editor data-estimate of each slide (ONE undo step); elsewhere the
-        numbers, with a button that uses them in this browser (the time plan of Settings). */
-    usePlan(box, inEditor) {
+    /** "Use my average times as the plan" (the editor's Rehearsals…): the proposed plan, old → new per slide, with a button that writes it. */
+    usePlan(box) {
       const averages = this.averages(this.saved());
-      const slides = this.slideList(inEditor).filter(slide => hasOwn(averages, slide.name));
+      const slides = this.slideList(true).filter(slide => hasOwn(averages, slide.name));
       if (!slides.length) { showToast(authorUi('rehearse.noTimes')); return; }
       const changes = slides.filter(slide => slide.planSeconds !== averages[slide.name]);
       if (!changes.length) { showToast(authorUi('rehearse.planSame')); return; }
-      const inFile = inEditor && editorIsOpen();
-      const numbers = box.querySelector('.rehearsal-numbers');   // the proposed plan, old → new per slide, before anything changes
+      const numbers = box.querySelector('.rehearsal-numbers');
       numbers.innerHTML = '<p></p><ul></ul><button type="button"></button>';
-      numbers.querySelector('p').textContent = ui(inFile ? 'rehearse.planPreview' : 'rehearse.planNumbers', { seconds: this.passMs / 1000 });
+      numbers.querySelector('p').textContent = ui('rehearse.planPreview', { seconds: this.passMs / 1000 });
       changes.forEach(slide => {
         const item = document.createElement('li');
         item.textContent = ui('rehearse.planChange', { slide: slide.number + '. ' + slide.title, from: formatMinutesSeconds(slide.planSeconds), to: formatMinutesSeconds(averages[slide.name]) });
         numbers.querySelector('ul').appendChild(item);
       });
       const button = numbers.querySelector('button');
-      button.dataset.rehearsal = inFile ? 'write' : 'here';
-      button.textContent = ui(inFile ? (changes.length === 1 ? 'rehearse.writePlan1' : 'rehearse.writePlan') : 'rehearse.useHere', { count: changes.length });
-      button.addEventListener('click', () => (inFile ? this.writePlan(box, averages) : this.usePlanHere(averages)));
+      button.dataset.rehearsal = 'write';
+      button.textContent = ui(changes.length === 1 ? 'rehearse.writePlan1' : 'rehearse.writePlan', { count: changes.length });
+      button.addEventListener('click', () => {
+        if (!editorIsOpen()) return;
+        timePlan.setMany(averages, ui('rehearse.historyPlan'));   // (the file and this browser's plan, ONE undo step)
+        showToast(authorUi('rehearse.planWritten', { count: changes.length }));
+        this.renderView(box, true);
+      });
       numbers.hidden = false;
       button.focus();
-    },
-    /** The proposed plan into the editor's slides (data-estimate), ONE undo step. */
-    writePlan(box, averages) {
-      if (!editorIsOpen()) return;
-      const changing = editor.modelScenes().filter(scene => hasOwn(averages, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(averages[scene.getAttribute('data-name')]));
-      if (!changing.length) { showToast(authorUi('rehearse.planSame')); return; }
-      editor.nextLabel = ui('rehearse.historyPlan');
-      try {
-        editor.edit(() => changing.forEach(scene => {
-          scene.setAttribute('data-estimate', String(averages[scene.getAttribute('data-name')]));
-          editor.changedNodes.add(scene);
-        }));
-      } finally {
-        editor.nextLabel = null;
-      }
-      showToast(authorUi('rehearse.planWritten', { count: changing.length }));
-      this.renderView(box, true);
-    },
-    /** The proposed plan as this browser's time plan (Settings), outside the editor. */
-    usePlanHere(averages) {
-      showToast(authorUi('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
-      if (settingsPanel.isOpen()) settingsPanel.render();
-      updatePresenterView();
     },
   };
   /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
@@ -41016,6 +41069,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     return hsvToHex(hue, saturation, value);
   }
+  /** `hex`, or the nearest colour to it that reads on every colour of `backs` with `ratio`. */
+  const readableHex = (hex, backs, ratio) => (backs.every(back => hexContrast(hex, back) >= ratio) ? hex : readableOn(backs, ratio, ...hexToHsv(hex)));
+  /** The colours that are hard to read (COLOR_SETTINGS: against what, how much contrast), each as the nearest readable one. A colour read on
+      the background is made to read on the cards too (as paletteFrom does), so the cards keep their colour; the others come after it. */
+  function readableFixes(colors) {
+    const fixed = Object.assign({}, colors), changes = {};
+    const onBackground = COLOR_SETTINGS.filter(row => row.against === '--color-background');
+    onBackground.concat(COLOR_SETTINGS.filter(row => row.against && !onBackground.includes(row))).forEach(({ token, against, min }) => {
+      if (!isHexColor(fixed[token]) || !isHexColor(fixed[against]) || hexContrast(fixed[token], fixed[against]) >= min) return;
+      const backs = onBackground.some(row => row.token === token) && isHexColor(fixed['--color-surface']) ? [fixed[against], fixed['--color-surface']] : [fixed[against]];
+      changes[token] = fixed[token] = readableHex(fixed[token], backs, min);
+    });
+    return changes;
+  }
+  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards (bad colours never make Settings unreadable; css/settings). */
+  function panelColors(colors, accentText) {
+    const surface = [colors['--color-surface']];
+    return { '--panel-text': readableHex(colors['--color-text'], surface, 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], surface, 4.5),
+      '--panel-accent': readableHex(colors['--color-accent'], surface, 3), '--panel-accent-text': readableHex(accentText, surface, 4.5) };
+  }
   /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
       colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */
   function paletteFrom(accent, steps, dark) {
@@ -41205,6 +41278,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // the editor's neutral chrome keeps the theme's accent where it reads on it (3:1; small text 4.5:1), else a neutral blue
       const chrome = isDarkColor(colors['--color-background']) ? ['#16191e', '#6ea8ff'] : ['#f4f5f7', '#1d5fd0'], accentOn = (colour, ratio) => hexContrast(colour, chrome[0]) >= ratio ? colour : chrome[1];
+      Object.entries(panelColors(colors, isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'])).forEach(([token, value]) => root.style.setProperty(token, value));
       if (!this.trial) {
         root.style.setProperty('--chrome-scheme', root.style.colorScheme);
         root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
@@ -41428,17 +41502,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return secondsByName;
   }
 
-  /** Sets the plan from { slide name -> seconds }; returns how many slides matched. */
+  /** Sets the plan from { slide name -> seconds } (in the editor ONE undo step); returns how many slides matched. */
   function applyPlanSeconds(secondsByName) {
-    let matched = 0;
-    scenes.forEach((scene, index) => {
-      if (!hasOwn(secondsByName, scene.dataset.name)) return;
+    const plan = {};
+    scenes.forEach(scene => {
       const seconds = Number(secondsByName[scene.dataset.name]);
-      if (Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) {
-        timePlan.set(index, Math.round(seconds));
-        matched++;
-      }
+      if (hasOwn(secondsByName, scene.dataset.name) && Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) plan[scene.dataset.name] = Math.round(seconds);
     });
+    const matched = Object.keys(plan).length;
+    if (matched) timePlan.setMany(plan);
     return matched;
   }
 
@@ -41524,6 +41596,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const seconds = savedTimes[section.getAttribute('data-name')];
       if (Number.isFinite(seconds)) section.setAttribute('data-estimate', seconds);
     });
+    const talk = storage.read(CONFIG.storageKeys.talkMinutes), copyDeck = copy.getElementById('deck');
+    if (Number.isFinite(talk) && copyDeck) { if (talk) copyDeck.setAttribute('data-talk-minutes', talk); else copyDeck.removeAttribute('data-talk-minutes'); }
     slideTexts.writeInto(copy);
     imageSwaps.writeInto(copy);
   }
@@ -41862,18 +41936,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onClick('btnResetColors', () => colorSettings.reset());
     },
 
-    /** Wires the time plan buttons: reset the plan, or use the realized times as the plan. */
+    /** Wires the Time card: the talk length, reset the plan, and Plan from (this talk's realized times or rehearsals). */
     wireTimePlan() {
       const onClick = (id, action) => this.onClick(id, action);
-      onClick('btnResetEstimates', () => timePlan.reset());
-      onClick('btnUseRealizedTimes', () => {
-        const secondsByName = realizedSecondsByName(buildRunReport());
-        const count = Object.keys(secondsByName).length;
-        const minimum = CONFIG.pace.minimumRealizedSeconds;
-        if (!count) { showToast(ui('toast.noRealizedTimes', { seconds: minimum })); return; }
-        if (!askToConfirm(ui('confirm.useRealizedTimes', { count, seconds: minimum }))) return;
-        showToast(ui('import.runReport', { count: applyPlanSeconds(secondsByName) }) + '.');
+      byId('talkMinutes').addEventListener('change', event => {
+        timePlan.setTalkMinutes(clamp(Math.round(Number(event.target.value)) || 0, 0, 600));
+        this.render();
+        updatePresenterView();
       });
+      onClick('btnResetEstimates', () => timePlan.reset());
+      onClick('btnUsePlanFrom', () => {
+        const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
+        if (!count) { showToast(source === 'talk' ? ui('toast.noRealizedTimes', { seconds: CONFIG.pace.minimumRealizedSeconds }) : ui('rehearse.noTimes')); return; }
+        if (!editorIsOpen() && !askToConfirm(ui('settings.confirmPlanFrom', { count }))) return;   // (in the editor Ctrl+Z takes it back)
+        showToast(ui('settings.planUsed', { count: applyPlanSeconds(seconds) }));
+      });
+    },
+    /** The choices of Plan from: this talk's realized times, the average of the kept rehearsals, each rehearsal (newest first). */
+    planSources() {
+      const runs = rehearsals.saved();
+      return [['talk', ui('settings.planFromTalk')]].concat(runs.length > 1 ? [['average', ui('settings.planFromAverage')]] : [],
+        runs.slice().reverse().map(run => ['run:' + run.at, ui('settings.planFromRun', { when: rehearsals.whenText(run.at) })]));
+    },
+    /** The seconds per slide name of a choice of planSources. */
+    planSecondsOf(source) {
+      if (source === 'talk') return realizedSecondsByName(buildRunReport());
+      const runs = rehearsals.saved();
+      return rehearsals.averages(source === 'average' ? runs : runs.filter(run => 'run:' + run.at === source));
     },
 
     /** Wires the file cards: export and import, print, the cue sheet, Save a copy and the layouts button. */
@@ -42043,11 +42132,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         pickers.appendChild(row);
         this.colorRows.push({ token, labelKey, chip, hex, badge, against, min });
       });
+      const fix = document.createElement('p');   // "2 colours are hard to read [Fix]", beside Save as theme
+      fix.className = 'settings-note colour-fix';
+      fix.id = 'colourFix';
+      fix.innerHTML = '<span></span> <button type="button" id="btnFixColours" data-ui="settings.fixColours"></button>';
+      byId('btnSaveTheme').parentElement.prepend(fix);
+      byId('btnFixColours').addEventListener('click', () => this.fixColours());
+    },
+    /** Fix: each colour that is hard to read becomes the nearest readable one (in the editor ONE undo step). */
+    fixColours() {
+      const fix = () => colorSettings.set(readableFixes(colorSettings.current()));
+      if (editorIsOpen()) editor.ownThemeStep(fix, ui('editor.historyFixColours')); else fix();
+      this.renderLook();
+      byId('btnSaveTheme').focus();   // (the Fix button hides)
     },
 
     /** The chips, hex codes and contrast badges in the colours on screen. */
     paintColors() {
       const colors = colorSettings.current(), grades = ['theme.gradeAAA', 'theme.gradeAA', 'theme.gradeLarge', 'theme.gradeLow'];
+      const hard = this.colorRows.filter(({ token, against, min }) => against && hexContrast(colors[token], colors[against]) < min).length;
+      byId('colourFix').hidden = !hard;
+      byId('colourFix').firstChild.textContent = ui(hard === 1 ? 'settings.coloursHardOne' : 'settings.coloursHard', { count: hard });
       this.colorRows.forEach(({ token, labelKey, chip, hex, badge, against, min }) => {
         chip.style.background = hex.textContent = colors[token];
         chip.setAttribute('aria-label', ui('theme.chipLabel', { name: ui(labelKey), hex: colors[token] }));
@@ -42136,7 +42241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The realized times: refreshed every presenter tick while the panel is open. */
     renderRealized() {
       const hasRun = presenterTimer.initialized;
-      ['btnExportReportCsv', 'btnExportReportJson', 'btnUseRealizedTimes'].forEach(id => { byId(id).disabled = !hasRun; });
+      ['btnExportReportCsv', 'btnExportReportJson'].forEach(id => { byId(id).disabled = !hasRun; });
       const report = buildRunReport();
       report.slides.forEach((slide, index) => {
         const label = this.realizedLabels[index];
@@ -42166,7 +42271,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderSource() {
       const fromBrowser = editorIsOpen() ? [] : this.browserValues();
       byId('btnResetBrowser').hidden = !fromBrowser.length;
-      byId('settingsThemeNote').textContent = ui(editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote');
+      const themeNote = byId('settingsThemeNote');
+      themeNote.dataset.ui = editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote';   // (data-ui: a later applyInterfaceTexts keeps it)
+      themeNote.textContent = ui(themeNote.dataset.ui);
       byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
         : ui('source.file');
@@ -42189,7 +42296,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
         input.classList.remove('is-invalid');
       });
-      byId('estimateTotal').textContent = ui('settings.total', { time: formatMinutesSeconds(timePlan.totalMs() / 1000) });
+      const [totalKey, totalValues] = planTotalText(timePlan.totalMs() / 1000, timePlan.talkMinutes());
+      byId('estimateTotal').textContent = ui(totalKey, totalValues);
+      byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
+      if (byId('talkMinutes') !== document.activeElement) byId('talkMinutes').value = timePlan.talkMinutes() || '';
+      const planSource = byId('planSource'), chosen = planSource.value;
+      planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
       this.renderRealized();
       this.renderSource();
       this.renderNav();
@@ -47005,7 +47117,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
-    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
+    [CONFIG.storageKeys.estimates, CONFIG.storageKeys.talkMinutes, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     editorLanguages.chosen = reopen.language || null;
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
@@ -48332,6 +48444,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const scene = this.modelScenes().find(candidate => candidate.getAttribute('data-name') === name);
           if (scene && Number.isFinite(times[name])) scene.setAttribute('data-estimate', times[name]);
         });
+        const talk = storage.read(CONFIG.storageKeys.talkMinutes);   // (the talk length of Settings › Time)
+        if (Number.isFinite(talk) && applied.talk !== talk) { applied.talk = talk; this.setTalkAttribute(talk); }
         const texts = slideTexts.saved();
         const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
         if (newTexts.length) slideTexts.writeInto(this.model, newTexts);
@@ -48341,6 +48455,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         newSwaps.forEach(key => { applied.swaps[key] = imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName; });
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
+    },
+    /** Times set in Settings into the slides ({ name: seconds }): ONE undo step (none when nothing changes). */
+    writeEstimates(secondsByName, label) {
+      const applied = this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} });
+      Object.assign(applied.estimates, secondsByName);   // (takeBrowserSettings takes them only once)
+      const changing = this.modelScenes().filter(scene => hasOwn(secondsByName, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(secondsByName[scene.getAttribute('data-name')]));
+      if (changing.length) this.settingsEdit(label || ui('editor.historyTimes'), () => changing.forEach(scene => {
+        scene.setAttribute('data-estimate', String(secondsByName[scene.getAttribute('data-name')]));
+        this.changedNodes.add(scene);
+      }));
+    },
+    /** The talk length set in Settings into the file (data-talk-minutes): ONE undo step. */
+    writeTalkMinutes(minutes) {
+      (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
+      this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
+    },
+    setTalkAttribute(minutes) {
+      const deckElement = this.model.getElementById('deck');
+      if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes');
+    },
+    /** A change made in Settings as ONE undo step named `label`; an open theme step (openThemeStep) takes it into its "before", so undoing the colours keeps it. */
+    settingsEdit(label, change) {
+      this.nextLabel = label;
+      try {
+        this.edit(change);
+      } finally {
+        this.nextLabel = null;
+      }
+      if (this.themeStep) this.themeStep = Object.assign(this.snapshot(), { themeState: this.themeStep.themeState });
     },
 
     /* ---- Changes, undo and redo ---- */
@@ -50781,14 +50924,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     openThemeStep() {
       this.themeStep = this.snapshot();
     },
-    /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step and the file counts as changed. */
-    closeThemeStep() {
+    /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step (named `label`), the file counts as changed
+        and the panel is drawn again (an open Check my slides checks the new colours). */
+    closeThemeStep(label) {
       const step = this.themeStep;
       this.themeStep = null;
       if (!step || step.themeState === this.snapshot().themeState) return;
-      Object.assign(step, { label: ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
+      Object.assign(step, { label: label || ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
       this.pushStep(step);
       this.changed();
+      this.renderPanel();
+    },
+    /** A colour change in Settings (Fix) as an undo step of its own: the changes before it are a step, and so is this one. */
+    ownThemeStep(work, label) {
+      this.closeThemeStep();
+      this.openThemeStep();
+      work();
+      this.closeThemeStep(label);
+      this.openThemeStep();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     async pickTheme(name, beforePick) {

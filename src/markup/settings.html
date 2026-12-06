@@ -90,11 +90,23 @@
       <section data-group="time">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
+        <div class="settings-actions talk-length">
+          <label class="range-field"><span><b data-ui="settings.talkMinutes"></b></span><input class="text-field number-field" type="number" id="talkMinutes" min="0" max="600" step="1"></label>
+          <span class="estimate-total" id="estimateTotal"></span>
+        </div>
         <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
         <div class="settings-actions">
           <button id="btnResetEstimates" data-ui="settings.resetTimes"></button>
-          <button id="btnUseRealizedTimes" data-ui="settings.useRealizedTimes"></button>
-          <span class="estimate-total" id="estimateTotal"></span>
+          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource"></select></label>
+          <button id="btnUsePlanFrom" data-ui="settings.usePlanFrom"></button>
+        </div>
+        <!-- PRESENTER-ONLY-START -->
+        <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
+        <div class="settings-actions">
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
         </div>
       </section>
       <!-- PRESENTER-ONLY-START -->
@@ -107,13 +119,7 @@
         <summary></summary>
       <section data-group="time">
         <h3 data-ui="settings.exportHeading"></h3>
-        <!-- PRESENTER-ONLY-START -->
-        <p class="settings-note" id="realizedNote"></p>
-        <!-- PRESENTER-ONLY-END -->
         <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
           <button id="btnImport" data-ui="settings.import"></button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>

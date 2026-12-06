@@ -60,6 +60,26 @@
     }
     return hsvToHex(hue, saturation, value);
   }
+  /** `hex`, or the nearest colour to it that reads on every colour of `backs` with `ratio`. */
+  const readableHex = (hex, backs, ratio) => (backs.every(back => hexContrast(hex, back) >= ratio) ? hex : readableOn(backs, ratio, ...hexToHsv(hex)));
+  /** The colours that are hard to read (COLOR_SETTINGS: against what, how much contrast), each as the nearest readable one. A colour read on
+      the background is made to read on the cards too (as paletteFrom does), so the cards keep their colour; the others come after it. */
+  function readableFixes(colors) {
+    const fixed = Object.assign({}, colors), changes = {};
+    const onBackground = COLOR_SETTINGS.filter(row => row.against === '--color-background');
+    onBackground.concat(COLOR_SETTINGS.filter(row => row.against && !onBackground.includes(row))).forEach(({ token, against, min }) => {
+      if (!isHexColor(fixed[token]) || !isHexColor(fixed[against]) || hexContrast(fixed[token], fixed[against]) >= min) return;
+      const backs = onBackground.some(row => row.token === token) && isHexColor(fixed['--color-surface']) ? [fixed[against], fixed['--color-surface']] : [fixed[against]];
+      changes[token] = fixed[token] = readableHex(fixed[token], backs, min);
+    });
+    return changes;
+  }
+  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards (bad colours never make Settings unreadable; css/settings). */
+  function panelColors(colors, accentText) {
+    const surface = [colors['--color-surface']];
+    return { '--panel-text': readableHex(colors['--color-text'], surface, 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], surface, 4.5),
+      '--panel-accent': readableHex(colors['--color-accent'], surface, 3), '--panel-accent-text': readableHex(accentText, surface, 4.5) };
+  }
   /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
       colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */
   function paletteFrom(accent, steps, dark) {
@@ -249,6 +269,7 @@
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // the editor's neutral chrome keeps the theme's accent where it reads on it (3:1; small text 4.5:1), else a neutral blue
       const chrome = isDarkColor(colors['--color-background']) ? ['#16191e', '#6ea8ff'] : ['#f4f5f7', '#1d5fd0'], accentOn = (colour, ratio) => hexContrast(colour, chrome[0]) >= ratio ? colour : chrome[1];
+      Object.entries(panelColors(colors, isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'])).forEach(([token, value]) => root.style.setProperty(token, value));
       if (!this.trial) {
         root.style.setProperty('--chrome-scheme', root.style.colorScheme);
         root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
