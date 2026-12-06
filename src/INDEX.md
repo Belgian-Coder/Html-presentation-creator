@@ -78,10 +78,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/starters.html [editor], 1104 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
-- markup/settings.html [mixed], 270 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
+- markup/settings.html [mixed], 271 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5115 lines, 307 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 2786 lines, 175 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 5118 lines, 307 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 2792 lines, 176 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -157,7 +157,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-themes.js, 351 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 200 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 197 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
-- js/13-settings-panel.js, 466 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
+- js/13-settings-panel.js, 470 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
 - js/13-projector-check.js, 200 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 88 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
 - js/14-texts.js, 502 lines: Section 14: the Texts drawer, change wording without touching the HTML
@@ -167,7 +167,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-transcript-captions.js, 274 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
 - js/16-caption-helpers.js, 162 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, and captionMode (on-device or server speech recognition)
 - js/16-microphone.js, 242 lines: Section 16: microphone, the one microphone choice of this browser (live captions, rehearsal voice, narration, Tech check): the list of inputs, a picker with a level meter and a test, a switch to the default and back when the chosen one goes and returns
-- js/16-live-captions.js, 239 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
+- js/16-live-captions.js, 241 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
 - js/16-caption-translation.js, 201 lines: Section 16: captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view)
 - js/16b-custom-code.js, 126 lines: Section 16b: customCode (your own JavaScript through hooks)
 - js/16c-reading-text.js, 345 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)

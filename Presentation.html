@@ -10434,6 +10434,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
         <div class="captions-translate" id="captionsTranslate" hidden>
           <h4 data-ui="settings.captionsTranslate"></h4>
           <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
@@ -11080,6 +11081,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.captionsStopped": "Live captions stopped: the speech recognition keeps stopping. Check the microphone and the internet connection.",
   "settings.captionsTranslate": "Translated captions",
   "settings.captionsTranslateNote": "Show up to two translations under your words. The browser translates on this computer: nothing is sent anywhere. Each language is downloaded once, then works offline.",
+  "settings.captionsPause": "New line after a pause",
+  "settings.captionsPauseHint": "When you are silent this long, the next words start a fresh line.",
+  "settings.captionsPauseValue": "{seconds} s",
   "settings.captionsTranslatedOnly": "Show only the translation",
   "settings.captionsTranslatedOnlyHint": "The spoken words are hidden; the translated lines stay. Turn on a language above first.",
   "captions.state.ready": "Works offline: {language} is on this computer (already downloaded).",
@@ -15956,6 +15960,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.captionsStopped": "Live ondertitels gestopt: de spraakherkenning blijft stoppen. Controleer de microfoon en de internetverbinding.",
 "settings.captionsTranslate": "Vertaalde ondertitels",
 "settings.captionsTranslateNote": "Toon tot twee vertalingen onder je woorden. De browser vertaalt op deze computer: er wordt niets verstuurd. Elke taal wordt één keer gedownload en werkt daarna offline.",
+"settings.captionsPause": "Nieuwe regel na een pauze",
+"settings.captionsPauseHint": "Als je zo lang stil bent, beginnen de volgende woorden op een nieuwe regel.",
+"settings.captionsPauseValue": "{seconds} s",
 "settings.captionsTranslatedOnly": "Alleen de vertaling tonen",
 "settings.captionsTranslatedOnlyHint": "De gesproken woorden verdwijnen; de vertaalde regels blijven. Zet hierboven eerst een taal aan.",
 "captions.state.ready": "Werkt offline: {language} staat op deze computer (al gedownload).",
@@ -17343,6 +17350,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.captionsStopped": "Sous-titres en direct arrêtés : la reconnaissance vocale s’arrête sans cesse. Vérifiez le micro et la connexion internet.",
 "settings.captionsTranslate": "Sous-titres traduits",
 "settings.captionsTranslateNote": "Affichez jusqu’à deux traductions sous vos paroles. Le navigateur traduit sur cet ordinateur : rien n’est envoyé. Chaque langue est téléchargée une fois, puis fonctionne hors ligne.",
+"settings.captionsPause": "Nouvelle ligne après une pause",
+"settings.captionsPauseHint": "Après un silence de cette durée, les mots suivants commencent une nouvelle ligne.",
+"settings.captionsPauseValue": "{seconds} s",
 "settings.captionsTranslatedOnly": "Afficher seulement la traduction",
 "settings.captionsTranslatedOnlyHint": "Les mots prononcés sont masqués ; les lignes traduites restent. Activez d’abord une langue ci-dessus.",
 "captions.state.ready": "Fonctionne hors ligne : {language} est sur cet ordinateur (déjà téléchargé).",
@@ -18740,7 +18750,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showWords: 18,                                  // the caption bar shows the last words spoken
       keepWords: 40,
       hideAfterMs: 4000,                              // the bar hides after this much silence
-      newLineAfterMs: 1800,                           // words after a pause this long start a new line (the old words go)
+      newLineAfterMs: 2000,                           // words after a pause this long start a new line (the old words go; Settings can change it)
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
       retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this
@@ -40780,6 +40790,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       CONFIG.captions.languages.forEach(({ code, label }) => languageSelect.append(new Option(label, code)));
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
+      byId('captionsPause').addEventListener('input', event => { liveCaptions.save({ pauseMs: Number(event.target.value) * 1000 }); this.renderBoothAndCaptions(); });
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
     },
@@ -41116,6 +41127,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language, round 25A)
       byId('captionsLanguage').value = liveCaptions.language();
       byId('captionsOn').checked = liveCaptions.on;
+      const pause = liveCaptions.pauseMs() / 1000;
+      byId('captionsPause').value = pause;
+      byId('captionsPauseValue').textContent = ui('settings.captionsPauseValue', { seconds: pause.toLocaleString(document.documentElement.lang || undefined) });
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
       byId('calmMotion').disabled = systemCalm;
@@ -43996,7 +44010,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           else interim += text;
         }
         if (this.machine.quickEnds) this.feed({ type: 'result' });
-        if (captionPaused(this.heardAt, performance.now(), CONFIG.captions.newLineAfterMs)) this.newLine();
+        if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
         this.heardAt = performance.now();
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
         captionTranslation.heard(added.trim(), interim.trim());
@@ -44010,6 +44024,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       catch (e) { if (track) { try { recognition.start(); } catch (again) { /* already started */ } } }   /* (a browser that refuses the track: the default input) */
     },
 
+    /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
+    pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
     newLine() { this.finalText = ''; captionTranslation.reset(); },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */

@@ -194,7 +194,7 @@
           else interim += text;
         }
         if (this.machine.quickEnds) this.feed({ type: 'result' });
-        if (captionPaused(this.heardAt, performance.now(), CONFIG.captions.newLineAfterMs)) this.newLine();
+        if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
         this.heardAt = performance.now();
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
         captionTranslation.heard(added.trim(), interim.trim());
@@ -208,6 +208,8 @@
       catch (e) { if (track) { try { recognition.start(); } catch (again) { /* already started */ } } }   /* (a browser that refuses the track: the default input) */
     },
 
+    /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
+    pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
     newLine() { this.finalText = ''; captionTranslation.reset(); },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
