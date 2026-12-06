@@ -136,7 +136,7 @@
       'ai-handout': { label: 'ai.toolHandout', apis: ['summarizer', 'prompt'], needs: 'deck' },
     },
     /** The commands of aiDeck (17-editor-ai-deck) and the API each needs: hidden in a browser without it. */
-    DECK_TOOLS: { 'ai-notes': 'prompt', 'ai-translate': 'translator' },
+    DECK_TOOLS: { 'ai-notes': 'prompt', 'ai-translate': 'translator', 'ai-assistant': 'prompt' },
     /** The ways a Rewrite is asked of the Rewriter: its tone and length, and a word of context. */
     REWRITES: {
       shorter: { tone: 'as-is', length: 'shorter', context: 'Text on a presentation slide. Make it shorter.' },

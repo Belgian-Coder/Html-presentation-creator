@@ -165,6 +165,7 @@ js/17-editor-shrink.js
 js/17-editor-ai.js
 js/17-editor-ai-writing.js
 js/17-editor-ai-deck.js
+js/17-editor-ai-assistant.js
 js/18-editor-canvas.js
 js/18-editor-canvas-2.js
 js/18-canvas-select.js

@@ -30,3 +30,11 @@
 .ai-check-item { display: grid; gap: 4px; font-size: var(--fs-sm); }
 .ai-check-item del { color: var(--color-rose); }
 .ai-check-item ins { color: var(--color-teal); text-decoration: none; font-weight: 600; }
+/* the AI assistant: what it works on, the rounds of its self-check, the actions to tick */
+.ai-scope { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; }
+.ai-scope legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-log:empty { display: none; }
+.ai-actions:empty { display: none; }
+.ai-action-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ai-action-list label { display: flex; gap: 8px; align-items: flex-start; }

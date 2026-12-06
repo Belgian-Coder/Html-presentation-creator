@@ -115,3 +115,54 @@ test('aiSplitCorrections: corrections of joined texts go back to their own text'
   const split = w.aiSplitCorrections([3, 5], [{ start: 0, end: 1, to: 'A' }, { start: 4, end: 6, to: 'B' }, { start: 2, end: 5, to: 'across' }]);
   assert.deepEqual(plain(split), [[{ start: 0, end: 1, to: 'A' }], [{ start: 0, end: 2, to: 'B' }]]);
 });
+
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiAssistantSchema', 'aiSlideContext', 'aiOutlineContext', 'aiParseJson', 'aiValidateActions', 'aiProblemsPrompt']);
+
+test('aiAssistantGuide: the layouts, the language, the rules and an example are in the guide', () => {
+  const guide = a.aiAssistantGuide({ language: 'Dutch', layouts: [{ name: 'timeline', category: 'diagrams', keywords: 'trend time' }], themes: ['Calm'], slideCount: 12 });
+  assert.match(guide, /12 slides/);
+  assert.match(guide, /- timeline \(diagrams\): trend time/);
+  assert.match(guide, /write slide texts in Dutch/);
+  assert.match(guide, /Example\./);
+  assert.match(guide, /Themes of the deck: Calm/);
+});
+
+test('aiAssistantSchema: the action kinds and the layouts (plus the outline kinds) are the only choices', () => {
+  const schema = a.aiAssistantSchema(['timeline-x']);
+  const item = schema.properties.actions.items.properties;
+  assert.deepEqual(plain(item.type.enum), plain(a.AI_ASSISTANT_ACTIONS));
+  assert.ok(item.layout.enum.includes('timeline-x') && item.layout.enum.includes('points'));
+});
+
+test('aiSlideContext and aiOutlineContext: ids, click steps, the current slide marked', () => {
+  const text = a.aiSlideContext({ name: 'intro', title: 'Why', texts: [{ id: 't0', text: 'Why  now' }, { id: 't1', text: 'Point', step: '2' }], notes: 'Say hi' });
+  assert.equal(text, 'Current slide "intro", title "Why".\nTexts:\nt0: Why now\nt1 (click 2): Point\nNotes: Say hi');
+  assert.match(a.aiOutlineContext([{ name: 'a', title: 'A' }, { name: 'b', title: 'B' }], 'b'), /2\. b: B {2}<- current/);
+});
+
+test('aiParseJson: plain, in ``` marks, with words around it, or null', () => {
+  assert.deepEqual(plain(a.aiParseJson('{"a":1}')), { a: 1 });
+  assert.deepEqual(plain(a.aiParseJson('```json\n{"a":2}\n```')), { a: 2 });
+  assert.deepEqual(plain(a.aiParseJson('Sure: {"a":3} done')), { a: 3 });
+  assert.equal(a.aiParseJson('no json'), null);
+});
+
+test('aiValidateActions: actions checked against the deck, with a reason for each one left out', () => {
+  const known = { layouts: ['timeline'], targets: ['t0', 't1'], slides: ['intro', 'end'], slideCount: 2, languages: ['nl', 'fr', 'en'] };
+  const { ok, rejected } = a.aiValidateActions([
+    { type: 'addSlide', layout: 'template-timeline', title: ' Plan ', texts: ['2025: start', ''] },
+    { type: 'addSlide', layout: 'nope', title: 'x' },
+    { type: 'rewrite', target: 't1', text: 'Shorter' }, { type: 'rewrite', target: 't9', text: 'x' },
+    { type: 'reorder', slide: 'end', position: 1 }, { type: 'reorder', slide: 'end', position: 5 },
+    { type: 'splitSlide' }, { type: 'splitSlide' },
+    { type: 'suggestChart', title: 'Sales', data: [{ label: 'Q1', value: 3 }, { label: 'Q2', value: '4' }] }, { type: 'suggestChart', data: [{ label: 'Q1', value: 1 }] },
+    { type: 'translate', language: 'fr' }, { type: 'translate', language: 'de' }, { type: 'delete everything' }, { type: 'setNotes', text: '  ' },
+  ], known);
+  assert.deepEqual(plain(ok.map(item => item.type)), ['addSlide', 'rewrite', 'reorder', 'splitSlide', 'suggestChart', 'translate']);
+  assert.deepEqual(plain(ok[0]), { type: 'addSlide', layout: 'timeline', title: 'Plan', texts: ['2025: start'] });
+  assert.deepEqual(plain(rejected.map(item => item.reason)), ['ai.rejectLayout', 'ai.rejectTarget', 'ai.rejectPosition', 'ai.rejectTwice', 'ai.rejectData', 'ai.rejectLanguage', 'ai.rejectType', 'ai.rejectEmpty']);
+});
+
+test('aiProblemsPrompt: each problem with its action number', () => {
+  assert.match(a.aiProblemsPrompt([{ action: 2, text: 'too long' }]), /- action 2: too long\nGive the whole answer again/);
+});
