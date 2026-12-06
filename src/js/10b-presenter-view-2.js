@@ -64,8 +64,11 @@
         '<div class="presenter-tools">' +
           '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
           '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen (round 23A)
-          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
-          '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip"></button>' +
+          '<button class="presenter-black" data-ui="presenter.blackButton" data-ui-title="presenter.blackTooltip" aria-pressed="false"></button>' +   // black and white screen, pen (round 172)
+          '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-pen" data-ui="presenter.penButton" data-ui-title="presenter.penTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip" aria-pressed="false"></button>' +
           '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
           '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
           '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
@@ -82,6 +85,7 @@
         '</div>' +
         '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" data-ui="hold.note"></span></div>' +   // (round 23A)
+        audienceView.html() + breakControl.html() +   // what the audience sees, the live break control (round 172)
         '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
           '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
@@ -213,8 +217,12 @@
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
     captionControls.setUpPanel(panel);   // the live captions' row (round 39)
     presenterLog.setUp(panel);
+    breakControl.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
+    onToolClick('.presenter-black', () => setBlank(!isBlank() || isWhite()));
+    onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
+    onToolClick('.presenter-pen', () => ink.toggle('pen'));
     onToolClick('.notes-smaller', () => notesView.changeSize(-1));
     onToolClick('.notes-bigger', () => notesView.changeSize(1));
     notesView.applySize();
@@ -261,6 +269,7 @@
     if (!panel) return;
     applyInterfaceTexts(panel);
     panel.querySelector('.presenter-main').dataset.blankLabel = ui(window.matchMedia('(pointer: coarse)').matches ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
+    panel.querySelector('.presenter-main').dataset.whiteLabel = ui('presenter.whiteScreen');
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');

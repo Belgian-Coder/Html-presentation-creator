@@ -358,8 +358,8 @@
     }
     notesView.highlightStep(state.step);
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar, round 30B)
-    panel.querySelector('.presenter-spotlight').classList.toggle('is-on', pointerTools.spotlight);
-    panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
+    const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
+    Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
     presenterMore.markBusy();
     chapterListButtons().forEach((button, buttonIndex) => {
       button.classList.toggle('is-current', buttonIndex === index);
@@ -369,6 +369,8 @@
     speakerPanel.render(panel);   // (round 27B)
     operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
+    breakControl.render(panel);
+    audienceView.render(panel);   // (round 172)
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();

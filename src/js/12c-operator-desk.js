@@ -118,6 +118,7 @@
       const index = state.currentIndex;
       return {
         now: Date.now(),
+        held: audienceHold.on,   // (the audience flag; black or white comes with the blank message)
         slide: { number: slideNumberText(index), total: mainSlideCount, title: scenes[index] ? titleOf(scenes[index]) : '' },
         cues: this.items.filter(item => !item.cue.overlay).map(item => ({
           id: item.id, kind: item.cue.kind, text: item.cue.text, slide: titleOf(scenes[item.index]), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
@@ -167,7 +168,7 @@
       box.className = 'operator';
       box.innerHTML =
         '<header class="op-top"><div class="op-where"><small data-ui="operator.slideLabel"></small><b class="op-slide">–</b></div>' +
-          '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' +
+          '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' + audienceFlag.html('op-flag') +
           '<label class="op-beep"><input type="checkbox" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
           '<div class="op-clock">--:--:--</div></header>' +
         '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
@@ -241,6 +242,7 @@
       this.put('clock', formatClockTime(new Date(nowMs), true), text => { box.querySelector('.op-clock').textContent = text; });
       const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
       this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
+      this.put('audience', audienceFlag.state(data && data.held), value => audienceFlag.render(box, value));
       if (!data) {
         this.put('none', 'waiting', () => { box.querySelector('.op-quiet').textContent = ui(peerWindow() ? 'operator.waiting' : 'operator.noPresenter'); box.querySelector('.op-quiet').hidden = false; });
         return;

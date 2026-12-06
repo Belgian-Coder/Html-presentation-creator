@@ -269,6 +269,7 @@
 .op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
 .op-slide { font: 700 clamp(1.1rem, 3vmin, 2rem) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: 99px; color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.op-flag.audience-flag { border-color: var(--op-amber); color: var(--op-amber); }   /* (what the audience sees: amber, not the red of a lost connection; round 172) */
 .op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
 .op-beep input { accent-color: var(--op-green); }
 .op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -345,7 +346,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-white, .presenter-pen, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
 .screen-picker h3 { margin: 0 0 4px; font-size: 1rem; }

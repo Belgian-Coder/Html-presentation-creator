@@ -1,6 +1,21 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
 //@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
 //@ where: presenter-only
+  /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window; round 172) ---- */
+  const audienceFlag = {
+    TEXTS: { held: 'conf.held', white: 'conf.white', blank: 'conf.blank' },
+    /** The flag's markup, with the window's own flag class. */
+    html(className) { return '<span class="' + className + ' audience-flag" role="status" hidden></span>'; },
+    /** 'held', 'white', 'blank', or '' while the audience sees the slide (the hold first: it covers the rest). */
+    state(held) { return held ? 'held' : isWhite() ? 'white' : isBlank() ? 'blank' : ''; },
+    /** Shows `state` in the flag inside `box`. */
+    render(box, state) {
+      const flag = box.querySelector('.audience-flag');
+      flag.hidden = !state;
+      flag.textContent = state ? ui(this.TEXTS[state]) : '';
+    },
+  };
+
   /* ---- The confidence monitor (view 'confidence') ---- */
   const confidenceMonitor = {
     box: null,
@@ -20,7 +35,7 @@
       box.innerHTML =
         '<div class="conf-top">' +
           '<div class="conf-who"><div class="conf-count"></div><div class="conf-speaker" hidden><small data-ui="conf.speaker"></small><b></b></div></div>' +
-          '<div class="conf-flags"><span class="conf-flag conf-flag-lost" role="status" hidden data-ui="conf.lost"></span><span class="conf-flag conf-flag-held" hidden data-ui="conf.held"></span><span class="conf-flag conf-flag-blank" hidden data-ui="conf.blank"></span></div>' +
+          '<div class="conf-flags"><span class="conf-flag conf-flag-lost" role="status" hidden data-ui="conf.lost"></span>' + audienceFlag.html('conf-flag') + '</div>' +
           '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
         '</div>' +
         '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
@@ -108,8 +123,7 @@
       });
       // what the audience sees
       this.put('lost', this.stale(), lost => { box.querySelector('.conf-flag-lost').hidden = !lost; box.classList.toggle('is-stale', lost); });
-      this.put('held', !!(this.data && this.data.held), held => { box.querySelector('.conf-flag-held').hidden = !held; });
-      this.put('blank', isBlank(), blank => { box.querySelector('.conf-flag-blank').hidden = !blank; });
+      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
       // the message to the speaker
       const message = this.data ? this.data.message : '';
       this.put('message', message, text => {
@@ -222,7 +236,7 @@
       box.innerHTML =
         '<div class="pt-view"><div class="pt-body"></div></div><div class="pt-line" aria-hidden="true"></div>' +
         '<div class="pt-top"><span class="pt-where"></span><span class="pt-flag pt-flag-paused" role="status" hidden data-ui="prompter.paused"></span>' +
-          '<span class="pt-flag pt-flag-lost" role="status" hidden data-ui="prompter.lost"></span><span class="pt-pace"></span></div>' +
+          '<span class="pt-flag pt-flag-lost" role="status" hidden data-ui="prompter.lost"></span>' + audienceFlag.html('pt-flag') + '<span class="pt-pace"></span></div>' +
         '<div class="pt-help" data-ui="prompter.help"></div>';
       deck.appendChild(box);
       applyInterfaceTexts(box);
@@ -355,6 +369,7 @@
       const pace = this.settings.auto ? ui(this.paceKey, { time: formatMinutesSeconds(Math.round(this.budget)) }) : ui('prompter.paceManual', { level: this.settings.level });
       this.put('pace', pace + '|' + this.settings.mirror, () => { box.querySelector('.pt-pace').textContent = pace + (this.settings.mirror ? ' · ' + ui('prompter.mirrored') : ''); });
       this.put('lost', this.stale(), lost => { box.querySelector('.pt-flag-lost').hidden = !lost; });
+      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
     },
     /** Puts the passage of this slide and click on the screen. */
     showPassage(scene, index, step) {

@@ -8,6 +8,7 @@
     back: ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'],
     startShow: ['F5'],                  // F5 / Shift+F5 like PowerPoint: full screen
     blank: ['.', 'b', 'B'],
+    white: ['w', 'W'],                   // white screen (round 172); again: the slide
     presenter: ['p', 'P'],
     settings: ['s', 'S'],
     exitPresenter: ['Escape'],
@@ -16,6 +17,8 @@
     last: ['End'],
     fullscreen: ['f', 'F'],
     spotlight: ['l', 'L'],
+    laser: ['Ctrl', 'Ctrl+L'],           // the laser dot: while Ctrl is held and the mouse moves, or kept on with Ctrl+L (checked by hand: pointerTools.onMouseMove, handleKeyDown)
+    stop: ['Escape'],                    // the viewer's list: Esc ends drawing, spotlight, zoom and laser (the presenter's list says it as exitPresenter)
     pen: ['d', 'D'],                     // draw on the slide (pen); again: off
     highlighter: ['h', 'H'],             // draw with a highlighter
     wipeInk: ['x', 'X'],                 // the lines on this slide go
@@ -382,6 +385,7 @@
     if (settingsPanelKey(event)) return;
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
+    if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return; }   // Ctrl+L: the laser dot stays on (round 172)
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
     if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
@@ -391,9 +395,10 @@
       if (!document.fullscreenElement) toggleFullscreen();
       return;
     }
-    if (isKey(event, 'blank')) {
+    if (isKey(event, 'blank') || isKey(event, 'white')) {   // (B on a white screen makes it black, W on a black one white)
       event.preventDefault();
-      setBlank(!isBlank());
+      const white = isKey(event, 'white');
+      setBlank(!isBlank() || isWhite() !== white, white);
       updatePresenterView();
       return;
     }
