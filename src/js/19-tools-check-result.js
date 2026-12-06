@@ -239,16 +239,21 @@
     clearTranslations(element) {
       this.translationAttributesOf(element).forEach(attribute => { if (attribute.name === 'data-tr-orig') attribute.value = ''; else element.removeAttribute(attribute.name); });
     },
-    /** The example parts (data-sample) out of an element's translations (a QR code's written link becomes `link`); a translation left without words goes. */
+    /** The example parts (data-sample) out of an element's translations (a QR code's written link becomes `link`); a translation left without words goes.
+        On a canvas that shows a translation (data-tr-orig) they go from the shown words too, else cleanCopy writes them back. */
     dropSampleTranslations(element, link) {
+      const strip = html => {
+        const box = document.createElement('template');
+        box.innerHTML = html;
+        box.content.querySelectorAll('[data-sample]').forEach(part => { if (link && part.matches('.qr-link')) { part.textContent = link; part.removeAttribute('data-sample'); } else part.remove(); });
+        return box.innerHTML.replace(/[\s\u00a0]{2,}/g, ' ').trim();
+      };
       this.translationAttributesOf(element).forEach(attribute => {
         if (!attribute.value.includes('data-sample')) return;
-        const box = document.createElement('template');
-        box.innerHTML = attribute.value;
-        box.content.querySelectorAll('[data-sample]').forEach(part => { if (link && part.matches('.qr-link')) { part.textContent = link; part.removeAttribute('data-sample'); } else part.remove(); });
-        const html = box.innerHTML.replace(/[\s\u00a0]{2,}/g, ' ').trim();
+        const html = strip(attribute.value);
         if (html || attribute.name === 'data-tr-orig') attribute.value = html; else element.removeAttribute(attribute.name);
       });
+      if (element.hasAttribute('data-tr-orig') && element.querySelector('[data-sample]')) element.innerHTML = strip(element.innerHTML);
     },
     /** The example words still in an element's translations (their data-sample parts), or '': Check my slides looks in every language. */
     sampleInTranslation(element) {

@@ -243,7 +243,8 @@
       const deckElement = editor.model.getElementById('deck'), target = parseFloat(deckElement && deckElement.getAttribute('data-talk-minutes')) || 0;
       const presented = editor.presentedScenes(scenes), planned = presented.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
       const longest = presented.slice().sort((a, b) => plannedSeconds(b) - plannedSeconds(a)).slice(0, 3).map(scene => ((scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name')) + ' (' + formatMinutesSeconds(plannedSeconds(scene)) + ')').join(', ');
-      if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60), longest }), [], 'time']);
+      const least = fitMinimum(editor.fitSlides(scenes));   // (timers plus 5 s a slide: a talk length below it cannot be reached)
+      if (target > 0 && planned > target * 60) findings.push([null, null, least.shortest > target * 60 ? ui('editor.checkTimeTooShort', { timers: formatMinutesSeconds(least.timers), shortest: formatMinutesSeconds(least.shortest) }) : ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60), longest }), [], 'time']);
       const tips = this.starterTips().length;   // (a starter's tips still in the notes: one row, Remove all)
       if (tips) findings.push([null, null, countText(tips, 'editor.checkTipOne', 'editor.checkTips'), [], 'tip']);
       editorRoutes.problems().forEach(entry => findings.push([null, null, entry.empty ? ui('editor.checkRouteEmpty', { name: entry.route.name }) : ui('editor.checkRoute', { name: entry.route.name, slides: entry.missing.join(', ') }), [], 'route', this.routeLine(entry)]));   // (talk versions with slides that are not there)

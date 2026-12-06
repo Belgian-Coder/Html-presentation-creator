@@ -81,3 +81,11 @@ test('totals use the thousands marks of their own chart', () => {
   nl.chartGroupFor([{ value: 1200, text: '1.200' }]);
   assert.equal(nl.chartNumberText(3400), '3.400');
 });
+
+test('a cell typed with "%" is written as the language writes percentages (French: a narrow space)', () => {
+  assert.equal(fr.chartNiceText('52,5%'), '52,5 %');
+  assert.equal(fr.chartNiceText('52,5 %'), '52,5 %');
+  assert.equal(en.chartNiceText('52.5 %'), '52.5%');
+  assert.equal(nl.chartNiceText('12%'), '12%');
+  assert.equal(fr.chartNiceText('12 k'), '12 k');
+});

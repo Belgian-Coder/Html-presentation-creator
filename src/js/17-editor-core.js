@@ -54,6 +54,11 @@
     for (const at of order) { if (left < 5) break; seconds[at] += 5; left -= 5; }
     return Object.fromEntries(free.map((slide, at) => [slide.name, seconds[at]]));
   }
+  /** The shortest talk fitEstimates can make, in seconds: { timers, shortest } (the timers, plus 5 s per other slide with a time). */
+  function fitMinimum(slides) {
+    const timers = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
+    return { timers, shortest: timers + 5 * slides.filter(slide => !slide.fixed && slide.seconds > 0).length };
+  }
 
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
   function pageText(html) {
@@ -322,12 +327,14 @@
     /** The slides that are presented (no backup or skipped slides). */
     presentedScenes(scenes = this.modelScenes()) { return scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')); },
     /** New planned times ({ name: seconds }) that make the presented `scenes` last `minutes` (timers keep their length). */
-    fittedTimes(scenes, minutes) {
-      return fitEstimates(this.presentedScenes(scenes).map(scene => ({ name: scene.getAttribute('data-name'), seconds: plannedSeconds(scene), fixed: timerSecondsOf(scene) > 0 })), minutes);
-    },
-    /** Check my slides' Fit to N min: the planned times scaled to the talk length, ONE undo step; the times set in this browser give way. */
+    fittedTimes(scenes, minutes) { return fitEstimates(this.fitSlides(scenes), minutes); },
+    /** The presented slides as fitEstimates takes them: [{ name, seconds, fixed }] (a slide with a timer is fixed). */
+    fitSlides(scenes) { return this.presentedScenes(scenes).map(scene => ({ name: scene.getAttribute('data-name'), seconds: plannedSeconds(scene), fixed: timerSecondsOf(scene) > 0 })); },
+    /** Check my slides' Fit to N min: the planned times scaled to the talk length, ONE undo step; the times set in this browser give way.
+        When the timers leave too little room, the times get as short as they can and a toast says how long the talk still is. */
     fitTimesTo(minutes) {
-      const times = this.fittedTimes(this.modelScenes(), minutes);
+      const times = this.fittedTimes(this.modelScenes(), minutes), least = fitMinimum(this.fitSlides(this.modelScenes()));
+      if (least.shortest > minutes * 60) showToast(ui('editor.checkTimeTooShort', { timers: formatMinutesSeconds(least.timers), shortest: formatMinutesSeconds(least.shortest) }));
       this.writeEstimates(times, ui('editor.checkFitTime', { minutes }));
       this.forgetBrowserTimes(Object.keys(times));
     },

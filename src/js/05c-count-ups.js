@@ -32,11 +32,26 @@
       const shown = element.textContent;
       element.textContent = text;
       const room = block.clientWidth, wide = block.scrollWidth;
-      if (wide > room + 1) block.style.fontSize = (parseFloat(getComputedStyle(block).fontSize) * room / wide).toFixed(1) + 'px';
+      if (wide > room) block.style.fontSize = fittedFontPx(parseFloat(getComputedStyle(block).fontSize), room, wide) + 'px';
       element.textContent = shown;
     }
     if (!block.getAttribute('style')) block.removeAttribute('style');
   }
+  /** A "%" or currency sign written right beside a count-up (in the text or the small element next to it, "38,4 %", "€ 40") moves into its data-unit, so the number and its unit are written as the shown language writes them.
+      Also at draw time (animateCountUps, settleCountUps) on the running slides, never on the editor's canvas: the saved file keeps what was typed. */
+  function adoptCountUpUnit(number) {
+    const take = (node, pattern) => {
+      if (node && node.nodeType === 1 && /^[%$\u20ac\u00a3\u00a5]$/.test(node.textContent.trim())) { const sign = node.textContent.trim(); node.remove(); return sign; }   // (a <small>%</small>)
+      const found = node && node.nodeType === 3 && pattern.exec(node.nodeValue);
+      if (found) node.nodeValue = node.nodeValue.replace(pattern, '');
+      return found ? found[1] : '';
+    };
+    const unit = take(number.nextSibling, /^[\s\u00a0\u202f]*([%$\u20ac\u00a3\u00a5])/) || take(number.previousSibling, /([$\u20ac\u00a3\u00a5])[\s\u00a0\u202f]*$/);
+    if (unit) number.setAttribute('data-unit', unit);
+  }
+
+  /** The font size (px, 0.1 px steps, rounded down) that makes a text `wide` px wide fit in `room` px, with 2 px to spare (widths are whole pixels: scaled exactly it still overflowed 1-5 px). */
+  function fittedFontPx(fontPx, room, wide) { return Math.floor(fontPx * (room - 2) / wide * 10) / 10; }
   /** Where a count-up starts and ends: { from (data-from, else 0), target (data-to) }. */
   function countUpRange(element) {
     const from = parseFloat(element.dataset.from);
@@ -66,6 +81,7 @@
     const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
       const { from, target } = countUpRange(element);
+      if (!element.closest('.editor-canvas')) adoptCountUpUnit(element);   // ("95<small>%</small>": "95 %" in French)
       fitCountUp(element, countUpText(element, target));   // (a big end number in a card: smaller, never past the card's edge)
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
