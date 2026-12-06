@@ -21,7 +21,7 @@
 
     isOpen() { return !this.element.hidden; },
     open() {
-      if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
+      if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       this.element.hidden = false;
@@ -40,9 +40,10 @@
       this.stopThemePreview();
       if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
-      const target = toSlides ? null : this.returnFocus;
-      this.returnFocus = null;
-      focusReturn.restore(target);
+      const target = toSlides ? null : this.returnFocus, after = toSlides ? null : this.afterClose;
+      this.returnFocus = this.afterClose = null;
+      if (after) after();
+      else focusReturn.restore(target);
     },
 
     /** Creates the pickers, the time fields and the button actions once. */
@@ -63,7 +64,7 @@
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
-      if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect(); });   // the Connect window (section 12e)
+      if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,

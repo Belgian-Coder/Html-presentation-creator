@@ -202,7 +202,7 @@
        Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
        Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
        Microphone   the microphone choice with its level meter and "Test: say something" (16-microphone), and you say whether it hears you;
-       Captions     where the captions would sit on the slide on screen, and you say whether that is right;
+       Captions     (both caption steps are left out while live captions are off) where the captions would sit on the slide on screen, and you say whether that is right;
        Offline      live captions (and their translations) work on this computer without internet; a download is offered when one is missing;
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
      A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
@@ -453,6 +453,7 @@
     },
     /** Step 5: the slide on screen with a sample caption where captions would sit; "is that right?". */
     async captionsStep() {
+      if (!liveCaptions.on) return { status: 'skip', detail: ui('tech.captionsOff') };   // (captions off: nothing to test, and no fail)
       const picture = this.captionPreview();
       const answer = await this.ask(ui('tech.captionsAsk', { where: ui('tech.where.' + picture.mode) }), [{ label: ui('tech.captionsYes'), value: 'yes' }, { label: ui('tech.captionsNo'), value: 'no' }], picture.frame);
       if (answer === 'stop') return { status: 'skip', detail: '' };
@@ -460,6 +461,7 @@
     },
     /** Step 6: live captions without internet: the language spoken and the translated languages on this computer; offers the download before the talk. */
     async captionsOfflineStep(id) {
+      if (!liveCaptions.on) return { status: 'skip', detail: ui('tech.captionsOff') };
       if (!liveCaptions.isSupported()) return { status: 'skip', detail: ui('tech.offlineNoSpeech') };
       await liveCaptions.checkLocal();
       await captionTranslation.check();

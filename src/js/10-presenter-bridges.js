@@ -33,7 +33,7 @@
   /** Settings › Screens and screen sharing (the presenter view's Screens dialog). */
   function openScreens() { if (hasPresenterView()) presenterView.openScreens(); }
   /** Settings and the editor: the Connect window (screens, windows, phone, devices, microphone, Tech check; section 12e). */
-  function openConnect() { if (hasPresenterView()) presenterView.openConnect(); }
+  function openConnect(from) { if (hasPresenterView()) presenterView.openConnect(from); }
   function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }
   /** While the Tech check is open it takes the keys: true when the key was handled. */
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }

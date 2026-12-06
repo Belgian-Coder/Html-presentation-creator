@@ -195,7 +195,7 @@
     onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());   // (round 32A)
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
-    onToolClick('.presenter-connect', () => connectHub.open());   // the Connect window (section 12e)
+    onToolClick('.presenter-connect', () => connectHub.open(panel.querySelector('.presenter-more')));   // (closing it gives the keyboard back to More)   // the Connect window (section 12e)
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)

@@ -1,61 +1,96 @@
 //@ Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step.
-//@ uses: deck, ui, escapeHtml, modalWindow, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 03c-interface, 12c-screens, 10b-presenter-view, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone)
+//@ uses: deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 03c-interface, 12c-screens, 10b-presenter-view, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone)
 //@ where: presenter-only
   /* ---- Connect (presenter More › Connect…, Settings › Devices and screens, the editor's File › Windows › Connect…) ----
-     One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Second
-     audience window, Phone as remote, Devices, Tech check) or opens the window itself; the microphone choice sits in the window. The
-     rows of extra windows are left out on a phone or small tablet (soloScreen: no second screen to send them to). */
+     One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
+     as remote, Devices, Clicker, Tech check: closing it comes back here) or opens the window itself; the microphone choice sits in the
+     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the extra windows are left out, and on
+     a touch screen the rows for a computer (Screens, screen sharing, Devices) too. Closing gives the keyboard back to where it opened from. */
   const connectHub = {
     dialog: null,
     lastKey: '',
-    /** The groups of rows: [heading key, rows]; a row is { id, label, note, run, on (open or connected now), extra (left out when solo) }. */
+    from: null,   // what opened it: an element (presenter More), 'settings' (Settings reopens at its card), or null (the usual way back)
+    /** The groups of rows: [heading key, rows, more (the rows fold into More windows)]; a row is { id, label, note, run, button (its text key),
+        on (open or connected now), tip (the full description, on hover), extra (left out when solo), desk (left out on a touch screen), back (its dialog closes back to here) }. */
     groups() {
       const extra = view => extraWindows.of(view).length > 0;
       return [
         ['connect.screensHeading', [
-          { id: 'screens', label: 'presenter.projectorButton', note: 'presenter.projectorTooltip', run: () => screenPlacement.openDialog(false) },
-          { id: 'share', label: 'share.button', note: 'share.tooltip', run: () => screenPlacement.openDialog(true) },
+          { id: 'screens', label: 'presenter.projectorButton', note: 'presenter.projectorTooltip', run: () => screenPlacement.openDialog(false), desk: true, back: true },
+          { id: 'share', label: 'share.button', note: 'share.tooltip', run: () => screenPlacement.openDialog(true), desk: true, back: true },
         ]],
         ['connect.windowsHeading', [
-          { id: 'audience', label: 'presenter.openAudienceButton', note: 'presenter.openAudienceTooltip', run: () => showPresenterView(true), on: () => audienceConnection.status() === 'connected' },
-          { id: 'second', label: 'second.button', note: 'second.tooltip', run: () => extraWindows.openDialog(), on: () => extraWindows.alive().some(item => item.view === 'second' || item.view === 'split'), extra: true },
-          { id: 'confidence', label: 'conf.button', note: 'conf.tooltip', run: () => extraWindows.openSingle('confidence'), on: () => extra('confidence'), extra: true },
-          { id: 'prompter', label: 'prompter.button', note: 'prompter.tooltip', run: () => extraWindows.openSingle('prompter'), on: () => extra('prompter'), extra: true },
-          { id: 'reading', label: 'readview.button', note: 'readview.tooltip', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
-          { id: 'operator', label: 'operator.button', note: 'operator.tooltip', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
-          { id: 'overlay', label: 'overlay.button', note: 'overlay.tooltip', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
+          { id: 'audience', label: 'tech.step.audience', note: 'presenter.openAudienceTooltip', run: () => showPresenterView(true), on: () => audienceConnection.status() === 'connected' },
         ]],
+        ['connect.moreWindows', [
+          { id: 'second', label: 'second.button', tip: 'second.tooltip', note: 'connect.more.second', run: () => extraWindows.openDialog(), on: () => extraWindows.alive().some(item => item.view === 'second' || item.view === 'split'), extra: true, back: true },
+          { id: 'confidence', label: 'conf.button', tip: 'conf.tooltip', note: 'connect.more.confidence', run: () => extraWindows.openSingle('confidence'), on: () => extra('confidence'), extra: true },
+          { id: 'prompter', label: 'prompter.button', tip: 'prompter.tooltip', note: 'connect.more.prompter', run: () => extraWindows.openSingle('prompter'), on: () => extra('prompter'), extra: true },
+          { id: 'reading', label: 'readview.button', tip: 'readview.tooltip', note: 'connect.more.reading', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
+          { id: 'operator', label: 'operator.button', tip: 'operator.tooltip', note: 'connect.more.operator', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
+          { id: 'overlay', label: 'overlay.button', tip: 'overlay.tooltip', note: 'connect.more.overlay', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
+        ], true],
         ['connect.devicesHeading', [
-          { id: 'phone', label: 'remote.button', note: 'remote.tooltip', run: () => phoneRemoteHost.open(), on: () => phoneRemoteHost.isConnected() },
-          { id: 'devices', label: 'devices.button', note: 'devices.tooltip', run: () => hidDevices.openPanel() },
+          { id: 'phone', label: 'remote.button', note: 'remote.tooltip', run: () => phoneRemoteHost.open(), on: () => phoneRemoteHost.isConnected(), back: true },
+          { id: 'clicker', label: 'settings.clickerHeading', note: 'connect.clickerNote', button: 'settings.clickerSetup', run: () => this.settingsAt('btnClickerSetup'), back: true },
+          { id: 'devices', label: 'devices.button', note: 'devices.tooltip', run: () => hidDevices.openPanel(), desk: true, back: true },
         ]],
       ];
     },
+    rows() { return this.groups().flatMap(group => group[1]); },
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
-    /** Opens the window (the keyboard goes to its first row). */
-    open() {
+    /** Opens the window (the keyboard goes to its first row); `from`: what closing it goes back to (an element, or 'settings'). */
+    open(from) {
+      this.from = from || null;
+      this.show();
+    },
+    /** Shows the window; `row`: the keyboard goes to that row's button (back from its dialog), else to the window. */
+    show(row) {
       if (!this.dialog) this.build();
       this.lastKey = '';
       this.render();
+      const button = row && this.dialog.querySelector('[data-connect-run="' + row + '"]');
       modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
+      if (button && button.getClientRects().length) button.focus({ preventScroll: false });
     },
-    close() { if (this.isOpen()) modalWindow.hide(this.dialog); },
-    /** Builds the window: a group per heading, the microphone, the Tech check last. */
+    /** Closes the window; `toRow`: a row's own window opens now (the keyboard goes there, not back). */
+    close(toRow) {
+      if (!this.isOpen()) return;
+      modalWindow.hide(this.dialog);
+      const from = this.from;
+      if (toRow) return;
+      this.from = null;
+      if (from === 'settings') this.settingsAt('btnConnect');
+      else if (from) focusReturn.restore(from);
+    },
+    /** Opens Settings at the card of the button `id`, with the keyboard on that button. */
+    settingsAt(id) {
+      settingsPanel.open();
+      const button = byId(id);
+      if (!button) return;
+      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8 });
+      button.focus({ preventScroll: true });
+    },
+    /** Builds the window: a group per heading (the extra windows folded), the microphone, the Tech check last. */
     build() {
       const element = this.dialog = document.createElement('div');
       element.className = 'second-window connect-hub';
       element.hidden = true;
       element.setAttribute('aria-labelledby', 'connectHubTitle');
       modalWindow.wire(element, () => this.close());
-      const row = item => '<li data-connect="' + item.id + '"><span class="connect-text"><b data-ui="' + item.label + '"></b><small data-ui="' + item.note + '"></small></span>' +
-        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" data-connect-run="' + item.id + '" data-ui="connect.go"></button></li>';
+      const label = key => escapeHtml(ui(key).replace(/\s*…$/, ''));   // (a row is a noun: "Screens", not "Screens…")
+      const row = item => '<li data-connect="' + item.id + '"' + (item.tip ? ' data-ui-title="' + item.tip + '"' : '') + '><span class="connect-text"><b>' + label(item.label) + '</b><small data-ui="' + item.note + '"></small></span>' +
+        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" data-connect-run="' + item.id + '" data-ui="' + (item.button || 'connect.go') + '"></button></li>';
+      const list = items => '<ul class="second-open-list">' + items.map(row).join('') + '</ul>';
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
           '<div class="second-bar"><h2 id="connectHubTitle" data-ui="connect.title"></h2><button type="button" class="second-close" data-ui="dialog.close"></button></div>' +
           '<p class="second-note" data-ui="connect.note"></p>' +
-          this.groups().map(([heading, items]) => '<section class="connect-group"><h3 data-ui="' + heading + '"></h3><ul class="second-open-list">' + items.map(row).join('') + '</ul></section>').join('') +
+          this.groups().map(([heading, items, more]) => more
+            ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'
+            : '<section class="connect-group"><h3 data-ui="' + heading + '"></h3>' + list(items) + '</section>').join('') +
           '<section class="connect-group connect-mic"><h3 data-ui="mic.label"></h3></section>' +
-          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b data-ui="tech.button"></b><small data-ui="tech.tooltip"></small></span>' +
+          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b>' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
             '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
         '</div>';
       element.querySelector('.connect-mic').appendChild(microphone.picker(false));   // the choice, its level meter and its test (16-microphone)
@@ -67,17 +102,19 @@
         const button = event.target.closest('[data-connect-run]');
         if (!button) return;
         const id = button.dataset.connectRun;
-        const item = id === 'tech' ? { run: () => techCheck.open() } : this.groups().flatMap(group => group[1]).find(each => each.id === id);
-        this.close();   // (the dialog of the row opens on its own)
-        if (item) item.run();
+        const item = id === 'tech' ? { run: () => techCheck.open(), back: true } : this.rows().find(each => each.id === id);
+        this.close(true);   // (the dialog of the row opens on its own)
+        if (!item) return;
+        if (item.back) modalWindow.thenReturn(() => this.show(id));   // (its dialog or Settings closes back to this window)
+        item.run();
         updatePresenterView();
       });
     },
-    /** Marks the rows that are open or connected now and hides the extra windows on a phone (only touches the page when something changed). */
+    /** Marks the rows that are open or connected now ("Show" in place of "Open"), and leaves out the rows this screen has no use for (only touches the page when something changed). */
     render() {
       if (!this.dialog || (!this.isOpen() && this.lastKey)) return;
-      const solo = soloScreen();
-      const states = this.groups().flatMap(group => group[1]).map(item => [item, !!(item.on && item.on()), solo && !!item.extra]);
+      const solo = soloScreen(), touch = solo || matchMedia('(hover: none) and (pointer: coarse)').matches;
+      const states = this.rows().map(item => [item, !!(item.on && item.on()), (solo && !!item.extra) || (touch && !!item.desk)]);
       const key = states.map(([item, on, hidden]) => item.id + (on ? '+' : '') + (hidden ? '-' : '')).join(' ');
       if (key === this.lastKey) return;
       this.lastKey = key;
@@ -86,6 +123,10 @@
         li.hidden = hidden;
         li.classList.toggle('is-on', on);
         li.querySelector('.connect-on').hidden = !on;
+        if (item.on) { const button = li.querySelector('button'); button.dataset.ui = on ? 'connect.show' : 'connect.go'; button.textContent = ui(button.dataset.ui); }
       });
+      this.dialog.querySelectorAll('.connect-group').forEach(group => { if (group.querySelector('[data-connect]')) group.hidden = !group.querySelector('[data-connect]:not([hidden])'); });   // (a group with no row left: no heading)
+      const more = this.dialog.querySelector('.connect-more');
+      more.querySelector('summary .connect-on').hidden = !more.querySelector('li.is-on');   // (an extra window is open: said on the closed group too)
     },
   };

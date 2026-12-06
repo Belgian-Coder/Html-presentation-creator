@@ -348,7 +348,7 @@
     saveCueOptions: options => cueSheet.save(options),
     openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
     openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
-    openConnect: () => connectHub.open(),   // Settings and the editor: the Connect window (section 12e)
+    openConnect: from => connectHub.open(from),   // Settings and the editor: the Connect window (section 12e)
     techCheckIsOpen: () => techCheck.isOpen(),
     techCheckKey: event => techCheck.onKey(event),
     techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue
