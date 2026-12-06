@@ -58,7 +58,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, showToast, +15 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, inEnglish, editorUi, authorUi, applyEditorTexts, shownTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages
-- js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, +14 more
+- js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, +15 more
 - js/05b-numbers.js: documentDecimalMark, writtenLanguage, writtenDecimalSign, numberLanguage, percentText, numberGroupMark, numberText, moneyText, parseWrittenNumber, formatWrittenNumber
 - js/05c-count-ups.js: countUpText, countUpMarks, fitCountUp, countUpRange, holdCountUpRoom, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, countOnClick, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, +5 more

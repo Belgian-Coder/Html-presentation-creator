@@ -159,11 +159,11 @@
         let scaleX = from.width / to.width, scaleY = from.height / to.height;
         // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed
         if (Math.abs(scaleX - scaleY) > .25) scaleX = scaleY;
-        if (sizes[index]) {   // other words: the old fade out in the first 35% of the glide, the new in during the first 45%
+        if (sizes[index]) {   // other words: the old fade out in the first 30% of the glide, the new in from 30% to 65% (never both at once)
           scaleX = scaleY = sizes[index];
           target.classList.add('is-morph-fade');
-          target.animate([{ opacity: 0 }, { opacity: 1, offset: .45 }, { opacity: 1 }], this.durationMs);
-          source.animate([{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }], { duration: this.durationMs, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
+          target.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .65 }, { opacity: 1 }], this.durationMs);
+          source.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration: this.durationMs, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
         }
         const dx = from.left - to.left, dy = from.top - to.top;
         const animation = target.animate([

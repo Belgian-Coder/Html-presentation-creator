@@ -21,7 +21,7 @@
 
   const INLINE_TAGS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'SMALL', 'BR', 'SUP', 'SUB', 'MARK', 'CODE', 'A', 'S', 'U']);
 
-  const ENTER_DELAY = 220;   // (a preset with the slide starts with the slide's own items: --scene-enter-delay of css/base)
+  const ENTER_DELAY = Math.round(cssTimeMs(deck, '--scene-enter-delay')) || 0;   // (a preset with the slide starts with the slide's own items: the deck's --scene-enter-delay)
   /** Ready-made animations; choosing one copies it into the ANIMATIONS block, where it can be changed. Their easings are the deck's own (EASINGS). */
   const ANIMATION_PRESETS = {
     'pop-in': { trigger: 'slide', duration: 650, delay: ENTER_DELAY, easing: 'elastic', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.6 }, { at: 100, opacity: 1, scale: 1 }] },

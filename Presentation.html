@@ -5342,7 +5342,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
   html:not(.force-motion) .stage .scene { transform: none !important; filter: none !important; transition: opacity 200ms var(--ease-in-out), visibility 0s linear 200ms !important; }
   html:not(.force-motion) .stage .scene.is-active { transition: opacity 200ms var(--ease-in-out) !important; }
-  html:not(.force-motion) .stage .scene:not(.is-active):not(.is-leaving), html:not(.force-motion) .stage.no-transitions .scene { transition: none !important; }
+  html:not(.force-motion) .stage .scene:not(.is-active):not(.is-leaving), html:not(.force-motion) .stage.no-transitions .scene, html:not(.force-motion) .stage[data-transition="none"] .scene { transition: none !important; }   /* (transition None stays a hard cut) */
   html:not(.force-motion) :is(.toast, .editor-menu, .editor-dialog, .editor-dialog-card, .slide-jump, .fullscreen-hint, .is-leaving:not(.scene)) { --ui-shift: 0px !important; --ui-scale: 1 !important; animation-duration: 120ms !important; }
 }
 
@@ -20717,12 +20717,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Reduced motion -------------------------------------------------------
      Windows "Animation effects" off makes the browser ask for reduced motion.
      ?motion=1 in the URL or the M key brings the animations back. */
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const motion = {
-    osPrefersReduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    osPrefersReduced: reducedMotionQuery.matches,
     reduced: false,          // true: skip animations, show end states
   };
   if (/[?&]motion=1/.test(location.search)) root.classList.add('force-motion');
   motion.reduced = motion.osPrefersReduced && !isMotionForced();
+  // the system's choice changed mid-talk: the script follows at once, and the settings panel's Calm motion switch too
+  reducedMotionQuery.addEventListener('change', () => {
+    motion.osPrefersReduced = reducedMotionQuery.matches;
+    setForceMotion(isMotionForced());
+    if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();
+  });
 
   /** True while the animations are forced on (?motion=1 or the M key). */
   function isMotionForced() { return root.classList.contains('force-motion'); }
@@ -23963,11 +23970,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let scaleX = from.width / to.width, scaleY = from.height / to.height;
         // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed
         if (Math.abs(scaleX - scaleY) > .25) scaleX = scaleY;
-        if (sizes[index]) {   // other words: the old fade out in the first 35% of the glide, the new in during the first 45%
+        if (sizes[index]) {   // other words: the old fade out in the first 30% of the glide, the new in from 30% to 65% (never both at once)
           scaleX = scaleY = sizes[index];
           target.classList.add('is-morph-fade');
-          target.animate([{ opacity: 0 }, { opacity: 1, offset: .45 }, { opacity: 1 }], this.durationMs);
-          source.animate([{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }], { duration: this.durationMs, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
+          target.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .65 }, { opacity: 1 }], this.durationMs);
+          source.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration: this.durationMs, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
         }
         const dx = from.left - to.left, dy = from.top - to.top;
         const animation = target.animate([
@@ -31867,7 +31874,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     forceReflow(scene);                         // so its entrance animations play again
     scene.style.removeProperty('content-visibility');
     scene.classList.add('is-active', 'is-visible');
-    scene.classList.toggle('is-whole', GLIDING_TRANSITIONS.includes(transition));   // (it glides in with its parts in place, css/04)
+    scene.classList.toggle('is-whole', GLIDING_TRANSITIONS.includes(transition) || (!!opening && !opening.opens));   // (it glides in with its parts in place, css/04; an agenda a chapter closes into is there at once)
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
     updateChapterBar();
@@ -51826,7 +51833,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     deckPanelHtml() {
       const deckElement = this.model.getElementById('deck');
       const style = deckElement.getAttribute('style') || '';
-      const valueOf = (name, fallback) => { const match = style.match(new RegExp(name + ':\\s*(\\d+)ms')); return match ? match[1] : fallback; };
+      const valueOf = name => { const match = style.match(new RegExp(name + ':\\s*(\\d+)ms')); return match ? match[1] : Math.round(cssTimeMs(deck, name)) || 0; };   // (none of its own: what the deck shows now)
       return this.field('editor.deckTitle', '<input data-deck-field="title" value="' + escapeHtml(this.model.title) + '">') +
         this.themeGalleryHtml() +
         '<h4 data-ui="editor.sectionFonts"></h4><div class="editor-row">' + ['fontHeadings', 'fontText'].map(field => {
@@ -51838,13 +51845,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.textScale', '<select data-deck-field="textScale">' + ['', 'bigger', 'biggest'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-text-scale') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.textScale_' + (value || 'normal'))) + '</option>').join('') + '</select>', ui('editor.textScaleNote')) +
         // (the theme first, as people look for it here; then the footer, timing and progress line of all slides)
         '<h4 data-ui="editor.sectionDeckPlay"></h4>' +
-        this.field('editor.deckStagger', '<input type="number" min="0" max="2000" step="10" data-step-by="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger', 130) + '">', ui('editor.deckStaggerNote')) +
+        this.field('editor.deckStagger', '<input type="number" min="0" max="2000" step="10" data-step-by="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger') + '">', ui('editor.deckStaggerNote')) +
         this.field('editor.progressLine', '<select data-deck-field="progressLine">' + ['', 'top', 'bottom'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-progress-line') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.progressLine_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.progressLineNote')) +
         '<label class="editor-check"><input type="checkbox" data-deck-field="loop"' + (deckElement.hasAttribute('data-loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.deckLoop')) + '</span></label>' +
         this.field('editor.deckFooter', '<select data-deck-field="footer">' + ['', 'number', 'text', 'both'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-footer') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.footer_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.deckFooterNote')) +
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
         this.field('editor.deckDecimal', '<select data-deck-field="decimal">' + ['', '.', ','].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-decimal') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.decimal_' + ({ '': 'auto', '.': 'point', ',': 'comma' })[value])) + '</option>').join('') + '</select>', ui('editor.deckDecimalNote')) +
-        this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
+        this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay') + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
         mediaInventory.panelHtml() +   // Pictures and media…
@@ -58604,7 +58611,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const INLINE_TAGS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'SMALL', 'BR', 'SUP', 'SUB', 'MARK', 'CODE', 'A', 'S', 'U']);
 
-  const ENTER_DELAY = 220;   // (a preset with the slide starts with the slide's own items: --scene-enter-delay of css/base)
+  const ENTER_DELAY = Math.round(cssTimeMs(deck, '--scene-enter-delay')) || 0;   // (a preset with the slide starts with the slide's own items: the deck's --scene-enter-delay)
   /** Ready-made animations; choosing one copies it into the ANIMATIONS block, where it can be changed. Their easings are the deck's own (EASINGS). */
   const ANIMATION_PRESETS = {
     'pop-in': { trigger: 'slide', duration: 650, delay: ENTER_DELAY, easing: 'elastic', repeat: 1, alternate: false, keyframes: [{ at: 0, opacity: 0, scale: 0.6 }, { at: 100, opacity: 1, scale: 1 }] },

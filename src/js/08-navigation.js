@@ -179,7 +179,7 @@
     forceReflow(scene);                         // so its entrance animations play again
     scene.style.removeProperty('content-visibility');
     scene.classList.add('is-active', 'is-visible');
-    scene.classList.toggle('is-whole', GLIDING_TRANSITIONS.includes(transition));   // (it glides in with its parts in place, css/04)
+    scene.classList.toggle('is-whole', GLIDING_TRANSITIONS.includes(transition) || (!!opening && !opening.opens));   // (it glides in with its parts in place, css/04; an agenda a chapter closes into is there at once)
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
     updateChapterBar();

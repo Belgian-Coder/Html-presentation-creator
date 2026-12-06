@@ -1,5 +1,5 @@
 //@ Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds.
-//@ uses: state, CONFIG, presenter, root, deck, currentScene, breakTimers, prompter (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter)
+//@ uses: state, CONFIG, presenter, root, deck, currentScene, breakTimers, prompter, settingsPanel (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter, 13-settings-panel)
 //@ where: shared
   /* ===========================================================================
      5. ANIMATIONS AND WINDOW SYNC
@@ -8,12 +8,19 @@
   /* ---- Reduced motion -------------------------------------------------------
      Windows "Animation effects" off makes the browser ask for reduced motion.
      ?motion=1 in the URL or the M key brings the animations back. */
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const motion = {
-    osPrefersReduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    osPrefersReduced: reducedMotionQuery.matches,
     reduced: false,          // true: skip animations, show end states
   };
   if (/[?&]motion=1/.test(location.search)) root.classList.add('force-motion');
   motion.reduced = motion.osPrefersReduced && !isMotionForced();
+  // the system's choice changed mid-talk: the script follows at once, and the settings panel's Calm motion switch too
+  reducedMotionQuery.addEventListener('change', () => {
+    motion.osPrefersReduced = reducedMotionQuery.matches;
+    setForceMotion(isMotionForced());
+    if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();
+  });
 
   /** True while the animations are forced on (?motion=1 or the M key). */
   function isMotionForced() { return root.classList.contains('force-motion'); }
