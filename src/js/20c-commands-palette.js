@@ -1,5 +1,5 @@
 //@ Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions).
-//@ inside: const editorCommands = { ... } (from 20c-commands-menus)
+//@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
 //@ uses: editor, editorCanvas, state, escapeHtml, editorTools, editorLayers, showToast, deck (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 20-editor-extras, 03c-interface)
 //@ where: editor-only
     /* ======== FIND AN ACTION ======== */

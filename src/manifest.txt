@@ -214,11 +214,13 @@ js/20-insert-gallery.js
 js/20-editor-comments.js
 js/20-editor-find.js
 js/20b-editor-motion.js
+js/20b-motion-timeline.js
 js/20b-motion-path.js
 js/20b-motion-path-2.js
 js/20c-editor-commands.js
 js/20c-editor-commands-2.js
 js/20c-commands-menus.js
+js/20c-commands-menubar.js
 js/20c-commands-palette.js
 js/20c-commands-bar.js
 js/20c-commands-ai.js
