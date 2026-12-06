@@ -178,6 +178,17 @@ The choice is kept per screen name, so the same projector next time gets the sli
 3. Teams in Edge can also share a browser tab instead; then use the slides tab itself.
 
 Limits: a browser popup keeps a thin address bar at the top; it is not part of the slide, but some meeting apps show it. Moving or resizing the window by hand undoes the exact 16:9. Open the dialog again to put it right.
+### Stream Deck and Logitech Spotlight
+
+Connect them in *Settings › Devices* (or *More › Devices…* in the presenter view). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
+
+- **Stream Deck** (Mini, Original v2, MK.2, XL, +). The keys show the slides of the talk as small pictures; the slide on screen has an orange frame. With more slides than keys, two keys turn the pages; the page follows the talk. The last keys are fixed actions you choose: Next, Back, Black screen, Timer (the countdown of the time plan, red when over time; a press pauses it), Highlight, Magnifier, Laser dot and Next click (a picture of what comes next). Brightness is a slider. The 2017 Stream Deck is not supported.
+- **Logitech Spotlight and Spotlight 2.** Next and Back always work as plain keys, with no set-up. Connect adds gestures: hold Next for a highlight that follows the remote's motion, hold Back for a magnifier, double-press Back for a black screen (all can be changed; a Laser dot is also possible). The highlight, magnifier and dot also show in the audience window. With gestures on, this page reads Next and Back itself; untick *Hold and double-press gestures* to give them back to the keyboard.
+- **Vibrations** (Spotlight only, when the remote reports its presenter feature): at chosen minutes left (5 and 1 to start with), when time is up, every minute over time, and if you want when a slide runs over its planned time or a new chapter starts. Pick a pattern and press **Test vibration**. They follow the presenter timer and the time plan, in the presenting window only. Without the feature the options are hidden with a one-line reason.
+- **Test.** Press a key or button: its box lights up in the list (while Settings is open, presses only light up). The Tech check has a Devices step too.
+- **Device diagnostics** shows what the devices send and what was found (features, firmware). **Copy** puts it on the clipboard to send with a question.
+
+Limits: Chrome or Edge on a computer only (WebHID); Safari and Firefox cannot. The browser asks permission once per device; a device allowed before reconnects by itself. Pair a Bluetooth Spotlight in Windows (or macOS) first; the USB receiver needs nothing. The file can be opened from disk (file://): Chrome offers WebHID there too, but if a device does not come back after a reload, press **Connect a device…** again. None of these devices was tested on real hardware yet: the models and messages come from public protocol notes. If something does not work, send the diagnostics log.
 
 ### Extra windows
 

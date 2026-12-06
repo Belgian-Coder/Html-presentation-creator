@@ -61,6 +61,7 @@
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
     reviewMode.start();            // a review copy: the comment bar (round 23B)
+    if (hasPresenterView()) hidDevices.start();   // Stream Deck and Logitech Spotlight over WebHID (section 12e; nothing without a device)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
     phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
     reopenEditorAfterSave();

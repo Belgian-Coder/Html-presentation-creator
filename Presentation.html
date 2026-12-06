@@ -4473,6 +4473,26 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .screen-number { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; font: 700 min(40vh, 40vw)/1 var(--font-display, system-ui); color: #fff; text-shadow: 0 0 40px rgb(0 0 0 / .8); background: rgb(0 0 0 / .45); }
 .deck.is-share-window :is(.controls, .fullscreen-hint) { display: none; }
 /* PRESENTER-ONLY-END */
+/* PRESENTER-ONLY-START: Settings › Devices and the device laser dot (section 12e) */
+.device-list { display: grid; gap: 10px; margin: 0 0 8px; }
+.device-row { border: 1px solid color-mix(in srgb, var(--color-text) 18%, transparent); border-radius: 8px; padding: 8px 10px; display: grid; gap: 8px; }
+.device-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.device-head span { color: var(--color-text-muted); font-size: .85rem; flex: 1; }
+.device-keys { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 4px; max-width: 420px; }
+.device-keys.is-buttons { display: flex; align-items: center; }
+.device-keys i { font-style: normal; font-size: .72rem; text-align: center; padding: 6px 2px; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 10%, transparent); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: background .1s; }
+.device-keys i.is-lit { background: var(--color-accent); color: var(--color-bg); }
+.device-motion { color: var(--color-text-muted); font-size: .8rem; }
+.device-field { display: grid; gap: 4px; font-size: .85rem; }
+.device-slots, .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.device-check { display: flex; gap: 6px; align-items: center; font-size: .85rem; }
+.device-haptics { border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-radius: 6px; display: grid; gap: 6px; padding: 6px 10px 10px; }
+.device-haptics legend { font-size: .85rem; font-weight: 600; }
+.device-haptics button { justify-self: start; }
+.device-log { max-height: 220px; overflow: auto; font: .72rem/1.35 var(--font-mono, monospace); background: color-mix(in srgb, var(--color-text) 7%, transparent); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin: 0 0 8px; }
+.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity .12s; }
+.stage.is-device-laser .device-laser { opacity: 1; }
+/* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
 .deck.is-reading-view .stage, .deck.is-reading-view .glow, .is-extra-reading .fullscreen-hint, .is-extra-reading .audience-waiting { visibility: hidden; }
@@ -11241,6 +11261,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="remote.settingsNote"></p>
         <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
       </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section id="devicesSection" data-group="present">
+        <h3 data-ui="devices.heading"></h3>
+        <p class="settings-note" data-ui="devices.note"></p>
+        <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
+        <div class="device-list" id="deviceList" aria-live="polite"></div>
+        <div class="settings-actions">
+          <button id="btnDeviceConnect" data-ui="devices.connect"></button>
+          <button id="btnDeviceDiagnostics" data-ui="devices.diagnostics" aria-expanded="false"></button>
+        </div>
+        <div class="device-diagnostics" id="deviceDiagnostics" hidden>
+          <p class="settings-note" data-ui="devices.diagnosticsNote"></p>
+          <pre class="device-log" id="deviceLogText" tabindex="0"></pre>
+          <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
       <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
@@ -12385,6 +12422,65 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "tech.step.sound": "Sound",
   "tech.step.captions": "Caption place",
   "tech.step.projector": "Projector size",
+  "tech.step.devices": "Devices",
+  "devices.button": "Devices…",
+  "devices.tooltip": "Stream Deck and Logitech Spotlight: connect, test and choose what the keys do",
+  "devices.heading": "Stream Deck and Logitech Spotlight",
+  "devices.note": "Chrome or Edge on a computer. Connect asks the browser once per device. Plain Next and Back of a Spotlight work as keys without this. No Logitech or Elgato software needed: close it if it runs.",
+  "devices.notSupported": "This browser cannot talk to devices (WebHID). Use Chrome or Edge on a computer.",
+  "devices.notHere": "Devices work in the window you present from, not in the audience window.",
+  "devices.none": "No device connected.",
+  "devices.connect": "Connect a device…",
+  "devices.diagnostics": "Device diagnostics",
+  "devices.diagnosticsNote": "What the devices send and what was found (features, firmware). Copy it and send it with a question.",
+  "devices.logCopy": "Copy",
+  "devices.logClear": "Clear",
+  "devices.logEmpty": "Nothing yet. Connect a device or press its buttons.",
+  "devices.logCopied": "Device log copied.",
+  "devices.logCopyFailed": "The log could not be copied. Select the text and copy it by hand.",
+  "devices.forget": "Forget",
+  "devices.opening": "opening…",
+  "devices.ready": "ready",
+  "devices.openFailed": "could not open (close the vendor app, then plug it in again)",
+  "devices.modelUnknown": "this model is not supported",
+  "devices.hidppNone": "no answer (press a button to wake it, then connect again)",
+  "devices.key": "Key {number}",
+  "devices.motion": "motion {dx}, {dy}",
+  "devices.brightness": "Brightness",
+  "devices.fixedKeys": "Fixed keys (the other keys show slides)",
+  "devices.gestures": "Hold and double-press gestures (Next and Back are then read by this page)",
+  "devices.nextHold": "Hold Next",
+  "devices.backHold": "Hold Back",
+  "devices.nextDouble": "Double-press Next",
+  "devices.backDouble": "Double-press Back",
+  "devices.firmware": "Firmware: {list}",
+  "devices.action.none": "Nothing",
+  "devices.action.next": "Next",
+  "devices.action.back": "Back",
+  "devices.action.blank": "Black screen",
+  "devices.action.timer": "Timer",
+  "devices.action.spotlight": "Highlight",
+  "devices.action.zoom": "Magnifier",
+  "devices.action.pointer": "Laser dot",
+  "devices.action.preview": "Next click",
+  "devices.hapticHeading": "Vibrations",
+  "devices.hapticOn": "Vibrate at these moments",
+  "devices.hapticMinutes": "Minutes left",
+  "devices.hapticTimeUp": "Time is up",
+  "devices.hapticOver": "Every minute over time",
+  "devices.hapticSlide": "A slide runs over its planned time",
+  "devices.hapticChapter": "A new chapter starts",
+  "devices.hapticPattern": "Pattern",
+  "devices.patternAuto": "By moment",
+  "devices.patternShort": "Short",
+  "devices.patternLong": "Long",
+  "devices.patternDouble": "Double",
+  "devices.hapticTest": "Test vibration",
+  "devices.hapticNone": "No vibration: the device does not report the presenter feature (0x1A00).",
+  "devices.hapticUnknown": "This device has a haptic feature (0x19B0) whose commands are not known yet. Copy the device log and send it.",
+  "devices.techNone": "No device connected",
+  "devices.techAsk": "Press a key or button on: {list}",
+  "devices.techNoPress": "No press came from the device",
   "tech.status.wait": "waiting",
   "tech.status.run": "now",
   "tech.status.pass": "pass",
@@ -20329,6 +20425,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'pointer':
           pointerTools.apply(payload);
+          break;
+        case 'laser':   // the laser dot of a Logitech Spotlight (section 12e)
+          if (hasPresenterView()) devicePointer.apply(payload);
           break;
         case 'ink':   // lines drawn on a slide (section 9)
           ink.apply(payload);
@@ -33646,7 +33745,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
-  function updatePresenterView() { readingView.update(); if (hasPresenterView()) presenterView.update(); }   // (the reading view follows the slide and click too, round 34A)
+  function updatePresenterView() { readingView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too, round 34A)
   function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
@@ -34216,6 +34315,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
             '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
             '<button class="presenter-phone-remote" data-ui="remote.button" data-ui-title="remote.tooltip"></button>' +   // Phone as remote (round 39, js 12d)
+            '<button class="presenter-devices" data-ui="devices.button" data-ui-title="devices.tooltip"></button>' +   // Stream Deck and Spotlight (section 12e)
             '<button class="presenter-open-audience" data-ui="presenter.openAudienceButton" data-ui-title="presenter.openAudienceTooltip"></button>' +   // opens the audience window even where the view is solo
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
             '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
@@ -34356,6 +34456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
     onToolClick('.presenter-phone-remote', () => phoneRemoteHost.open());   // Phone as remote (round 39)
+    onToolClick('.presenter-devices', () => hidDevices.openPanel());   // Settings › Devices (section 12e)
     onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
@@ -38550,6 +38651,990 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (PAGE_PARAMS.get('view') === 'remote') phoneRemotePad.start(REMOTE_START_HASH);
     },
   };
+/* PRESENTER-ONLY-START: the Stream Deck and the Logitech Spotlight over WebHID (section 12e) go with the presenter view */
+  /* ---- Stream Deck (WebHID, section 12e) ----
+     Chrome and Edge on a computer only (navigator.hid). The models below come from public protocol notes (the python-elgato-streamdeck
+     library and others); none was tested on a real device. Two protocols: the Mini sends BMP pictures in reports with a 16-byte
+     header and keys from byte 1; the newer models (Original v2, MK.2, XL, +) send JPEG pictures in 1024-byte reports with an
+     8-byte header and keys from byte 4. A key picture is turned (rotate, then mirror) the way the model shows it. */
+  const STREAM_DECK_MODELS = [
+    { id: 'mini', name: 'Stream Deck Mini', products: [0x0063, 0x0090, 0x00b3, 0x00b8], cols: 3, rows: 2, size: 80, format: 'bmp', rotate: 90, flipH: false, flipV: true, protocol: 1 },
+    { id: 'original', name: 'Stream Deck (2017)', products: [0x0060], cols: 5, rows: 3, size: 72, format: 'bmp', rotate: 0, flipH: true, flipV: true, protocol: 0 },
+    { id: 'original2', name: 'Stream Deck Original v2', products: [0x006d], cols: 5, rows: 3, size: 72, format: 'jpeg', rotate: 0, flipH: true, flipV: true, protocol: 2 },
+    { id: 'mk2', name: 'Stream Deck MK.2', products: [0x0080, 0x00a5, 0x00b9], cols: 5, rows: 3, size: 72, format: 'jpeg', rotate: 0, flipH: true, flipV: true, protocol: 2 },
+    { id: 'xl', name: 'Stream Deck XL', products: [0x006c, 0x008f, 0x00ba], cols: 8, rows: 4, size: 96, format: 'jpeg', rotate: 0, flipH: true, flipV: true, protocol: 2 },
+    { id: 'plus', name: 'Stream Deck +', products: [0x0084], cols: 4, rows: 2, size: 120, format: 'jpeg', rotate: 0, flipH: false, flipV: false, protocol: 2 },
+  ];
+  /** The fixed keys a model starts with (the rest show slides). */
+  const STREAM_DECK_DEFAULT_KEYS = { 6: ['back', 'next', 'blank'], 8: ['back', 'next', 'blank', 'timer'], 15: ['back', 'next', 'blank', 'timer', 'spotlight', 'zoom', 'preview'], 32: ['back', 'next', 'blank', 'timer', 'spotlight', 'zoom', 'preview'] };
+
+  /** The model of a Stream Deck product id (protocol 0: known but not supported), or null. */
+  function streamDeckModel(productId) {
+    return STREAM_DECK_MODELS.find(model => model.products.includes(productId)) || null;
+  }
+
+  /** What each key shows: the slide keys first (with Back / On page keys when the slides need pages), then the fixed actions on the last keys. */
+  function streamDeckLayout(keyCount, actions, slideCount, page) {
+    const fixed = actions.filter(action => action && action !== 'none').slice(0, keyCount);
+    const room = keyCount - fixed.length;
+    const paged = slideCount > room && room >= 3;
+    const perPage = paged ? room - 2 : Math.max(0, room);
+    const pages = perPage > 0 ? Math.max(1, Math.ceil(slideCount / perPage)) : 1;
+    const at = Math.min(Math.max(0, page || 0), pages - 1);
+    const keys = [];
+    for (let k = 0; k < perPage; k++) { const index = at * perPage + k; keys.push(index < slideCount ? { type: 'slide', index } : { type: 'empty' }); }
+    if (paged) keys.push({ type: 'page', dir: -1, enabled: at > 0 }, { type: 'page', dir: 1, enabled: at < pages - 1 });
+    fixed.forEach(action => keys.push({ type: 'action', action }));
+    while (keys.length < keyCount) keys.push({ type: 'empty' });
+    return { keys: keys.slice(0, keyCount), page: at, pages, perPage };
+  }
+
+  /** The page of the layout that holds slide number `position` (0-based place in the talk). */
+  function streamDeckPageOf(position, perPage) {
+    return perPage > 0 && position >= 0 ? Math.floor(position / perPage) : 0;
+  }
+
+  /** The pressed state of each key from an input report (`data` without its report id); null for a report that is not about keys (the dials and touch strip of the +). */
+  function streamDeckKeyStates(model, data) {
+    const count = model.cols * model.rows;
+    if (model.protocol === 1) return Array.from(data.subarray(0, count), value => value !== 0);
+    if (data[0] !== 0) return null;
+    return Array.from(data.subarray(3, 3 + count), value => value !== 0);
+  }
+
+  /** The output reports (report id 2, without the id: 1023 bytes each) that carry the picture `bytes` to key `key`. */
+  function streamDeckImageReports(model, key, bytes) {
+    const v1 = model.protocol === 1, headerSize = v1 ? 15 : 7, room = 1023 - headerSize, reports = [];
+    let sent = 0, page = 0;
+    do {
+      const chunk = bytes.subarray(sent, sent + room), last = sent + chunk.length >= bytes.length ? 1 : 0;
+      const data = new Uint8Array(1023);
+      if (v1) data.set([0x01, page, 0x00, last, key + 1]);
+      else data.set([0x07, key, last, chunk.length & 255, chunk.length >> 8, page & 255, page >> 8]);
+      data.set(chunk, headerSize);
+      reports.push(data);
+      sent += chunk.length;
+      page++;
+    } while (sent < bytes.length);
+    return reports;
+  }
+
+  /** The feature report that sets the brightness (0-100): { id, data } (data without the report id). */
+  function streamDeckBrightnessReport(model, percent) {
+    const value = Math.min(100, Math.max(0, Math.round(percent)));
+    if (model.protocol === 1) { const data = new Uint8Array(16); data.set([0x55, 0xaa, 0xd1, 0x01, value]); return { id: 0x05, data }; }
+    const data = new Uint8Array(31);
+    data.set([0x08, value]);
+    return { id: 0x03, data };
+  }
+
+  /** The RGBA pixels of a square picture turned the way a key shows them: rotated `rotate` degrees counter-clockwise, then mirrored left-right (flipH) and top-bottom (flipV). */
+  function streamDeckTransform(rgba, size, rotate, flipH, flipV) {
+    const out = new Uint8ClampedArray(size * size * 4), last = size - 1, turn = ((rotate % 360) + 360) % 360;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const fx = flipH ? last - x : x, fy = flipV ? last - y : y;
+        let sx = fx, sy = fy;
+        if (turn === 90) { sx = last - fy; sy = fx; }
+        else if (turn === 180) { sx = last - fx; sy = last - fy; }
+        else if (turn === 270) { sx = fy; sy = last - fx; }
+        const from = (sy * size + sx) * 4, to = (y * size + x) * 4;
+        out[to] = rgba[from]; out[to + 1] = rgba[from + 1]; out[to + 2] = rgba[from + 2]; out[to + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  /** A 24-bit BMP file (bottom row first, blue-green-red) of RGBA pixels. */
+  function streamDeckBmp(rgba, width, height) {
+    const rowSize = Math.ceil(width * 3 / 4) * 4, size = 54 + rowSize * height, bytes = new Uint8Array(size), view = new DataView(bytes.buffer);
+    bytes[0] = 0x42; bytes[1] = 0x4d;
+    view.setUint32(2, size, true); view.setUint32(10, 54, true); view.setUint32(14, 40, true);
+    view.setInt32(18, width, true); view.setInt32(22, height, true); view.setUint16(26, 1, true); view.setUint16(28, 24, true);
+    view.setUint32(34, rowSize * height, true); view.setInt32(38, 2835, true); view.setInt32(42, 2835, true);
+    for (let y = 0; y < height; y++) {
+      const row = 54 + (height - 1 - y) * rowSize;
+      for (let x = 0; x < width; x++) {
+        const from = (y * width + x) * 4, to = row + x * 3;
+        bytes[to] = rgba[from + 2]; bytes[to + 1] = rgba[from + 1]; bytes[to + 2] = rgba[from];
+      }
+    }
+    return bytes;
+  }
+
+  /** The slides of the talk in the order Next goes (skipped and backup slides left out). */
+  function streamDeckSlides() {
+    const list = [];
+    for (let index = nextSlideIndex(-1); index >= 0 && index < mainSlideCount && list.length <= scenes.length; index = nextSlideIndex(index)) list.push(index);
+    return list;
+  }
+
+  /* The driver: one connected Stream Deck. hidDevices (12e-hid-devices) opens it and hands the input reports here; the key
+     pictures are drawn on a canvas and written one key at a time (at most one write in flight, THROTTLE_MS between keys, only
+     keys whose picture changed). */
+  const streamDeck = {
+    THROTTLE_MS: 30,
+    thumbs: new Map(),     // 'index:step' -> canvas of the slide picture (cleared when the deck changes)
+    cssText: null,         // the page's CSS for the slide pictures, made once
+
+    /** A new driver state for an opened device. */
+    attach(entry) {
+      entry.model = streamDeckModel(entry.device.productId);
+      entry.page = 0;
+      entry.manualPageAt = 0;
+      entry.shown = [];       // the signature each key shows now
+      entry.queue = new Map();
+      entry.writing = false;
+      entry.pressed = [];
+      if (!entry.model || !entry.model.protocol) return;
+      this.brightness(entry, hidDevices.settings().deckBrightness);
+      this.refresh(entry, true);
+    },
+    keyCount(entry) { return entry.model ? entry.model.cols * entry.model.rows : 0; },
+    /** The fixed actions chosen in Settings, else the model's defaults. */
+    actions(entry) {
+      const saved = hidDevices.settings().deckKeys, count = this.keyCount(entry);
+      if (Array.isArray(saved)) return saved.slice(0, Math.max(0, count - 1));
+      return (STREAM_DECK_DEFAULT_KEYS[count] || STREAM_DECK_DEFAULT_KEYS[15]).slice();
+    },
+    layout(entry) {
+      const slides = streamDeckSlides(), keys = this.keyCount(entry);
+      const plan = streamDeckLayout(keys, this.actions(entry), slides.length, entry.page);
+      const following = Date.now() - entry.manualPageAt > 8000;   // (a page turned by hand stays for a while, then the page follows the talk again)
+      if (following) {
+        const page = streamDeckPageOf(slides.indexOf(state.currentIndex), plan.perPage);
+        if (page !== plan.page && page < plan.pages) return Object.assign(streamDeckLayout(keys, this.actions(entry), slides.length, entry.page = page), { slides });
+      }
+      entry.page = plan.page;
+      return Object.assign(plan, { slides });
+    },
+    async brightness(entry, percent) {
+      if (!entry.model || !entry.model.protocol) return;
+      const report = streamDeckBrightnessReport(entry.model, percent);
+      try { await entry.device.sendFeatureReport(report.id, report.data); } catch (error) { deviceLog.add(entry, 'error', 'brightness: ' + error.message); }
+    },
+    /** Works out what every key should show; queues the keys that changed (all of them when `all`). */
+    refresh(entry, all) {
+      if (!entry.model || !entry.model.protocol || !entry.device.opened) return;
+      const plan = this.layout(entry);
+      entry.plan = plan;
+      plan.keys.forEach((key, at) => {
+        const signature = this.signature(key, plan);
+        if (all || entry.shown[at] !== signature) entry.queue.set(at, { key, signature });
+      });
+      this.pump(entry);
+    },
+    /** The text of what a key shows: when it changes, the key is drawn again. */
+    signature(key, plan) {
+      if (key.type === 'slide') { const index = plan.slides[key.index]; return 'slide:' + index + ':' + (index === state.currentIndex); }
+      if (key.type === 'page') return 'page:' + key.dir + ':' + key.enabled + ':' + plan.page + '/' + plan.pages;
+      if (key.type === 'action') {
+        if (key.action === 'timer') return 'timer:' + this.timerText().text + this.timerText().over;
+        if (key.action === 'preview') { const next = this.nextCue(); return 'preview:' + next.index + ':' + next.step; }
+        if (key.action === 'blank') return 'blank:' + isBlank();
+        if (key.action === 'spotlight' || key.action === 'zoom') return key.action + ':' + !!pointerTools[key.action];
+        return 'action:' + key.action;
+      }
+      return 'empty';
+    },
+    /** The next click of this slide, else the next slide: { index, step }. */
+    nextCue() {
+      const index = state.currentIndex;
+      if (index >= 0 && state.step < stepsOf(scenes[index])) return { index, step: state.step + 1 };
+      return { index: nextSlideIndex(index), step: 0 };
+    },
+    /** The timer as the key shows it: the countdown of the time plan, else the time spent; over: red. */
+    timerText() {
+      if (timePlan.totalMs() > 0) return countdownText(plannedTimeLeftMs());
+      return { text: formatDuration(presenterTimer.elapsedMs()), over: false };
+    },
+    /** Writes the queued keys one after another. */
+    async pump(entry) {
+      if (entry.writing) return;
+      entry.writing = true;
+      try {
+        while (entry.queue.size && entry.device.opened) {
+          const [at, job] = entry.queue.entries().next().value;
+          entry.queue.delete(at);
+          const canvas = await this.draw(job.key, entry);
+          const bytes = await this.encode(canvas, entry.model);
+          for (const report of streamDeckImageReports(entry.model, at, bytes)) await entry.device.sendReport(0x02, report);
+          entry.shown[at] = job.signature;
+          await new Promise(done => setTimeout(done, this.THROTTLE_MS));
+        }
+      } catch (error) {
+        deviceLog.add(entry, 'error', 'key picture: ' + (error && error.message || error));
+      } finally { entry.writing = false; }
+    },
+    /** The picture of one key on a square canvas of the model's size. */
+    async draw(key, entry) {
+      const size = entry.model.size, canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, size, size);
+      const label = (text, color, y, scale) => {
+        g.fillStyle = color;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = '600 ' + Math.round(size * (scale || 0.2)) + 'px system-ui, sans-serif';
+        g.fillText(text, size / 2, y === undefined ? size / 2 : y, size - 6);
+      };
+      const picture = async (index, step, ring) => {
+        const thumb = await this.thumb(index, step);
+        const height = Math.round(size * 9 / 16), top = Math.round((size - height) / 2);
+        if (thumb) g.drawImage(thumb, 0, top, size, height);
+        else { g.fillStyle = '#333'; g.fillRect(0, top, size, height); }
+        if (ring) { g.strokeStyle = '#ffb000'; g.lineWidth = Math.max(3, size / 20); g.strokeRect(1, 1, size - 2, size - 2); }
+      };
+      if (key.type === 'slide') {
+        const index = entry.plan.slides[key.index];
+        await picture(index, undefined, index === state.currentIndex);
+        label(String(key.index + 1), '#fff', size * 0.12, 0.16);
+        label((scenes[index] ? titleOf(scenes[index]) : '').slice(0, 14), '#ccc', size * 0.9, 0.12);
+      } else if (key.type === 'page') {
+        label(key.dir < 0 ? '◀' : '▶', key.enabled ? '#fff' : '#555', size * 0.42, 0.34);
+        label((entry.plan.page + 1) + '/' + entry.plan.pages, '#aaa', size * 0.82, 0.16);
+      } else if (key.type === 'action') {
+        const action = key.action;
+        if (action === 'timer') {
+          const time = this.timerText();
+          label(time.text, time.over ? '#ff4d4d' : '#fff', size / 2, 0.26);
+          label(ui('devices.action.timer'), '#aaa', size * 0.85, 0.13);
+        } else if (action === 'preview') {
+          const next = this.nextCue();
+          if (next.index >= 0) await picture(next.index, next.step || undefined, false);
+          label(ui('devices.action.preview'), '#fff', size * 0.12, 0.13);
+        } else {
+          const on = (action === 'blank' && isBlank()) || ((action === 'spotlight' || action === 'zoom') && pointerTools[action]);
+          if (on) { g.fillStyle = '#7a4d00'; g.fillRect(0, 0, size, size); }
+          const symbols = { next: '▶', back: '◀', blank: '■', spotlight: '◉', zoom: '⊕', pointer: '•' };
+          label(symbols[action] || '', '#fff', size * 0.4, 0.34);
+          label(ui('devices.action.' + action), '#ddd', size * 0.82, 0.14);
+        }
+      }
+      return canvas;
+    },
+    /** The bytes the model wants: the picture turned, as JPEG or BMP. */
+    async encode(canvas, model) {
+      const size = model.size, g = canvas.getContext('2d');
+      const turned = streamDeckTransform(g.getImageData(0, 0, size, size).data, size, model.rotate, model.flipH, model.flipV);
+      if (model.format === 'bmp') return streamDeckBmp(turned, size, size);
+      g.putImageData(new ImageData(turned, size, size), 0, 0);
+      const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.9));
+      return new Uint8Array(await blob.arrayBuffer());
+    },
+    /** A small picture (192 x 108) of slide `index` at click `step` (none: the end), from its still copy; null while it cannot be drawn. */
+    async thumb(index, step) {
+      if (index < 0 || !scenes[index]) return null;
+      const id = index + ':' + (step || '');
+      if (this.thumbs.has(id)) return this.thumbs.get(id);
+      let canvas = null;
+      const host = offscreenBox();
+      try {
+        const box = stillDeckBox(scenes[index].dataset.name);
+        const area = document.createElement('div');
+        area.className = 'stage no-transitions still-slide';
+        area.style.cssText = 'left:0;top:0;transform:none;';
+        area.appendChild(makeStillCopy(index, step));
+        box.appendChild(area);
+        host.appendChild(box);
+        box.querySelectorAll('video').forEach(video => { const still = document.createElement('div'); still.className = video.className; still.style.background = '#000'; video.replaceWith(still); });
+        box.querySelectorAll('audio, canvas, script').forEach(item => item.remove());
+        const markup = new XMLSerializer().serializeToString(box).replace('<div ', '<div id="deck" ');
+        const rootAttributes = Array.from(root.attributes).filter(attribute => /^data-/.test(attribute.name)).map(attribute => ' ' + attribute.name + '="' + escapeHtml(attribute.value) + '"').join('');
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="108" viewBox="0 0 1600 900"><foreignObject x="0" y="0" width="1600" height="900">' +
+          '<div xmlns="http://www.w3.org/1999/xhtml" class="picture-root"' + rootAttributes + ' style="' + escapeHtml(root.getAttribute('style') || '') + '"><style><![CDATA[' + this.pageCss() + ']]></style>' +
+          '<div class="picture-body">' + markup + '</div></div></foreignObject></svg>';
+        const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        canvas = document.createElement('canvas');
+        canvas.width = 192;
+        canvas.height = 108;
+        canvas.getContext('2d').drawImage(image, 0, 0, 192, 108);
+      } catch (error) {
+        canvas = null;
+      } finally { host.remove(); }
+      this.thumbs.set(id, canvas);
+      return canvas;
+    },
+    /** The page's CSS for a picture (html and :root moved to .picture-root, body to .picture-body; no fonts, no animations). */
+    pageCss() {
+      if (this.cssText !== null) return this.cssText;
+      const moved = selector => selector.replace(/:root\b/g, '.picture-root').replace(/(^|[\s,>+~(])html(?![\w-])/g, '$1.picture-root').replace(/(^|[\s,>+~(])body(?![\w-])/g, '$1.picture-body');
+      const text = rule => {
+        if (rule.type === CSSRule.STYLE_RULE) { const selector = moved(rule.selectorText); return selector === rule.selectorText ? rule.cssText : selector + rule.cssText.slice(rule.selectorText.length); }
+        if (rule.type === CSSRule.FONT_FACE_RULE || rule.type === CSSRule.KEYFRAMES_RULE || rule.type === CSSRule.PAGE_RULE || rule.type === CSSRule.IMPORT_RULE) return '';
+        if (rule.cssRules && rule.cssText.indexOf('{') > 0) return rule.cssText.slice(0, rule.cssText.indexOf('{')) + '{' + Array.from(rule.cssRules).map(text).join('\n') + '}';
+        return rule.cssText;
+      };
+      const parts = [];
+      Array.from(document.styleSheets).forEach(sheet => {
+        if (sheet.ownerNode && sheet.ownerNode.id === 'deckFonts') return;
+        try { Array.from(sheet.cssRules).forEach(rule => parts.push(text(rule))); } catch (e) { /* a sheet the page cannot read */ }
+      });
+      this.cssText = (parts.join('\n') + '\n.picture-root, .picture-body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }').split(']]>').join(']]]]><![CDATA[>');
+      return this.cssText;
+    },
+    /** An input report: the keys pressed now; a key that went down runs its action. */
+    onReport(entry, event) {
+      if (event.reportId !== 0x01 || !entry.model || !entry.model.protocol) return;
+      const states = streamDeckKeyStates(entry.model, new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength));
+      if (!states) return;
+      states.forEach((down, at) => {
+        if (down && !entry.pressed[at]) this.press(entry, at);
+      });
+      entry.pressed = states;
+      hidDevices.showPressed(entry, states.map((down, at) => down ? at : -1).filter(at => at >= 0));
+    },
+    /** A key went down. */
+    press(entry, at) {
+      const key = entry.plan && entry.plan.keys[at];
+      hidDevices.pressed(entry, ui('devices.key', { number: at + 1 }));
+      if (!key || !hidDevices.mayAct()) return;
+      if (key.type === 'page') {
+        if (!key.enabled) return;
+        entry.page += key.dir;
+        entry.manualPageAt = Date.now();
+        this.refresh(entry);
+      } else if (key.type === 'slide') {
+        const index = entry.plan.slides[key.index];
+        if (index !== undefined) { goToSlide(index); updatePresenterView(); }
+      } else if (key.type === 'action') hidDevices.run(key.action);
+    },
+    /** The slides or a click changed (or a second went by): keys that show something else are drawn again. */
+    update(entry, slidesChanged) {
+      if (slidesChanged) this.thumbs.clear();
+      this.refresh(entry);
+    },
+    /** Clears the keys when the device is let go. */
+    async blank(entry) {
+      if (!entry.model || entry.model.protocol !== 2 || !entry.device.opened) return;
+      try { await entry.device.sendFeatureReport(0x03, new Uint8Array(31).fill(0).map((value, at) => (at === 0 ? 0x02 : 0))); } catch (error) { /* already gone */ }
+    },
+  };
+  /* ---- Logitech Spotlight (WebHID, section 12e) ----
+     Without any Logitech software. WebHID may not open the keyboard and mouse parts of a device (the browser blocks them), so Next
+     and Back keep working as plain keys with no set-up. The vendor part (usage page 0xFF00 on a USB receiver, 0xFF43 over Bluetooth)
+     speaks HID++ 2.0: long reports 0x11 (20 bytes) [device, feature index, function << 4 | software id, parameters]. Here the page
+     finds the features (root 0x0000 getFeature), lists them for Device diagnostics, and when the person wants gestures it diverts
+     Next (CID 0xDA) and Back (CID 0xDC) with raw motion (ReprogramControlsV4 0x1B04, setCidReporting, flags 0x33): the buttons then
+     send HID++ events instead of keys (event 0: the buttons held now; event 1: dx, dy as signed 16-bit numbers) and this page does
+     their work: a tap is Next or Back, a hold shows the highlight, magnifier or laser dot that follows the device's motion, a double
+     press can be the black screen. Vibration: PresenterControl 0x1A00, function 1, [length, 0xE8, intensity] (from captures of the
+     vendor app on the original Spotlight). Product ids: original Spotlight receiver 0xC53E, Bluetooth 0xB503; Spotlight 2 comes with
+     a Logi Bolt receiver (0xC548); its Bluetooth id is found by its HID++ name. None of this was tried on a real device. */
+  const HIDPP = { SHORT: 0x10, LONG: 0x11, SW_ID: 0x0a, ROOT: 0x0000, FEATURE_SET: 0x0001, FIRMWARE: 0x0003, NAME: 0x0005, BATTERY: 0x1000, UNIFIED_BATTERY: 0x1004,
+    HAPTIC: 0x19b0, PRESENTER: 0x1a00, SENSOR_3D: 0x1a01, REPROG: 0x1b04, WIRELESS_STATUS: 0x1d4b, CID_NEXT: 0x00da, CID_BACK: 0x00dc,
+  };
+  const LOGITECH_PRODUCTS = { 0xc53e: 'Spotlight receiver', 0xb503: 'Spotlight (Bluetooth)', 0xc548: 'Logi Bolt receiver', 0xc52b: 'Unifying receiver' };
+
+  /** A long HID++ request without its report id (19 bytes). */
+  function hidppRequest(device, featureIndex, fn, params) {
+    const data = new Uint8Array(19);
+    data.set([device & 255, featureIndex & 255, ((fn & 15) << 4) | HIDPP.SW_ID]);
+    (params || []).slice(0, 16).forEach((value, at) => { data[3 + at] = value & 255; });
+    return data;
+  }
+
+  /** An input report as HID++: { device, feature, fn, sw, params, error } (error: the HID++ 2.0 error code of a request; feature 0x8F/0xFF), or null for another report. */
+  function hidppParse(reportId, data) {
+    if ((reportId !== HIDPP.SHORT && reportId !== HIDPP.LONG) || data.length < 3) return null;
+    const bytes = Array.from(data);
+    const message = { long: reportId === HIDPP.LONG, device: bytes[0], feature: bytes[1], fn: bytes[2] >> 4, sw: bytes[2] & 15, params: bytes.slice(3), error: 0 };
+    if (bytes[1] === 0xff || bytes[1] === 0x8f) { message.error = bytes[4] || -1; message.feature = bytes[2]; message.fn = bytes[3] >> 4; message.sw = bytes[3] & 15; }
+    return message;
+  }
+
+  /** The control ids held now, from a diverted-buttons event (up to four, two bytes each; 0 ends the list). */
+  function hidppHeldButtons(params) {
+    const held = [];
+    for (let at = 0; at + 1 < Math.min(params.length, 8); at += 2) { const cid = (params[at] << 8) | params[at + 1]; if (cid) held.push(cid); }
+    return held;
+  }
+
+  /** The motion of a raw-XY event: { dx, dy } as signed 16-bit numbers. */
+  function hidppRawXY(params) {
+    const signed = (high, low) => { const value = ((high & 255) << 8) | (low & 255); return value >= 0x8000 ? value - 0x10000 : value; };
+    return { dx: signed(params[0], params[1]), dy: signed(params[2], params[3]) };
+  }
+
+  /** A firmware entity (FirmwareVersion function 1) as text: "RQR12.07_B0021". */
+  function hidppFirmwareText(params) {
+    const prefix = String.fromCharCode(...params.slice(1, 4)).replace(/[^\x20-\x7e]/g, '');
+    const hex = value => (value & 255).toString(16).padStart(2, '0').toUpperCase();
+    return prefix + hex(params[4]) + '.' + hex(params[5]) + '_B' + hex(params[6]) + hex(params[7]);
+  }
+
+  /** The gesture decoder of two buttons: press / release / tick give the gestures as they happen.
+      options: { holdMs, doubleMs, hold: { next, back } (true: a hold has an action), double: { next, back } }.
+      Gestures: { type: 'tap' | 'double' | 'holdStart' | 'holdEnd', button }. A tap waits for a possible second press only when that
+      button's double press has an action; a long press without a hold action is still a tap. */
+  function makeGestureDecoder(options) {
+    const buttons = {};
+    const of = button => buttons[button] || (buttons[button] = { down: false, at: 0, holding: false, waitingSince: -1, doubled: false });
+    return {
+      press(button, now) {
+        const b = of(button), out = [];
+        if (b.down) return out;
+        b.down = true;
+        b.at = now;
+        b.holding = false;
+        b.doubled = false;
+        if (b.waitingSince >= 0 && now - b.waitingSince <= options.doubleMs) { b.waitingSince = -1; b.doubled = true; out.push({ type: 'double', button }); }
+        return out;
+      },
+      release(button, now) {
+        const b = of(button), out = [];
+        if (!b.down) return out;
+        b.down = false;
+        if (b.holding) { b.holding = false; out.push({ type: 'holdEnd', button }); return out; }
+        if (b.doubled) { b.doubled = false; return out; }
+        if (options.double[button]) b.waitingSince = now;
+        else out.push({ type: 'tap', button });
+        return out;
+      },
+      tick(now) {
+        const out = [];
+        Object.keys(buttons).forEach(button => {
+          const b = buttons[button];
+          if (b.down && !b.holding && !b.doubled && options.hold[button] && now - b.at >= options.holdMs) { b.holding = true; b.waitingSince = -1; out.push({ type: 'holdStart', button }); }
+          if (!b.down && b.waitingSince >= 0 && now - b.waitingSince > options.doubleMs) { b.waitingSince = -1; out.push({ type: 'tap', button }); }
+        });
+        return out;
+      },
+    };
+  }
+
+  /** The vibrations due between two looks at the clock (`before` and `now`, each { leftMs, slideOverMs, chapter, running }).
+      options: { minutes: [5, 1], timeUp, overEveryMinute, slideOver, chapter }. Returns at most one reason: the most urgent. */
+  function hapticDue(before, now, options) {
+    if (!before || !now || !now.running) return null;
+    const crossed = mark => before.leftMs > mark && now.leftMs <= mark;
+    const due = [];
+    if (Number.isFinite(now.leftMs) && Number.isFinite(before.leftMs)) {
+      if (options.timeUp && crossed(0)) due.push({ reason: 'timeUp', pattern: 'long' });
+      (options.minutes || []).forEach(minutes => { if (minutes > 0 && crossed(minutes * 60000)) due.push({ reason: 'left', minutes, pattern: 'double' }); });
+      if (options.overEveryMinute && now.leftMs <= -60000 && Math.floor(-now.leftMs / 60000) > Math.floor(Math.max(0, -before.leftMs) / 60000)) due.push({ reason: 'over', minutes: Math.floor(-now.leftMs / 60000), pattern: 'long' });
+    }
+    if (options.slideOver && before.slideOverMs <= 0 && now.slideOverMs > 0 && before.slide === now.slide) due.push({ reason: 'slide', pattern: 'short' });
+    if (options.chapter && before.chapter !== undefined && now.chapter !== before.chapter) due.push({ reason: 'chapter', pattern: 'short' });
+    return due[0] || null;
+  }
+
+  /* ---- The laser dot: a red dot on the slide at the pointer place (both windows; message 'laser') ---- */
+  const devicePointer = {
+    on: false,
+    /** Shows or hides the dot here and in the other window. */
+    set(on) {
+      this.on = !!on;
+      this.render();
+      sendToPeer('laser', { on: this.on });
+    },
+    /** The state from the other window. */
+    apply(payload) { this.on = !!(payload && payload.on); this.render(); },
+    render() {
+      let dot = stage.querySelector(':scope > .device-laser');
+      if (this.on && !dot) { dot = document.createElement('div'); dot.className = 'device-laser'; dot.setAttribute('aria-hidden', 'true'); stage.appendChild(dot); }
+      stage.classList.toggle('is-device-laser', this.on);
+    },
+  };
+
+  /* ---- The driver of one Logitech device ---- */
+  const spotlightRemote = {
+    MOTION_GAIN: 1.6,   // stage pixels per motion unit
+
+    /** A new driver state for an opened device; then the HID++ discovery. */
+    attach(entry) {
+      entry.hidpp = { index: -1, features: {}, featureList: [], name: '', firmware: [], cids: [], diverted: false, pending: new Map(), hold: null };
+      entry.gestures = makeGestureDecoder(this.decoderOptions());
+      entry.held = [];
+      entry.timer = setInterval(() => this.tick(entry), 50);
+      this.discover(entry).catch(error => deviceLog.add(entry, 'error', 'discovery: ' + (error && error.message || error)));
+    },
+    detach(entry) {
+      clearInterval(entry.timer);
+      this.endHold(entry);
+      if (entry.hidpp && entry.hidpp.diverted) this.divert(entry, false).catch(() => {});
+    },
+    decoderOptions() {
+      const s = hidDevices.settings();
+      const has = value => !!value && value !== 'none';
+      return { holdMs: 450, doubleMs: 320, hold: { next: has(s.nextHold), back: has(s.backHold) }, double: { next: has(s.nextDouble), back: has(s.backDouble) } };
+    },
+    /** One request and its answer (null after 400 ms or on an error answer, which is logged). */
+    request(entry, device, feature, fn, params) {
+      const data = hidppRequest(device, feature, fn, params);
+      const key = device + ':' + feature + ':' + fn;
+      deviceLog.add(entry, 'out', '11 ' + deviceLog.hex(data));
+      return new Promise(resolve => {
+        const timer = setTimeout(() => { entry.hidpp.pending.delete(key); resolve(null); }, 400);
+        entry.hidpp.pending.set(key, message => { clearTimeout(timer); entry.hidpp.pending.delete(key); resolve(message.error ? null : message); });
+        entry.device.sendReport(HIDPP.LONG, data).catch(error => { clearTimeout(timer); entry.hidpp.pending.delete(key); deviceLog.add(entry, 'error', error.message); resolve(null); });
+      });
+    },
+    /** The index of a feature (root getFeature), or 0 when the device has none. */
+    async featureIndex(entry, device, id) {
+      const answer = await this.request(entry, device, 0, 0, [id >> 8, id & 255]);
+      return answer ? answer.params[0] : -1;
+    },
+    /** Finds the device (its place behind a receiver), its name, firmware, features and buttons; then diverts the buttons when wanted. */
+    async discover(entry) {
+      const h = entry.hidpp, product = entry.device.productId;
+      const receiver = /receiver/i.test(LOGITECH_PRODUCTS[product] || entry.device.productName || '');
+      const places = receiver ? [1, 2, 3, 4, 5, 6, 0xff] : [0xff, 1];
+      for (const place of places) {
+        const index = await this.featureIndex(entry, place, HIDPP.FEATURE_SET);
+        if (index > 0) { h.index = place; break; }
+      }
+      if (h.index < 0) { entry.status = ui('devices.hidppNone'); deviceLog.add(entry, 'info', 'no HID++ 2.0 answer (the remote may be asleep: press a button, then Reconnect)'); hidDevices.render(); return; }
+      deviceLog.add(entry, 'info', 'HID++ device index 0x' + h.index.toString(16));
+      const setIndex = await this.featureIndex(entry, h.index, HIDPP.FEATURE_SET);
+      const count = await this.request(entry, h.index, setIndex, 0, []);
+      for (let at = 1; count && at <= count.params[0]; at++) {
+        const item = await this.request(entry, h.index, setIndex, 1, [at]);
+        if (item) { const id = (item.params[0] << 8) | item.params[1]; h.features[id] = at; h.featureList.push('0x' + id.toString(16).padStart(4, '0') + '@' + at); }
+      }
+      if (!h.featureList.length) {   // (no list: ask for the features this page uses one by one)
+        for (const id of [HIDPP.FIRMWARE, HIDPP.NAME, HIDPP.HAPTIC, HIDPP.PRESENTER, HIDPP.SENSOR_3D, HIDPP.REPROG]) {
+          const at = await this.featureIndex(entry, h.index, id);
+          if (at > 0) { h.features[id] = at; h.featureList.push('0x' + id.toString(16).padStart(4, '0') + '@' + at); }
+        }
+      }
+      deviceLog.add(entry, 'info', 'features: ' + (h.featureList.join(' ') || 'none listed'));
+      if (h.features[HIDPP.NAME]) {
+        const length = await this.request(entry, h.index, h.features[HIDPP.NAME], 0, []);
+        let name = '';
+        for (let at = 0; length && at < length.params[0]; at += 16) {
+          const part = await this.request(entry, h.index, h.features[HIDPP.NAME], 1, [at]);
+          if (!part) break;
+          name += String.fromCharCode(...part.params.slice(0, Math.min(16, length.params[0] - at)));
+        }
+        h.name = name.replace(/\0/g, '').trim();
+        deviceLog.add(entry, 'info', 'name: ' + h.name);
+      }
+      if (h.features[HIDPP.FIRMWARE]) {
+        const entities = await this.request(entry, h.index, h.features[HIDPP.FIRMWARE], 0, []);
+        for (let at = 0; entities && at < entities.params[0]; at++) {
+          const info = await this.request(entry, h.index, h.features[HIDPP.FIRMWARE], 1, [at]);
+          if (info) h.firmware.push(hidppFirmwareText(info.params));
+        }
+        deviceLog.add(entry, 'info', 'firmware: ' + (h.firmware.join(', ') || '?'));
+      }
+      if (h.features[HIDPP.REPROG]) {
+        const controls = await this.request(entry, h.index, h.features[HIDPP.REPROG], 0, []);
+        for (let at = 0; controls && at < controls.params[0]; at++) {
+          const info = await this.request(entry, h.index, h.features[HIDPP.REPROG], 1, [at]);
+          if (!info) continue;
+          const p = info.params, control = { cid: (p[0] << 8) | p[1], task: (p[2] << 8) | p[3], divertable: !!(p[4] & 0x20), rawXY: !!(p[8] & 0x01) };
+          h.cids.push(control);
+          deviceLog.add(entry, 'info', 'control 0x' + control.cid.toString(16) + ' task 0x' + control.task.toString(16) + (control.divertable ? ' divertable' : '') + (control.rawXY ? ' rawXY' : ''));
+        }
+      }
+      entry.name = h.name || entry.name;
+      entry.status = ui('devices.ready');
+      if (hidDevices.settings().gestures !== false) await this.divert(entry, true);
+      hidDevices.render();
+    },
+    /** True when the device can vibrate (PresenterControl). */
+    canVibrate(entry) { return !!(entry.hidpp && entry.hidpp.features[HIDPP.PRESENTER]); },
+    /** Next and Back send HID++ events (with motion) instead of keys; false gives them back as keys. */
+    async divert(entry, on) {
+      const h = entry.hidpp, feature = h.features[HIDPP.REPROG];
+      if (!feature || h.index < 0) return;
+      for (const cid of [HIDPP.CID_NEXT, HIDPP.CID_BACK]) {
+        const control = h.cids.find(item => item.cid === cid);
+        if (h.cids.length && (!control || !control.divertable)) { deviceLog.add(entry, 'info', 'control 0x' + cid.toString(16) + ' cannot be diverted'); continue; }
+        const flags = on ? ((control && !control.rawXY) ? 0x03 : 0x33) : 0x02;
+        await this.request(entry, h.index, feature, 3, [cid >> 8, cid & 255, flags, 0, 0]);
+      }
+      h.diverted = on;
+      deviceLog.add(entry, 'info', on ? 'Next and Back diverted (gestures on)' : 'Next and Back are keys again');
+    },
+    /** Vibrates: 'short', 'long' or 'double'. */
+    async vibrate(entry, pattern) {
+      const feature = entry.hidpp && entry.hidpp.features[HIDPP.PRESENTER];
+      if (!feature) return false;
+      const buzz = length => this.request(entry, entry.hidpp.index, feature, 1, [length, 0xe8, 0x80]);
+      if (pattern === 'double') { await buzz(2); await new Promise(done => setTimeout(done, 380)); await buzz(2); }
+      else await buzz(pattern === 'long' ? 8 : 2);
+      return true;
+    },
+    /** An input report: answers to requests, button events, motion; a receiver's "device connected" makes the set-up run again (the remote wakes up with its buttons as keys). */
+    onReport(entry, event) {
+      const data = new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength);
+      const message = hidppParse(event.reportId, data);
+      if (!message) return;
+      const h = entry.hidpp;
+      if (event.reportId === HIDPP.SHORT && data[1] === 0x41) {   // (HID++ 1.0 device connection: a wake-up)
+        if (!(data[3] & 0x40) && h.diverted) setTimeout(() => this.divert(entry, true), 600);
+        return;
+      }
+      const waiting = h.pending.get(message.device + ':' + message.feature + ':' + message.fn);
+      if (message.sw === HIDPP.SW_ID && waiting) { waiting(message); return; }
+      if (message.feature !== h.features[HIDPP.REPROG] || message.sw !== 0) return;
+      if (message.fn === 0) this.buttons(entry, hidppHeldButtons(message.params));
+      else if (message.fn === 1) this.motion(entry, hidppRawXY(message.params));
+    },
+    /** The buttons held now: presses and releases for the gesture decoder. */
+    buttons(entry, cids) {
+      const now = performance.now(), held = cids.map(cid => (cid === HIDPP.CID_NEXT ? 'next' : cid === HIDPP.CID_BACK ? 'back' : 'other'));
+      held.filter(button => !entry.held.includes(button)).forEach(button => { this.gestures(entry, entry.gestures.press(button, now)); hidDevices.pressed(entry, button === 'other' ? 'HID++' : ui('devices.action.' + button)); });
+      entry.held.filter(button => !held.includes(button)).forEach(button => this.gestures(entry, entry.gestures.release(button, now)));
+      entry.held = held;
+      hidDevices.showPressed(entry, held);
+    },
+    tick(entry) { this.gestures(entry, entry.gestures.tick(performance.now())); },
+    /** Runs the actions of decoded gestures. */
+    gestures(entry, list) {
+      const s = hidDevices.settings();
+      list.forEach(gesture => {
+        deviceLog.add(entry, 'info', 'gesture ' + gesture.type + ' ' + gesture.button);
+        const name = gesture.button === 'next' ? 'next' : 'back';
+        if (gesture.type === 'tap') hidDevices.run(name);
+        else if (gesture.type === 'double') hidDevices.run(name === 'next' ? s.nextDouble : s.backDouble);
+        else if (gesture.type === 'holdStart') this.startHold(entry, name === 'next' ? s.nextHold : s.backHold);
+        else if (gesture.type === 'holdEnd') this.endHold(entry);
+      });
+    },
+    /** A hold shows the highlight ('spotlight'), the magnifier ('zoom') or the laser dot ('pointer') until it ends; another action just runs. */
+    startHold(entry, action) {
+      if (!hidDevices.mayAct()) return;
+      if (!['spotlight', 'zoom', 'pointer'].includes(action)) { hidDevices.run(action); return; }
+      entry.hidpp.hold = action;
+      if (action === 'pointer') devicePointer.set(true);
+      else if (!pointerTools[action]) hidDevices.run(action);
+    },
+    endHold(entry) {
+      const action = entry.hidpp && entry.hidpp.hold;
+      if (!action) return;
+      entry.hidpp.hold = null;
+      if (action === 'pointer') devicePointer.set(false);
+      else if (pointerTools[action]) hidDevices.run(action);
+    },
+    /** Motion while a button is held: the highlight, magnifier or dot follows it (in both windows). */
+    motion(entry, move) {
+      hidDevices.showMotion(entry, move);
+      if (!entry.hidpp.hold) return;
+      pointerTools.x = Math.min(CONFIG.stage.width, Math.max(0, pointerTools.x + move.dx * this.MOTION_GAIN));
+      pointerTools.y = Math.min(CONFIG.stage.height, Math.max(0, pointerTools.y + move.dy * this.MOTION_GAIN));
+      pointerTools.changed();
+    },
+  };
+
+  /* ---- Timed vibrations: the presenter timer and the time plan, looked at every second in the presenting window ---- */
+  const hapticSchedule = {
+    last: null,
+    /** The clock as hapticDue reads it. */
+    look() {
+      const planned = timePlan.totalMs() > 0, index = state.currentIndex;
+      const slideMs = index >= 0 ? presenterTimer.elapsedMs() - paceTracker.enteredAtMs : 0;
+      const slidePlan = index >= 0 && planned ? timePlan.durationMs(index) : 0;
+      return { running: presenterTimer.initialized && !presenterTimer.paused, leftMs: planned ? plannedTimeLeftMs() : NaN,
+        slide: index, slideOverMs: slidePlan > 0 ? slideMs - slidePlan : 0, chapter: index >= 0 && scenes[index] ? titleOf(scenes[index]) : '' };
+    },
+    /** Each second: a vibration when one is due, on every Spotlight that can vibrate. */
+    check(entries) {
+      const now = this.look(), s = hidDevices.settings().haptics || {};
+      const due = s.on === false ? null : hapticDue(this.last, now, { minutes: Array.isArray(s.minutes) ? s.minutes : [5, 1], timeUp: s.timeUp !== false, overEveryMinute: s.over !== false, slideOver: !!s.slideOver, chapter: !!s.chapter });
+      this.last = now;
+      if (!due) return;
+      entries.filter(entry => entry.kind === 'spotlight' && spotlightRemote.canVibrate(entry)).forEach(entry => {
+        deviceLog.add(entry, 'info', 'vibrate: ' + due.reason + (due.minutes ? ' ' + due.minutes : ''));
+        spotlightRemote.vibrate(entry, s.pattern || due.pattern);
+      });
+    },
+  };
+  /* ---- Devices: Stream Deck and Logitech Spotlight over WebHID (section 12e) ----
+     Only in the presenting window of Chrome or Edge on a computer. Connect asks the browser's permission per device
+     (navigator.hid.requestDevice); a device allowed before opens again by itself at start (getDevices) and when it is plugged in.
+     Without a device nothing changes. The choices (fixed keys, brightness, gestures, vibrations) are kept in this browser. */
+  const HID_FILTERS = [{ vendorId: 0x0fd9 }, { vendorId: 0x046d, usagePage: 0xff00 }, { vendorId: 0x046d, usagePage: 0xff43 }];
+  const DEVICE_ACTIONS = ['none', 'next', 'back', 'blank', 'timer', 'spotlight', 'zoom', 'pointer', 'preview'];
+
+  /* ---- Device diagnostics: a log of raw reports and what discovery found (memory only, Copy in Settings › Devices) ---- */
+  const deviceLog = {
+    lines: [],
+    MAX: 600,
+    /** Bytes as hex: "11 ff 00 0a". */
+    hex(data) { return Array.from(data, value => value.toString(16).padStart(2, '0')).join(' '); },
+    /** One line: time, device, kind (in, out, info, error), text. */
+    add(entry, kind, text) {
+      const time = new Date().toISOString().slice(11, 23);
+      this.lines.push(time + ' ' + (entry ? (entry.name || 'device') : '-') + ' ' + kind + ' ' + text);
+      if (this.lines.length > this.MAX) this.lines.splice(0, this.lines.length - this.MAX);
+      if (hidDevices.diagnosticsOpen) hidDevices.renderLog();
+    },
+    text() { return this.lines.join('\n'); },
+  };
+
+  const hidDevices = {
+    STORE: 'html-presentation.devices',
+    entries: [],          // { device, kind: 'streamdeck' | 'spotlight', name, status, ... }
+    started: false,
+    diagnosticsOpen: false,
+    lastPress: null,      // the Tech check waits for one: a function
+    tickTimer: null,
+
+    /** True where devices may be used: WebHID, the presenting window (not the audience or an extra window, not a preview). */
+    supported() { return !!navigator.hid && !sync.isAudience && !sync.view && !deck.hasAttribute('data-preview-copy'); },
+    settings() { return Object.assign({ deckBrightness: 70, gestures: true, nextHold: 'spotlight', backHold: 'zoom', nextDouble: 'none', backDouble: 'blank', haptics: {} }, storage.read(this.STORE) || {}); },
+    save(changes) { storage.write(this.STORE, Object.assign(this.settings(), changes)); },
+
+    /** At start-up: the panel's buttons, the devices allowed before, plug in and out. */
+    start() {
+      const section = byId('devicesSection');
+      if (!section) return;
+      section.querySelector('.devices-unsupported').hidden = !!navigator.hid;
+      byId('btnDeviceConnect').disabled = !this.supported();
+      byId('btnDeviceConnect').addEventListener('click', () => this.connect());
+      byId('btnDeviceDiagnostics').addEventListener('click', () => this.toggleDiagnostics());
+      byId('btnDeviceLogCopy').addEventListener('click', () => this.copyLog());
+      byId('btnDeviceLogClear').addEventListener('click', () => { deviceLog.lines = []; this.renderLog(); });
+      byId('deviceList').addEventListener('change', event => this.onChange(event));
+      byId('deviceList').addEventListener('click', event => this.onClick(event));
+      techCheck.STEPS.push('devices');
+      techCheck.devicesStep = () => this.techStep();
+      if (!this.supported()) { this.render(); return; }
+      this.started = true;
+      navigator.hid.addEventListener('connect', event => this.open(event.device));
+      navigator.hid.addEventListener('disconnect', event => this.drop(event.device, true));
+      window.addEventListener('pagehide', () => this.entries.forEach(entry => this.release(entry)));
+      navigator.hid.getDevices().then(devices => devices.forEach(device => this.open(device))).catch(() => {});
+      this.render();
+    },
+    /** Connect…: the browser's device window (one permission per device). */
+    async connect() {
+      try {
+        const devices = await navigator.hid.requestDevice({ filters: HID_FILTERS });
+        devices.forEach(device => this.open(device));
+      } catch (error) { deviceLog.add(null, 'error', 'requestDevice: ' + error.message); }
+    },
+    kindOf(device) { return device.vendorId === 0x0fd9 ? 'streamdeck' : device.vendorId === 0x046d ? 'spotlight' : ''; },
+    /** Opens a device and starts its driver (once per device). */
+    async open(device) {
+      const kind = this.kindOf(device);
+      if (!kind || this.entries.some(entry => entry.device === device)) return;
+      const entry = { device, kind, name: device.productName || (kind === 'streamdeck' ? 'Stream Deck' : 'Logitech'), status: ui('devices.opening'), lit: [] };
+      this.entries.push(entry);
+      deviceLog.add(entry, 'info', 'vendor 0x' + device.vendorId.toString(16) + ' product 0x' + device.productId.toString(16) + (LOGITECH_PRODUCTS[device.productId] ? ' (' + LOGITECH_PRODUCTS[device.productId] + ')' : '') +
+        ' collections ' + device.collections.map(collection => 'page 0x' + collection.usagePage.toString(16) + ' usage 0x' + collection.usage.toString(16) + ' in [' + (collection.inputReports || []).map(report => report.reportId).join(',') + '] out [' + (collection.outputReports || []).map(report => report.reportId).join(',') + ']').join('; '));
+      this.render();
+      try {
+        if (!device.opened) await device.open();
+      } catch (error) {
+        entry.status = ui('devices.openFailed');
+        deviceLog.add(entry, 'error', 'open: ' + error.message + ' (is the vendor app running? close it)');
+        this.render();
+        return;
+      }
+      entry.onReport = event => {
+        if (this.diagnosticsOpen && !(entry.kind === 'streamdeck' && event.reportId === 1 && !Array.from(new Uint8Array(event.data.buffer)).some(Boolean))) deviceLog.add(entry, 'in', event.reportId.toString(16).padStart(2, '0') + ' ' + deviceLog.hex(new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength)));
+        try { (entry.kind === 'streamdeck' ? streamDeck : spotlightRemote).onReport(entry, event); } catch (error) { deviceLog.add(entry, 'error', String(error && error.message || error)); }
+      };
+      device.addEventListener('inputreport', entry.onReport);
+      if (entry.kind === 'streamdeck') {
+        streamDeck.attach(entry);
+        entry.status = entry.model && entry.model.protocol ? ui('devices.ready') : ui('devices.modelUnknown');
+        if (entry.model) entry.name = entry.model.name;
+      } else spotlightRemote.attach(entry);
+      this.startTick();
+      this.render();
+    },
+    /** Lets a device go (it keeps its permission unless forgotten). */
+    release(entry) {
+      if (entry.kind === 'spotlight') spotlightRemote.detach(entry);
+      else streamDeck.blank(entry);
+      if (entry.onReport) entry.device.removeEventListener('inputreport', entry.onReport);
+    },
+    drop(device, unplugged) {
+      const entry = this.entries.find(item => item.device === device);
+      if (!entry) return;
+      if (!unplugged) this.release(entry);
+      else if (entry.kind === 'spotlight') clearInterval(entry.timer);
+      this.entries = this.entries.filter(item => item !== entry);
+      deviceLog.add(entry, 'info', unplugged ? 'disconnected' : 'closed');
+      this.render();
+    },
+    /** Forget: the driver stops, the device closes and the browser forgets its permission. */
+    async forget(entry) {
+      this.release(entry);
+      this.drop(entry.device, false);
+      try { await entry.device.close(); } catch (error) { /* already closed */ }
+      try { if (entry.device.forget) await entry.device.forget(); } catch (error) { /* an older browser */ }
+    },
+    /** Once a second while a device is open: the Stream Deck's timer key, the vibrations. */
+    startTick() {
+      if (this.tickTimer) return;
+      this.tickTimer = setInterval(() => {
+        if (!this.entries.length) { clearInterval(this.tickTimer); this.tickTimer = null; return; }
+        this.update();
+        hapticSchedule.check(this.entries);
+      }, 1000);
+    },
+    /** The slide or click changed (updatePresenterView): the Stream Deck keys follow. */
+    update() {
+      if (!this.entries.length) return;
+      const slides = scenes.length + ':' + mainSlideCount;
+      const changed = this.slidesSeen !== undefined && this.slidesSeen !== slides;
+      this.slidesSeen = slides;
+      this.entries.filter(entry => entry.kind === 'streamdeck').forEach(entry => streamDeck.update(entry, changed));
+      if (changed && settingsPanel.isOpen()) this.render();
+    },
+
+    /** False while a device press must only light up its row (Settings open, the editor, the hold screen, the Tech check). */
+    mayAct() { return !settingsPanel.isOpen() && !editorIsOpen() && !audienceIsHeld() && !techCheck.isOpen(); },
+    /** Runs a device action the way its key does. */
+    run(action) {
+      if (!action || action === 'none' || !this.mayAct()) return;
+      if (action === 'next' || action === 'preview') { if (isBlank()) setBlank(false); else goNext(); }
+      else if (action === 'back') { if (isBlank()) setBlank(false); else goBack(); }
+      else if (action === 'blank') setBlank(!isBlank());
+      else if (action === 'spotlight') pointerTools.toggleSpotlight();
+      else if (action === 'zoom') { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }
+      else if (action === 'pointer') devicePointer.set(!devicePointer.on);
+      else if (action === 'timer') presenterTimer.togglePause();
+      updatePresenterView();
+    },
+    /** A press: the Tech check hears it; the row in Settings lights up. */
+    pressed(entry, what) {
+      if (this.lastPress) this.lastPress(entry.name + ': ' + what);
+    },
+    showPressed(entry, lit) {
+      entry.lit = lit;
+      const row = byId('deviceList').querySelector('[data-device="' + this.entries.indexOf(entry) + '"]');
+      if (!row) return;
+      row.querySelectorAll('[data-key]').forEach(key => key.classList.toggle('is-lit', lit.includes(isNaN(key.dataset.key) ? key.dataset.key : Number(key.dataset.key))));
+    },
+    showMotion(entry, move) {
+      const row = byId('deviceList').querySelector('[data-device="' + this.entries.indexOf(entry) + '"] .device-motion');
+      if (row) row.textContent = ui('devices.motion', { dx: move.dx, dy: move.dy });
+    },
+
+    /* ---- Settings › Devices ---- */
+    /** A select of device actions. */
+    selectHtml(name, value, extra) {
+      return '<select data-set="' + name + '"' + (extra || '') + '>' + DEVICE_ACTIONS.map(action => '<option value="' + action + '"' + (action === value ? ' selected' : '') + '>' + escapeHtml(ui('devices.action.' + action)) + '</option>').join('') + '</select>';
+    },
+    /** The list of devices with their choices. */
+    render() {
+      const list = byId('deviceList');
+      if (!list) return;
+      const s = this.settings();
+      list.innerHTML = this.entries.length ? this.entries.map((entry, at) => {
+        let html = '<div class="device-row" data-device="' + at + '"><div class="device-head"><b>' + escapeHtml(entry.name) + '</b><span>' + escapeHtml(entry.status || '') + '</span>' +
+          '<button type="button" data-do="forget">' + escapeHtml(ui('devices.forget')) + '</button></div>';
+        if (entry.kind === 'streamdeck' && entry.model && entry.model.protocol) {
+          const plan = entry.plan || { keys: [] };
+          html += '<div class="device-keys" style="--cols:' + entry.model.cols + '">' + plan.keys.map((key, k) => '<i data-key="' + k + '" title="' + escapeHtml(ui('devices.key', { number: k + 1 })) + '">' +
+            escapeHtml(key.type === 'slide' ? String(key.index + 1) : key.type === 'page' ? (key.dir < 0 ? '◀' : '▶') : key.type === 'action' ? ui('devices.action.' + key.action) : '') + '</i>').join('') + '</div>';
+          html += '<label class="device-field"><span>' + escapeHtml(ui('devices.brightness')) + '</span><input type="range" min="0" max="100" data-set="deckBrightness" value="' + s.deckBrightness + '"></label>';
+          const actions = streamDeck.actions(entry), slots = Math.min(streamDeck.keyCount(entry) - 1, 8);
+          html += '<div class="device-field"><span>' + escapeHtml(ui('devices.fixedKeys')) + '</span><div class="device-slots">' +
+            Array.from({ length: slots }, (unused, k) => this.selectHtml('deckKey', actions[k] || 'none', ' data-slot="' + k + '"')).join('') + '</div></div>';
+        } else if (entry.kind === 'spotlight') {
+          const h = entry.hidpp || {};
+          html += '<div class="device-keys is-buttons"><i data-key="next">' + escapeHtml(ui('devices.action.next')) + '</i><i data-key="back">' + escapeHtml(ui('devices.action.back')) + '</i><small class="device-motion"></small></div>';
+          html += '<label class="device-check"><input type="checkbox" data-set="gestures"' + (s.gestures !== false ? ' checked' : '') + '> ' + escapeHtml(ui('devices.gestures')) + '</label>';
+          html += '<div class="device-grid">' + [['nextHold', 'devices.nextHold'], ['backHold', 'devices.backHold'], ['nextDouble', 'devices.nextDouble'], ['backDouble', 'devices.backDouble']]
+            .map(([name, key]) => '<label class="device-field"><span>' + escapeHtml(ui(key)) + '</span>' + this.selectHtml(name, s[name]) + '</label>').join('') + '</div>';
+          html += this.hapticHtml(entry, s.haptics || {});
+          if (h.firmware && h.firmware.length) html += '<p class="settings-note">' + escapeHtml(ui('devices.firmware', { list: h.firmware.join(', ') })) + '</p>';
+        }
+        return html + '</div>';
+      }).join('') : '<p class="settings-note">' + escapeHtml(ui(this.supported() ? 'devices.none' : 'devices.notHere')) + '</p>';
+      this.entries.forEach(entry => this.showPressed(entry, entry.lit || []));
+    },
+    /** The vibration choices of a Spotlight (or one line why there are none). */
+    hapticHtml(entry, haptics) {
+      if (!entry.hidpp || entry.hidpp.index < 0) return '';
+      if (!spotlightRemote.canVibrate(entry)) return '<p class="settings-note">' + escapeHtml(ui(entry.hidpp.features[0x19b0] ? 'devices.hapticUnknown' : 'devices.hapticNone')) + '</p>';
+      const check = (name, on, key) => '<label class="device-check"><input type="checkbox" data-haptic="' + name + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(ui(key)) + '</label>';
+      const pattern = haptics.pattern || '';
+      return '<fieldset class="device-haptics"><legend>' + escapeHtml(ui('devices.hapticHeading')) + '</legend>' +
+        check('on', haptics.on !== false, 'devices.hapticOn') +
+        '<label class="device-field"><span>' + escapeHtml(ui('devices.hapticMinutes')) + '</span><input type="text" data-haptic="minutes" value="' + escapeHtml((Array.isArray(haptics.minutes) ? haptics.minutes : [5, 1]).join(', ')) + '"></label>' +
+        check('timeUp', haptics.timeUp !== false, 'devices.hapticTimeUp') + check('over', haptics.over !== false, 'devices.hapticOver') +
+        check('slideOver', !!haptics.slideOver, 'devices.hapticSlide') + check('chapter', !!haptics.chapter, 'devices.hapticChapter') +
+        '<label class="device-field"><span>' + escapeHtml(ui('devices.hapticPattern')) + '</span><select data-haptic="pattern">' +
+        [['', 'devices.patternAuto'], ['short', 'devices.patternShort'], ['long', 'devices.patternLong'], ['double', 'devices.patternDouble']].map(([value, key]) => '<option value="' + value + '"' + (value === pattern ? ' selected' : '') + '>' + escapeHtml(ui(key)) + '</option>').join('') + '</select></label>' +
+        '<button type="button" data-do="buzz">' + escapeHtml(ui('devices.hapticTest')) + '</button></fieldset>';
+    },
+    /** A choice changed in the list. */
+    onChange(event) {
+      const target = event.target, row = target.closest('[data-device]'), entry = row && this.entries[Number(row.dataset.device)];
+      if (!entry) return;
+      if (target.dataset.haptic) {
+        const haptics = Object.assign({}, this.settings().haptics);
+        const name = target.dataset.haptic;
+        haptics[name] = name === 'minutes' ? target.value.split(/[,; ]+/).map(Number).filter(value => value > 0 && value < 600) : name === 'pattern' ? target.value : target.checked;
+        this.save({ haptics });
+        return;
+      }
+      const name = target.dataset.set;
+      if (name === 'deckBrightness') { this.save({ deckBrightness: Number(target.value) }); this.entries.filter(item => item.kind === 'streamdeck').forEach(item => streamDeck.brightness(item, Number(target.value))); }
+      else if (name === 'deckKey') {
+        const keys = Array.from(row.querySelectorAll('select[data-set="deckKey"]'), select => select.value);
+        this.save({ deckKeys: keys });
+        streamDeck.refresh(entry, true);
+        this.render();
+      } else if (name === 'gestures') {
+        this.save({ gestures: target.checked });
+        spotlightRemote.divert(entry, target.checked);
+      } else if (name) {
+        this.save({ [name]: target.value });
+        this.entries.filter(item => item.kind === 'spotlight').forEach(item => { item.gestures = makeGestureDecoder(spotlightRemote.decoderOptions()); });
+      }
+    },
+    onClick(event) {
+      const button = event.target.closest('[data-do]'), row = button && button.closest('[data-device]'), entry = row && this.entries[Number(row.dataset.device)];
+      if (!entry) return;
+      if (button.dataset.do === 'forget') this.forget(entry);
+      else if (button.dataset.do === 'buzz') { const pattern = this.settings().haptics.pattern || 'double'; spotlightRemote.vibrate(entry, pattern); }
+    },
+    toggleDiagnostics() {
+      this.diagnosticsOpen = !this.diagnosticsOpen;
+      byId('deviceDiagnostics').hidden = !this.diagnosticsOpen;
+      byId('btnDeviceDiagnostics').setAttribute('aria-expanded', String(this.diagnosticsOpen));
+      if (this.diagnosticsOpen) {
+        deviceLog.add(null, 'info', 'WebHID ' + (navigator.hid ? 'available' : 'not available') + ', page ' + location.protocol + ', ' + navigator.userAgent);
+        this.entries.filter(entry => entry.hidpp).forEach(entry => deviceLog.add(entry, 'info', 'features ' + (entry.hidpp.featureList.join(' ') || '-') + ' firmware ' + (entry.hidpp.firmware.join(', ') || '-')));
+      }
+      this.renderLog();
+    },
+    renderLog() {
+      const box = byId('deviceLogText');
+      if (!box) return;
+      box.textContent = deviceLog.text() || ui('devices.logEmpty');
+      box.scrollTop = box.scrollHeight;
+    },
+    copyLog() {
+      const done = () => showToast(ui('devices.logCopied'));
+      try { navigator.clipboard.writeText(deviceLog.text()).then(done, () => showToast(ui('devices.logCopyFailed'))); } catch (error) { showToast(ui('devices.logCopyFailed')); }
+    },
+    /** More › Devices…: Settings at the Devices card. */
+    openPanel() {
+      settingsPanel.open();
+      const section = byId('devicesSection');
+      if (section) byId('settingsSections').scrollTo({ top: section.offsetTop - 8 });
+    },
+    /** The Tech check's step: a press on a connected device (skipped without one). */
+    async techStep() {
+      if (!navigator.hid) return { status: 'skip', detail: ui('devices.notSupported') };
+      if (!this.entries.length) return { status: 'skip', detail: ui('devices.techNone') };
+      const asked = techCheck.ask(ui('devices.techAsk', { list: this.entries.map(entry => entry.name).join(', ') }), [{ label: ui('tech.skip'), value: 'skip' }]);
+      const pressed = new Promise(resolve => { this.lastPress = resolve; setTimeout(() => resolve(null), CONFIG.techCheck.clickerWaitMs); });
+      const first = await Promise.race([asked, pressed]);
+      this.lastPress = null;
+      if (techCheck.asking) techCheck.asking.resolve('stop');
+      if (first === 'skip' || first === 'stop') return { status: 'skip', detail: '' };
+      if (!first) return { status: 'fail', detail: ui('devices.techNoPress') };
+      return { status: 'pass', detail: first };
+    },
+  };
+/* PRESENTER-ONLY-END */
   /* ===========================================================================
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
      Saved in this browser (localStorage). A change in one window reaches the
@@ -73415,6 +74500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
     reviewMode.start();            // a review copy: the comment bar (round 23B)
+    if (hasPresenterView()) hidDevices.start();   // Stream Deck and Logitech Spotlight over WebHID (section 12e; nothing without a device)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
     phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote (round 39)
     reopenEditorAfterSave();

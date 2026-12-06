@@ -274,6 +274,9 @@
         case 'pointer':
           pointerTools.apply(payload);
           break;
+        case 'laser':   // the laser dot of a Logitech Spotlight (section 12e)
+          if (hasPresenterView()) devicePointer.apply(payload);
+          break;
         case 'ink':   // lines drawn on a slide (section 9)
           ink.apply(payload);
           break;

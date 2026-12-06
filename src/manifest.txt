@@ -19,6 +19,7 @@ css/review-narrated.css
 css/presenter.css
 css/presenter-phone-qa.css
 css/presenter-2.css
+css/hid-devices.css
 css/reading.css
 css/settings.css
 css/settings-rehearsals.css
@@ -119,6 +120,9 @@ js/12c-broadcast-overlay.js
 js/12d-phone-remote-codec.js
 js/12d-phone-remote.js
 js/12d-phone-remote-pad.js
+js/12e-stream-deck.js
+js/12e-spotlight.js
+js/12e-hid-devices.js
 js/13-themes.js
 js/13-files-import.js
 js/13-copy-policy.js
