@@ -475,7 +475,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
     radial-gradient(ellipse 60% 70% at 8% 0%, color-mix(in srgb, var(--ph-c) 18%, transparent), transparent 70%); }
 /* a person's picture (a team card): an abstract portrait in a disc, one theme colour per card; its hint word stays for the editor, not the eye */
 .card > .image-placeholder { --ph-tone: var(--color-accent); font-size: 0; }
-.card > :is(.image-placeholder, .image-frame) + b { min-height: 2.3em; display: grid; align-content: end; }   /* (room for a name of two lines: the roles of a row start at the same height) */
+.card > :is(.image-placeholder, .image-frame) + b { min-height: 2.3em; display: grid; align-content: end; hyphens: auto; overflow-wrap: anywhere; }   /* (room for a name of two lines: the roles of a row start at the same height; a long name such as Dubois-Vandenberghe breaks inside the card, at a syllable first) */
 .card > .image-placeholder::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse 55% 75% at 50% 48%, color-mix(in srgb, var(--ph-tone) 22%, transparent), transparent 72%); }
 .card > .image-placeholder::before { inset: 11% auto auto 50%; height: 78%; aspect-ratio: 1; transform: translateX(-50%); background: linear-gradient(150deg, color-mix(in srgb, var(--ph-tone) 88%, #fff), color-mix(in srgb, var(--ph-tone) 60%, var(--color-violet))); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 .card:nth-child(4n+2) > .image-placeholder { --ph-tone: var(--color-teal); }
@@ -11818,12 +11818,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "remote.title": "Phone as remote",
   "remote.step1": "1. Scan this with the phone",
   "remote.howLink": "Point the phone's camera at the code and open the link. Several codes take turns: scan each one.",
-  "remote.howFile": "On the phone, open your copy of this file, then Settings › Phone as remote › Use this device as the remote, and scan the code there.",
+  "remote.howFile": "First copy this file to the phone: it opens from this computer, so the phone cannot reach it here. On the phone, open that copy, then Settings › Phone as remote › Use this device as the remote, and scan this code there or type the code below.",
   "remote.previousCode": "Previous code",
   "remote.nextCode": "Next code",
   "remote.codeLabel": "Pairing code {number} of {count}",
   "remote.codeCount": "Code {number} of {count}",
-  "remote.asText": "The code as text (to send to the phone)",
+  "remote.asText": "The code to type on the phone ({count} characters; or send it to yourself and paste it)",
   "remote.step2": "2. Read the phone's answer",
   "remote.step2Note": "The phone then shows its own code. Hold it up to this computer's webcam, or type the letters it shows.",
   "remote.useWebcam": "Read it with the webcam",
@@ -11857,7 +11857,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "remote.phoneHow": "On the laptop, open Settings › Before you present › More › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view). Then scan its code here.",
   "remote.scanLaptop": "Scan the laptop's code",
   "remote.phoneNoScanner": "This browser cannot read QR codes in the page. Scan the code with the camera app, copy its text and paste it below.",
-  "remote.pasteLabel": "Or paste the laptop's code",
+  "remote.pasteLabel": "Or type or paste the laptop's code",
   "remote.useCode": "Use this code",
   "remote.scanNext": "Read {number} of {count} codes: scan the next one.",
   "remote.answerTitle": "Show this to the laptop",
@@ -17498,12 +17498,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.title": "Telefoon als afstandsbediening",
 "remote.step1": "1. Scan dit met de telefoon",
 "remote.howLink": "Richt de camera van de telefoon op de code en open de link. Er wisselen meerdere codes af: scan ze allemaal.",
-"remote.howFile": "Open op de telefoon je kopie van dit bestand, dan Instellingen › Telefoon als afstandsbediening › Dit apparaat als afstandsbediening gebruiken, en scan daar de code.",
+"remote.howFile": "Zet eerst een kopie van dit bestand op de telefoon: het opent van deze computer, dus de telefoon kan het hier niet bereiken. Open die kopie op de telefoon, dan Instellingen › Telefoon als afstandsbediening › Dit apparaat als afstandsbediening gebruiken, en scan daar deze code of typ de code hieronder.",
 "remote.previousCode": "Vorige code",
 "remote.nextCode": "Volgende code",
 "remote.codeLabel": "Koppelcode {number} van {count}",
 "remote.codeCount": "Code {number} van {count}",
-"remote.asText": "De code als tekst (om naar de telefoon te sturen)",
+"remote.asText": "De code om op de telefoon te typen ({count} tekens; of stuur hem naar jezelf en plak hem)",
 "remote.step2": "2. Lees het antwoord van de telefoon",
 "remote.step2Note": "De telefoon toont dan zijn eigen code. Houd die voor de webcam van deze computer, of typ de letters die hij toont.",
 "remote.useWebcam": "Lezen met de webcam",
@@ -17561,7 +17561,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.captionsOff": "Live ondertitels staan uit.",
 "remote.scanLaptop": "De code van de laptop scannen",
 "remote.phoneNoScanner": "Deze browser kan in de pagina geen QR-codes lezen. Scan de code met de camera-app, kopieer de tekst en plak die hieronder.",
-"remote.pasteLabel": "Of plak de code van de laptop",
+"remote.pasteLabel": "Of typ of plak de code van de laptop",
 "remote.useCode": "Deze code gebruiken",
 "remote.scanNext": "{number} van {count} codes gelezen: scan de volgende.",
 "remote.answerTitle": "Toon dit aan de laptop",
@@ -18970,12 +18970,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.title": "Téléphone comme télécommande",
 "remote.step1": "1. Scannez ceci avec le téléphone",
 "remote.howLink": "Pointez l’appareil photo du téléphone vers le code et ouvrez le lien. Plusieurs codes défilent : scannez-les tous.",
-"remote.howFile": "Sur le téléphone, ouvrez votre copie de ce fichier, puis Réglages › Téléphone comme télécommande › Utiliser cet appareil comme télécommande, et scannez-y le code.",
+"remote.howFile": "Copiez d’abord ce fichier sur le téléphone : il s’ouvre depuis cet ordinateur, le téléphone ne peut donc pas l’atteindre ici. Sur le téléphone, ouvrez cette copie, puis Réglages › Téléphone comme télécommande › Utiliser cet appareil comme télécommande, et scannez-y ce code ou tapez le code ci-dessous.",
 "remote.previousCode": "Code précédent",
 "remote.nextCode": "Code suivant",
 "remote.codeLabel": "Code d’association {number} sur {count}",
 "remote.codeCount": "Code {number} sur {count}",
-"remote.asText": "Le code en texte (à envoyer au téléphone)",
+"remote.asText": "Le code à taper sur le téléphone ({count} caractères ; ou envoyez-le-vous et collez-le)",
 "remote.step2": "2. Lisez la réponse du téléphone",
 "remote.step2Note": "Le téléphone affiche alors son propre code. Présentez-le à la webcam de cet ordinateur, ou tapez les lettres affichées.",
 "remote.useWebcam": "Le lire avec la webcam",
@@ -19033,7 +19033,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.captionsOff": "Les sous-titres en direct sont désactivés.",
 "remote.scanLaptop": "Scanner le code de l’ordinateur",
 "remote.phoneNoScanner": "Ce navigateur ne sait pas lire les QR codes dans la page. Scannez le code avec l’appli appareil photo, copiez son texte et collez-le ci-dessous.",
-"remote.pasteLabel": "Ou collez le code de l’ordinateur",
+"remote.pasteLabel": "Ou tapez ou collez le code de l’ordinateur",
 "remote.useCode": "Utiliser ce code",
 "remote.scanNext": "{number} codes lus sur {count} : scannez le suivant.",
 "remote.answerTitle": "Montrez ceci à l’ordinateur",
@@ -22435,12 +22435,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return String(link || '').trim().replace(/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)/i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
   }
 
-  /** The link written beside a QR code follows a new address (the editor's field and the Texts drawer): only while it still shows what the old address gave, so words typed on purpose stay. */
+  /** The link written beside a QR code follows a new address (the editor's field and the Texts drawer): while it is still the
+      layout's example (data-sample, "Votre lien") or shows what the old address gave, so words typed on purpose stay. */
   function followQrLink(element, oldAddress, newAddress) {
     const group = element.closest('.thanks-qr, .qr-block'), written = group && group.querySelector('.qr-link');
     if (!written) return;
     const shown = written.textContent.trim(), old = String(oldAddress || '');
-    if (shown !== '' && shown !== qrShortLink(old) && shown !== old.trim()) return;
+    if (!written.hasAttribute('data-sample') && shown !== '' && shown !== qrShortLink(old) && shown !== old.trim()) return;
+    written.removeAttribute('data-sample');
     const node = written.firstChild;
     if (node && node.nodeType === Node.TEXT_NODE && written.childNodes.length === 1) node.nodeValue = qrShortLink(newAddress);   // (the same text node: the Texts drawer's item keeps it)
     else written.textContent = qrShortLink(newAddress);
@@ -35469,10 +35471,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function updatePace(panel) {
     const deviation = runSkips.size ? timeRecovery.lateMs() : paceTracker.deviationMs();   // (chapters left out for this run count as time won back, as the recovery box says)
     const status = paceTracker.status(deviation);
-    const planTotal = escapeHtml(ui('pace.planTotal', { time: formatMinutesSeconds(paceTracker.plannedTotalMs() / 1000) }));
+    // the whole talk's plan, as Check my slides and Settings › Time count it (the countdown is what is left of it)
+    const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;
-    // the timer starts on slide 2, so the plan shown here leaves out the opening slide
-    if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: formatMinutesSeconds((timePlan.totalMs() - timePlan.startMs(talkRoutes.sequence ? (talkRoutes.sequence.length > 1 ? talkRoutes.sequence[1] : mainSlideCount) : firstSlideOfTalk() + 1)) / 1000) }));
+    if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: total }));
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
     panel.querySelector('.presenter-pace').innerHTML = text;
@@ -39814,6 +39816,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A body as the code to type: base32 of its kind letter and its bytes. */
     typedCode(body) { const bytes = this.fromBase64url(String(body).slice(1)); return this.toBase32(Uint8Array.from([String(body).charCodeAt(0), ...bytes])); },
+    /** The 2-letter id of a pairing, made from its offer's body: a typed offer (no QR chunk to carry the id) gives the phone the same id. */
+    pairId(body) {
+      const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
+      let hash = 0;
+      for (const char of String(body)) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+      return letters[hash & 31] + letters[(hash >>> 5) & 31];
+    },
     /** A typed code back to a body, or null. */
     bodyOfTyped(text) {
       const bytes = this.fromBase32(text);
@@ -39927,12 +39936,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** A short random id of letters and digits (which pairing a code belongs to). */
-  function remotePairId() {
-    const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
-    return Array.from(crypto.getRandomValues(new Uint8Array(2)), byte => letters[byte % letters.length]).join('');
-  }
-
   /* ---- The laptop: the pairing window and the connection ---- */
   const phoneRemoteHost = {
     element: null,
@@ -39994,7 +39997,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
               '<div class="phone-remote-qr"></div>' +
               '<div class="phone-remote-cycle"><button class="phone-remote-previous" data-ui-aria-label="remote.previousCode">‹</button><span class="phone-remote-count"></span>' +
               '<button class="phone-remote-next" data-ui-aria-label="remote.nextCode">›</button></div>' +
-              '<details class="phone-remote-text"><summary data-ui="remote.asText"></summary><textarea rows="4" readonly spellcheck="false" data-ui-aria-label="remote.asText"></textarea></details></section>' +
+              '<details class="phone-remote-text"><summary></summary><textarea rows="4" readonly spellcheck="false"></textarea></details></section>' +
             '<section class="phone-remote-answer"><h3 data-ui="remote.step2"></h3><p data-ui="remote.step2Note"></p>' +
               '<button class="phone-remote-camera" data-ui="remote.useWebcam" hidden></button>' +
               '<p class="phone-remote-noscanner settings-note" data-ui="remote.noScanner" hidden></p>' +
@@ -40049,7 +40052,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.scanned = [];
       if (this.element) this.element.querySelector('.phone-remote-typed textarea').value = '';
       if (!remoteSupport.webrtc()) { this.say('error', 'remote.noWebrtc'); this.render(); return; }
-      this.id = remotePairId();
       const connection = this.connection = new RTCPeerConnection({ iceServers: [] });
       this.wireChannel(connection.createDataChannel('remote', { ordered: true }));
       connection.addEventListener('connectionstatechange', () => this.onConnectionState(connection));
@@ -40060,11 +40062,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         await remoteGathered(connection);
         if (connection !== this.connection) return;
         if (!/a=candidate:/.test(connection.localDescription.sdp)) { this.say('error', 'remote.noNetwork'); this.render(); return; }
-        const body = await remoteCodec.encode(connection.localDescription.sdp);
+        const body = await remoteCodec.encode(connection.localDescription.sdp), typed = remoteCodec.typedCode(body);
+        this.id = remoteCodec.pairId(body);
         const base = this.linkBase(), chunks = remoteCodec.split('O', this.id, body, CONFIG.phoneRemote.chunkSize - base.length);
         if (!chunks) { this.say('error', 'remote.tooLarge'); this.render(); return; }
         this.codes = chunks.map(chunk => base + chunk);
-        this.element.querySelector('.phone-remote-text textarea').value = chunks.join('\n');   // (to paste on a phone that reads no QR codes in the page: send it to yourself)
+        // the code to type (or send and paste) on a phone that reads no QR codes in the page; a file on this computer says first that the phone needs its own copy
+        const text = this.element.querySelector('.phone-remote-text');
+        text.querySelector('summary').textContent = ui('remote.asText', { count: typed.replace(/\s/g, '').length });
+        text.querySelector('textarea').value = typed;
+        text.querySelector('textarea').setAttribute('aria-label', text.querySelector('summary').textContent);
+        text.open = !base;
         this.element.querySelector('.phone-remote-how').textContent = ui(base ? 'remote.howLink' : 'remote.howFile');
         this.say('offer', this.codes.length > 1 ? 'remote.scanSeveral' : 'remote.scanOne', { count: this.codes.length });
         this.render();
@@ -40279,7 +40287,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
       const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
       on('.remote-scan', () => remoteScanner.start(element.querySelector('.remote-video'), 'environment', text => this.takeOffer(text)).catch(() => this.say('remote.noCamera')));
-      on('.remote-use', () => String(element.querySelector('.remote-paste textarea').value).split(/\s+/).filter(Boolean).forEach(text => this.takeOffer(text)));
+      on('.remote-use', () => {   // QR chunks pasted, or the laptop's code typed
+        const value = String(element.querySelector('.remote-paste textarea').value), typed = !remoteCodec.parseChunk(value.trim().split(/\s+/)[0]) && remoteCodec.bodyOfTyped(value);
+        if (typed) this.takeTypedOffer(typed); else value.split(/\s+/).filter(Boolean).forEach(text => this.takeOffer(text));
+      });
       on('.remote-copy', () => { if (navigator.clipboard) navigator.clipboard.writeText(this.typed).then(() => this.say('remote.copied'), () => {}); });
       on('.remote-share', () => { navigator.share({ text: this.typed }).catch(() => {}); });
       on('.remote-again', () => { this.reset(); this.start(''); });
@@ -40320,6 +40331,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const body = remoteCodec.join(this.chunks, 'O', chunk.id);
       if (!body) { this.say('remote.scanNext', { number: this.chunks.length, count: chunk.count }); return; }
       storage.write(this.storeKey(), null);
+      remoteScanner.stop();
+      this.answer(body);
+    },
+    /** The laptop's code typed on the phone: the whole offer at once (its id made from it, as the laptop does). */
+    takeTypedOffer(body) {
+      if (this.connection) return;
+      this.offerId = remoteCodec.pairId(body);
       remoteScanner.stop();
       this.answer(body);
     },
@@ -48862,12 +48880,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** New planned seconds that make the slides last `minutes`: [{ name, seconds, fixed }] -> { name: seconds }. A slide with a
-      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s (down, so the sum fits), at least 5 s. */
+      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s, at least 5 s,
+      so that the sum lands on the talk length (the steps rounded away go to the slides that lost the most). */
   function fitEstimates(slides, minutes) {
     const fixed = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
     const free = slides.filter(slide => !slide.fixed && slide.seconds > 0), own = free.reduce((sum, slide) => sum + slide.seconds, 0);
-    const factor = own ? Math.max(0, minutes * 60 - fixed) / own : 1;
-    return Object.fromEntries(free.map(slide => [slide.name, Math.max(5, Math.floor(slide.seconds * factor / 5) * 5)]));
+    const room = Math.max(0, minutes * 60 - fixed), exact = free.map(slide => slide.seconds * room / own);
+    const seconds = exact.map(value => Math.max(5, Math.floor(value / 5) * 5));
+    let left = room - seconds.reduce((sum, value) => sum + value, 0);
+    const order = exact.map((value, at) => at).sort((a, b) => (exact[b] - seconds[b]) - (exact[a] - seconds[a]));
+    for (const at of order) { if (left < 5) break; seconds[at] += 5; left -= 5; }
+    return Object.fromEntries(free.map((slide, at) => [slide.name, seconds[at]]));
   }
 
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
@@ -50082,6 +50105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (word !== null) node.nodeValue = (/^[?!.,:;]/.test(word) ? '' : node.nodeValue.match(/^\s*/)[0]) + word + node.nodeValue.match(/\s*$/)[0];   // ("?" right after the word before it)
         previous = { english, line: lineOf(node) };
       });
+      root.querySelectorAll('[data-qr]').forEach(qr => { const word = this.sampleWord(qr.getAttribute('data-qr'), code); if (word !== null) qr.setAttribute('data-qr', word); });   // (a QR code's example address too: "Votre lien", as the link written beside it)
     },
     /** The title of a new presentation in the language chosen for its slides. */
     newDeckTitle() { return this.sampleWord('New presentation', this.starterLang) || ui('editor.newTitle'); },
@@ -59448,7 +59472,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const frame = document.createElement('div');
         frame.className = Array.from(placeholder.classList).filter(name => name !== 'image-placeholder').concat('image-frame').join(' ');
         if (placeholder.getAttribute('style')) frame.setAttribute('style', placeholder.getAttribute('style'));
-        Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name)) frame.setAttribute(attribute.name, attribute.value); });
+        Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name) && attribute.name !== 'data-sample') frame.setAttribute(attribute.name, attribute.value); });   // (your own picture: no longer the layout's example)
         frame.innerHTML = '<img alt="">';
         frame.firstChild.setAttribute('alt', this.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);
@@ -66375,26 +66399,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const off = rect => rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack;
       return Array.from(content.children).find(block => !block.matches('.speaker-notes') && block.getClientRects().length && off(block.getBoundingClientRect())) || null;
     },
-    /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box).
-        Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, and parts that are hidden from view. */
+    /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box), or runs
+        past the edge of a part with a visible frame (a card's words over the card below or beside it).
+        Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, parts that are hidden from view,
+        and text placed on purpose outside a frame (positioned). */
     textCutIn(block) {
       let slack = 0;
-      // (the cheap tests first: only a part that hides its overflow can cut a text, and each size read costs more than a style read)
+      // (the cheap tests first: only a part that hides its overflow or draws a frame can show it, and each size read costs more than a style read)
       return Array.from(block.querySelectorAll('*')).concat(block).some(box => {
         if (box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
-        const style = getComputedStyle(box);
-        if (!/hidden|clip/.test(style.overflowX + style.overflowY) || style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath)) return false;
+        const style = getComputedStyle(box), hides = /hidden|clip/.test(style.overflowX + style.overflowY);
+        if (hides ? style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath) : !this.drawsFrame(style)) return false;
         if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2)) return false;
         slack = slack || 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
         const area = box.getBoundingClientRect(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
+        const edge = hides ? slack : 6 * slack;   // (a frame: a letter's tail past its padding is no problem, words over the next card are)
         while (walker.nextNode()) {
-          if (!walker.currentNode.nodeValue.trim()) continue;
+          if (!walker.currentNode.nodeValue.trim() || (!hides && /absolute|fixed/.test(getComputedStyle(walker.currentNode.parentElement).position))) continue;
           range.selectNodeContents(walker.currentNode);
           const rect = range.getBoundingClientRect();
-          if (rect.width && (rect.bottom > area.bottom + slack || rect.right > area.right + slack || rect.top < area.top - slack || rect.left < area.left - slack)) return true;
+          if (rect.width && (rect.bottom > area.bottom + edge || rect.right > area.right + edge || rect.top < area.top - edge || rect.left < area.left - edge)) return true;
         }
         return false;
       });
+    },
+    /** True for a part people see as a box: a background colour or a border of its own (not a drawn line, a gradient). */
+    drawsFrame(style) {
+      return !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) || ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(style['border' + side + 'Width']) > 0);
     },
     /** Whether a block's text does not fit: 'box' (more text than its own height holds), 'off' (it runs off the slide) or ''. */
     misfitOf(block) {
@@ -66876,9 +66907,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         scene.querySelectorAll('img[data-asset]').forEach(image => { const file = assets[image.getAttribute('data-asset')] || ''; if (file.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(file)) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkBig', { size: mediaInventory.megabytes(file.length) }), ['big'], 'big']); });   // (a picture that makes the file big: Make smaller…)
         scene.querySelectorAll('img').forEach(image => { const alt = (image.getAttribute('alt') || '').trim(); if ((!alt || alt === ui('editor.newImageAlt')) && !image.closest('.logo')) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkAlt'), ['alt'], 'alt']); });
-        scene.querySelectorAll('*').forEach(element => {   // every text with nothing inside it but words
-          if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
-          if (this.isSampleElement(element)) findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove'], 'sample']);   // (Insert's and the layouts' example texts)
+        scene.querySelectorAll('*').forEach(element => {   // every text with nothing inside it but words, and every translation with example words
+          if (element.closest('.speaker-notes, svg, script, style')) return;
+          if (!element.children.length && this.isSampleElement(element)) { findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove'], 'sample']); return; }   // (Insert's and the layouts' example texts)
+          const translated = !element.closest('[data-sample]') && !element.querySelector('[data-sample]') && this.sampleInTranslation(element);   // (an example only another language still has)
+          if (translated) findings.push([scene, element, ui('editor.checkPlaceholder', { text: translated }), ['remove'], 'sample']);
         });
         this.emptyTextsOf(scene).forEach(element => findings.push([scene, element, ui('editor.checkEmptyOne'), [this.emptyGoneOf(element) ? 'drop' : 'stay'], 'empty']));   // ('stay': nothing can go, said in the row instead of a button)   // (texts emptied and never typed in: they show as nothing)
       });
@@ -67105,19 +67138,66 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Example texts away (Check my slides' Remove): a whole part of the layout (a heading, a line, a free text box) is
         removed; a text inside a structure (a card, a list, a table) is only emptied, so the layout keeps its shape and
-        the empty text stays on the canvas, ready to type in. One change; { removed, emptied }, or null when refused. */
+        the empty text stays on the canvas, ready to type in. Its translations go with it; a text whose example words are
+        only in a translation loses them there; the link written beside a QR code that has its address shows that address.
+        One change; { removed, emptied }, or null when refused. */
     removeSampleTexts(targets, label) {
-      targets = Array.from(new Set(targets.map(target => this.soleLineOf(target) || target)));   // (a heading that is one highlighted phrase: the heading is emptied)
+      // (examples left only in a translation; a short heading among them is the lead-in of an example heading, "Voici": it is emptied)
+      const translated = targets.filter(target => !this.isSampleElement(target) && !(target.matches('h1, h2, h3') && target.textContent.trim().split(/\s+/).length <= 3));
+      const linked = targets.filter(target => !translated.includes(target) && this.qrCodeOfLink(target));
+      targets = Array.from(new Set(targets.filter(target => !translated.includes(target) && !linked.includes(target)).map(target => this.soleLineOf(target) || this.exampleHeadingOf(target) || target)));
       const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
       if (editorLayers.refusesRemoval(removed) || (emptied.length && editorLayers.refuses(emptied))) return null;
       if (label) editor.nextLabel = label;
       try {
         editorCanvas.change(() => {
-          emptied.forEach(target => { target.textContent = ''; target.setAttribute('data-empty-text', ''); });   // (the mark keeps it editable after a save; typing in it takes the mark away)
-          removed.forEach(target => { if (this.isPhraseInLine(target)) this.tidyLineAround(target); target.remove(); });
+          translated.forEach(target => this.dropSampleTranslations(target));
+          linked.forEach(target => { const code = this.qrCodeOfLink(target), address = code.getAttribute('data-qr'); followQrLink(code, '', address); this.dropSampleTranslations(target.parentElement, qrShortLink(address)); });
+          emptied.forEach(target => { target.textContent = ''; target.setAttribute('data-empty-text', ''); this.clearTranslations(target); });   // (the mark keeps it editable after a save; typing in it takes the mark away)
+          removed.forEach(target => { if (this.isPhraseInLine(target)) { this.tidyLineAround(target); this.dropSampleTranslations(target.parentElement); } target.remove(); });
         }, { rerender: true });
       } finally { if (label) editor.nextLabel = null; }
-      return { removed: removed.length, emptied: emptied.length };
+      return { removed: removed.length + translated.length + linked.length, emptied: emptied.length };
+    },
+    /** The QR code a written link (.qr-link) belongs to, when that code holds a real address; else null. */
+    qrCodeOfLink(element) {
+      const group = element.matches('.qr-link') && element.closest('.thanks-qr, .qr-block'), code = group && group.querySelector('[data-qr]');
+      return code && this.qrIsLink(code.getAttribute('data-qr').trim()) ? code : null;
+    },
+    /** The translation attributes of an element (data-tr-<code>, and the canvas's data-tr-orig). */
+    translationAttributesOf(element) { return Array.from(element.attributes).filter(attribute => attribute.name.startsWith('data-tr-') && attribute.name !== 'data-tr-marked'); },
+    /** An emptied text's translations go too (on a canvas showing a translation, its original becomes empty as well). */
+    clearTranslations(element) {
+      this.translationAttributesOf(element).forEach(attribute => { if (attribute.name === 'data-tr-orig') attribute.value = ''; else element.removeAttribute(attribute.name); });
+    },
+    /** The example parts (data-sample) out of an element's translations (a QR code's written link becomes `link`); a translation left without words goes. */
+    dropSampleTranslations(element, link) {
+      this.translationAttributesOf(element).forEach(attribute => {
+        if (!attribute.value.includes('data-sample')) return;
+        const box = document.createElement('template');
+        box.innerHTML = attribute.value;
+        box.content.querySelectorAll('[data-sample]').forEach(part => { if (link && part.matches('.qr-link')) { part.textContent = link; part.removeAttribute('data-sample'); } else part.remove(); });
+        const html = box.innerHTML.replace(/[\s\u00a0]{2,}/g, ' ').trim();
+        if (html || attribute.name === 'data-tr-orig') attribute.value = html; else element.removeAttribute(attribute.name);
+      });
+    },
+    /** The example words still in an element's translations (their data-sample parts), or '': Check my slides looks in every language. */
+    sampleInTranslation(element) {
+      for (const attribute of this.translationAttributesOf(element)) {
+        if (!attribute.value.includes('data-sample')) continue;
+        const box = document.createElement('template');
+        box.innerHTML = attribute.value;
+        const words = Array.from(box.content.querySelectorAll('[data-sample]')).map(part => part.textContent.trim()).join(' ').trim();
+        if (words) return words;
+      }
+      return '';
+    },
+    /** The heading an example phrase finishes ("Voici <l'équipe>", "Scannez pour les <diapos>"): with three words or fewer of
+        its own, the heading is one example and goes as a whole (the phrase alone would leave "Voici"); else null. */
+    exampleHeadingOf(element) {
+      const line = element.parentElement;
+      if (!this.isPhraseInLine(element) || !line.matches('h1, h2, h3')) return null;
+      return line.textContent.replace(element.textContent, '').trim().split(/\s+/).length <= 3 ? line : null;
     },
     /** True for an example text that keeps its place when it goes: a table cell, the slide's heading or quote, or a text
         inside a part of the layout (a card's title, a list's point); not an optional line (an eyebrow, a note) or a

@@ -278,6 +278,7 @@
         if (word !== null) node.nodeValue = (/^[?!.,:;]/.test(word) ? '' : node.nodeValue.match(/^\s*/)[0]) + word + node.nodeValue.match(/\s*$/)[0];   // ("?" right after the word before it)
         previous = { english, line: lineOf(node) };
       });
+      root.querySelectorAll('[data-qr]').forEach(qr => { const word = this.sampleWord(qr.getAttribute('data-qr'), code); if (word !== null) qr.setAttribute('data-qr', word); });   // (a QR code's example address too: "Votre lien", as the link written beside it)
     },
     /** The title of a new presentation in the language chosen for its slides. */
     newDeckTitle() { return this.sampleWord('New presentation', this.starterLang) || ui('editor.newTitle'); },

@@ -115,6 +115,13 @@
     },
     /** A body as the code to type: base32 of its kind letter and its bytes. */
     typedCode(body) { const bytes = this.fromBase64url(String(body).slice(1)); return this.toBase32(Uint8Array.from([String(body).charCodeAt(0), ...bytes])); },
+    /** The 2-letter id of a pairing, made from its offer's body: a typed offer (no QR chunk to carry the id) gives the phone the same id. */
+    pairId(body) {
+      const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
+      let hash = 0;
+      for (const char of String(body)) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+      return letters[hash & 31] + letters[(hash >>> 5) & 31];
+    },
     /** A typed code back to a body, or null. */
     bodyOfTyped(text) {
       const bytes = this.fromBase32(text);

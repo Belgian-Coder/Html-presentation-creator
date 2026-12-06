@@ -117,26 +117,33 @@
       const off = rect => rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack;
       return Array.from(content.children).find(block => !block.matches('.speaker-notes') && block.getClientRects().length && off(block.getBoundingClientRect())) || null;
     },
-    /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box).
-        Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, and parts that are hidden from view. */
+    /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box), or runs
+        past the edge of a part with a visible frame (a card's words over the card below or beside it).
+        Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, parts that are hidden from view,
+        and text placed on purpose outside a frame (positioned). */
     textCutIn(block) {
       let slack = 0;
-      // (the cheap tests first: only a part that hides its overflow can cut a text, and each size read costs more than a style read)
+      // (the cheap tests first: only a part that hides its overflow or draws a frame can show it, and each size read costs more than a style read)
       return Array.from(block.querySelectorAll('*')).concat(block).some(box => {
         if (box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
-        const style = getComputedStyle(box);
-        if (!/hidden|clip/.test(style.overflowX + style.overflowY) || style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath)) return false;
+        const style = getComputedStyle(box), hides = /hidden|clip/.test(style.overflowX + style.overflowY);
+        if (hides ? style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath) : !this.drawsFrame(style)) return false;
         if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2)) return false;
         slack = slack || 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
         const area = box.getBoundingClientRect(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
+        const edge = hides ? slack : 6 * slack;   // (a frame: a letter's tail past its padding is no problem, words over the next card are)
         while (walker.nextNode()) {
-          if (!walker.currentNode.nodeValue.trim()) continue;
+          if (!walker.currentNode.nodeValue.trim() || (!hides && /absolute|fixed/.test(getComputedStyle(walker.currentNode.parentElement).position))) continue;
           range.selectNodeContents(walker.currentNode);
           const rect = range.getBoundingClientRect();
-          if (rect.width && (rect.bottom > area.bottom + slack || rect.right > area.right + slack || rect.top < area.top - slack || rect.left < area.left - slack)) return true;
+          if (rect.width && (rect.bottom > area.bottom + edge || rect.right > area.right + edge || rect.top < area.top - edge || rect.left < area.left - edge)) return true;
         }
         return false;
       });
+    },
+    /** True for a part people see as a box: a background colour or a border of its own (not a drawn line, a gradient). */
+    drawsFrame(style) {
+      return !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) || ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(style['border' + side + 'Width']) > 0);
     },
     /** Whether a block's text does not fit: 'box' (more text than its own height holds), 'off' (it runs off the slide) or ''. */
     misfitOf(block) {

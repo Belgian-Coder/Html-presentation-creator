@@ -69,12 +69,6 @@
     },
   };
 
-  /** A short random id of letters and digits (which pairing a code belongs to). */
-  function remotePairId() {
-    const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
-    return Array.from(crypto.getRandomValues(new Uint8Array(2)), byte => letters[byte % letters.length]).join('');
-  }
-
   /* ---- The laptop: the pairing window and the connection ---- */
   const phoneRemoteHost = {
     element: null,
@@ -136,7 +130,7 @@
               '<div class="phone-remote-qr"></div>' +
               '<div class="phone-remote-cycle"><button class="phone-remote-previous" data-ui-aria-label="remote.previousCode">‹</button><span class="phone-remote-count"></span>' +
               '<button class="phone-remote-next" data-ui-aria-label="remote.nextCode">›</button></div>' +
-              '<details class="phone-remote-text"><summary data-ui="remote.asText"></summary><textarea rows="4" readonly spellcheck="false" data-ui-aria-label="remote.asText"></textarea></details></section>' +
+              '<details class="phone-remote-text"><summary></summary><textarea rows="4" readonly spellcheck="false"></textarea></details></section>' +
             '<section class="phone-remote-answer"><h3 data-ui="remote.step2"></h3><p data-ui="remote.step2Note"></p>' +
               '<button class="phone-remote-camera" data-ui="remote.useWebcam" hidden></button>' +
               '<p class="phone-remote-noscanner settings-note" data-ui="remote.noScanner" hidden></p>' +
@@ -191,7 +185,6 @@
       this.scanned = [];
       if (this.element) this.element.querySelector('.phone-remote-typed textarea').value = '';
       if (!remoteSupport.webrtc()) { this.say('error', 'remote.noWebrtc'); this.render(); return; }
-      this.id = remotePairId();
       const connection = this.connection = new RTCPeerConnection({ iceServers: [] });
       this.wireChannel(connection.createDataChannel('remote', { ordered: true }));
       connection.addEventListener('connectionstatechange', () => this.onConnectionState(connection));
@@ -202,11 +195,17 @@
         await remoteGathered(connection);
         if (connection !== this.connection) return;
         if (!/a=candidate:/.test(connection.localDescription.sdp)) { this.say('error', 'remote.noNetwork'); this.render(); return; }
-        const body = await remoteCodec.encode(connection.localDescription.sdp);
+        const body = await remoteCodec.encode(connection.localDescription.sdp), typed = remoteCodec.typedCode(body);
+        this.id = remoteCodec.pairId(body);
         const base = this.linkBase(), chunks = remoteCodec.split('O', this.id, body, CONFIG.phoneRemote.chunkSize - base.length);
         if (!chunks) { this.say('error', 'remote.tooLarge'); this.render(); return; }
         this.codes = chunks.map(chunk => base + chunk);
-        this.element.querySelector('.phone-remote-text textarea').value = chunks.join('\n');   // (to paste on a phone that reads no QR codes in the page: send it to yourself)
+        // the code to type (or send and paste) on a phone that reads no QR codes in the page; a file on this computer says first that the phone needs its own copy
+        const text = this.element.querySelector('.phone-remote-text');
+        text.querySelector('summary').textContent = ui('remote.asText', { count: typed.replace(/\s/g, '').length });
+        text.querySelector('textarea').value = typed;
+        text.querySelector('textarea').setAttribute('aria-label', text.querySelector('summary').textContent);
+        text.open = !base;
         this.element.querySelector('.phone-remote-how').textContent = ui(base ? 'remote.howLink' : 'remote.howFile');
         this.say('offer', this.codes.length > 1 ? 'remote.scanSeveral' : 'remote.scanOne', { count: this.codes.length });
         this.render();

@@ -245,7 +245,7 @@ Your phone drives the talk over the local Wi-Fi, with no server and no app. The 
 
 **Pair.** On the laptop: *Settings › Before you present › More › Phone as remote › Pair a phone…* or *More › Connect… › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
 
-1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Before you present › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. The laptop's *The code as text* can also be sent to the phone.
+1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Before you present › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. When the presentation is a file on the laptop, the window first says that the phone needs its own copy of the file, and shows the code to type on the phone (with its length); the phone's **Or type or paste the laptop's code** takes it.
 2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
 
 The laptop says *The phone is connected*. A lost connection (a reload, a locked phone, the Wi-Fi) needs a new pairing: **New code** on the laptop.
@@ -681,10 +681,10 @@ A later option: drawing the frames with WebCodecs, faster than real time. It is 
 ![Check my slides](editor-check.png)
 
 - **Go to** shows the first one. **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit.
-- **Remove** takes away a loose example line (an eyebrow, a note). An example text inside a card, list or table and a slide's heading are emptied instead, so the layout keeps its shape and the canvas shows *Type here*.
+- **Remove** takes away a loose example line (an eyebrow, a note). An example text inside a card, list or table and a slide's heading are emptied instead, so the layout keeps its shape and the canvas shows *Type here*. A heading such as "Here is *the team*" counts as one example. The translations of what goes go too, and Check also finds example words left only in a translation. The example link beside a QR code shows the code's address instead.
 - Texts left empty get a quiet row *N empty texts*. Its **Remove** deletes a card or point with no words left.
 - Text on a gradient is measured against each of its colours (the worst counts). Text over a picture or video cannot be measured and gets a quiet row *check by eye*.
-- Text or pictures that run off any edge of the slide count as not fitting.
+- Text or pictures that run off any edge of the slide count as not fitting, and so do words that run past the edge of their own card.
 - A slide with a cover title that stays too big even at its smallest size is listed too.
 - *Present from this slide* says when the slide still has empty texts. Press **P** in its preview tab and the **Present with presenter view** button closes the editor in the file's own tab and opens the presenter view on that slide.
 - The faded small print of the mock-up layouts is left out of the contrast check on purpose.
