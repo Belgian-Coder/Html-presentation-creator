@@ -398,5 +398,18 @@
       write(el, text) { if (text.trim()) el.setAttribute('data-reference', text.trim()); else el.removeAttribute('data-reference'); } },
     fxAttributeSetting('referenceLabel', 'fx.set.intervalRefLabel', '', 'data-reference-label'),
   ], 'fx.hint.interval');
+  /* the live screen (round 40): the webcam bubble's corner, the LIVE badge, the part of the shared window to show */
+  effectSettings('live-screen', [
+    { key: 'camera', label: 'fx.set.lsCamera', type: 'choice',
+      options: () => [['off', ui('fx.set.lsCameraOff')], ['bottom-right', ui('fx.set.lsBottomRight')], ['bottom-left', ui('fx.set.lsBottomLeft')], ['top-right', ui('fx.set.lsTopRight')], ['top-left', ui('fx.set.lsTopLeft')]],
+      read: el => LIVE_CORNERS.includes(el.getAttribute('data-camera')) ? el.getAttribute('data-camera') : 'off',
+      write: (el, value) => el.setAttribute('data-camera', LIVE_CORNERS.includes(value) ? value : 'off') },
+    { key: 'badge', label: 'fx.set.lsBadge', type: 'choice', options: () => [['on', ui('fx.set.lsBadgeOn')], ['off', ui('fx.set.lsBadgeOff')]],
+      read: el => el.getAttribute('data-badge') === 'off' ? 'off' : 'on',
+      write: (el, value) => { if (value === 'off') el.setAttribute('data-badge', 'off'); else el.removeAttribute('data-badge'); } },
+    { key: 'crop', label: 'fx.set.lsCrop', note: 'fx.set.lsCropNote', type: 'text',
+      read: el => el.getAttribute('data-crop') || '',
+      write(el, text) { const crop = parseLiveCrop(text); if (crop) el.setAttribute('data-crop', liveCropText(crop)); else el.removeAttribute('data-crop'); } },
+  ], 'fx.hint.liveScreen');
   /* EDITOR-ONLY-END */
 

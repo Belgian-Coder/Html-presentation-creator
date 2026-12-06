@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 87 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 88 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry in this guide says what a feature is, where to find it, the key (if there is one) and one tip.
 
@@ -330,7 +330,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ## 5. Layouts and effects
 
-**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 87 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
+**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 88 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
 
 **Suggested layout.** The layout that most likely comes next leads the list with a *Suggested* tag: an agenda after the title slide, a section after the agenda, a text slide after a section or a big number, *Thank you* after the last slide. Press **Enter** in the empty search box to add it.
 
@@ -354,7 +354,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
 
-### The 87 layouts
+### The 88 layouts
 
 **Basics** (10). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
@@ -366,7 +366,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 **Compare** (6). Before and after. Before/after slider. Balance scale. Versus. Plans, one recommended. Ranking ladder.
 
-**Pictures and mock-ups** (8). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile.
+**Pictures and mock-ups** (9). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo.
 
 **Audience** (9). Question, answer on a click. QR code. Break. Exercise countdown. Spin the wheel. Scratch card. Poll results. Emoji reactions. Checklist.
 
@@ -413,6 +413,12 @@ Tips for single layouts:
 **Background video.** The Slide tab's **Background video…** puts a short muted clip behind the text; it loops while the slide is on screen, in both windows. A veil of the theme's background colour lies over it (**Veil over the clip**), never weaker than the text needs for a contrast of 4.5:1. The clip's first frame is its poster (**Poster picture…** takes your own picture): thumbnails, print, PDF, pictures, less motion and a data saver show only that. A clip over 3 MB gets a note; a loop of 5 to 10 seconds at 720p stays small.
 
 **Phone and laptop.** The screens show a small app drawn in the theme's colours. Select the devices, then **Screen picture or video…** in the Element tab puts in a tall screenshot or a clip (select one screen first for that one only). The devices tilt in as the slide comes on. **Scroll stops** (`0, 40%, 80%`) make the screens move to the next stop at each click instead of scrolling by themselves; thumbnails and print show the last stop.
+
+**Live demo (live screen).** The *Live demo* layout shows another window, tab or screen live inside the slide, under the slide's title as a slim bar. Open the app you want to show before the talk. On the slide press **Share a window…** (or **Share** in the presenter view's *Live screen* row) and pick the window in the browser's question. Nothing starts by itself. A small bar over the picture (in your window only) has **Pause** (the picture stands still), **Crop** (drag a frame around the part to show; **Whole window** undoes it), **Camera** (your webcam in a round bubble) and **Stop**. The highlight, magnifier and drawing tools work on top of it. Leaving the slide stops the sharing. In the Element tab choose the bubble's corner (it then starts with the sharing), hide the *LIVE* badge, or set the part to show as `left top width height` in percent. Type the name of what you will show on the card: thumbnails, print, PDF and pictures show that card.
+
+- **Audience window.** Your window holds the capture, because only it got your click. When the file comes from a web address (http or https), the audience window gets the same live picture, at full speed. When the file is opened from disk, Chrome keeps the two windows apart: your window then sends about 10 pictures a second, which is fine for a demo but not for video. The presenter view's row says which one is used. The second-language and side-by-side windows get those pictures too.
+- **Limits.** The browser asks which window to share each time; that cannot be skipped. Chrome and Edge on a computer work best. Safari and Firefox share a window but without some options (no tab choice in Safari). Phones and tablets cannot share. Sound of the shared window is not shared.
+- **Privacy.** Nothing is recorded or kept: the picture only goes to your own windows. Only *Export as a video* records what the window shows. Close private tabs and mute notifications before you share.
 
 **Video and sound.** Select a video and click **Replace the video…**, or drop a video file on it. **Sound**, **Loop** and **Autoplay** are switches (with Autoplay off the video starts on a click you choose); a sound has the same, and **Hide icon**. On the slide a video shows a play button over its first picture. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*. *Insert › Insert a sound or background music…* adds a sound.
 

@@ -11,6 +11,7 @@ css/effects-text-compare.css
 css/effects-text-compare-2.css
 css/effects-audience-analysis.css
 css/effects-compare-charts.css
+css/effects-live-screen.css
 css/effects-audience-analysis-2.css
 css/slides.css
 css/slides-design-pass.css
@@ -90,6 +91,7 @@ js/07-fx-special.js
 js/07-fx-analysis.js
 js/07-fx-sankey-decision.js
 js/07-fx-charts-3.js
+js/07-fx-live-screen.js
 js/07-fx-what-if.js
 js/07-effect-settings.js
 js/07-effect-settings-2.js
