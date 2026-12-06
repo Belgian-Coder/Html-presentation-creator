@@ -15,17 +15,19 @@ Make a copy of the file for each talk. Everything is inside it.
 
 ## Highlights
 
-- **87 layouts that move.** Rolling numbers, gauges, a 3D cube, a what-if slider, a sankey flow, a spinning wheel. Type your words over the examples.
+- **93 layouts that move.** Rolling numbers, gauges, a 3D cube, a what-if slider, a sankey flow, a spinning wheel. Type your words over the examples.
 - **A real presenter view.** Notes, timer, pace line, next cue, hold screen, and extra windows: a stage monitor, a teleprompter, an operator window and a broadcast overlay.
 - **Made for teams and classes.** Talk versions (a 10-minute cut), speakers, translations, review copies with comments, narrated lessons with quizzes.
-- **Safe to share.** Save a copy without the editor, a reading version for screen readers, PDF, PNG pictures or a show pack for a backup operator.
+- **Share in one place.** *File › Share and export…* has a card per goal: audience copy, review copy, show pack, PDF, pictures, a video, a reading version.
+- **Connect the room.** One *Connect* window sets up screens, extra windows, a phone as remote, a clicker and the microphone, and ends with a tech check.
+- **AI on your own computer.** In Chrome and Edge the built-in AI shortens texts, drafts notes, translates the deck and proposes slides. Nothing leaves the computer.
 - **A check before you present.** One click finds text that does not fit, low contrast, missing descriptions and leftover example texts.
 
 ![The presenter view](docs/presenter-view.png)
 
 ## Read more
 
-The **[guide](docs/GUIDE.md)** is organised by task: present a talk, extra windows, edit, layouts, charts, versions, narrated lessons, languages, review, share, accessibility, keys, settings and troubleshooting.
+The **[guide](docs/GUIDE.md)** is organised by task: present a talk, connect the room, extra windows, edit, layouts, charts, timing and rehearsals, narrated lessons, languages, review, share, accessibility, keys, settings, troubleshooting and on-device AI.
 
 | Key | Does |
 |---|---|
@@ -33,7 +35,8 @@ The **[guide](docs/GUIDE.md)** is organised by task: present a talk, extra windo
 | F, P, E, S | full screen, presenter view, editor, settings |
 | L, Z | spotlight, zoom |
 | D, H | pen, highlighter |
-| B | black screen |
+| B, W | black screen, white screen |
+| Ctrl (held), Ctrl+L | laser pointer |
 
 ## For contributors
 

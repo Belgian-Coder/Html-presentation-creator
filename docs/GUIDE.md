@@ -1,8 +1,8 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 88 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 93 layouts, a presenter view, an editor and 10 themes. It works offline.
 
-Each entry in this guide says what a feature is, where to find it, the key (if there is one) and one tip.
+Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
 **Which browser?** Chrome or Edge on a computer for everything. What works in Safari, Firefox and on phones: [Browsers: what works where](BROWSERS.md).
 
@@ -12,89 +12,98 @@ Each entry in this guide says what a feature is, where to find it, the key (if t
 
 1. [Start here](#1-start-here)
 2. [Present a talk](#2-present-a-talk)
-3. [Presenter view and extra windows](#3-presenter-view-and-extra-windows)
-4. [Edit slides](#4-edit-slides)
-5. [Layouts and effects](#5-layouts-and-effects)
-6. [Text, pictures, media and captions](#6-text-pictures-media-and-captions)
-7. [Charts and data](#7-charts-and-data)
-8. [Talk versions, timing, rehearsals and speakers](#8-talk-versions-timing-rehearsals-and-speakers)
-9. [Narrated editions and lessons](#9-narrated-editions-and-lessons)
-10. [Languages](#10-languages)
-11. [Review and collaboration](#11-review-and-collaboration)
-12. [Share, export and show pack](#12-share-export-and-show-pack)
-13. [Check and accessibility](#13-check-and-accessibility)
-14. [Keys](#14-keys)
-15. [Settings](#15-settings)
-16. [Troubleshooting](#16-troubleshooting)
+3. [Presenter view](#3-presenter-view)
+4. [Connect the room](#4-connect-the-room)
+5. [Extra windows](#5-extra-windows)
+6. [Edit slides](#6-edit-slides)
+7. [Save and earlier versions](#7-save-and-earlier-versions)
+8. [Layouts and effects](#8-layouts-and-effects)
+9. [Text, pictures and media](#9-text-pictures-and-media)
+10. [Charts and data](#10-charts-and-data)
+11. [Timing, talk versions and rehearsals](#11-timing-talk-versions-and-rehearsals)
+12. [Narration and lessons](#12-narration-and-lessons)
+13. [Languages](#13-languages)
+14. [Review and comments](#14-review-and-comments)
+15. [Share and export](#15-share-and-export)
+16. [Check and accessibility](#16-check-and-accessibility)
 17. [On-device AI (Chrome and Edge)](#17-on-device-ai-chrome-and-edge)
+18. [Settings](#18-settings)
+19. [Keys](#19-keys)
+20. [Troubleshooting](#20-troubleshooting)
 
 ## 1. Start here
 
 1. Open `Presentation.html` in **Chrome or Edge**. Double-click it, or drag it into the browser. No install, no internet.
-2. Press **F** for full screen. Press **→** or click to move on, **←** to go back.
+2. Press **F** (or **F5**) for full screen. Press **→** or click to move on, **←** to go back.
 3. Press **E** to edit. Click a text and type. Click **+ Slide** to add a slide from a layout.
 4. Press **Ctrl+S** to save. The first time, pick this same file and allow it to be replaced.
 5. Press **P** for the presenter view: your notes and timer on one screen, the slides on the projector.
 6. Press **S** for settings: theme, time per slide, print and PDF.
 
-Keep the original safe. **Make a copy of the file for each talk** and work in the copy.
+**Keep the original safe.** Make a copy of the file for each talk and work in the copy.
 
-You can also try it online: `https://belgian-coder.github.io/Html-presentation-creator/Presentation.html`. Add `?templates=1` to the address to see every layout after the last slide.
+**Try it online.** Open `https://belgian-coder.github.io/Html-presentation-creator/Presentation.html`. Add `?templates=1` to the address to see every layout after the last slide.
+
+**First key hint.** A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**). It fades by itself. A file with the editor shows *E edit · → present* once instead, until the first key or click. **?** opens the list of keys that work for a viewer.
+
+**On a phone held upright.** The slide fills the width at the top. Its words show below it in large type: only what the clicks so far show, with charts and polls as tables. The bar at the bottom holds back, a dot per slide, next and **⋯**. **⋯** opens Settings and All slides, plus Edit and Presenter view when the file has them. A tip says once to turn the phone for a bigger slide. Lying down, the slide fills the screen with all buttons.
 
 ## 2. Present a talk
 
 Press **F** for full screen, then move with the arrow keys or a clicker. A clicker works as it is. If yours sends other keys, use *Settings › Set up a clicker*.
 
-A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**); it fades by itself. A file with the editor shows *E edit · → present* once instead, until the first key or click. **?** opens the list of keys that work for a viewer.
+**Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays.
+- **Keys:** **→ ↓ PageDown Space Enter** go on; **← ↑ PageUp Backspace** go back.
+- **First and last:** **Home** and **End** jump to the first and last slide.
+- **Go to a number:** type a slide number and press **Enter**, as in PowerPoint. A small "Go to 9" label shows while you type; **Esc** cancels. It works in the presenter view and on the audience screen. On an AZERTY keyboard the digit row works with or without Shift.
 
-**Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide. Type a slide number and press **Enter** to go to that slide, as in PowerPoint (a small "Go to 9" label shows while you type; **Esc** cancels). It works in the presenter view and on the audience screen. On an AZERTY keyboard the digit row works with or without Shift.
+**Click items.** Some slides need extra clicks before they move on. On slide 7 the first click drives the car to the goal and the second shows the time saved. Every slide works this way, and you change it in the editor like any other slide.
 
-**The end of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question. **Back** or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
+![Slide 7](slide-07-road.png)
 
-**Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides. Tip: **C** opens the chapter list in the presenter view.
+**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question. **Back** or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
-**Spotlight and zoom.** **L** darkens everything except a circle around the mouse. **Z** magnifies around the mouse. The mouse wheel or **+** and **−** change the size. **Esc** ends them. **Laser pointer:** hold **Ctrl** and move the mouse for a red dot on the slide, or press **Ctrl+L** to keep it on; the audience window shows it too, and **Esc** ends it. Tip: *Settings › Spotlight* sets circle size and darkness, and can show the spotlight by itself while the mouse moves, which suits a remote that moves the mouse.
+**Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
+
+**Spotlight and zoom.** **L** darkens everything except a circle around the mouse. **Z** magnifies around the mouse. The mouse wheel or **+** and **−** change the size. **Esc** ends them. Tip: *Settings › Spotlight* sets circle size and darkness. It can also show the spotlight by itself while the mouse moves, which suits a remote that moves the mouse.
 
 | Spotlight | Zoom |
 |---|---|
 | ![Spotlight](audience-spotlight.png) | ![Zoom](audience-zoom.png) |
 
-**Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. Drawings belong to their slide and its click: back there, they show again. This browser keeps them, so a reload keeps them too, and the audience window shows the same. *More › Save drawings as a PDF* prints every slide with its drawings (choose "Save as PDF" as the printer); *More › Clear all drawings* removes them. Without the presenter view, both buttons are in *Settings*. Drawings are not saved in the file unless you choose so: in the editor, *Keep drawings in the file* adds them to their slides (one undo step; *Remove kept drawings* takes them out). Copies keep them, except a copy for review: there, choose **With drawings**. On a touch screen the pen's message has a **Highlighter** button.
+**Laser pointer.** Hold **Ctrl** and move the mouse for a red dot on the slide. **Ctrl+L** keeps it on. The audience window shows it too. **Esc** ends it.
 
-**Black screen and hold.** **B** blacks out the screen. Press it again to return. **W** shows a white screen the same way (in every window). **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen. The message field shows while the audience is on hold. To type it first, use *More › Hold message…*: the audience gets it when you press **Enter** or leave the field. While the screen is black, **Esc** first shows the slide again; while the audience is on hold, **Esc** does not close the presenter view.
+**Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. On a touch screen the pen's message has a **Highlighter** button.
+- **Per slide and click.** Drawings belong to their slide and click. Back there, they show again. The audience window shows the same.
+- **Kept in this browser.** A reload keeps them. *More › Save drawings as a PDF* prints every slide with its drawings (choose "Save as PDF" as the printer). *More › Clear all drawings* removes them. Without the presenter view, both buttons are in *Settings › Print, handout and PDF*.
+- **Kept in the file.** In the editor, *File › Save a copy › Keep drawings in the file* writes them into their slides (one undo step). The talk's own lines are then cleared, so they do not show twice. *File › Save a copy › Remove kept drawings* takes them out. Copies keep kept drawings, except a copy for review: there, choose **With drawings**.
 
-**Click items.** Some slides need extra clicks before they move on. On slide 7 the first click drives the car to the goal and the second shows the time saved. Every slide works this way, and you can change it in the editor like any other slide.
-
-![Slide 7](slide-07-road.png)
+**Black and white screen.** **B** or **.** blacks out the screen; press it again to return. **W** shows a white screen the same way, in every window. While the screen is black, **Esc** first shows the slide again.
 
 **Change a number while presenting.** Point at a counter, timer, gauge or poll. A small **− value +** bar appears. Click − or +, or click the value and type. The effect starts again from its first click and the audience window follows. The file keeps its own number.
 
-**Find a slide for a question.** Press **Ctrl+F** or **/** (or *More › Find* in the presenter view) and type a few words. Every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it. **Show to audience** puts it on the projector. **Show it finished** shows it with all clicks done. **↩ Back to where I was** returns both windows to the slide and click you left. Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
+**Find a slide for a question.** Press **Ctrl+F** or **/** (or *More › Find* in the presenter view) and type a few words. Every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it.
+- **Show to audience** puts it on the projector.
+- **Show it finished** shows it with all clicks done.
+- **↩ Back to where I was** returns both windows to the slide and click you left.
 
-**Watching on a phone or tablet.** Swipe left or right, or tap the left or right third of the slide, to go back or on; the slide follows your finger a little and snaps. Tap the middle to show or hide the controls (held upright they stay). Pinch to read small text, drag to move the zoomed slide, double-tap to fit it again. Settings and the slide list come up from the bottom; pull the handle down to close them.
+**Backup slides.** Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
 
-**A phone held upright** shows the slide full width at the top and its words below it in large type (only what the clicks so far show; charts and polls as tables). The bar at the bottom holds back, a dot per slide, next and **⋯**: Settings, All slides, Edit and the presenter view. A tip says once to turn the phone for a bigger slide; lying down, the slide fills the screen with all buttons.
+**Video on a slide.** **K** plays or pauses the video of the slide on screen. On such a slide **?** opens the key list.
 
-**Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Booth mode*). The talk plays by itself, 20 seconds per slide, and starts again at the end. Any key, click or touch stops it. A slide with a narration or a playing video stays until it is done. Break slides are left out. With `?booth=` visitors cannot open the editor, the presenter view or the settings; a touch only pauses, and the talk starts again from the first slide when nobody touches it for a while.
+**Watching on a phone or tablet.** Swipe left or right, or tap the left or right third of the slide, to go back or on. The slide follows your finger a little and snaps. Tap the middle to show or hide the controls (held upright they stay). Pinch to read small text, drag to move the zoomed slide, double-tap to fit it again. Settings and the slide list come up from the bottom; pull the handle down to close them.
 
-**Calm motion.** *Settings › Calm motion* stops the endless floating and glowing in the whole presentation. Slides still appear one after the other; parts rise from half as far, and Cube, Flip and Push become the usual short transition. The choice stays in this browser and the audience window follows.
+**Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Booth mode*). The talk plays by itself, 20 seconds per slide, and starts again at the end.
+- **Stops on touch.** Any key, click or touch stops it.
+- **Waits for media.** A slide with a narration or a playing video stays until it is done. Break slides are left out.
+- **Locked with `?booth=`.** Visitors cannot open the editor, the presenter view or the settings. A touch only pauses, and the talk starts again from the first slide when nobody touches it for a while.
 
-**Letter keys.** Switch off *Settings › Letter keys* when you use speech input. Keys of one letter or number then do nothing; arrows, Page Up/Down, Space, Enter, Esc, Home, End and your clicker still work.
-
-**Projector check.** *Settings › Open projector check* shows your slides as a washed-out projector does: lower contrast, greyer blacks, a little blur and the edges a projector may cut off (texts there get a red outline). Step through with the arrow keys. Each slide gets a size and contrast score. It is only a preview and saves nothing.
-
-**Screen readers.** When a slide comes on, a polite live region says its title and place once (*Chapter 1. Slide 4 of 16. 3 clicks.*). Each click says only the words it brings in. Click items hidden before their click are hidden from screen readers and skipped by Tab until they show. It works the same with reduced motion.
-
-**Keyboard and focus.** Every window (the editor's windows, Settings, Tech check, second window, projector check) is a labelled dialog. The keyboard moves into it, Tab stays inside it, Esc closes it and the keyboard goes back to the control that opened it. Every control shows a focus ring and is at least 24 px high and wide.
-
-## 3. Presenter view and extra windows
-
-### Presenter view
+## 3. Presenter view
 
 Press **P**. Use it with a projector: set Windows to **Extend** these displays (Windows key + P) first.
 
 1. A second window opens. This is what the audience sees. If the browser blocks it, the presenter view opens anyway: press **Open audience window** in the message.
-2. In Chrome or Edge it opens on the projector by itself once you allowed it (see **Two screens**). Elsewhere, drag it to the projector, click in it and press **F**.
+2. In Chrome or Edge it opens on the projector by itself once you allowed it (*Two screens*, in chapter 4). Elsewhere, drag it to the projector, click in it and press **F**.
 3. Present from the first window. The audience window follows every click.
 
 ![Presenter view](presenter-view.png)
@@ -111,7 +120,13 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Notes | Your speaker notes. **A−** and **A+** change the size |
 | Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
 
-What the talk needs stays in view: **Start** (the timer) and **Exit** beside the slide number, then one row with **Hold**, **Black**, **Pen**, **Spotlight**, **Zoom** and **More**; a button that is on is lit. **White** and **Find** are in **More**. While the audience sees something other than your slide (the hold screen, or a slide you look at privately with Find), a small **Audience sees** picture shows it in the corner of your slide. On a break slide a row offers **−1 min**, **+1 min**, **+5 min** and **End break now**: the countdown changes in every window (nothing is saved). Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
+**Buttons.** **Start** (the timer) and **Exit** sit beside the slide number. One row holds **Hold**, **Black**, **Pen**, **Spotlight**, **Zoom** and **More**. A button that is on is lit.
+
+**Audience sees.** While the audience sees something other than your slide (the hold screen, or a slide you look at privately with Find), a small **Audience sees** picture shows it in the corner of your slide.
+
+**Break slide.** On a break slide a row offers **−1 min**, **+1 min**, **+5 min** and **End break now**. The countdown changes in every window. Nothing is saved.
+
+**More.** Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
 
 ![The More list](presenter-more.png)
 
@@ -121,23 +136,11 @@ What the talk needs stays in view: **Start** (the timer) and **Exit** beside the
 | Reset, Rehearse, Voice, Coach | Reset the timer. Record a run. Record your voice in the run. Coach your speaking in the run |
 | Play narrated | Plays the narration (shown only when slides have one) |
 | Chapters, Log | The chapter list. The event log of the talk |
+| Save drawings as a PDF, Clear all drawings | Print the slides with your pen lines. Remove all pen lines |
 | Connect… | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check |
 | Settings | Open settings |
 
-**Connect…** is one window for everything that links the talk to the room. It is also in *Settings › Before you present* and in the editor's *File › Windows › Connect…*. From top to bottom:
-
-| In Connect | What it does |
-|---|---|
-| Screens, Window for screen sharing | Choose the screen of each window. A window with only the slide, for Teams or Zoom (left out on a touch screen) |
-| Audience window | Open the audience window. The button says **Show** when it is already open |
-| More windows | A closed group: second audience window, confidence monitor, teleprompter, reading view, operator window, broadcast overlay (left out on a phone or small tablet). **On** marks the open ones |
-| Phone as remote, Clicker, Devices | Pair a phone. Teach the page your clicker's buttons. Stream Deck and Logitech Spotlight |
-| Microphone | The microphone for captions and recordings, with a test |
-| Tech check | The last step: a pass or fail test before the talk |
-
-When a dialog opened from Connect closes, you are back in Connect. Closing Connect takes you back to where you opened it.
-
-The row of small dots under the next cue checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
+**Check row.** The row of small dots under the next cue checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
 
 ![The check row](presenter-checks.png)
 
@@ -156,25 +159,46 @@ The row of small dots under the next cue checks the audience window, full screen
 
 ![Slides drawer](presenter-slides.png)
 
-In the **Texts** drawer, type in a field and the slide changes at once, also on the projector. **↺** puts the original back. Changes stay in this browser. To keep them in the file, use **Save a copy** (Settings).
+**Texts drawer.** Type in a field and the slide changes at once, also on the projector. **↺** puts the original back. Changes stay in this browser. To keep them in the file, use **Save a copy with these settings** (*Settings › Presentation file*).
 
 ![Texts drawer](presenter-texts.png)
 
-**Replace a picture without the editor.** In the presenter view, drag an image file onto an image of the large slide. Or open the Texts drawer, tab **Images**, and click **Replace…**. The picture stays in this browser. **Save a copy** puts it in a new file.
+**Replace a picture without the editor.** Drag an image file onto an image of the large slide. Or open the Texts drawer, tab **Images**, and click **Replace…**. The picture stays in this browser. **Save a copy with these settings** puts it in a new file.
 
 ![Images tab](presenter-images.png)
 
-**On a phone or tablet.** Open the file and tap the presenter button (on a phone, turn it sideways to see the button). No second window opens. The screen is your own view. Under 700 px wide (and on an upright tablet) it is one column: the slide, the timer, the next cue, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches. Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on). The screen stays awake. **More** opens a sheet from the bottom. The **▭** button makes the slide preview smaller for more notes. A tablet lying down keeps the side-by-side layout.
+**Hold the audience.** Press **Shift+H** or click **Hold**. The audience window shows the talk title and your short message. It takes no clicks, slides or videos until you release it. Then it jumps to the slide you are on. Your own window keeps going meanwhile.
+- **Message.** The message field shows while the audience is on hold. To type it before you hold, use *More › Hold message…*. The audience sees it when you press **Hold**. While they are on hold, new words reach them when you press **Enter** or leave the field.
+- **Safe.** The hold survives a reload of your window. While the audience is on hold, **Esc** does not close the presenter view. Nothing of it is saved in the file.
 
-**Hold the audience.** Press **Shift+H** or click **Hold**. The audience window shows the talk title and your short message. It takes no clicks, slides or videos until you release it. Then it jumps to the slide you are on. The hold survives a reload of your window. Nothing of it is saved in the file.
+**Reload and reconnect.** An audience window opened again or reloaded starts black. Then it shows exactly where the talk is: slide, click, each video or sound, the break countdown, the numbers you changed and the talk version. A reloaded presenter window goes on where the talk was a few seconds earlier. If it is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note.
 
-**Reload and reconnect.** An audience window opened again or reloaded starts black, then shows exactly where the talk is: slide, click, each video or sound, the break countdown, the numbers you changed and the talk version. If you reload the presenter window, it goes on where the talk was a few seconds earlier. If it is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note.
+**Event log.** *More › Log* lists what happened, with clock time and time elapsed: each slide you reached, the hold, the black screen, timer pauses and captions on or off. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
-**Event log.** *More › Log* lists what happened: each slide you reached, the hold, the black screen, timer pauses and captions on or off, with clock time and time elapsed. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
+**Time recovery.** Chapters can be marked *can be left out* (in the Talk versions window). When the talk runs late, a box under the next cue says how far behind you are and which of those chapters win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
 
-**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Before you present*) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet (both caption steps say *Live captions are off* while they are off), with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
+**Speaker handoffs.** The presenter view shows who speaks. From three slides before a handoff it also shows who is next, how long their turn is planned and their opening line (the first line of their notes).
 
-**Time recovery.** When the talk runs late and chapters ahead are marked *can be left out*, a box under the next cue says how far behind you are and which chapters would win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
+**On a phone or tablet.** Tap the presenter button. On a phone held upright, tap **⋯**, then **Presenter view**. No second window opens: the screen is your own view.
+- **One column.** Under 700 px wide (and on an upright tablet): the slide, the timer, the next cue, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches.
+- **Swipe and tap.** Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on).
+- **More** opens a sheet from the bottom. The **▭** button makes the slide preview smaller for more notes. The screen stays awake.
+- A tablet lying down keeps the side-by-side layout.
+
+## 4. Connect the room
+
+**Connect…** is one window for everything that links the talk to the room. Open it with *More › Connect…* in the presenter view, *Settings › Before you present*, or the editor's *File › Windows › Connect…*. From top to bottom:
+
+| In Connect | What it does |
+|---|---|
+| Screens, Window for screen sharing | Choose the screen of each window. A window with only the slide, for Teams or Zoom (left out on a touch screen) |
+| Audience window | Open the audience window. The button says **Show** when it is already open |
+| More windows | A closed group: Second audience window, Confidence monitor, Teleprompter, Reading view, Operator window, Broadcast overlay (left out on a phone or small tablet). **On** marks the open ones |
+| Phone as remote, Clicker, Devices | Pair a phone. Teach the page your clicker's buttons. Stream Deck and Logitech Spotlight |
+| Microphone | The microphone for captions and recordings, with a test |
+| Tech check | The last step: a pass or fail test before the talk |
+
+When a dialog opened from Connect closes, you are back in Connect. Closing Connect takes you back to where you opened it.
 
 ### Two screens
 
@@ -184,68 +208,40 @@ In Chrome or Edge on a computer, the presenter view puts the slides on the proje
 2. The first time, a message offers **Show slides there**. The browser then asks once to manage windows on your screens. Allow it.
 3. The audience window opens on the projector. Press **Full screen** in the message: your click makes it full screen there.
 
-The choice is kept per screen name, so the same projector next time gets the slides at once. *More › Connect… › Screens…* (also in the Tech check and *Settings › Before you present › Tech check › Screens and screen sharing…*) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows; they open there next time too.
+**Screens.** The choice is kept per screen name, so the same projector gets the slides at once next time. *More › Connect… › Screens…* (also in the Tech check) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows. They open there next time too.
 
 **Unplugged during the talk.** A calm note says the projector is gone; the slides window stays open. Plug it back in and the slides go back there. Press **Full screen** in the note.
 
-**Limits.** Only Chrome and Edge on a computer (not Firefox, Safari or phones). The browser asks once; if you said no, allow *Window management* in the site settings (the icon left of the address). Full screen always needs one click. It works from a file on your disk too: the browser treats a local file as a safe page and asks the same question. Without it, the presenter view works as before: drag the slides window to the projector and press **F11** there.
+**Limits.**
+- **Chrome and Edge on a computer only.** Not Firefox, Safari or phones.
+- **Permission once.** If you said no, allow *Window management* in the site settings (the icon left of the address).
+- **Full screen** always needs one click.
+- **Local files work.** The browser treats a file on your disk as a safe page and asks the same question.
+- **Without it,** drag the slides window to the projector and press **F11** there.
 
-**Share in Teams or Zoom.** *More › Connect… › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px). Until you choose, it takes the smallest place that shows the slide at 720p or more (on a 1080p screen: Full screen). The dialog shows the slide's size in pixels and warns below 720p. The inside of the window is exactly 16:9, so the slide fills it with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*. Your choice is kept.
+### Screen sharing in Teams or Zoom
+
+*More › Connect… › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px).
+- **Size.** Until you choose, it takes the smallest place that shows the slide at 720p or more (on a 1080p screen: Full screen). The dialog shows the slide's size in pixels and warns below 720p. Your choice is kept.
+- **Exactly 16:9.** The slide fills the window with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*.
 
 1. Open the window, then keep the presenter view (and the meeting) beside it.
 2. In Teams or Zoom choose **Share › Window** and pick *Slides – share this window*. Share the window, not the whole screen: people then never see your notes.
 3. Teams in Edge can also share a browser tab instead; then use the slides tab itself.
 
-Limits: a browser popup keeps a thin address bar at the top; it is not part of the slide, but some meeting apps show it. Moving or resizing the window by hand undoes the exact 16:9. Open the dialog again to put it right.
-### Stream Deck and Logitech Spotlight
-
-Connect them in *Settings › Before you present › More* (or *More › Connect… › Devices…* in the presenter view). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
-
-- **Stream Deck** (Mini, Original v2, MK.2, XL, +). The keys show the slides of the talk as small pictures; the slide on screen has an orange frame. With more slides than keys, two keys turn the pages; the page follows the talk. The last keys are fixed actions you choose: Next, Back, Black screen, Timer (the countdown of the time plan, red when over time; a press pauses it), Highlight, Magnifier, Laser dot and Next click (a picture of what comes next). Brightness is a slider. The 2017 Stream Deck is not supported.
-- **Logitech Spotlight and Spotlight 2.** Next and Back always work as plain keys, with no set-up. Connect adds gestures: hold Next for a highlight that follows the remote's motion, hold Back for a magnifier, double-press Back for a black screen (all can be changed; a Laser dot is also possible). The highlight, magnifier and dot also show in the audience window. With gestures on, this page reads Next and Back itself; untick *Hold and double-press gestures* to give them back to the keyboard.
-- **Vibrations** (Spotlight only, when the remote reports its presenter feature): at chosen minutes left (5 and 1 to start with), when time is up, every minute over time, and if you want when a slide runs over its planned time or a new chapter starts. Pick a pattern and press **Test vibration**. They follow the presenter timer and the time plan, in the presenting window only. Without the feature the options are hidden with a one-line reason.
-- **Test.** Press a key or button: its box lights up in the list (while Settings is open, presses only light up). The Tech check has a Devices step too.
-- **Device diagnostics** shows what the devices send and what was found (features, firmware). **Copy** puts it on the clipboard to send with a question.
-
-Limits: Chrome or Edge on a computer only (WebHID); Safari and Firefox cannot. The browser asks permission once per device; a device allowed before reconnects by itself. Pair a Bluetooth Spotlight in Windows (or macOS) first; the USB receiver needs nothing. The file can be opened from disk (file://): Chrome offers WebHID there too, but if a device does not come back after a reload, press **Connect a device…** again. None of these devices was tested on real hardware yet: the models and messages come from public protocol notes. If something does not work, send the diagnostics log.
-
-### Extra windows
-
-Every extra window follows the presenter, answers it every second and keeps its own settings in this browser. A window that stops answering, or shows another slide, is named in the check row with a **Resync** button. The presenter also sends the slide again by itself.
-
-**Second audience window.** *More › Connect… › Second audience window…*. Pick another language of the talk to open an extra window that follows the same slide, clicks, black screen and hold screen in that language. Your notes stay in yours. **Side by side** makes one window with the original and the translation together for one projector. The dialog lists open windows with a Close button. Tip: keys and swipes do nothing in these windows.
-
-**Confidence monitor.** *More › Connect… › Confidence monitor…* or `?view=confidence`. A stage screen in large type: the slide title, the next cue with a picture of the next slide, time left and elapsed, the speaker of the chapter and a **message to the speaker** you type in the field in your presenter view. It shows your notes only if you tick **Show notes on the confidence monitor**. It says so when the audience is on hold or sees black or white; the teleprompter and the operator window show the same small flag. It shows **Connection lost** when it hears nothing for a few seconds.
-
-![The confidence monitor](confidence-monitor.png)
-
-**Teleprompter.** *More › Connect… › Teleprompter…* or `?view=prompter`. Very large white type on black: only what you say now. That is the speaker notes of the current slide, or only the lines of the current click (`data-note-step`). It scrolls by itself so the last line is read when the time for that passage is nearly used (rehearsed time, else planned time, else a normal pace). Keys in that window: **Space**, **Enter** or **PageDown** pause or resume (a click or tap also pauses). **Up** and **Down** move the text. **+** and **−** change the size. **[** and **]** set the side margins. **M** mirrors the text for glass. **A** switches between rehearsed pace and manual speed (**,** and **.** change it). **Home** starts the passage again.
-
-![The teleprompter](teleprompter.png)
-
-**Reading view.** *More › Connect… › Reading view…*, *Settings › Open the reading view*, or `?view=reading` (works in any copy). The current slide as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk. **Pause following** keeps a viewer on one slide (**Back to live** returns; **P** does the same). Text size (**+**, **−**) and colours (**T**: light, dark, high contrast) are in the **Text and colours** menu; they and the pause are the viewer's own. Poll results stay out until their click.
-
-![The reading view](reading-view.png)
-
-**My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › My notes…*). The list jumps back to a slide and downloads the notes as Markdown or a web page with links (`#slide-name`). Notes stay in this browser (localStorage), never in the file.
-
-**Production cues and the operator window.** For whoever runs sound, lights or a demo. In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`, then `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before. *More › Connect… › Operator window…* (or `?view=operator`) opens a dark window that follows you. A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done** (Space, Enter or A answer the most urgent). It lists what comes next and a **History** with the time of every stand by, go and answer (**Copy the log** for the show report). Your presenter view shows a small light for the cue that needs an answer. Cues are private like notes: copies for the audience, for review, narrated copies and the show pack's audience file leave them out. The cue sheet lists them.
-
-![The operator window](operator-window.png)
-
-**Broadcast overlay.** *More › Connect… › Broadcast overlay…* or `?view=overlay`. A window to capture for a stream or recording (OBS and others): only lower thirds, inside the safe area, in the deck's own fonts and colours. A lower third shows the speaker, the role and the chapter label. It comes up at each chapter, at each slide or only when you press **Show lower third** in your presenter view (your choice, plus how many seconds it stays). A cue `Lower third: Name / Role | at click 1` shows its own words. Give a speaker a role in the Slide tab's **Role of this speaker**. In the overlay window **B** changes the background (transparent, green, blue or magenta key colour), **G** shows the safe areas and **A** moves the lower third. Tick **Live captions** in the overlay row to add captions under it.
-
-![The broadcast overlay](broadcast-overlay.png)
-
-**Speaker handoffs.** The Slide tab's **Speaker of this chapter** gives a chapter (slides in a row with the same chapter title) to a speaker. A chapter without a name stays with the speaker before it. The presenter view shows who speaks and, from three slides before a handoff, who is next, how long their turn is planned and their opening line (the first line of their notes). The cue sheet and rehearsal report list the speakers too.
+Limits: a browser popup keeps a thin address bar at the top. It is not part of the slide, but some meeting apps show it. Moving or resizing the window by hand undoes the exact 16:9. Open the dialog again to put it right.
 
 ### Phone as remote
 
 Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
 
-**Pair.** On the laptop: *Settings › Before you present › More › Phone as remote › Pair a phone…* or *More › Connect… › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+**Pair.** On the laptop: *More › Connect… › Phone as remote…* in the presenter view, or *Settings › Before you present › More › Phone as remote › Pair a phone…*. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
 
-1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Before you present › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. When the presentation is a file on the laptop, the window first says that the phone needs its own copy of the file, and shows the code to type on the phone (with its length); the phone's **Or type or paste the laptop's code** takes it.
+1. On the phone, open the same presentation.
+   - **A hosted copy** (a web address): scan the QR with the camera app and open the link.
+   - **A file** (AirDrop, OneDrive, USB): open it, then *Settings › Before you present › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**.
+   - **A phone that cannot scan in the page** (iPhone): scan with the camera app, copy the text and paste it.
+   - **A file on the laptop:** the window first says the phone needs its own copy of the file. It shows the code to type on the phone, with its length. The phone's **Or type or paste the laptop's code** takes it.
 2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
 
 The laptop says *The phone is connected*. A lost connection (a reload, a locked phone, the Wi-Fi) needs a new pairing: **New code** on the laptop.
@@ -253,605 +249,26 @@ The laptop says *The phone is connected*. A lost connection (a reload, a locked 
 **Limits.**
 - **Same Wi-Fi.** Both devices must reach each other directly. Guest and company networks often block traffic between devices: share the phone's hotspot with the laptop instead. The laptop explains when the devices cannot reach each other.
 - **Both devices need the file.** The phone runs its own copy; nothing is sent to the internet.
-- **Browsers.** Chrome and Edge on the laptop, Chrome on Android, Safari on iPhone. Reading QR codes with a camera inside the page works in Chrome on Android, macOS and ChromeOS, not in Chrome or Edge on Windows and not on iPhone: there you type or paste the code.
-- **VPN.** Many network adapters (VPN, virtual machines) make the code longer; turn them off if the laptop says the code is too large.
+- **Browsers.** Chrome and Edge on the laptop, Chrome on Android, Safari on iPhone. Reading QR codes with a camera inside the page works in Chrome on Android, macOS and ChromeOS. It does not work in Chrome or Edge on Windows or on iPhone: there you type or paste the code.
+- **VPN.** Many network adapters (VPN, virtual machines) make the code longer. Turn them off if the laptop says the code is too large.
 
-## 4. Edit slides
+### Clicker, Stream Deck and Logitech Spotlight
 
-Press **E** (or click the pencil button). The editor changes the file itself. The editor does not open while the audience window is open: close it first.
+**Clicker.** *Settings › Set up a clicker*: press the remote's Next, Back and Black screen buttons once each. **Test the buttons** shows which command each press triggers. **Reset to defaults** forgets them. Tab, Enter and Esc are never learned.
 
-The first time, a start screen offers **Start from a template** (it has the keyboard), **Import slides** or **Keep working on this**; then three small tips point at **+ Slide**, the panel and **Present**, with step dots, **Skip** and **Next**. Help › Welcome shows the start screen again. A short **guided tour** shows the main parts. Click **Next**, or **Skip the tour**. *Help › Take the tour of the editor* shows it again.
+**Devices.** Connect a Stream Deck or Spotlight in *More › Connect… › Devices…* (or *Settings › Before you present › More*). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
 
-![The guided tour](editor-tour.png)
+- **Stream Deck** (Mini, Original v2, MK.2, XL, +). The keys show the slides of the talk as small pictures; the slide on screen has an orange frame. With more slides than keys, two keys turn the pages; the page follows the talk. The last keys are fixed actions you choose: Next, Back, Black screen, Timer (the countdown of the time plan, red when over time; a press pauses it), Highlight, Magnifier, Laser dot and Next click (a picture of what comes next). Brightness is a slider. The 2017 Stream Deck is not supported.
+- **Logitech Spotlight and Spotlight 2.** Next and Back always work as plain keys, with no set-up. Connect adds gestures: hold Next for a highlight that follows the remote's motion, hold Back for a magnifier, double-press Back for a black screen. All can be changed; a Laser dot is also possible. The highlight, magnifier and dot also show in the audience window. With gestures on, this page reads Next and Back itself. Untick *Hold and double-press gestures* to give them back to the keyboard.
+- **Vibrations** (Spotlight only, when the remote reports its presenter feature). They come at chosen minutes left (5 and 1 to start with), when time is up and every minute over time. If you want, also when a slide runs over its planned time or a new chapter starts. Pick a pattern and press **Test vibration**. They follow the presenter timer and the time plan, in the presenting window only. Without the feature the options are hidden with a one-line reason.
+- **Test.** Press a key or button: its box lights up in the list (while Settings is open, presses only light up). The Tech check has a Devices step too.
+- **Device diagnostics** shows what the devices send and what was found (features, firmware). **Copy** puts it on the clipboard to send with a question.
 
-**Help.** *Help › Keyboard shortcuts* (or **?**) opens a searchable sheet of the keys, grouped by task, with keycaps; on a Mac it shows ⌘ ⌥ ⇧. *Help › What's new* shows the latest changes (once after an update). With *Tips* off in the panel, a small **ⓘ** next to a setting opens a short explanation; with Tips on, the explanations are written out.
-
-![The editor](editor.png)
-
-| Area | What it holds |
-|---|---|
-| Left: slides list | Click a slide to edit it. Drag to reorder. **+ Slide**, **Duplicate**, **Glide**, **Overview** (**O**), **Delete**, ↑ ↓, **Move to…** |
-| Middle: the slide | Click a text and type. Click anything else to select it |
-| Right: panel | Six tabs in one row of icons (the open one shows its name): Element, Layers, Animations, Slide, All slides, Code |
-| Top bar | Menus (File, Edit, Insert, Format, Slide, Animate, Arrange, View, Help), Undo and Redo, **+ Insert**, **Find**, the language switcher, **Present from this slide**, **Save**, **Close (Esc)** |
-
-The slides list and the panel hide at the edge. Point at their tab to open them. The pin button keeps one open.
-
-| Tab | Use it for |
-|---|---|
-| Element | Settings of the selected element: size, colour, how it appears |
-| Layers | Every element of the slide as a list with an icon per kind. Drag a row (or press Alt+Up or Down) to reorder, double-click or use the pencil to rename, hide or lock it |
-| Animations | What appears or moves, in playing order |
-| Slide | Chapter title, planned time, transition, speaker, cues, notes, background |
-| All slides | Theme, Check my slides, Talk versions, Data tables, Reusable blocks, Links, media |
-| Code | The CSS of the selected element, of this slide and of the whole presentation, as text |
-
-![Layers tab](editor-layers.png)
-
-**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Each starter shows a fan of three of its slides: its title and its two most typical ones; point at it to spread the fan. The **Theme** row above the starters (a mini slide per theme, in its colours and font) shows every starter in that theme and gives the new presentation that theme. The **Language of the slides** chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in: the starters' texts, slide titles and speaker tips, and the pictures of the starters, are then in Dutch or French (the slide names in the address stay short English ids), and the new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too. After you choose, **Start fresh in this file** replaces all slides here with the starter (one undo step), and **Save as a new file** keeps this presentation as it is and writes the starter to a new file. **Talk length (minutes)** in that step starts at the starter's length: type another and the slides' planned times are spread over it (a break or exercise keeps its timer). The speaker tips are example texts: *Check my slides* offers to remove them, and narration made from the notes and the transcript leave them out.
-
-![File › New presentation](editor-new-presentation.png)
-
-**Slide list.** **+ Slide** adds a slide from a layout. **Duplicate** copies one. **Move to…** moves the selected slide to a number you pick, handy in a long talk. **Overview** (**O**) shows all slides large: click to open, drag to move. The list itself shows the open slide with a bar and a tinted number, slides in a row with the same title as one chapter (a heading and a line at the edge), and a drag leaves a gap with a glowing line where the slide will land; it starts open from 1400 px of window width. Icon-only buttons and tabs show their name and shortcut in a quick label on hover and focus. The status bar groups zoom, grid, snap, guides and the timeline, and a small dot shows saved (green), unsaved (amber, breathing) or saving (turning). *Slide › Add slides from another presentation file (.html)…* (File menu) brings slides from another file.
-
-**Place freely.** Select an element and choose *Place freely* in the Element tab. Drag it anywhere. Eight handles resize it and the round handle turns it. It snaps to an 8 px grid and to other elements (red guide lines). Hold **Alt** while dragging to skip snapping. **G** shows the grid. Arrow keys move it 1 px (Shift: 10 px). Double-click an empty spot for a text box. Arrange menu: front and back, flip, group, line up, spread, same size, lock.
-
-![Element tab](editor-element.png)
-
-The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appears** and **Advanced** (folded until you need it). Size, opacity and rotation have a slider and a number: drag the slider, type the number, or drag the name of the field. Alignment and how it appears are rows of icons, and colours are round swatches with the colour picker as the last one. The **eyedropper** button beside a colour field (also in the colour picker of *Settings › Look*) picks any colour on screen, even outside the browser; it shows only in Chrome and Edge on a computer. With nothing selected the tab says so and offers **Select the first element** or **Insert**. The **Code** tab has a card per code area (CSS, HTML, JavaScript) with line numbers; the Play card shows whether the scripts are running.
-
-**Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it. In the Element tab, *How it appears* sets "with the slide" or "on a click" (a new "on a click" item comes on the click after the slide's last one). The Animations tab lists everything in playing order; while it is open, a small number on the slide shows on which click each element appears. **▶ Play slide** shows it as in the talk. With reduced motion every effect shows its finished state at once. A slide you have left stops its animations until you come back. Endless emphasis settles after a few seconds on its own.
-
-**The timeline.** Press **T** in the editor to open it under the slide. It has one row per element that appears or moves. Drag a bar to start it earlier or later, and drag its ends to change its length. Bars are green for coming in, amber for emphasis and red for going out; a line shows where a drag snaps, and the red line glides while the slide plays. In the Animations tab, each part is a card: drag a row by its grip to change the order. *Animate › Draw a motion path* moves an element along a path. **Glide** (slide list) duplicates the slide so its elements can glide to the next one: the same *Glide name* on the next slide makes an element glide there (*Animate › Glide to the next slide (morph)…* pairs two elements).
-
-![Animations tab and timeline](editor-animations.png)
-
-**Slide tab.** Each group is a card that folds; the tip at the top shows while **Tips** are on (an **About this** button opens it otherwise), times have **−** and **+** buttons, and the switches turn a setting on or off. It has three groups: *Layout* (**Change layout…**, footer and logo), *Timing and transition* (planned time, move on by itself, transition) and *In the talk* (hide, backup, talk versions, speaker, cues, notes, background). **Choose transition…** opens a gallery of small moving pictures; point at one to see it on the slide, click it to choose it (**▶ Preview** plays the chosen one). The same kind of gallery opens from **Choose style…** (text styles), **Choose theme…** (All slides tab: point at a theme to see the whole deck in it) and **Choose background…** (gradients). **Apply to all slides** copies this slide's transition or timing to every other slide (or those you pick), as one undo step.
-
-**Morph, smart transitions and the cinematic opening.** *Morph (auto)* makes the parts two slides share glide to their new place (0.7 s) while the rest fades (0.3 s). It pairs a *Glide name* first, then the same picture, then the same text, then the same heading level. A paired text with other words cross-fades as it glides. It works forward and with Back; with reduced motion it is a plain fade. A chapter opened from its agenda card grows out of that card to fill the slide (0.6 s); Back closes it into the card again. Two slides in a row with the same eyebrow in the same chapter (and no transition of their own) keep the eyebrow still: the heading cross-fades in place and only the body comes in. Push, Cover, Uncover, Wipe, Circle, Split and Cube bring the slide in whole: its parts do not rise in again after it (click items still wait for their click). **Smart transitions** (a switch under the transition) gives a slide without its own transition one by itself: Morph when it shares a part with the slide before, a push into a new chapter, else the usual one. New decks have it on; older decks keep their transitions until you switch it on (`data-smart-transitions` on `#deck`). **Cinematic opening** (`data-opening="cinematic"`) opens a slide with a dark hold, title letters rising from a mask, a light sweep and a slow push-in of the background (2.4 s). The first slide of a new deck has it; Back, still copies and reduced motion show the end state.
-
-![Slide tab](editor-slide.png)
-
-**Themes.** In **All slides**, *Theme* shows every theme as a small slide. A click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch. The title, section and *Thank you* layouts carry a calm shape on their right side, drawn by each theme in its own colours (class `hero-art` on the slide; remove it for a plain slide). The example logo (*Your logo*) shows only in the editor. While presenting, the corner stays empty until you set your own.
-
-| Light | High contrast |
-|---|---|
-| ![Light theme](theme-light.png) | ![High contrast theme](theme-high-contrast.png) |
-
-**Links between slides.** *Slide › Links between slides…* lists every link that jumps to a slide: agenda items, buttons, shapes and text links. Each row says where the link is, what it says and where it goes. A link whose slide is gone is red. **Fix…** or **Change…** picks another slide, as one undo step. Choose a *Talk version* to see which links leave it. A link to a backup slide is fine. An agenda item whose chapter ends before it starts is flagged.
-
-**Comments.** *Edit › Add a comment to the selected element* keeps a private comment on an element. Review comments from others arrive in the same field. Each comment shows as an avatar pin on the slide; the **Comments** tab lists them as threads (this slide or all), with Reply, Resolve and Reopen, and a click shows the element with a pulse.
-
-**Undo.** **Ctrl+Z** undoes, **Ctrl+Y** redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing.
-
-**Find anything.** Press **Ctrl+K** and type a few letters of what you want (*new slide*, *border*). It also goes to a slide. **?** shows every editor key.
-
-![Find box](editor-find.png)
-
-**Form view.** *View › Form view*, or by default on a phone: all slides as one scrolling page, a card each with a small picture and one field per text in reading order, the effect's settings (the same controls as the Element tab: choices, sliders, rows of cells) and the speaker notes. The card of the chosen slide is marked and follows the slide list; touching a field of another card chooses that slide. Cards fill in as you scroll, so long decks stay fast. Points have ↑ ↓ × and **+ Add point**. **Find** lights the matches in the fields too. **▭ Slide view** shows the slide itself. Every change is a normal change, so Undo works.
-
-**On a tablet or phone.** Open the file and tap the pencil at the bottom (on a phone, turn it sideways to see the pencil). **Slides** and **Properties** slide the slide list and settings in, and **⋯** holds the menus, *Find* and *Close*. Tap an element to select it. Double-tap a text (or tap **✎ Edit text**) to type. Hold a finger on an element for its menu. Drag to move, pinch to zoom, pan with two fingers (**✋ Pan** lets one finger pan). **✓ Done** ends typing. Held upright (or lying down with room), a tablet shows the selected element's bar and a row of all slides under the slide. **Strip** switches that row off or on. The Menu, pickers and Properties come up from the bottom as sheets: drag the handle down to close, up to make it tall; a tap beside it, Esc or the back button closes it. The language is in the Menu sheet. Hold a finger and a ring fills; pinching shows the zoom. The Save button says **Download** there: open the downloaded copy from your Files app to keep working. The animation timeline needs a wide screen. On a phone use the Animations tab.
-
-**Big files.** A presentation with large pictures or videos stays quick: the draft is built without copying big parts again and written when the browser is idle.
-
-### Save and earlier versions
-
-**Save.** **Ctrl+S** writes into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. If the remembered file holds another version than the one you opened (changed outside the editor, or another copy with the same name), nothing is written: you choose the file, replace it, or save a new file. While a save runs the editor waits (*Saving…*). After 15 seconds *Still saving…* with **Cancel** appears. While another tab saves the same file, your tab offers *Save a copy* or *Try again*, so two tabs never overwrite each other. **Ctrl+Shift+S** saves as a new file. After a save the page opens the file again: the selected slide, the selected element and the panel tab come back, and a short *Saved* note shows.
-
-**Drafts.** Until you save, a draft is kept in the browser, one per version of the file and tab. When you reopen, the editor asks once: *Continue with them*, *Not now* or *Discard all*. Drafts of older versions go after 30 days. If the browser cannot keep drafts the status line says so.
-
-**Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). *File › Earlier versions…* lists them with a picture of the first slide, the time, the number of slides and what changed (*+2 slides*, *edited 3 slides*). **Restore** puts one into the editor as an unsaved change (Undo takes it back). **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions. **Keep this version** pins it with a short name and a note (*Client approved*). Kept versions stay on top, are never pushed out, and can be renamed or unpinned.
-
-![Earlier versions](editor-versions.png)
-
-## 5. Layouts and effects
-
-**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 88 templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. The pictures are in the deck's own theme; a layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is. Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
-
-**Suggested layout.** The layout that most likely comes next leads the list with a *Suggested* tag: an agenda after the title slide, a section after the agenda, a text slide after a section or a big number, *Thank you* after the last slide. Press **Enter** in the empty search box to add it.
-
-**After a new slide.** The new slide pulses once in the slide list, and the cursor is in its title with the words selected: type to replace them. A double-click on the Layout card opens the layouts and does not pick one. One click on a picture placeholder opens the picture chooser. The editor itself always uses one plain interface font; the theme's fonts and colours only draw the slides. *Check my slides* scrolls to its result and puts the keyboard on the summary.
-
-![+ Slide: choose a layout](editor-add-slide.png)
-
-![A layout playing live while the pointer rests on it](editor-layout-preview.png)
-
-**Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). Dutch and French words work too (*grafiek*, *tijdlijn*, *citation*, *sondage*). In a Dutch or French deck the tiles show the example words in that language. **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser. On a narrow screen a **Show** list replaces the row of tabs.
-
-**Slides from an outline.** *Slide › Slides from an outline…* (or **Ctrl+K**, *outline*) takes an outline you paste: `# ` a chapter, `## ` a slide title, `- ` points, `> ` a quote, a line like *42% fewer errors* a big number, `notes:` speaker notes. Other lines become points. The window lists the slides it will make and their layouts. **Insert** adds them after the selected slide as one step (Ctrl+Z takes them all out). At most 60 slides at once. It types like an outliner: **Tab** and **Shift+Tab** change a line's level (chapter, slide, point), **Alt+Up** and **Alt+Down** move the slide under the caret, and the slides in the list can be dragged by their grip into a new order. A line `layout: timeline` under a slide's title asks for a layout: `statement`, `points`, `cards`, `numbers`, `bignumber`, `quote`, `steps`, `timeline`, `agenda`, `compare` or `chart`. Points written `Label: text` give a step its name, a milestone its time, a comparison its column and a chart its row (`2025: 51`). A layout that does not fit what the slide holds falls back to the automatic choice. Agenda lines link to the slides with the same title.
-
-**Slides from my notes (built-in AI).** *Slide › More ways to add › Slides from my notes…* (or **Ctrl+K**, *notes*) turns notes or a text you paste (English, Dutch or French) into an outline with a layout per slide. The browser's own AI writes it on this computer; nothing is sent anywhere. Progress shows the slides so far; **Stop** ends it and changes nothing. The result opens in *Slides from an outline* for you to check and change, and **Insert** adds it as one undo step. Limits: the small model makes mistakes, so read every slide; long notes are read in parts of about 3,500 letters; at most 60 slides. Dutch is not on Chrome's list of languages for this model, so a Dutch text is asked for in English and may come out less well. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
-
-**Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Reset the layout* puts moved parts back in place.
-
-**Effects.** Many layouts play an effect: rolling numbers, a gauge, a chat, a spinning wheel, a 3D cube, fireworks. The HTML as written is the end state. The script plays the effect while presenting. In the editor an effect shows its texts as written, with a faint outline and a small label (*Gauge · plays when presenting*). **Present from this slide** or the slide thumbnail shows the effect itself.
-
-**Effect settings.** Select an effect or something inside it. The Element tab shows an **Effect** section: the gauge's value, the wheel's names and spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. **Play effect** shows the slide playing in a small box and follows your changes. Texts and lists come first (*Content*), then numbers and choices (*Options*). Lists are rows: a row with several values (label and value, card and column, name, note and place) is a row of cells, with number fields for the numbers and the column names above; drag the grip or press Alt+Up or Alt+Down to reorder, ✕ removes a row, *Add row* copies the last one. Numbers may use a decimal point or comma (`12.5`, `12,5`) and thousands signs (`12,500`, `12 500`). One sign alone follows the presentation's language (in English `1,500` is fifteen hundred and `1.500` is one and a half; German is the other way round).
-
-![The Effect section of a selected gauge](editor-effect-settings.png)
-
-### The 88 layouts
-
-**Basics** (10). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
-
-**Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
-
-**Numbers and charts** (27). Numbers. One big number. Chart. Odometer. Donut chart. Bar chart race. Waffle chart. Gauge. Line that draws itself. Line chart story. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
-
-**Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
-
-**Compare** (6). Before and after. Before/after slider. Balance scale. Versus. Plans, one recommended. Ranking ladder.
-
-**Pictures and mock-ups** (9). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo.
-
-**Audience** (9). Question, answer on a click. QR code. Break. Exercise countdown. Spin the wheel. Scratch card. Poll results. Emoji reactions. Checklist.
-
-**Special effects** (7). Morph (before). Morph (after). Particle headline. Parallax scene. Rotating cube. Zoom into a detail. Fireworks finale.
-
-| Agenda | Chart |
-|---|---|
-| ![Agenda layout](template-agenda.png) | ![Chart layout](template-chart.png) |
-
-| Image | Process |
-|---|---|
-| ![Image layout](template-image.png) | ![Process layout](template-process.png) |
-
-Tips for single layouts:
-
-- **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room.
-- **Wheel.** It lands on other names each time you present (the same in the audience window). A name wins once: past winners turn grey until every name has won. Point at the wheel and press *New round* to open all names again.
-- **Exercise countdown.** Leave the slide while it runs and come back with Back: the clock goes on with the time left.
-- **Poll results.** The percentages count up while the bars grow; the winning row glows once.
-- **Sankey flow.** The words of a middle stage sit in a small pill beside its node, so no band runs under them.
-- **Editorial theme.** Big numbers use lining figures (a theme can set `--font-numbers`).
-- **Closing slide.** Its QR code is centred on the text and keeps its quiet zone. A short link shows under *Scan for the slides*. Change the address in the Element tab and the link follows until you type your own. *Check my slides* and `deck.py validate` name a QR code that still holds *Your link* or other words instead of a link.
-
-## 6. Text, pictures, media and captions
-
-**Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. Select words to get a small bar with bold, colour and link. **F2** types in the selected text. Format menu: styles (Title, Heading, Body, Caption, Label, Quote, Plain), bold, accent, alignment, lists, border, copy and paste style.
-
-**Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When text does not fit, the Element tab says so. **Shrink to fit** makes it smaller. For a list, **Split slide** moves the second half of the points to a new slide after it. When something you insert makes the slide too full, the message offers **Put it on a new slide**: the new block moves to a copy of the slide right after it, with only the title (one Ctrl+Z puts it back).
-
-**Find and replace.** **Ctrl+H** (or **Ctrl+F**) opens a small bar over the slide: it counts the matches ("3 of 12"), lights them on the slide, **Enter** and **Shift+Enter** go to the next and previous one, and **Replace** or **Replace all** change them (one Undo step). **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
-
-**+ Insert.** *Insert* (menu or top-bar button) adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more). The **+ Insert** button opens a gallery with three tabs (Blocks, Shapes, Icons): each tile shows the real block, pointing at one shows a dashed ghost on the slide where it will land, and dragging a tile onto the slide places it there. In the icon library, choose a colour and size first; recently used icons come first.
-
-![+ Insert](editor-insert.png)
-
-**Icons.** *Insert › Icon from the library…* opens 2,100+ line icons to search by name or word. A click puts one on the slide, where you can resize it, recolour it, change its line thickness and let it draw itself in. **Replace icon** swaps the drawing. The tab *More icons online* searches more icon sets on the internet, only on your click, only sets free for commercial use. A required credit is kept with the icon.
-
-![The icon library](editor-icon-library.png)
-
-**Pictures.** Select an image and click **Replace the image…**, or drag a file from Windows Explorer onto it. Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too and is selected after pasting. **Crop the picture…** is in the Element tab. Tip: a picture keeps its proportions; **Shift** at a corner frees them. **Look** opens a gallery of your own picture under each filter (the pointer on one shows it on the slide). **Crop…** (or a double-click on the picture) crops on the slide itself: the whole picture shows with a frame, the rest dimmed. Drag the picture to move it under the frame, the corners (and the edges when free) to size the frame; a thirds grid shows while you drag. A small bar has the shapes (the slide's box, free, 1:1, 4:3, 3:2, 16:9). Arrow keys move the picture, Enter or a click outside crops, Esc cancels. A replaced picture fades in over the old one. Drag the dot on the **Focus** picture to choose the part that stays in view. While a file is dragged over a picture the picture is outlined and the file replaces it; anywhere else it adds a new picture.
-
-**Picture shape and transparency.** **Shape** in the Image section shows the picture as a circle, a rounded rectangle (with a **Corner radius** slider), a squircle, a blob or an arch; the shape also shows when presenting and in printouts. **Make a colour transparent…** shows the picture small: click a colour in it (or **Pick from screen** in Chrome and Edge), set **Tolerance** for how close colours must be, and the small picture shows the result at once. **Remove background** clears the plain colour around the edges, starting from the corners; it works best on a logo or a photo against a plain background, not on a busy one. **Make transparent** saves a new PNG copy of the picture; **Undo** puts the original back.
-
-**Background picture.** *Slide › Background picture of this slide…* sets a picture behind a slide.
-
-**Background video.** The Slide tab's **Background video…** puts a short muted clip behind the text; it loops while the slide is on screen, in both windows. A veil of the theme's background colour lies over it (**Veil over the clip**), never weaker than the text needs for a contrast of 4.5:1. The clip's first frame is its poster (**Poster picture…** takes your own picture): thumbnails, print, PDF, pictures, less motion and a data saver show only that. A clip over 3 MB gets a note; a loop of 5 to 10 seconds at 720p stays small.
-
-**Phone and laptop.** The screens show a small app drawn in the theme's colours. Select the devices, then **Screen picture or video…** in the Element tab puts in a tall screenshot or a clip (select one screen first for that one only). The devices tilt in as the slide comes on. **Scroll stops** (`0, 40%, 80%`) make the screens move to the next stop at each click instead of scrolling by themselves; thumbnails and print show the last stop.
-
-**Live demo (live screen).** The *Live demo* layout shows another window, tab or screen live inside the slide, under the slide's title as a slim bar. Open the app you want to show before the talk. On the slide press **Share a window…** (or **Share** in the presenter view's *Live screen* row) and pick the window in the browser's question. Nothing starts by itself. A small bar over the picture (in your window only) has **Pause** (the picture stands still), **Crop** (drag a frame around the part to show; **Whole window** undoes it), **Camera** (your webcam in a round bubble) and **Stop**. The highlight, magnifier and drawing tools work on top of it. Leaving the slide stops the sharing. In the Element tab choose the bubble's corner (it then starts with the sharing), hide the *LIVE* badge, or set the part to show as `left top width height` in percent. Type the name of what you will show on the card: thumbnails, print, PDF and pictures show that card.
-
-- **Audience window.** Your window holds the capture, because only it got your click. When the file comes from a web address (http or https), the audience window gets the same live picture, at full speed. When the file is opened from disk, Chrome keeps the two windows apart: your window then sends about 10 pictures a second, which is fine for a demo but not for video. The presenter view's row says which one is used. The second-language and side-by-side windows get those pictures too.
-- **Limits.** The browser asks which window to share each time; that cannot be skipped. Chrome and Edge on a computer work best. Safari and Firefox share a window but without some options (no tab choice in Safari). Phones and tablets cannot share. Sound of the shared window is not shared.
-- **Privacy.** Nothing is recorded or kept: the picture only goes to your own windows. Only *Export as a video* records what the window shows. Close private tabs and mute notifications before you share.
-
-**Video and sound.** Select a video and click **Replace the video…**, or drop a video file on it. **Sound**, **Loop** and **Autoplay** are switches (with Autoplay off the video starts on a click you choose); a sound has the same, and **Hide icon**. On the slide a video shows a play button over its first picture. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*. *Insert › Insert a sound or background music…* adds a sound.
-
-**Captions for a video or sound.** Select it, then **Captions…** in the Element tab (or Ctrl+K, *Captions*) and choose a WebVTT (`.vtt`) or SubRip (`.srt`) file. The words are kept inside the file, so they work offline. While presenting press **C** or click the **CC** button to show them. On such a slide **C** shows captions instead of the chapter list: use **Shift+C** for the chapters. The presenter and audience windows show the same words at the same moment. **Caption place** puts them *below the media* (default when there is room), at the *top* or at the *bottom* of the slide.
-
-**Edit captions…** (Element tab or Ctrl+K) opens a window with one row per caption: change its words, start and end (`01:02.500`), delete it or play the clip from it. Press **Add a caption at the play time** for a new row. Save checks the times: the end must come after the start, and a caption that starts after the clip ends blocks Save. A caption that overlaps an earlier one or reads faster than 20 characters a second gets a warning that does not block. Replacing a clip with captions asks whether to keep, replace or remove them.
-
-**Pictures and media…** (File menu or the All slides tab) lists every picture, video and sound with its size, biggest first, and the slides that use it. **Merge duplicates**, **Remove unused** and **Replace everywhere…** are each one undo step. A file that slides name but is missing gets a red row. **Relink…** picks a file for all of them.
-
-**Make smaller…** (in that window) saves PNG, JPEG and WebP pictures over 300 KB smaller. Pick the largest width (1920, 2560 or keep), the quality and the format (WebP, or JPEG; a picture with see-through parts stays PNG). It shows each picture before and after and the total saving. SVG, animated GIF, video and sound are never touched.
-
-**Reusable blocks.** Select an element (or group) and choose **Make reusable** (Element tab or Arrange menu). *Insert › Insert reusable block…* (or All slides › Reusable blocks…) puts a use of it on any slide. Each use keeps its own position, glide name, click effect and how it appears. The rest is shared. Change one use and click **Update all** (one undo step), or **Edit master…**. **Detach** makes a use independent. The Element tab shows *Reusable: name (3 uses)*.
-
-**Emphasis stays readable.** With *Dim the rest on this click* (the Walk-through layout) the other points stay legible (4.5:1) and the one in the spotlight gets an outline and a faint tint. In *Plans* the other cards keep their full text and step back by size and surface.
-
-## 7. Charts and data
-
-**Charts.** *Insert › Insert a chart* adds a bar or line chart. Bar and line charts draw negative numbers below a zero line. A pie, ring, funnel or waffle cannot show them, so they are left out and *Check my slides* names them. **Chart labels** wrap onto two lines, shrink together down to a floor and end with an ellipsis if still too long (hover for the whole label). For many or long categories choose **Horizontal bars** under *Chart › Type*. The Element tab says when labels are tight.
-
-**Chart look.** Bar and line charts draw dashed gridlines with round numbers at the left edge (left out when a number would meet the first bar). A line has a soft field under it. While presenting, the part under the mouse stays and the others step back, and a small tip names it ("Q4: 92%"); donut slices and line points do the same. **Edit as a grid…** under the chart's *Rows* field (and under the list of a donut, funnel, line, waterfall, bar race or uncertainty chart) opens the rows as cells: arrows, **Enter** and **Tab** move, **Enter** in the last row adds one, cells pasted from Excel fill from the selected cell, **Ctrl+Enter** applies as one undo step.
-
-**Charts with several series.** Give the chart's table a header row (`<thead><tr><th></th><th>Ours</th><th>Rival A</th></tr></thead>`) and one column of numbers per series; in the editor set *Series* in the Element tab (the grid has *Add a series*). Kinds: *Bars* (grouped), *Stacked bars* (totals on top), *Horizontal bars* (one row per test, a bar per product), *Line* (each line draws in one after another and is named at its end, or a legend when the names do not fit) and *Area*. A series whose header has class `is-highlight` (or *Series that stands out*) takes the accent colour and the others step back. *Value labels* (`data-labels="all|last|none"`), a *Target line* (`data-target`, `data-target-label`) and *Show the difference to* (`data-compare`, adds "+12% vs Rival A", or "+10 pts" for percents, on the bar of the series that stands out; *Better when the number is* Lower, `data-better="lower"`, makes a drop the good news) suit benchmarks. Up to 8 series get their own colours (on a colour slide the slide's ink in four strengths); a crowded chart leaves out value labels under 14 px and the Element tab says so. *Each click adds a series* (`data-reveal-series`) shows one series per Next press. The table stays in the page for screen readers. Layouts: *Benchmark*, *Trends*, *Stacked*.
-
-**Stacked bars with sections.** Every value column is a section. Each section takes its colour from the theme (on a colour slide, from the slide's ink); in the Element tab's *Section colours* row press a section's swatch to choose another theme colour or your own (it is written as `data-colour` on the section's header cell, and the grid shows it as a chip above its column). The number on a section is black or white, whichever reads. *Kind* offers *Stacked bars*, *100% stacked bars* (`data-stack="percent"`: shares, axis 0 to 100%) and *Horizontal stacked bars* (`data-chart="hstacked"`: one row per product, the total at the end). A section too thin for its number gets it beside the bar (above it in rows) with a short leader. *Gap between sections* (`data-stack-gap`) draws clean separators and rounds only the end of the bar; *Show the total of each bar* is `data-totals="show|none"`. With *Each click adds a series* every click adds the next section to all bars and the totals follow. Layouts: *Stacked*, *Performance breakdown*, *Score breakdown*.
-
-**Story charts and callouts.** *Each click shows the next column (story)* (`data-story`) turns the value columns into states: click 0 shows the first column, each click morphs every bar, point and number to the next one, and the column's name (the year, say) stands big behind the chart. For horizontal bars *Sort by value* (`data-sort="value"`) makes the rows change places as they overtake each other. Back goes to the previous state; with reduced motion the state simply changes. The layout *Race over the years* is a ready example. A callout points at a bar or point with a pill and a thin line: in the chart grid select a number cell (or right-click it), type the note and the click it comes with (empty: with its column); in the table it is `data-note="v2 launch"` and `data-note-step="2"` on the cell. Screen readers hear the new state and the notes, and the reading view lists them.
-
-**Line chart story steps.** A *Line that draws itself* can tell its story one click at a time. In the Element tab, *Effect › Story steps*, add a row per click and pick *From* and *To* among the chart's months (or only *From* for one point). On that click the chart zooms to that range, dims the rest and shows the value at its end, with the change over the range ("94 (+62%)"). *Whole chart* zooms back out. A number on the slide with `data-focus-number` (a count-up) counts to the value in focus. In the file each step is an empty click item: `<span class="fx-line-focus" data-reveal-step="1" data-chart-focus="Mar-Jun"></span>` (`data-focus-text` gives your own words). Back, thumbnails and less motion show each step at once. Layout: *Line chart story*.
-
-**Numbers that count up.** *Insert › Insert numbers that count up* adds cards with rolling numbers. Select one to set the number it counts to, where it starts, the counting time, the thousands sign and the way it counts. Double-click the number on the slide to type a new one right there: Enter (or a click elsewhere) keeps it, Esc leaves it as it was, and the "%" or unit beside it is never typed over. Words typed with the number ("1,2 Md €") keep 1,2 as the number and put " Md €" in the text after it. A "%" or "€" alone stays with the number. Numbers are written the way the language on show writes them: "1.234,5", "€ 1.234,50" and "38,4%" in Dutch, "1 234,5", "1 245 300 €" and "38,4 %" in French, "1,234.5", "€1,234.50" and "38.4%" in English; the thousands sign *As the slide language writes it* is the default, any other choice is kept in every language. A big number shrinks to fit its card. Chart labels and the rolling odometer follow the same rules, and chart row names can be translated.
-
-**Chart data: type, paste from Excel, import and export CSV.** *Edit as a grid…* under a list field of a chart or diagram (also a double-click on it, right-click › Edit data…, or the touch bar's Numbers) opens the values as cells next to a small picture of the slide, redrawn as you type.
-
-- **Paste** cells from Excel, Google Sheets or CSV text. A paste into a cell fills from there and grows the rows and series; the top-left corner cell (or the Paste button) replaces everything after a question. "1.234,5", "12,5%", "€ 1,200" and "2k" are read as numbers.
-- **Full replace and the target line:** a paste that replaces everything removes the chart's target line (the old goal rarely fits new numbers) and the status line says so, with a **Keep the target line** button. The example subtitle of the layout becomes example text again, so it is clear it needs new words.
-- **Target far off, and numbers a drawing cannot use:** when you keep a target line that is ten times your largest number or more, the status line says so ("the target is 12× your largest number") and offers **Drop it**. A negative slice of a donut, a negative funnel stage or Sankey flow, and a heatmap level outside 0 to 4 get a note in the status line, so you see why a number is not drawn. In lists of the effects (donut, funnel, line draw, small multiples) a minus is written as the real minus sign (−).
-- **Decimal comma:** when a paste has decimal commas and the deck's Numbers setting is automatic, the status line offers **Write numbers as 1.234,5**, which sets Numbers for the whole deck (one undo step with the paste). In a decimal-comma deck the grid shows decimals with a comma.
-- **Decisions:** when a paste could mean two things (a header row, decimal commas), a short question appears with the choices. **Switch** turns the answer around.
-- **Use first row as names** or **Use first row as data** moves the first row between the series names and the numbers.
-- **Unit** sets the unit for the whole chart ("%", "k€", "mln"). A unit such as k€ or mln means the numbers are already counted in it, so the axis does not shorten them again.
-- **Callouts:** select a number cell, type the note and the click it comes with.
-- **Import CSV…** (or drop a file on the grid) and **Export CSV** use `;` between cells in a decimal-comma deck. **Copy all** puts tab text on the clipboard that pastes straight into Excel.
-- **Undo:** **Done** (or Esc, or Ctrl+Enter) leaves the grid as one undo step; Ctrl+Z and Ctrl+Y work inside it too. A cell that is no number gets a red mark and is left out.
-- **Keys, as in Excel:** **Enter** after a run of **Tab**s goes to the column where you started, one row down. **Enter** or **↓** in the last row adds a row; **Tab** or **→** right after typing in the last column of a chart adds a series (a chart of one series gets a second). **Ctrl+Home** and **Ctrl+End** go to the first and last cell. **Shift+Space** selects the row, **Ctrl+Space** the column. **Ctrl+−** deletes the row (or the selected series), **Ctrl+Shift+=** inserts an empty one. **Space** on a selected row switches its highlight. **Esc** in a cell first takes back what you typed there; a second **Esc** closes. Screen readers hear each step in the status line, and the keyboard goes back to the *Edit as a grid…* button.
-- **Fill down:** **Ctrl+D** copies the top cell of the selection down (with one row selected, the cell above). Two cells in a pattern go on as a series: *Q1, Q2* gives Q3, Q4; *2023, 2024*, *Jan, Feb* and steps like *10, 20* work too. The small square at the corner of the selection does the same when you drag it down, with the mouse or a finger. One undo step.
-- **Sort:** the sort button in a column header offers *A to Z*, *Z to A*, *Largest first* and *Smallest first*; **Alt+Shift+↑** or **↓** sorts by the column of the cell. Whole rows move, with their label, highlight and callouts; series keep their colours. One undo step, and the status line says it.
-- **Sparklines and Total:** a chart with series shows a tiny line of each row's numbers next to the row. **Total** in the toolbar adds a greyed row with the sum of each column; it is only shown in the grid, never saved. **Delete** on a selection says how many cells it cleared.
-
-**Numbers in your own language.** *All slides* (the deck tab) › *Numbers* picks "1,234.5" or "1.234,5" for charts and counted numbers; by default the language of the slides decides. Charts show a negative number left out of a 100% stacked bar as "negative: not shown", and *Check my slides* lists it.
-
-**Data tables.** *All slides › Data tables…* (or Slide menu) keeps named tables of numbers in a spreadsheet-like grid. Type; **Tab**, **Enter** and the arrow keys move between cells. Paste cells from Excel or CSV text. Rename or delete tables. Select a chart, number cards, a single number, a bar race, donut, funnel, poll or line and choose **Use data table** in its Element tab (the table and the column). When you change the table, every element that uses it is written again on every slide, as one undo step. The numbers stay in the slides, so the file works without the editor. **Unlink** keeps them and makes them yours again. A row whose number cell is no number (red outline) is left out of linked elements.
-
-In a table on a slide, **Enter** and **↓ ↑** go to the cell below or above, and cells pasted from Excel fill the table from the selected cell (one undo step).
-
-**Waterfall chart.** A start, signed changes in green and rose, and a total. One bar and a short explanation per click. The printed total is always the sum of the bars. A written total that differs is shown as the sum, and the Element tab and Check my slides say so.
-
-**Radar chart.** 2 to 3 items on 3 to 8 qualities; each shape grows from the centre and the highlighted one is accent. Choose in the Element tab whether a click adds the next item.
-
-**Slope chart.** A line per item from its before value to its after value; rising lines teal, falling rose, the highlighted one accent. Lines draw in one by one.
-
-**Dumbbell chart.** Two dots per row joined by a bar that stretches from one to the other, sorted by the gap, with the gap written at the end.
-
-**Bubble chart** (`fx-bubble-chart`). Items with x, y and size on round axes; the names keep clear of each other; bubbles pop in biggest first, and an optional quadrant line splits the chart. Write each row as `Name: x, y, size`.
-
-**Small multiples.** 4 to 6 mini charts on one scale. A click lights up the same period in all. Write numbers by period (`12, , 26` leaves a blank, `Jan: 12; Mar: 26` keys them by month). While presenting only the lit period's value shows.
-
-**Sankey flow.** Proportional bands from sources through stages to outcomes. A click traces one source. Write a whole path (`Search > Trial > Paying: 30`) to trace real customers. With only flows between two stages the traced shares are estimates and marked ≈.
-
-![A sankey flow with one source traced](layout-sankey.png)
-
-**Decision tree.** Alternatives appear one per click, then the chosen branch opens. The chosen path is lit and ends in an arrow, and a breadcrumb shows it. An outcome can link to a slide with *On a click*.
-
-**What-if slide.** One slider, − and + buttons and preset buttons move several linked measures and a small chart together. The baseline stays in view and **Reset** goes back to it. Each click of the slide sets the next preset, so a clicker can drive it. The audience window follows the slider. In the Element tab the **Model** field holds one line per statement: the slider first (`price = 10..50 step 5 base 20`), then measures worked out from it (`revenue = price * (1000 - 15 * price)`; use + − × ÷ and brackets). Nothing in it is ever run as code. The written numbers on the slide are the baseline: the editor writes them again when the model changes and flags a number you typed that does not match. **Measures** lists the numbers shown (`Revenue: revenue`). **Presets** lists the buttons (`Today: 20`).
-
-![A what-if slide](layout-what-if.png)
-
-**Uncertainty chart.** A dot and an interval bar per row on one scale with a reference line. One line per row: `name | estimate | low | high`. A line starting with `#` begins a group, and each group appears with one click. Negative and decimal numbers work. The Reference field is the dashed line (empty: none). An estimate outside its interval stretches the bar and is flagged.
-
-| Uncertainty chart | Decision tree |
-|---|---|
-| ![Uncertainty chart](layout-uncertainty.png) | ![Decision tree](layout-decision-tree.png) |
-
-Tip: *File › Save a reading version…* lists the presets of a what-if and every row of an uncertainty chart as tables.
-
-## 8. Talk versions, timing, rehearsals and speakers
-
-**Planned time.** Every slide has a planned time. Set it in the Slide tab (*Planned time*) or in *Settings › Time per slide* (type `1:30` or `90`). **Talk length** at the top sets the length of the whole talk; the total says how far over or under the plan is ("Total 23:55 of 20:00 · 3:55 over"). The presenter view uses the plan for the countdown and pace line. **Reset times** undoes your time changes. A slide with a break or an exercise countdown plans at least its timer's minutes, so new minutes change the plan at once. With the editor open, these times and the talk length go into the file (Save writes them, Ctrl+Z takes them back).
-
-**Talk versions.** One file can hold several routes through the talk, such as a *10-minute version*, the *Full talk* and a *Workshop*. Make them in *All slides › Talk versions…*: tick the slides of each version, drag them into an order of their own and give it a length to see its planned time. The Slide tab shows *In versions:* with a tick per version. Present one with *Settings › Talk version*, the version list in the presenter view, or `?route=` and the version's name (`?route=10-minute-version`) after the file's address. Next, Back, the counter, chapter bar, time plan, presenter lists and print follow it. Slides it leaves out stay in the editor's lists, marked *Not in this version*. Each version has an id that stays when you rename it, so *Team Update* and *Team-Update* are two versions. A slide marked *Skip this slide* is not played in a version either.
-
-**Fit to a time slot.** In the Talk versions window, *Fit to a time slot* proposes which chapters to leave out so the talk fits your minutes. Tick the chapters that *can be left out*. The window shows the cuts, old total → new total and time to spare, using your rehearsal averages where you have them. Nothing changes until you press **Make this version** or **Update this version** (one undo step).
-
-**Compare versions.** In the Talk versions window press **Compare…** and pick two versions (the *Full talk* too). You see each version's slides and time, and how much longer or shorter B is than A, in groups: in both with the same order, in both with a different order, only in A, only in B. Comparing changes nothing.
-
-**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser. *Settings › Rehearsals* (or *Slide › Rehearsals…* in the editor) shows each slide's plan next to them as small bars, the time measured and the plan it proposes, and how often *you moved on before a click finished*. **Use my average times as the plan** lists the proposed plan (old → new per slide), then writes it into the file in the editor (Undo takes it back). In Settings, use **Plan from** in the Time card. A copy without the presenter view has no Rehearsals section. The Rehearsals window shows each run as a timeline against the plan (ahead, on time or behind), a bar per slide, and a comparison with an earlier run; the Voice dot swells with your voice.
-
-**Hear what you said.** Tick **Record my voice while I rehearse** (Settings › Rehearsals, or **Voice** in the presenter More list). The next rehearsal also records your voice with a mark at every slide and click. The browser asks for the microphone only then. While it records, a red **REC 0:12** pill sits next to the presenter timer; press it to stop the rehearsal. In the Rehearsals report a press on a slide card, a run's bar or a click time plays what you said there. The report ends with a list of recordings to play or delete. Recordings stay in this browser. In the editor, **Keep in the file** stores one in the presentation like a narration. The file grows and anyone who has it can hear it. Audience and review copies never carry it.
-
-**Presenter Coach.** Tick **Coach me while I rehearse** (Settings › Rehearsals, or **Coach** in the presenter More list). The next rehearsal listens to you in the language of the slides. Chrome or Edge recognises the speech on this computer; nothing leaves it, and the words are not kept. The Rehearsals report then shows, per run and per slide: words a minute against a calm pace (120 to 160), filler words (such as *eh*, *dus*, *euh*, *du coup*, *um*, *you know*), slides where you read the text aloud, long pauses (5 s or more) and slides with no speech. Tick **Show a pace hint in the presenter view** for a small *Slow down a little* or *A little faster* note by the timer. When the language is not on the computer yet, the message offers a download.
-
-**Realized times.** The presenter view measures real times, so rehearse with **P** first. Export them before you close the window: they live only there. *Settings › Time* exports them as an Excel CSV or a JSON file. **Plan from** › *This talk*, an average of your rehearsals or one rehearsal, then **Use as the plan**, makes those times the plan.
-
-**A good routine.**
-
-1. Rehearse with the presenter view.
-2. In *Settings › Time*, pick a run under **Plan from** and click **Use as the plan**.
-3. Pick a theme for the room.
-4. Click **Save a copy with these settings** and present from that copy.
-
-**Speakers.** The Slide tab's **Speaker of this chapter…** gives a chapter to a speaker. **Role of this speaker** feeds the broadcast overlay. A name on a later slide of a chapter starts a handover there. The presenter view shows who speaks and who is next.
-
-**Chapters that can be left out.** In the Talk versions window mark chapters *can be left out*. The presenter view's time recovery suggests them when the talk runs late.
-
-## 9. Narrated editions and lessons
-
-**Record a narration.** *Slide › Narration of this slide…* (or Ctrl+K, *Narration*) records your voice for the slide on screen. A 3-2-1 count-in, a live level meter and a live waveform help; the saved take shows as a waveform you can play, click to seek, re-record or delete. The browser asks for the microphone only when you press **Record**. While recording press **Next click** (or the Right arrow) at the moment each click step should appear. **Stop** ends it. **Play**, **Delete narration** and **Use an audio file…** (WAV, MP3, M4A, OGG or WebM) are in the same window. **Add captions file…** shows words from a `.vtt` or `.srt` file while it plays. Each change is one undo step. The sound is kept in the file and shows in *Pictures and media…*. *The slide's own video or sound* chooses whether the voice waits while a clip plays or the clip plays at full volume. Tip: Check my slides lists slides without narration, once at least one has it.
-
-**Play narrated.** *File › Play narrated* (opens a new tab), the **Play narrated** button in the presenter view, or in Settings. It plays each slide's narration, shows its click steps at the recorded times and moves on when the narration ends. A slide without narration waits for its planned time, or 5 seconds. **Space** (or the play / pause button on the controls bar) pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again. Clips go quiet while the voice speaks.
-
-**Spoken narration (no recording).** The Narration window's *Spoken by the computer* part lets the browser's voice speak the words instead of your recording. **Make narration from notes** fills in the slide's speaker notes; **Make it for all slides** does this for every slide with notes and no narration yet (one undo step). A note line with a click step starts with `@2` and shows click 2 when that sentence begins; without marks the clicks are spread over the sentences. Pick a **Voice** (each one says *on this device* or *online*), press **Test**, then **Keep these words**. Play narrated and the narrated copy say the words sentence by sentence, with each sentence as the caption and in the Transcript. Limits: the browser cannot record its own voice to a file, so only the words and the voice name are kept (`data-narration-tts`, `data-narration-voice`). Each viewer hears a voice of their own browser; when the chosen voice is missing, the best voice of the slides' language on that device speaks instead. A recorded narration on the same slide wins.
-
-**Narration in every language.** When the slides have more languages, the Narration window starts with **Narration in**: pick a language and record a take, add captions or keep spoken words for that language. **Translate the script** puts the original's spoken words (or its notes) in that language into the words box, translated on this computer (the first time the browser downloads the language pair); check them, then press **Keep these words**. A viewer who picks Dutch hears the Dutch narration, with Dutch captions and transcript. A slide without one in that language plays the original's, with a short note; the same goes for *Save one language*, *Play narrated*, *Play from here* and *Export as video* in the language the editor shows (the video window says which). Other languages' recordings leave a copy in one language.
-
-**Narrated copy.** *File › Save a narrated copy (plays by itself with sound)…* makes `<name>-narrated.html`. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays by itself through the talk.
-
-![The Start screen of a narrated copy](narrated-start.png)
-
-**Lessons.** A quiz slide in a narrated copy waits for the viewer. Next does not work and the narration does not go on until an answer is chosen (click, tap, Enter or Space on a focused answer, or the key 1 to 9). Then the right answer shows, with feedback and a **Continue** button. Write the feedback in the editor: select an answer, then *Element › Quiz in a narrated copy › Feedback when this answer is chosen*. The copy keeps the slides seen and answers in the viewer's browser, so the next visit offers **Continue where you left off** or **Start over**. A bar shows the progress. A viewer without a mouse can press Next twice within 4 seconds to skip a question. Skipped questions are written down. Confetti and other celebrations play only after the right answer.
-
-**Transcript.** The **Transcript** button (or **T**) lists every narration caption slide by slide, with a search box that marks the words found. A click on a line goes to that slide, shows the clicks that were showing at that moment and plays the narration from there. A slide with narration but no captions shows its speaker notes as transcript: *Save a narrated copy* asks first whether to keep those notes. On a phone the transcript fills the screen.
-
-![The transcript of a narrated lesson](narrated-transcript.png)
-
-**Branching lessons.** An answer can send the learner to a short slide of extra help. Select the answer, then *Element › Quiz in a narrated copy › After this answer, show* and pick the slide. Make that slide a backup slide, or tick *Skip*, so the normal run never meets it. It shows after **Continue**, then the lesson goes on after the quiz. For extra help of several slides in a row, put them together as backup slides and on the last one set *Slide › When this extra-help slide is done* (back after the quiz, or at a slide you choose). The progress bar says *Extra help*. Extra help must go back to a slide after its quiz.
-
-## 10. Languages
-
-**Add a language.** The language switcher in the top bar (next to Find) shows the slides in another language. Choose **Add a language…**, then type over the greyed texts on the canvas (a greyed text shows the original until translated). *Slide › Add a language of the slides…* does the same. **Show the next language** (View menu) cycles through them. Typing in another language never changes the original. Translations are saved in the same file on the text they belong to, so duplicating, moving or editing a slide keeps them. You may type the language's name in English, in the language of the slides or of your browser (*Frans*, *Néerlandais*). The slides follow their language everywhere: the canvas spells and hyphenates in it, and money in charts is written its way (*€12,480.50*, *€ 12.480,50*, *12 480,50 €*).
-
-**Language of the slides.** The language switcher's **Language of the slides…** sets the language the slides are written in: Nederlands, Français, English, or another code or name. It decides how numbers are written and where long words break (one undo step). A language that is already a translation is refused: remove it under *Translations…* first.
-
-**Translations window.** *Slide › Translations…* is a table of every text, original beside translation, with a progress bar per language. It also takes speaker notes, slide titles and picture descriptions. **Copy original** on each row, **Copy original into every empty text**, **Export CSV**, **Export XLIFF** and **Import CSV or XLIFF…** (one undo step). A file for a language the presentation does not have is refused. Links and formatting are kept. Pictures and scripts are dropped. Tip: *Only texts not translated yet* shows what is left. A part without words (a letter such as A, a number, a symbol) counts as done.
-
-![The Translations window](translations-window.png)
-
-**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A screen reader speaks each part in its own language: translated parts say their language and the rest says the original. The reading version, the PDF and the pictures use the language shown in the editor. For a second screen in another language, use *More › Connect… › Second audience window…*. Narration captions come from one file per narration, so a translated deck keeps the original captions: add a captions file in the other language only in a copy for that language.
-
-**Letters the fonts cover.** Every theme font holds the letters of English, Dutch, French, German, Spanish, Italian and the other Western European languages, with « » ’ – — € and the narrow space French puts before ? and !. The default themes' fonts (Dark, Light, High contrast) also cover Central European letters (Polish, Czech, Turkish, Romanian, ...). In the other themes those letters, and a capital Ÿ, come from your system font, so they look slightly different. Greek, Cyrillic and other scripts always use the system font. Only the Editorial and Boardroom serif fonts (Fraunces, Newsreader) have a true italic; in other themes italic words are slanted by the browser.
-
-**Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too: the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The editor and the presenter view stay in English. Any other language shows these texts in English.
-
-**Save one language.** *File › Save one language (a copy with only that language)…* writes a copy with just that language. The browser tab title follows too: the **Presentation title** row of *Translations…*, else the translated first heading. Text without a translation is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
-
-**Translate the whole deck (built-in AI).** *Slide › Languages › Translate the whole deck…* (or **Ctrl+K**, *translate*) translates every text, slide title, speaker note and picture description into Dutch, French or English with the browser's own translator, on this computer. It works slide by slide with a progress bar; **Stop** changes nothing. The result is stored as a language of the deck, like a translation you type: check it in *Translations…*, and **Ctrl+Z** takes it all back in one step. **Show** switches the canvas to the new language. *Keep translations that are already there* leaves your own work alone. Left out: numbers that count up, code, drawings, chart rows, and texts without words. A text with bold or links keeps its formatting only when the translator keeps every tag; otherwise it gets the words alone (*Translations…* marks it *Formatting lost*). Both windows check the language: when the pasted text or the slides look like another language than the one set, they say so and offer **Language of the slides…**; the translation then starts from the language found. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
-
-**Check.** *Check my slides* lists missing translations in a quiet row.
-
-## 11. Review and collaboration
-
-**Copy for review.** *File › Save a copy for review…* makes `<name>-review.html` for someone who should read the talk and comment on it. It opens as the slides are presented, with a small bar: **Comments** and **Download my comments**. It has no editor, no presenter view, no speaker notes and no data tables. The reviewer types a name once, then writes a short comment on a slide. A click on the slide pins it to the line or picture there (a click on one word pins it to its heading or paragraph); the pin sits at that element's top right corner, beside the words. The comment window sits beside the slide when there is room, else under it. Without a mouse, **Pick an element** makes the parts of the slide Tab stops: Tab or arrow keys move, **Enter** pins the comment, **Esc** stops. **Download my comments** saves a small `.json` file to send back. The **Comments** button counts what is *not sent yet* until that download. Saving the copy also gives your own file the ids the comments use: when your file has unsaved changes, a message asks you to **Save this file** too.
-
-**Import review comments.** *File › Import review comments…* reads that file. Each comment becomes a comment on the slide (the *Comment* field of the Element tab), marked with the reviewer's name, on the element it was pinned to. The element is found by a stable id (`data-rid`) that the review copy gives every text and picture, so moved, copied or reworded elements still match. A comment whose element is gone becomes a note on the slide's first element, marked *could not place*. The import is one undo step. Importing the same file again adds nothing twice.
-
-**Add slides from another file.** *File › Add slides from another presentation file (.html)…* copies slides from a colleague's file into yours.
-
-## 12. Share, export and show pack
-
-**Print and PDF.** *Settings › Print, handout and PDF*, or *File › Print or save as PDF…*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on. Every slide prints finished, one slide to a 16:9 page without margins (the handout and notes keep A4). The browser's own Print (Ctrl+P or its menu) prints the same slide pages, never the screen with its controls. *Print on white* (in the same place) prints a dark theme in light colours on white paper and saves ink: on by default for the handout, off for slides.
-
-| Button | Result |
-|---|---|
-| Slides | One slide per page, landscape |
-| Handout with notes | One slide per page with its notes below, portrait |
-
-| Handout page | Slides page |
-|---|---|
-| ![Handout page](handout-page.png) | ![Slides page](slides-page.png) |
-
-**Cue sheet.** *Settings › Print a cue sheet…* or *File › Export › Print a cue sheet…*. A compact printout without slide pictures, several slides a page. Per slide: its number and title, what each click does, the notes, the planned time and when it should be done (the clock time when you fill in a *Start time*, else time since the start). *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
-
-**The File menu** holds saving, every copy and export, printing and the extra windows. A row with an arrow (**Save a copy**, **Export**, **Import**, **Windows**) opens its choices under it; **Export** holds the PDF, the handout, pictures, video and the reading version, and **Windows** starts with **Connect…**; the long Insert, Slide and Arrange menus work the same way.
-
-![File menu](editor-file-menu.png)
-
-**Copies without the editor.** In the editor's *File › Save a copy* menu (the tooltip of each entry says what it keeps):
-
-| Entry | You get |
-|---|---|
-| Save a copy to share (view only; keeps the speaker notes) | `<name>-presentation.html`: keeps the presenter view and settings, about a third smaller |
-| Save a copy without the presenter view (keeps the speaker notes) | The slides and notes without the presenter view |
-| Save a copy with the slides only (no editor, no presenter view, no speaker notes) | A file for the audience. A window asks which slides go in (whole talk or one version, with or without backups). Slides left out and pictures only they use are not in the file |
-
-Keep the file with the editor for yourself. Copies without the editor also leave out data tables, reusable blocks and the marks that link slides to them. The numbers stay on the slides.
-
-**Reading version.** *File › Save a reading version…* makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description and the numbers of each chart as a table. Tick *Include the speaker notes* to add them. Choose first which slides go in. Each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture not in the file).
-
-**Slides as pictures.** *File › Save slides as pictures (PNG)…* saves PNG pictures of the selected slide, the whole talk or one version, without controls, at 1920 × 1080 or 3840 × 2160 (4K). Choose the finished state (after the last click) or the start (before the first click), and one zip or separate files. Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
-
-**PowerPoint.** *File › Export › PowerPoint (.pptx)…* saves the selected slide, the whole talk or one version as a PowerPoint file, made offline. Each slide is one 1920 × 1080 picture of its finished state, with its title (PowerPoint's outline and slide list show it) and its speaker notes as PowerPoint notes, in the language the editor shows. Limits: the slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
-
-### Export as a video
-
-*File › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.
-
-1. Choose the size (1080p or 720p), the file type and the time per slide. The window shows how long the video will be and about how big.
-2. Press *Open the recording tab*. A new tab opens with your slides as they are now (also unsaved changes).
-3. Press *Start recording* there, then choose *This tab* in the browser's share window. Keep *Share tab audio* on for narration and video sound.
-4. The talk plays by itself. Each slide shows its clicks spread over its planned time, or a fixed time per slide. A narrated presentation follows its narration, with the voice in the video.
-5. At the end the file downloads. *Save a copy as…* puts it somewhere else.
-
-The tab's title shows the progress and the time left. Esc cancels; nothing is saved then.
-
-Limits:
-
-- **Chrome or Edge on a computer.** Safari, Firefox and phones cannot record their own tab: the command says so.
-- **A share prompt.** The browser asks every time. Only *This tab* works; a window or screen is refused.
-- **Real time.** The video takes as long as the talk: a 10-minute talk records for 10 minutes.
-- **Keep the window visible** and in front until the end. A hidden tab can stutter.
-- **Sharpness follows the window.** The video cuts out the slide (Region Capture); a slide shown smaller than the video size is scaled up. Full screen (F11) on a 1080p screen gives a sharp 1080p video. A browser that cannot cut out the slide records the whole tab.
-- **File size.** At most about 61 MB a minute at 1080p and 38 MB at 720p; calm slides need less.
-- **File type.** MP4 (H.264 and AAC) plays almost everywhere; WebM (VP9 and Opus) is smaller. When the browser cannot write the type you chose, it uses the other and says so.
-
-A later option: drawing the frames with WebCodecs, faster than real time. It is not built yet.
-
-**Show pack.** *File › Save a show pack…* writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`: the audience copy, a print copy (open it and choose *Save as PDF*; it needs the audience copy next to it), the cue sheet, a media checklist (every picture, video and sound with size and slide) and `README.txt` (the files, when the deck was last saved, how to run it). Choose the whole talk or one version, and one zip or separate downloads.
-
-**Settings file.** *Settings › Export and import*:
-
-| Button | What you get |
-|---|---|
-| Export time plan | The planned seconds per slide |
-| Export realized times | Planned and real time per slide (Excel CSV or JSON) |
-| Export theme / Export texts | Your colours / every text |
-| Import a file… | Reads any of these files back |
-
-![Export and import](settings-export.png)
-
-**Save a copy with these settings.** *Settings › Presentation file* writes a new file with your theme, times and texts. Settings live **in this browser, on this computer**, so use this (or export and import) to use them elsewhere.
-
-**Show slide templates.** *Settings › Show slide templates* (or `?templates=1`) shows the hidden layouts after the last slide.
-
-**Share online.** The file also works from GitHub Pages or any web page: `https://belgian-coder.github.io/Html-presentation-creator/Presentation.html`.
-
-## 13. Check and accessibility
-
-**Check my slides.** *All slides › Check my slides* (or Ctrl+K, *Check my slides*) lists what to look at before you present: text that does not fit, text hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, missing translations and planned times longer than your *Talk length* (with the three longest slides and a **Fit to N min** button that scales the planned times to it, one undo step). A line at the top counts them. Real problems come first. Example texts come last, one row per slide.
-
-![Check my slides](editor-check.png)
-
-- **Go to** shows the first one. **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit.
-- **Remove** takes away a loose example line (an eyebrow, a note). An example text inside a card, list or table and a slide's heading are emptied instead, so the layout keeps its shape and the canvas shows *Type here*. A heading such as "Here is *the team*" counts as one example. The translations of what goes go too, and Check also finds example words left only in a translation. The example link beside a QR code shows the code's address instead.
-- Texts left empty get a quiet row *N empty texts*. Its **Remove** deletes a card or point with no words left.
-- Text on a gradient is measured against each of its colours (the worst counts). Text over a picture or video cannot be measured and gets a quiet row *check by eye*.
-- Text or pictures that run off any edge of the slide count as not fitting, and so do words that run past the edge of their own card.
-- A slide with a cover title that stays too big even at its smallest size is listed too.
-- *Present from this slide* says when the slide still has empty texts. Press **P** in its preview tab and the **Present with presenter view** button closes the editor in the file's own tab and opens the presenter view on that slide.
-- The faded small print of the mock-up layouts is left out of the contrast check on purpose.
-
-**Alt text.** Select a picture and fill *Alt text (what the picture shows, for screen readers)* in the Element tab. Check my slides lists pictures without one.
-
-**Captions and transcripts.** Videos and sounds without captions get a quiet row in Check my slides (**Add captions…** opens the file chooser). The reading version adds a *Transcript* under a video or sound.
-
-**Reading view.** Shows the slide as large, reflowed text for low vision (*More › Connect… › Reading view…*).
-
-**Read aloud.** *Settings › Reading and access › Speech › Read this slide aloud* reads the words the audience can see on the current slide, using the browser's own voice; each sentence shows as a caption. In the reading view, **Read aloud** (or **A**) reads the page and marks the sentence being read. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**. Limits:
-- Voices differ per browser and operating system. Add voices in your system's speech settings (Windows: *Settings › Time & language › Speech*).
-- A voice marked *on this device* works offline. A voice marked *online* (such as Edge's natural voices) needs the internet and sends the words to the browser maker. The automatic choice prefers a voice on this device.
-- The sentence mark needs a recent browser (Chrome, Edge, Safari 17.2, Firefox 140); older ones mark the whole paragraph.
-
-**Screen reader and keyboard.** The page announces each slide and click, every window is a labelled dialog and every control has a focus ring. A chart or a poll also has its table in the reading version.
-
-**Reduced motion.** With reduced motion every effect shows its finished state at once and delayed parts included. Only short fades stay: a slide fades in 0.2 s (every transition becomes this fade), a window or menu in 0.12 s; nothing moves, turns, grows or blurs. Windows setting off? Press **M** to turn animations on.
-
-**Language marks.** Translated parts carry their language so a screen reader speaks them correctly.
-
-## 14. Keys
-
-Presenting:
-
-| Key | What it does |
-|---|---|
-| → ↓ PageDown Space Enter | Next (animation step or slide) |
-| ← ↑ PageUp Backspace | Back |
-| Home / End | First / last slide |
-| 1–9, then Enter | Go to that slide number |
-| 1 to 9 | Choose a quiz answer (only in a narrated lesson copy; in a normal deck these keys do nothing, on purpose) |
-| F | Full screen on and off |
-| B | Black screen (again: back) |
-| W | White screen (again: back) |
-| Ctrl (held) or Ctrl+L | Laser pointer (Esc: off) |
-| Shift+H | Hold screen for the audience (presenter view) |
-| P | Presenter view (again: reopen the audience window) |
-| L | Spotlight |
-| Z | Zoom |
-| + / − or mouse wheel | Spotlight or zoom bigger / smaller |
-| D | Pen (again: stop) |
-| H | Highlighter |
-| X | Wipe the drawing on this slide |
-| C | Chapters. On a slide with captions: captions (use Shift+C for chapters) |
-| K or ? | Key list |
-| G | All slides as pictures (presenter view) |
-| T | Texts (presenter view) |
-| Ctrl+F or / | Find a slide privately (presenter view) |
-| N / R | My notes / bookmark (view-only copy and reading view) |
-| A | Read aloud (reading view) |
-| S | Settings |
-| E | Editor |
-| M | Animations on or off (only when Windows reduces motion) |
-| Esc | End spotlight and zoom; close the presenter view |
-
-Editor:
-
-| Key | What it does |
-|---|---|
-| Ctrl+S / Ctrl+Shift+S | Save into this file / save as a new file |
-| Ctrl+Z / Ctrl+Y | Undo / redo |
-| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste (an element, an image or text) |
-| Ctrl+D | Duplicate the selected element |
-| Ctrl+Shift+D | Duplicate this slide |
-| Ctrl+M | A new slide (choose its layout) |
-| Delete | Delete the selected element |
-| Enter or F2 | Type in the selected text |
-| Enter / Shift+Enter | Finish the text / new line |
-| Esc | Close menu or window, deselect, close the editor |
-| Alt+T | Go to the button of the message on screen (for example "Present with presenter view") |
-| Ctrl+K (or /) | Find any action; go to a slide |
-| Ctrl+F or Ctrl+H | Find and replace text |
-| F7 (Shift+F7) | Check spelling: next (previous) text |
-| ? | List of editor keys |
-| Tab / Shift+Tab | Select next / previous element |
-| Alt+↑ | Select the block that holds it |
-| Arrows (Shift) | Move a freely placed element 1 px (10 px) |
-| Ctrl+↑ / Ctrl+↓ | Move the element up / down |
-| Alt while dragging | Place without snapping |
-| Ctrl while dragging | Leave a copy behind |
-| Ctrl+] / Ctrl+[ (with Shift) | One layer forward / back (to front / to back) |
-| Ctrl+G / Ctrl+Shift+G | Group / ungroup |
-| Ctrl+Alt+C / Ctrl+Alt+V | Copy / paste style |
-| Ctrl+Shift+L / E / R | Text left / centred / right |
-| Ctrl+Shift+. / , | Text bigger / smaller |
-| Page Up / Page Down | Previous / next slide |
-| O | Overview of all slides |
-| T | Timeline |
-| G | Show the grid |
-| Ctrl + / Ctrl − / Ctrl+0 | Zoom in / out / fit |
-| Shift+2 / Shift+1 | Zoom to selection / whole slide |
-| Right-click | Menu: copy, paste, front, back, lock and more |
-
-In the narrated copy and the transcript: **Space** pauses, **T** opens the transcript, **C** hides captions.
-
-## 15. Settings
-
-Press **S**, click the gear, or click **Settings** in the presenter view. Settings are saved **in this browser, on this computer**.
-
-The sections are cards in six groups, in the order you need them: **Look**, **Time**, **Before you present** (Connect, Clicker, Tech check, Projector check), **Presenting**, **Files and print**, **Reading and access**. Rare cards wait in a closed **More** fold at the end of their group. The list on the left (rows above the cards on a narrow screen) jumps to a group and follows your scrolling. **Find a setting** above it shows only the cards whose words match; **Esc** empties it. Themes are small previews: point at one to see it on the slides, click to keep it. **Customise colours and fonts…** opens the single colours, palette suggestions and font pairings (open by itself once you changed a colour). In the editor, fonts are set in *All slides › Fonts*; Settings links there. When this browser keeps its own theme, times, spotlight or texts, the note at the top says so and **Reset everything kept in this browser** puts the file's values back after a question.
-
-![Settings panel](settings-panel.png)
-
-| Setting | What it does |
-|---|---|
-| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours**, **Export theme**; a line "2 colours are hard to read" with **Fix** moves them to the nearest readable colour. The panel itself always stays readable |
-| Talk version | The version of the talk to present |
-| Time per slide | **Talk length**; type `1:30` or `90` per slide. **Reset times**, **Plan from** (this talk, rehearsals) › **Use as the plan**; export the plan and the realized times |
-| Rehearsals | Record every run, record my voice, coach me, show the report |
-| Export and import (Time › More) | **Import** a time plan, realized times, a theme or a texts file |
-| Texts (Look › More) | **Export texts**, **Undo all text changes** |
-| Slide layouts (Look › More) | **Show slide templates** |
-| Spotlight | Circle size and darkness, and the self-showing spotlight |
-| Booth mode | Seconds per slide, **Start booth mode** |
-| Phone as remote | **Pair a phone…**, **Use this device as the remote** |
-| Narrated presenting | **Play narrated** |
-| Reading view and notes | **Open the reading view**, **My notes…** |
-| Language of the slides | The language shown to everyone |
-| Calm motion | Stops endless decorative movement |
-| Live captions | Words from your microphone (optional) |
-| Projector check | Preview slides as a projector shows them |
-| Tech check | A test before the talk |
-| Clicker | **Set up a clicker**: press the remote's Next, Back and Black screen buttons once each. **Test the buttons** shows which command each press triggers. **Reset to defaults**. Tab, Enter and Esc are never learned |
-| Print, handout and PDF | Slides, handout with notes, cue sheet |
-| Presentation file | **Save a copy with these settings** |
-
-**Live captions** run on your computer when the browser can (see below). Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
-
-### What needs internet
-
-Everything works offline, except the options with a small globe mark. **Needs internet** means each use goes online. **Internet for the first download** means it goes online once, then works offline. While your computer is offline, a **Needs internet** mark turns red and its action says why it cannot run.
-
-- **Live captions** through the browser's speech service: Needs internet. Once the language is downloaded, they run offline (the mark goes away).
-- **Download of a caption language, a translation language or the on-device AI model** (every item of the AI menu): Internet for the first download.
-- **Read aloud with an online voice** (the voice list says *Needs internet*): offline, a voice on this device is used instead.
-- **Insert › Icon from the library › More icons online**: Needs internet.
-- **A web address on an element, and a QR code** (Element tab): Needs internet to open the page, for you or the audience.
-- **Phone as remote** needs no internet: the phone and the computer only need the same network.
-
-### Live captions offline and translated
-
-**Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Reading and access › Speech* shows the state for the language you speak:
-
-| State | Meaning |
-|---|---|
-| Works offline (already downloaded) | The language is on this computer; it is reused by every presentation |
-| Download … for offline use | Press the button once, while you have internet |
-| Needs internet | This browser cannot do this language on your computer (in tests, Chrome had French and English but not Dutch); the captions use the browser's speech service |
-
-While you present, the presenter view shows a **Live captions** row: *Works offline – on this computer*, *Offline – on this computer*, *Through the internet* or *Paused*. Captions use your computer first. If they run through the internet and the connection drops (or the speech service fails), they switch to your computer at once and keep the line on screen. When the connection comes back they stay on your computer. A language that is not downloaded pauses until the connection is back; you get one message with a download button.
-
-**Translated captions.** In Chrome 144 or later or Edge 148 or later on a computer, tick up to two languages under **Translated captions** (Dutch, French, English and the presentation's own languages). The browser translates on your computer. Each line appears under your words with a small language tag, in the audience window, the reading view and the broadcast overlay. In the reading view, a viewer picks **Captions: All languages** or one language. Each state is shown: *already downloaded*, *downloads once when you tick it*, or the download progress. Languages the browser cannot translate are hidden, with a note. Offline, languages not downloaded yet are hidden too. Tick **Show only the translation** to hide your own words and show just the translated lines. After a pause (2 seconds; change it under **New line after a pause**, 1 to 5 seconds), the next words start a new line, so sentences never run on from the last one.
-
-**Before the talk.** Open the presentation on the presenting laptop while it has internet. Run the **Tech check** (its **Captions offline** step offers **Download now**), or press the download buttons in Settings. Downloads are kept per browser profile, so do it in the browser you present with. It also works from the local Presentation.html file. Other browsers (Firefox, Safari) keep the captions as before, or show none.
-
-![Export and import](settings-export.png)
+Limits: Chrome or Edge on a computer only (WebHID); Safari and Firefox cannot. The browser asks permission once per device; a device allowed before reconnects by itself. Pair a Bluetooth Spotlight in Windows (or macOS) first; the USB receiver needs nothing. From a file on disk (file://) Chrome offers WebHID too. If a device does not come back after a reload, press **Connect a device…** again. None of these devices was tested on real hardware yet: the models and messages come from public protocol notes. If something does not work, send the diagnostics log.
 
 ### Microphone
 
-**Pick the microphone once.** *Settings › Reading and access › Speech › Microphone* (or *Connect… › Microphone*) lists your audio inputs. The same choice is used by live captions, the rehearsal voice, narration recording and the **Tech check**. The presenter view's captions row and the narration window have the same list. The browser remembers the choice by name, so a receiver in another USB port is still found. Press **Test: say something**: the bar moves with your voice and your words appear under it.
+**Pick the microphone once.** *Connect… › Microphone* (or *Settings › Reading and access › Speech › Microphone*) lists your audio inputs. Live captions, the rehearsal voice, the Presenter Coach, narration recording and the **Tech check** all use this choice. The presenter view's captions row and the narration window have the same list. The browser remembers the choice by name, so a receiver in another USB port is still found. Press **Test: say something**: the bar moves with your voice and your words appear under it.
 
 **Recommended setups.**
 
@@ -875,28 +292,765 @@ While you present, the presenter view shows a **Live captions** row: *Works offl
 
 Where captions follow the system's default input, make your microphone the default. In Windows: *Settings › System › Sound › Input*, pick it under *Choose a device for speaking or recording*. On a Mac: *System Settings › Sound › Input*.
 
-## 16. Troubleshooting
+### Tech check and projector check
 
-- **The editor does not open.** Close the audience window first. The editor does not open while it is open.
-- **Save asks for a file every time.** Pick **this same file** the first time. In other browsers than Chrome and Edge, Save downloads the file.
-- **Save says the file changed.** Another copy or tool changed it. Choose the file, replace it, or save a new file.
-- **Animations do not play.** If Windows has animation effects turned off, press **M** to turn them on.
-- **A slide's script fails.** Next and Back still work.
-- **The audience window is blank or late.** It starts black and then shows the talk exactly. If it says *Waiting for the presenter window*, wait a few seconds. Use **Resync** in the check row.
-- **A change does not show on the projector.** Texts and pictures you change in the presenter view stay in this browser. Use **Save a copy** to keep them.
-- **My drafts are gone.** Drafts are per browser and file version. A private window keeps none. Drafts of older versions go after 30 days.
-- **My settings are missing on another computer.** Settings live in the browser. Use **Save a copy with these settings**, or export and import.
-- **The microphone is blocked.** The browser asks only when you press Record or start a voice rehearsal. Allow it in the address bar.
-- **No sound in a narrated copy.** Press **Start** first: browsers need a click before they play sound.
-- **The screen dims.** It does not while the presentation is open.
-- **Slide templates are missing.** Add `?templates=1` to the address.
-- **Everything works offline.** The fonts and pictures are inside the file.
+**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Before you present*) is a short test with a pass or fail list. Press **P** first so the audience window is included. It checks:
+- **Clicker:** it asks you to press your clicker.
+- **Audience window:** that it answers, and that a cue goes there and back (in milliseconds).
+- **Sound:** that you hear a tone.
+- **Captions:** that they sit where you want them, and that live captions (and their translations) work without internet. Both caption steps say *Live captions are off* while they are off. **Download now** gets what is missing.
+- **Window size:** that the audience window is wide enough and close to 16:9.
 
-**Power editing keys.** In a list, **Tab** makes a point a smaller sub-point of the one above and **Shift+Tab** takes it out (one undo step each). In a slide's table, **Tab** and **Shift+Tab** move between cells; **Tab** in the last cell adds a row. With words selected, **Ctrl+K** puts a link on them and **Ctrl+Shift+>** / **<** make them bigger or smaller. With several elements selected, Arrange › Align, To the front and To the back act on all of them, arrow keys move them as one undo step, and the right-click menu offers Group and Align (Ungroup on a group, + Row and + Column on a table). A picture in a layout takes its frame on the first click (corners show) and the picture itself on the second.
+**Projector check.** *Settings › Open projector check* shows your slides as a washed-out projector does: lower contrast, greyer blacks, a little blur and the edges a projector may cut off (texts there get a red outline). Step through with the arrow keys. Each slide gets a size and contrast score. It is only a preview and saves nothing.
+
+## 5. Extra windows
+
+Open each one from *More › Connect… › More windows*, or with its address. Every extra window follows the presenter, answers it every second and keeps its own settings in this browser. A window that stops answering, or shows another slide, is named in the check row with a **Resync** button. The presenter also sends the slide again by itself. Keys and swipes in these windows never move the talk.
+
+**Second audience window.** *More › Connect… › More windows › Second audience window*. Pick another language of the talk. An extra window opens that follows the same slide, clicks, black screen and hold screen in that language. Your notes stay in yours. **Side by side** makes one window with the original and the translation together, for one projector. The dialog lists open windows with a Close button.
+
+**Confidence monitor.** *More › Connect… › More windows › Confidence monitor*, or `?view=confidence`. A stage screen in large type: the slide title, the next cue with a picture of the next slide, time left and elapsed, the speaker of the chapter and a **message to the speaker**. You type that message in the field in your presenter view.
+- **Notes** show only if you tick **Show notes on the confidence monitor**.
+- **Flags.** It says so when the audience is on hold or sees black or white. The teleprompter and the operator window show the same small flag.
+- **Connection lost** shows when it hears nothing for a few seconds.
+
+![The confidence monitor](confidence-monitor.png)
+
+**Teleprompter.** *More › Connect… › More windows › Teleprompter*, or `?view=prompter`. Very large white type on black: only what you say now. That is the speaker notes of the current slide, or only the lines of the current click (`data-note-step`). It scrolls by itself, so the last line is read when the time for that passage is nearly used (rehearsed time, else planned time, else a normal pace). A click or tap pauses it. Its keys are in chapter 19.
+
+![The teleprompter](teleprompter.png)
+
+**Reading view.** *More › Connect… › More windows › Reading view*, *Settings › Open the reading view*, or `?view=reading` (works in any copy). It is made for low vision. The current slide shows as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk.
+- **Pause following** keeps a viewer on one slide. **Back to live** (or **P**) returns.
+- **Text and colours** menu: text size (**+**, **−**) and colours (**T**: light, dark, high contrast). These and the pause are the viewer's own.
+- **Read aloud** (or **A**) reads the page and marks the sentence being read.
+- Poll results stay out until their click.
+
+![The reading view](reading-view.png)
+
+**My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › My notes…*). The list jumps back to a slide and downloads the notes as Markdown or a web page with links (`#slide-name`). Notes stay in this browser (localStorage), never in the file.
+
+**Operator window and production cues.** For whoever runs sound, lights or a demo.
+- **Write cues.** In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`. Then write `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before.
+- **Open it.** *More › Connect… › More windows › Operator window*, *File › Windows › Operator window…*, or `?view=operator`. A dark window that follows you.
+- **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer.
+- **History.** It lists what comes next and a **History** with the time of every stand by, go and answer. **Copy the log** gives the show report.
+- **Private.** Cues are private like notes. Copies for the audience, for review, narrated copies and the show pack's audience file leave them out. The cue sheet lists them.
+
+![The operator window](operator-window.png)
+
+**Broadcast overlay.** *More › Connect… › More windows › Broadcast overlay*, *File › Windows › Broadcast overlay…*, or `?view=overlay`. A window to capture for a stream or recording (OBS and others). It shows only lower thirds, inside the safe area, in the deck's own fonts and colours.
+- **Lower third.** It shows the speaker, the role and the chapter label. Give a speaker a role in the Slide tab's **Role of this speaker**.
+- **When.** At each chapter, at each slide, or only when you press **Show lower third** in your presenter view. You also choose how many seconds it stays. A cue `Lower third: Name / Role | at click 1` shows its own words.
+- **Window keys.** **B** changes the background (transparent, green, blue or magenta key colour), **G** shows the safe areas and **A** moves the lower third.
+- **Captions.** Tick **Live captions** in the overlay row to add captions under it.
+
+![The broadcast overlay](broadcast-overlay.png)
+
+## 6. Edit slides
+
+Press **E** (or click the pencil button). The editor changes the file itself. It does not open while the audience window is open: close that first.
+
+**On a tablet or phone.** Tap the pencil at the bottom. On a phone held upright, tap **⋯**, then **Edit**.
+
+**First start.** A start screen offers **Start from a template** (it has the keyboard), **Import slides** or **Keep working on this**. Then three small tips point at **+ Slide**, the panel and **Present**, with step dots, **Skip** and **Next**. *Help › Welcome screen and tour* shows the start screen again. Its **Take the 1-minute tour** runs a short guided tour of the main parts: click **Next**, or **Skip the tour**. *Help › Show first-use tips again* brings back the three small tips.
+
+![The guided tour](editor-tour.png)
+
+**Help.** *Help › Keyboard shortcuts* (or **?**) opens a searchable sheet of the keys, grouped by task, with keycaps. On a Mac it shows ⌘ ⌥ ⇧. *Help › What's new* shows the latest changes (once after an update). With *Tips* off in the panel, a small **ⓘ** next to a setting opens a short explanation. With Tips on, the explanations are written out.
+
+![The editor](editor.png)
+
+| Area | What it holds |
+|---|---|
+| Left: slides list | Click a slide to edit it. Drag to reorder. **+ Slide**, **Duplicate**, **Glide**, **Overview** (**O**), **Delete**, ↑ ↓, **Move to…** |
+| Middle: the slide | Click a text and type. Click anything else to select it |
+| Right: panel | Six tabs in one row of icons (the open one shows its name): Element, Layers, Animations, Slide, All slides, Code |
+| Top bar | Menus (File, Edit, Insert, Format, Slide, Animate, Arrange, View, AI, Help), Undo and Redo, **+ Insert**, **Find**, the language switcher, **Present from this slide**, **Save**, **Close (Esc)** |
+
+The slides list and the panel hide at the edge. Point at their tab to open them. The pin button keeps one open.
+
+| Tab | Use it for |
+|---|---|
+| Element | Settings of the selected element: size, colour, how it appears |
+| Layers | Every element of the slide as a list with an icon per kind. Drag a row (or press Alt+Up or Down) to reorder, double-click or use the pencil to rename, hide or lock it |
+| Animations | What appears or moves, in playing order |
+| Slide | Chapter title, planned time, transition, speaker, cues, notes, background |
+| All slides | Theme, Check my slides, Talk versions, Data tables, Reusable blocks, Links, media |
+| Code | The CSS of the selected element, of this slide and of the whole presentation, as text |
+
+![Layers tab](editor-layers.png)
+
+**Menus.** A row with an arrow opens its choices under it. In the File menu these are **Save a copy**, **Export**, **Import** and **Windows** (it starts with **Connect…**). The long Insert, Slide and Arrange menus work the same way. **F10** goes to the menu bar.
+
+**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**.
+- **Starters.** A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Each starter shows a fan of three of its slides: its title and its two most typical ones. Point at it to spread the fan.
+- **Theme.** The **Theme** row above the starters (a mini slide per theme, in its colours and font) shows every starter in that theme and gives the new presentation that theme.
+- **Language of the slides.** The chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in. The starters' texts, slide titles, speaker tips and pictures are then in Dutch or French. Slide names in the address stay short English ids. The new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too.
+- **Talk length (minutes)** starts at the starter's length. Type another and the slides' planned times are spread over it. A break or exercise keeps its timer.
+- **Where it goes.** **Start fresh in this file** replaces all slides here with the starter (one undo step). **Save as a new file** keeps this presentation as it is and writes the starter to a new file.
+- **Speaker tips** are example texts. *Check my slides* offers to remove them. Narration made from the notes and the transcript leave them out.
+
+![File › New presentation](editor-new-presentation.png)
+
+**Slide list.** **+ Slide** adds a slide from a layout. **Duplicate** copies one. **Move to…** moves the selected slide to a number you pick, handy in a long talk. **Overview** (**O**) shows all slides large: click to open, drag to move.
+- **What it shows.** The open slide has a bar and a tinted number. Slides in a row with the same title show as one chapter (a heading and a line at the edge). A drag leaves a gap with a glowing line where the slide will land. The list starts open from 1400 px of window width.
+- **Labels.** Icon-only buttons and tabs show their name and shortcut in a quick label on hover and focus.
+- **Status bar.** It groups zoom, grid, snap, guides and the timeline. A small dot shows saved (green), unsaved (amber, breathing) or saving (turning).
+- **From another file.** *Slide › More ways to add* or *File › Import › Add slides from another presentation file (.html)…* brings slides from another file.
+
+**Place freely.** Select an element and choose *Place freely* in the Element tab. Drag it anywhere. Eight handles resize it and the round handle turns it. It snaps to an 8 px grid and to other elements (red guide lines). Hold **Alt** while dragging to skip snapping. **G** shows the grid. Arrow keys move it 1 px (Shift: 10 px). Double-click an empty spot for a text box. The Arrange menu has front and back, flip, group, line up, spread, same size and lock.
+
+![Element tab](editor-element.png)
+
+**Element tab.** It is in sections: **Text**, **Style**, **Layout**, **How it appears** and **Advanced** (folded until you need it).
+- **Fields.** Size, opacity and rotation have a slider and a number: drag the slider, type the number, or drag the name of the field. Alignment and how it appears are rows of icons. Colours are round swatches with the colour picker as the last one.
+- **Eyedropper.** The button beside a colour field (also in the colour picker of *Settings › Look*) picks any colour on screen, even outside the browser. It shows only in Chrome and Edge on a computer.
+- **Nothing selected.** The tab says so and offers **Select the first element** or **Insert**.
+
+**Code tab.** A card per code area (CSS, HTML, JavaScript) with line numbers. The Play card shows whether the scripts are running.
+
+**Several elements.** With several elements selected, *Arrange › Align*, To the front and To the back act on all of them. Arrow keys move them as one undo step. The right-click menu offers Group and Align (Ungroup on a group, + Row and + Column on a table). A picture in a layout takes its frame on the first click (corners show) and the picture itself on the second.
+
+**Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it.
+- **How it appears.** In the Element tab, *How it appears* sets "with the slide" or "on a click". A new "on a click" item comes on the click after the slide's last one.
+- **Animations tab.** It lists everything in playing order. While it is open, a small number on the slide shows on which click each element appears. Each part is a card: drag a row by its grip to change the order. **▶ Play slide** shows it as in the talk.
+- **Calm by itself.** With reduced motion every effect shows its finished state at once. A slide you have left stops its animations until you come back. Endless emphasis settles after a few seconds on its own.
+
+**Timeline.** Press **T** in the editor to open it under the slide. It has one row per element that appears or moves. Drag a bar to start it earlier or later, and drag its ends to change its length. Bars are green for coming in, amber for emphasis and red for going out. A line shows where a drag snaps, and the red line glides while the slide plays.
+
+**Motion path and glide.** *Animate › Draw a motion path* moves an element along a path. **Glide** (slide list) duplicates the slide so its elements can glide to the next one. The same *Glide name* on the next slide makes an element glide there. *Animate › Glide to the next slide (morph)…* pairs two elements.
+
+![Animations tab and timeline](editor-animations.png)
+
+**Slide tab.** Each group is a card that folds. The tip at the top shows while **Tips** are on (an **About this** button opens it otherwise). Times have **−** and **+** buttons, and switches turn a setting on or off.
+- **Three groups.** *Layout* (**Change layout…**, footer and logo), *Timing and transition* (planned time, move on by itself, transition) and *In the talk* (hide, backup, talk versions, speaker, cues, notes, background).
+- **Galleries.** **Choose transition…** opens a gallery of small moving pictures. Point at one to see it on the slide; click it to choose it (**▶ Preview** plays the chosen one). The same kind of gallery opens from **Choose style…** (text styles), **Choose theme…** (All slides tab: point at a theme to see the whole deck in it) and **Choose background…** (gradients).
+- **Apply to all slides** copies this slide's transition or timing to every other slide (or those you pick), as one undo step.
+
+![Slide tab](editor-slide.png)
+
+**Morph.** *Morph (auto)* makes the parts two slides share glide to their new place (0.7 s) while the rest fades (0.3 s). It pairs a *Glide name* first, then the same picture, then the same text, then the same heading level. A paired text with other words cross-fades as it glides. It works forward and with Back; with reduced motion it is a plain fade.
+
+**Smart transitions.** A switch under the transition. A slide without its own transition then gets one by itself: Morph when it shares a part with the slide before, a push into a new chapter, else the usual one. New decks have it on. Older decks keep their transitions until you switch it on (`data-smart-transitions` on `#deck`).
+- **Agenda cards.** A chapter opened from its agenda card grows out of that card to fill the slide (0.6 s). Back closes it into the card again.
+- **Same eyebrow.** Two slides in a row with the same eyebrow in the same chapter (and no transition of their own) keep the eyebrow still. The heading cross-fades in place and only the body comes in.
+- **Whole-slide transitions.** Push, Cover, Uncover, Wipe, Circle, Split and Cube bring the slide in whole: its parts do not rise in again after it. Click items still wait for their click.
+
+**Cinematic opening.** `data-opening="cinematic"` opens a slide with a dark hold, title letters rising from a mask, a light sweep and a slow push-in of the background (2.4 s). The first slide of a new deck has it. Back, still copies and reduced motion show the end state.
+
+**Themes.** In **All slides**, *Theme* shows every theme as a small slide. A click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch.
+- **Hero art.** The title, section and *Thank you* layouts carry a calm shape on their right side, drawn by each theme in its own colours (class `hero-art` on the slide; remove it for a plain slide).
+- **Logo.** The example logo (*Your logo*) shows only in the editor. While presenting, the corner stays empty until you set your own.
+- **Fonts** are set in *All slides › Fonts*.
+
+| Light | High contrast |
+|---|---|
+| ![Light theme](theme-light.png) | ![High contrast theme](theme-high-contrast.png) |
+
+**Links between slides.** *Slide › Links and data › Links between slides…* lists every link that jumps to a slide: agenda items, buttons, shapes and text links. Each row says where the link is, what it says and where it goes. A link whose slide is gone is red. **Fix…** or **Change…** picks another slide, as one undo step. Choose a *Talk version* to see which links leave it. A link to a backup slide is fine. An agenda item whose chapter ends before it starts is flagged.
+
+**Undo.** **Ctrl+Z** undoes, **Ctrl+Y** redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing.
+
+**Find anything.** Press **Ctrl+K** and type a few letters of what you want (*new slide*, *border*). It also goes to a slide. **?** shows every editor key.
+
+![Find box](editor-find.png)
+
+**Form view.** *View › More views › Form view*, or by default on a phone. All slides show as one scrolling page, a card each with a small picture and one field per text in reading order. Each card also holds the effect's settings (the same controls as the Element tab) and the speaker notes.
+- **Follows the list.** The card of the chosen slide is marked and follows the slide list. Touching a field of another card chooses that slide.
+- **Fast.** Cards fill in as you scroll, so long decks stay fast.
+- **Editing.** Points have ↑ ↓ × and **+ Add point**. **Find** lights the matches in the fields too. **▭ Slide view** shows the slide itself. Every change is a normal change, so Undo works.
+
+**Editing on a tablet or phone.** **Slides** and **Properties** slide the slide list and settings in. **⋯** holds the menus, *Find* and *Close*.
+- **Touch.** Tap an element to select it. Double-tap a text (or tap **✎ Edit text**) to type. **✓ Done** ends typing. Hold a finger on an element for its menu; a ring fills while you hold.
+- **Move and zoom.** Drag to move, pinch to zoom, pan with two fingers (**✋ Pan** lets one finger pan). Pinching shows the zoom.
+- **Strip.** Held upright (or lying down with room), a tablet shows the selected element's bar and a row of all slides under the slide. **Strip** switches that row off or on.
+- **Sheets.** The Menu, pickers and Properties come up from the bottom as sheets. Drag the handle down to close, up to make it tall; a tap beside it, Esc or the back button closes it. The language is in the Menu sheet.
+- **Download.** The Save button says **Download** there. Open the downloaded copy from your Files app to keep working.
+- **Timeline.** It needs a wide screen. On a phone use the Animations tab.
+
+**Big files.** A presentation with large pictures or videos stays quick. The draft is built without copying big parts again and written when the browser is idle.
+
+## 7. Save and earlier versions
+
+**Save.** **Ctrl+S** writes into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. **Ctrl+Shift+S** saves as a new file.
+- **Changed elsewhere.** If the remembered file holds another version than the one you opened (changed outside the editor, or another copy with the same name), nothing is written. You choose the file, replace it, or save a new file.
+- **Slow save.** While a save runs the editor waits (*Saving…*). After 15 seconds *Still saving…* with **Cancel** appears.
+- **Two tabs.** While another tab saves the same file, your tab offers *Save a copy* or *Try again*. Two tabs never overwrite each other.
+- **After a save** the page opens the file again. The selected slide, the selected element and the panel tab come back, and a short *Saved* note shows.
+
+**Drafts.** Until you save, a draft is kept in the browser, one per version of the file and tab. When you reopen, the editor asks once: *Continue with them*, *Not now* or *Discard all*. Drafts of older versions go after 30 days. If the browser cannot keep drafts the status line says so.
+
+**Earlier versions.** Every save also keeps a copy in this browser: the last 15, and the file as it was when you opened the editor. *File › Earlier versions…* lists them with a picture of the first slide, the time, the number of slides and what changed (*+2 slides*, *edited 3 slides*).
+- **Restore** puts one into the editor as an unsaved change (Undo takes it back).
+- **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`.
+- **Keep this version** pins it with a short name and a note (*Client approved*). Kept versions stay on top, are never pushed out, and can be renamed or unpinned.
+- A private window cannot keep versions.
+
+![Earlier versions](editor-versions.png)
+
+## 8. Layouts and effects
+
+**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 93 templates.
+- **Tabs.** *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
+- **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
+- **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
+
+**Suggested layout.** The layout that most likely comes next leads the list with a *Suggested* tag. That is an agenda after the title slide, a section after the agenda, a text slide after a section or a big number, and *Thank you* after the last slide. Press **Enter** in the empty search box to add it.
+
+![+ Slide: choose a layout](editor-add-slide.png)
+
+![A layout playing live while the pointer rests on it](editor-layout-preview.png)
+
+**Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). Dutch and French words work too (*grafiek*, *tijdlijn*, *citation*, *sondage*). In a Dutch or French deck the tiles show the example words in that language. **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser.
+
+**After a new slide.** The new slide pulses once in the slide list. The cursor is in its title with the words selected: type to replace them. One click on a picture placeholder opens the picture chooser. A double-click on the Layout card opens the layouts and does not pick one. The editor itself always uses one plain interface font; the theme's fonts and colours only draw the slides.
+
+**Slides from an outline.** *Slide › More ways to add › Slides from an outline…* (or **Ctrl+K**, *outline*) takes an outline you paste. The window lists the slides it will make and their layouts. **Insert** adds them after the selected slide as one step (Ctrl+Z takes them all out). At most 60 slides at once.
+- **Lines.** `# ` is a chapter, `## ` a slide title, `- ` a point, `> ` a quote, a line like *42% fewer errors* a big number, `notes:` speaker notes. Other lines become points.
+- **Outliner keys.** **Tab** and **Shift+Tab** change a line's level (chapter, slide, point). **Alt+Up** and **Alt+Down** move the slide under the caret. Drag the slides in the list by their grip into a new order.
+- **Layout per slide.** A line `layout: timeline` under a slide's title asks for a layout: `statement`, `points`, `cards`, `numbers`, `bignumber`, `quote`, `steps`, `timeline`, `agenda`, `compare` or `chart`. A layout that does not fit what the slide holds falls back to the automatic choice.
+- **Labels.** Points written `Label: text` give a step its name, a milestone its time, a comparison its column and a chart its row (`2025: 51`). Agenda lines link to the slides with the same title.
+
+**Slides from my notes (built-in AI).** *Slide › More ways to add › Slides from my notes…* (or **Ctrl+K**, *notes*) turns notes or a text you paste (English, Dutch or French) into an outline with a layout per slide. The browser's own AI writes it on this computer; nothing is sent anywhere. Progress shows the slides so far; **Stop** ends it and changes nothing. The result opens in *Slides from an outline* for you to check and change. **Insert** adds it as one undo step.
+- **Limits.** The small model makes mistakes, so read every slide. Long notes are read in parts of about 3,500 letters. At most 60 slides. Dutch is not on Chrome's list of languages for this model, so a Dutch text is asked for in English and may come out less well. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
+
+**Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Slide › Reset the layout* puts moved parts back in place.
+
+**Effects.** Many layouts play an effect: rolling numbers, a gauge, a chat, a spinning wheel, a 3D cube, fireworks. The HTML as written is the end state; the script plays the effect while presenting. In the editor an effect shows its texts as written, with a faint outline and a small label (*Gauge · plays when presenting*). **Present from this slide** or the slide thumbnail shows the effect itself.
+
+**Effect settings.** Select an effect or something inside it. The Element tab shows an **Effect** section: the gauge's value, the wheel's names and spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. **Play effect** shows the slide playing in a small box and follows your changes.
+- **Order.** Texts and lists come first (*Content*), then numbers and choices (*Options*).
+- **Rows.** A row with several values (label and value, card and column, name, note and place) is a row of cells, with number fields for the numbers and the column names above. Drag the grip or press Alt+Up or Alt+Down to reorder. ✕ removes a row; *Add row* copies the last one.
+- **Numbers.** They may use a decimal point or comma (`12.5`, `12,5`) and thousands signs (`12,500`, `12 500`). One sign alone follows the presentation's language: in English `1,500` is fifteen hundred and `1.500` is one and a half. German is the other way round.
+
+![The Effect section of a selected gauge](editor-effect-settings.png)
+
+### The 93 layouts
+
+**Basics** (10). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
+
+**Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
+
+**Numbers and charts** (28). Numbers. One big number. Chart. Odometer. Donut chart. Bar chart race. Race over the years. Waffle chart. Gauge. Line that draws itself. Line chart story. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
+
+**Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
+
+**Compare** (6). Before and after. Before/after slider. Balance scale. Versus. Plans, one recommended. Ranking ladder.
+
+**Pictures and mock-ups** (9). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo.
+
+**Audience** (10). Question, answer on a click. Multiple-choice quiz. QR code. Break. Exercise countdown. Spin the wheel. Scratch card. Poll results. Emoji reactions. Checklist.
+
+**Special effects** (7). Morph (before). Morph (after). Particle headline. Parallax scene. Rotating cube. Zoom into a detail. Fireworks finale.
+
+| Agenda | Chart |
+|---|---|
+| ![Agenda layout](template-agenda.png) | ![Chart layout](template-chart.png) |
+
+| Image | Process |
+|---|---|
+| ![Image layout](template-image.png) | ![Process layout](template-process.png) |
+
+Tips for single layouts:
+
+- **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room.
+- **Wheel.** It lands on other names each time you present (the same in the audience window). A name wins once: past winners turn grey until every name has won. Point at the wheel and press *New round* to open all names again.
+- **Exercise countdown.** Leave the slide while it runs and come back with Back: the clock goes on with the time left.
+- **Poll results.** The percentages count up while the bars grow; the winning row glows once.
+- **Sankey flow.** The words of a middle stage sit in a small pill beside its node, so no band runs under them.
+- **Editorial theme.** Big numbers use lining figures (a theme can set `--font-numbers`).
+- **Closing slide.** Its QR code is centred on the text and keeps its quiet zone. A short link shows under *Scan for the slides*. Change the address in the Element tab and the link follows until you type your own. *Check my slides* and `deck.py validate` name a QR code that still holds *Your link* or other words instead of a link.
+- **Walk-through.** With *Dim the rest on this click* the other points stay legible (4.5:1). The one in the spotlight gets an outline and a faint tint.
+- **Plans.** The other cards keep their full text and step back by size and surface.
+
+## 9. Text, pictures and media
+
+**Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. **F2** types in the selected text. Select words to get a small bar with bold, colour and link.
+- **Format menu.** Styles (Title, Heading, Body, Caption, Label, Quote, Plain), bold, accent, alignment, lists, border, copy and paste style.
+- **Lists.** **Tab** makes a point a smaller sub-point of the one above; **Shift+Tab** takes it out (one undo step each).
+- **Tables on a slide.** **Tab** and **Shift+Tab** move between cells; **Tab** in the last cell adds a row. **Enter** and **↓ ↑** go to the cell below or above. Cells pasted from Excel fill the table from the selected cell (one undo step).
+- **Selected words.** **Ctrl+K** puts a link on them. **Ctrl+Shift+>** and **<** make them bigger or smaller.
+
+**Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When text does not fit, the Element tab says so.
+- **Shrink to fit** makes it smaller.
+- **Split slide** (for a list) moves the second half of the points to a new slide after it.
+- **Put it on a new slide.** When something you insert makes the slide too full, the message offers this button. The new block moves to a copy of the slide right after it, with only the title (one Ctrl+Z puts it back).
+
+**Find and replace.** **Ctrl+H** (or **Ctrl+F**) opens a small bar over the slide. It counts the matches ("3 of 12") and lights them on the slide. **Enter** and **Shift+Enter** go to the next and previous one. **Replace** or **Replace all** change them (one undo step). **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
+
+**+ Insert.** The *Insert* menu or the top-bar button adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
+- **Gallery.** The **+ Insert** button opens a gallery with three tabs (Blocks, Shapes, Icons). Each tile shows the real block. Pointing at one shows a dashed ghost on the slide where it will land. Drag a tile onto the slide to place it there.
+
+![+ Insert](editor-insert.png)
+
+**Icons.** *Insert › More media › Icon from the library…* opens 2,100+ line icons to search by name or word. Choose a colour and size first; recently used icons come first. A click puts one on the slide. There you can resize it, recolour it, change its line thickness and let it draw itself in. **Replace icon** swaps the drawing.
+- **More icons online.** This tab searches more icon sets on the internet, only on your click, only sets free for commercial use. A required credit is kept with the icon.
+
+![The icon library](editor-icon-library.png)
+
+**Pictures.** Select an image and click **Replace the image…**, or drag a file from Windows Explorer onto it. A replaced picture fades in over the old one.
+- **Add.** Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too and is selected after pasting. While a file is dragged over a picture, the picture is outlined and the file replaces it; anywhere else it adds a new picture.
+- **Proportions.** A picture keeps its proportions; **Shift** at a corner frees them.
+- **Look** opens a gallery of your own picture under each filter. The pointer on one shows it on the slide.
+- **Focus.** Drag the dot on the **Focus** picture to choose the part that stays in view.
+
+**Crop.** **Crop the picture…** (Element tab) or a double-click on the picture crops on the slide itself. The whole picture shows with a frame, the rest dimmed. Drag the picture to move it under the frame, and the corners (and the edges when free) to size the frame. A thirds grid shows while you drag. A small bar has the shapes (the slide's box, free, 1:1, 4:3, 3:2, 16:9). Arrow keys move the picture. Enter or a click outside crops, Esc cancels.
+
+**Picture shape.** **Shape** in the Element tab's Image section shows the picture as a circle, a rounded rectangle (with a **Corner radius** slider), a squircle, a blob or an arch. The shape also shows when presenting and in printouts.
+
+**Picture transparency.** **Make a colour transparent…** (Image section) shows the picture small. Click a colour in it (or **Pick from screen** in Chrome and Edge). Set **Tolerance** for how close colours must be; the small picture shows the result at once.
+- **Remove background** clears the plain colour around the edges, starting from the corners. It works best on a logo or a photo against a plain background, not on a busy one.
+- **Make transparent** saves a new PNG copy of the picture. **Undo** puts the original back.
+
+**Background picture.** *Slide › Background picture of this slide…* sets a picture behind a slide.
+
+**Background video.** The Slide tab's **Background video…** puts a short muted clip behind the text. It loops while the slide is on screen, in both windows.
+- **Veil.** A veil of the theme's background colour lies over it (**Veil over the clip**). It is never weaker than the text needs for a contrast of 4.5:1.
+- **Poster.** The clip's first frame is its poster (**Poster picture…** takes your own picture). Thumbnails, print, PDF, pictures, less motion and a data saver show only that.
+- **Size.** A clip over 3 MB gets a note. A loop of 5 to 10 seconds at 720p stays small.
+
+**Phone and laptop.** The screens show a small app drawn in the theme's colours. Select the devices, then **Screen picture or video…** in the Element tab puts in a tall screenshot or a clip. Select one screen first for that one only. The devices tilt in as the slide comes on. **Scroll stops** (`0, 40%, 80%`) make the screens move to the next stop at each click instead of scrolling by themselves; thumbnails and print show the last stop.
+
+**Live demo (live screen).** The *Live demo* layout shows another window, tab or screen live inside the slide, under the slide's title as a slim bar. Open the app you want to show before the talk. On the slide press **Share a window…** (or **Share** in the presenter view's *Live screen* row) and pick the window in the browser's question. Nothing starts by itself.
+- **Bar.** A small bar over the picture (in your window only) has **Pause** (the picture stands still), **Crop** (drag a frame around the part to show; **Whole window** undoes it), **Camera** (your webcam in a round bubble) and **Stop**.
+- **Tools.** The highlight, magnifier and drawing tools work on top of it. Leaving the slide stops the sharing.
+- **Element tab.** Choose the bubble's corner (it then starts with the sharing), hide the *LIVE* badge, or set the part to show as `left top width height` in percent. Type the name of what you will show on the card: thumbnails, print, PDF and pictures show that card.
+- **Audience window.** Your window holds the capture, because only it got your click. From a web address (http or https), the audience window gets the same live picture, at full speed. From a file on disk, Chrome keeps the two windows apart: your window then sends about 10 pictures a second. That is fine for a demo but not for video. The presenter view's row says which one is used. The second-language and side-by-side windows get those pictures too.
+- **Limits.** The browser asks which window to share each time; that cannot be skipped. Chrome and Edge on a computer work best. Safari and Firefox share a window but without some options (no tab choice in Safari). Phones and tablets cannot share. Sound of the shared window is not shared.
+- **Privacy.** Nothing is recorded or kept: the picture only goes to your own windows. Only *Export as video* records what the window shows. Close private tabs and mute notifications before you share.
+
+**Video and sound.** Select a video and click **Replace the video…**, or drop a video file on it. *Insert › Insert a sound or background music…* adds a sound.
+- **Switches.** **Sound**, **Loop** and **Autoplay**. With Autoplay off the video starts on a click you choose. A sound has the same, and **Hide icon**.
+- **On the slide** a video shows a play button over its first picture. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*.
+
+**Captions for a video or sound.** Select it, then **Captions…** in the Element tab (or *Insert › More media*, or Ctrl+K, *Captions*). Choose a WebVTT (`.vtt`) or SubRip (`.srt`) file. The words are kept inside the file, so they work offline.
+- **Show them.** While presenting press **C** or click the **CC** button. On such a slide **C** shows captions instead of the chapter list: use **Shift+C** for the chapters. The presenter and audience windows show the same words at the same moment.
+- **Caption place** puts them *below the media* (default when there is room), at the *top* or at the *bottom* of the slide.
+
+**Edit captions…** (Element tab, *Insert › More media*, or Ctrl+K) opens a window with one row per caption. Change its words, start and end (`01:02.500`), delete it or play the clip from it. **Add a caption at the play time** adds a row.
+- **Checks.** Save checks the times: the end must come after the start, and a caption that starts after the clip ends blocks Save. A caption that overlaps an earlier one or reads faster than 20 characters a second gets a warning that does not block.
+- **Replacing a clip** with captions asks whether to keep, replace or remove them.
+
+**Pictures and media…** (File menu or the All slides tab) lists every picture, video and sound with its size, biggest first, and the slides that use it.
+- **Merge duplicates**, **Remove unused** and **Replace everywhere…** are each one undo step.
+- **Missing files.** A file that slides name but is missing gets a red row. **Relink…** picks a file for all of them.
+- **Make smaller…** saves PNG, JPEG and WebP pictures over 300 KB smaller. Pick the largest width (1920, 2560 or keep), the quality and the format (WebP, or JPEG; a picture with see-through parts stays PNG). It shows each picture before and after and the total saving. SVG, animated GIF, video and sound are never touched.
+
+**Reusable blocks.** Select an element (or group) and choose **Make reusable** (Element tab or *Arrange › Reusable block*). *Insert › Blocks › Insert reusable block…* (or *All slides › Reusable blocks…*) puts a use of it on any slide.
+- **Shared and own.** Each use keeps its own position, glide name, click effect and how it appears. The rest is shared.
+- **Update.** Change one use and click **Update all** (one undo step), or **Edit master…**. **Detach** makes a use independent.
+- The Element tab shows *Reusable: name (3 uses)*.
+
+## 10. Charts and data
+
+**Charts.** *Insert › Blocks › Insert a chart* adds a bar or line chart.
+- **Negative numbers.** Bar and line charts draw them below a zero line. A pie, ring, funnel or waffle cannot show them, so they are left out and *Check my slides* names them.
+- **Labels.** Chart labels wrap onto two lines, shrink together down to a floor and end with an ellipsis if still too long (hover for the whole label). For many or long categories choose **Horizontal bars** under *Chart › Type*. The Element tab says when labels are tight.
+
+**Chart look.** Bar and line charts draw dashed gridlines with round numbers at the left edge (left out when a number would meet the first bar). A line has a soft field under it. While presenting, the part under the mouse stays and the others step back, and a small tip names it ("Q4: 92%"). Donut slices and line points do the same.
+
+**Charts with several series.** Give the chart's table a header row (`<thead><tr><th></th><th>Ours</th><th>Rival A</th></tr></thead>`) and one column of numbers per series. In the editor set *Series* in the Element tab (the grid has *Add a series*).
+- **Kinds.** *Bars* (grouped), *Stacked bars* (totals on top), *Horizontal bars* (one row per test, a bar per product), *Line* (each line draws in one after another and is named at its end, or a legend when the names do not fit) and *Area*.
+- **Stand out.** A series whose header has class `is-highlight` (or *Series that stands out*) takes the accent colour and the others step back.
+- **Benchmarks.** *Value labels* (`data-labels="all|last|none"`), a *Target line* (`data-target`, `data-target-label`) and *Show the difference to* (`data-compare`). The last adds "+12% vs Rival A", or "+10 pts" for percents, on the bar of the series that stands out. *Better when the number is* Lower (`data-better="lower"`) makes a drop the good news.
+- **Colours.** Up to 8 series get their own colours (on a colour slide the slide's ink in four strengths). A crowded chart leaves out value labels under 14 px and the Element tab says so.
+- **One series per click.** *Each click adds a series* (`data-reveal-series`) shows one series per Next press.
+- The table stays in the page for screen readers. Layouts: *Benchmark*, *Trends*, *Stacked*.
+
+**Stacked bars with sections.** Every value column is a section. Each section takes its colour from the theme (on a colour slide, from the slide's ink).
+- **Section colours.** In the Element tab's *Section colours* row, press a section's swatch to choose another theme colour or your own. It is written as `data-colour` on the section's header cell, and the grid shows it as a chip above its column. The number on a section is black or white, whichever reads.
+- **Kinds.** *Stacked bars*, *100% stacked bars* (`data-stack="percent"`: shares, axis 0 to 100%) and *Horizontal stacked bars* (`data-chart="hstacked"`: one row per product, the total at the end).
+- **Thin sections.** A section too thin for its number gets it beside the bar (above it in rows) with a short leader.
+- **Gaps and totals.** *Gap between sections* (`data-stack-gap`) draws clean separators and rounds only the end of the bar. *Show the total of each bar* is `data-totals="show|none"`.
+- **Negative numbers** are left out of a 100% stacked bar and show as "negative: not shown"; *Check my slides* lists them.
+- With *Each click adds a series* every click adds the next section to all bars and the totals follow. Layouts: *Stacked*, *Performance breakdown*, *Score breakdown*.
+
+**Story charts and callouts.** *Each click shows the next column (story)* (`data-story`) turns the value columns into states. Click 0 shows the first column. Each click morphs every bar, point and number to the next one, and the column's name (the year, say) stands big behind the chart.
+- **Sort by value.** For horizontal bars, `data-sort="value"` makes the rows change places as they overtake each other. The layout *Race over the years* is a ready example.
+- **Back** goes to the previous state. With reduced motion the state simply changes.
+- **Callouts.** A callout points at a bar or point with a pill and a thin line. In the chart grid select a number cell (or right-click it), type the note and the click it comes with (empty: with its column). In the table it is `data-note="v2 launch"` and `data-note-step="2"` on the cell.
+- Screen readers hear the new state and the notes, and the reading view lists them.
+
+**Line chart story steps.** A *Line that draws itself* can tell its story one click at a time. In the Element tab, *Effect › Story steps*, add a row per click and pick *From* and *To* among the chart's months (or only *From* for one point).
+- **On that click** the chart zooms to that range, dims the rest and shows the value at its end, with the change over the range ("94 (+62%)"). *Whole chart* zooms back out.
+- **Focus number.** A number on the slide with `data-focus-number` (a count-up) counts to the value in focus.
+- **In the file** each step is an empty click item: `<span class="fx-line-focus" data-reveal-step="1" data-chart-focus="Mar-Jun"></span>` (`data-focus-text` gives your own words).
+- Back, thumbnails and less motion show each step at once. Layout: *Line chart story*.
+
+**Numbers that count up.** *Insert › Blocks › Insert numbers that count up* adds cards with rolling numbers. Select one to set the number it counts to, where it starts, the counting time, the **Thousands separator** and the way it counts. A big number shrinks to fit its card.
+- **Type on the slide.** Double-click the number to type a new one right there. Enter (or a click elsewhere) keeps it, Esc leaves it as it was. The "%" or unit beside it is never typed over.
+- **Words with the number.** "1,2 Md €" keeps 1,2 as the number and puts " Md €" in the text after it. A "%" or "€" alone stays with the number.
+- **Per language.** Numbers are written the way the language on show writes them: "1.234,5", "€ 1.234,50" and "38,4%" in Dutch; "1 234,5", "1 245 300 €" and "38,4 %" in French; "1,234.5", "€1,234.50" and "38.4%" in English. The Thousands separator *As the slide language writes it* is the default; any other choice is kept in every language. Chart labels and the rolling odometer follow the same rules, and chart row names can be translated.
+
+**Numbers in your own language.** *All slides › Numbers* picks "1,234.5" or "1.234,5" for charts and counted numbers. By default the language of the slides decides.
+
+**Chart data grid.** *Edit as a grid…* under a list field of a chart or diagram opens the values as cells next to a small picture of the slide, redrawn as you type. It also opens with a double-click on the field, right-click › Edit data…, or the touch bar's Numbers. It works for a chart's *Rows* field and for the list of a donut, funnel, line, waterfall, bar race or uncertainty chart.
+
+- **Paste** cells from Excel, Google Sheets or CSV text. A paste into a cell fills from there and grows the rows and series. The top-left corner cell (or the Paste button) replaces everything after a question. "1.234,5", "12,5%", "€ 1,200" and "2k" are read as numbers.
+- **Full replace and the target line.** A paste that replaces everything removes the chart's target line (the old goal rarely fits new numbers). The status line says so, with a **Keep the target line** button. The example subtitle of the layout becomes example text again, so it is clear it needs new words.
+- **Target far off.** When you keep a target line that is ten times your largest number or more, the status line says so ("the target is 12× your largest number") and offers **Drop it**.
+- **Numbers a drawing cannot use.** A negative slice of a donut, a negative funnel stage or Sankey flow, and a heatmap level outside 0 to 4 get a note in the status line. In lists of the effects (donut, funnel, line draw, small multiples) a minus is written as the real minus sign (−).
+- **Decimal comma.** When a paste has decimal commas and the deck's Numbers setting is automatic, the status line offers **Write numbers as 1.234,5**. That sets Numbers for the whole deck (one undo step with the paste). In a decimal-comma deck the grid shows decimals with a comma.
+- **Decisions.** When a paste could mean two things (a header row, decimal commas), a short question appears with the choices. **Switch** turns the answer around.
+- **First row.** **Use first row as names** or **Use first row as data** moves the first row between the series names and the numbers.
+- **Unit** sets the unit for the whole chart ("%", "k€", "mln"). A unit such as k€ or mln means the numbers are already counted in it, so the axis does not shorten them again.
+- **Callouts.** Select a number cell, type the note and the click it comes with.
+- **Import CSV…** (or drop a file on the grid) and **Export CSV** use `;` between cells in a decimal-comma deck. **Copy all** puts tab text on the clipboard that pastes straight into Excel.
+- **Undo.** **Done** (or Esc, or Ctrl+Enter) leaves the grid as one undo step; Ctrl+Z and Ctrl+Y work inside it too. A cell that is no number gets a red mark and is left out.
+- **Keys, as in Excel.** Arrows, **Enter** and **Tab** move. **Enter** after a run of **Tab**s goes to the column where you started, one row down. **Enter** or **↓** in the last row adds a row. **Tab** or **→** right after typing in the last column of a chart adds a series (a chart of one series gets a second). **Ctrl+Home** and **Ctrl+End** go to the first and last cell. **Shift+Space** selects the row, **Ctrl+Space** the column. **Ctrl+−** deletes the row (or the selected series), **Ctrl+Shift+=** inserts an empty one. **Space** on a selected row switches its highlight. **Esc** in a cell first takes back what you typed there; a second **Esc** closes. Screen readers hear each step in the status line, and the keyboard goes back to the *Edit as a grid…* button.
+- **Fill down.** **Ctrl+D** copies the top cell of the selection down (with one row selected, the cell above). Two cells in a pattern go on as a series: *Q1, Q2* gives Q3, Q4; *2023, 2024*, *Jan, Feb* and steps like *10, 20* work too. Dragging the small square at the corner of the selection down does the same, with the mouse or a finger. One undo step.
+- **Sort.** The sort button in a column header offers *A to Z*, *Z to A*, *Largest first* and *Smallest first*. **Alt+Shift+↑** or **↓** sorts by the column of the cell. Whole rows move, with their label, highlight and callouts; series keep their colours. One undo step, and the status line says it.
+- **Sparklines and Total.** A chart with series shows a tiny line of each row's numbers next to the row. **Total** in the toolbar adds a greyed row with the sum of each column. It is only shown in the grid, never saved. **Delete** on a selection says how many cells it cleared.
+
+**Data tables.** *Slide › Links and data › Data tables…* (or *All slides › Data tables…*) keeps named tables of numbers in a spreadsheet-like grid. Type; **Tab**, **Enter** and the arrow keys move between cells. Paste cells from Excel or CSV text. Rename or delete tables.
+- **Link.** Select a chart, number cards, a single number, a bar race, donut, funnel, poll or line and choose **Use data table** in its Element tab (the table and the column).
+- **Update.** When you change the table, every element that uses it is written again on every slide, as one undo step.
+- **Offline.** The numbers stay in the slides, so the file works without the editor. **Unlink** keeps them and makes them yours again.
+- A row whose number cell is no number (red outline) is left out of linked elements.
+
+**Waterfall chart.** A start, signed changes in green and rose, and a total. One bar and a short explanation per click. The printed total is always the sum of the bars. A written total that differs is shown as the sum, and the Element tab and Check my slides say so.
+
+**Radar chart.** 2 to 3 items on 3 to 8 qualities. Each shape grows from the centre and the highlighted one is accent. Choose in the Element tab whether a click adds the next item.
+
+**Slope chart.** A line per item from its before value to its after value. Rising lines are teal, falling rose, the highlighted one accent. Lines draw in one by one.
+
+**Dumbbell chart.** Two dots per row joined by a bar that stretches from one to the other, sorted by the gap, with the gap written at the end.
+
+**Bubble chart** (`fx-bubble-chart`). Items with x, y and size on round axes. The names keep clear of each other, bubbles pop in biggest first, and an optional quadrant line splits the chart. Write each row as `Name: x, y, size`.
+
+**Small multiples.** 4 to 6 mini charts on one scale. A click lights up the same period in all. Write numbers by period (`12, , 26` leaves a blank, `Jan: 12; Mar: 26` keys them by month). While presenting only the lit period's value shows.
+
+**Sankey flow.** Proportional bands from sources through stages to outcomes. A click traces one source. Write a whole path (`Search > Trial > Paying: 30`) to trace real customers. With only flows between two stages the traced shares are estimates and marked ≈.
+
+![A sankey flow with one source traced](layout-sankey.png)
+
+**Decision tree.** Alternatives appear one per click, then the chosen branch opens. The chosen path is lit and ends in an arrow, and a breadcrumb shows it. An outcome can link to a slide with *On a click*.
+
+**What-if slide.** One slider, − and + buttons and preset buttons move several linked measures and a small chart together. The baseline stays in view and **Reset** goes back to it. Each click of the slide sets the next preset, so a clicker can drive it. The audience window follows the slider.
+- **Model.** In the Element tab the **Model** field holds one line per statement. The slider comes first (`price = 10..50 step 5 base 20`), then measures worked out from it (`revenue = price * (1000 - 15 * price)`; use + − × ÷ and brackets). Nothing in it is ever run as code.
+- **Baseline.** The written numbers on the slide are the baseline. The editor writes them again when the model changes and flags a number you typed that does not match.
+- **Measures** lists the numbers shown (`Revenue: revenue`). **Presets** lists the buttons (`Today: 20`).
+
+![A what-if slide](layout-what-if.png)
+
+**Uncertainty chart.** A dot and an interval bar per row on one scale with a reference line. One line per row: `name | estimate | low | high`. A line starting with `#` begins a group, and each group appears with one click. Negative and decimal numbers work. The Reference field is the dashed line (empty: none). An estimate outside its interval stretches the bar and is flagged.
+
+| Uncertainty chart | Decision tree |
+|---|---|
+| ![Uncertainty chart](layout-uncertainty.png) | ![Decision tree](layout-decision-tree.png) |
+
+**In the reading version.** *File › Export › Save a reading version…* lists the presets of a what-if and every row of an uncertainty chart as tables.
+
+## 11. Timing, talk versions and rehearsals
+
+**Planned time.** Every slide has a planned time. Set it in the Slide tab (*Planned time*) or in *Settings › Time per slide* (type `1:30` or `90`). The presenter view uses the plan for the countdown and pace line.
+- **Talk length** at the top sets the length of the whole talk. The total says how far over or under the plan is ("Total 23:55 of 20:00 · 3:55 over").
+- **Reset times** undoes your time changes.
+- **Timers.** A slide with a break or an exercise countdown plans at least its timer's minutes, so new minutes change the plan at once.
+- **In the file.** With the editor open, these times and the talk length go into the file (Save writes them, Ctrl+Z takes them back).
+
+**Talk versions.** One file can hold several routes through the talk, such as a *10-minute version*, the *Full talk* and a *Workshop*. Make them in *All slides › Talk versions…* (or *Slide › Talk and timing*). Tick the slides of each version, drag them into an order of their own and give it a length to see its planned time.
+- **Slide tab.** It shows *In versions:* with a tick per version.
+- **Present one** with *Settings › Talk version*, the version list in the presenter view, or `?route=` and the version's name (`?route=10-minute-version`) after the file's address. Next, Back, the counter, chapter bar, time plan, presenter lists and print follow it.
+- **Left out.** Slides a version leaves out stay in the editor's lists, marked *Not in this version*. A slide marked *Skip this slide* is not played in a version either.
+- **Ids.** Each version has an id that stays when you rename it, so *Team Update* and *Team-Update* are two versions.
+
+**Chapters that can be left out.** In the Talk versions window, tick the chapters that *can be left out*. The presenter view's time recovery suggests them when the talk runs late.
+
+**Fit to a time slot.** In the Talk versions window, *Fit to a time slot* proposes which of those chapters to leave out so the talk fits your minutes. The window shows the cuts, old total → new total and time to spare, using your rehearsal averages where you have them. Nothing changes until you press **Make this version** or **Update this version** (one undo step).
+
+**Compare versions.** In the Talk versions window press **Compare…** and pick two versions (the *Full talk* too). You see each version's slides and time, and how much longer or shorter B is than A. The groups are: in both with the same order, in both with a different order, only in A, only in B. Comparing changes nothing.
+
+**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser.
+- **Report.** *Settings › Rehearsals* (or *Slide › Talk and timing › Rehearsals…* in the editor) shows each slide's plan next to the runs as small bars. It shows the time measured, the plan it proposes, and how often *you moved on before a click finished*. Each run shows as a timeline against the plan (ahead, on time or behind), with a bar per slide and a comparison with an earlier run.
+- **Use my average times as the plan** lists the proposed plan (old → new per slide). In the editor it then writes it into the file (Undo takes it back).
+- A copy without the presenter view has no Rehearsals section.
+
+**Hear what you said.** Tick **Record my voice while I rehearse** (*Settings › Rehearsals*, or **Voice** in the presenter More list). The next rehearsal also records your voice, with a mark at every slide and click. The browser asks for the microphone only then.
+- **While it records** a red **REC 0:12** pill sits next to the presenter timer. Press it to stop the rehearsal. The Voice dot swells with your voice.
+- **Play back.** In the Rehearsals report a press on a slide card, a run's bar or a click time plays what you said there. The report ends with a list of recordings to play or delete.
+- **Where it stays.** Recordings stay in this browser. In the editor, **Keep in the file** stores one in the presentation like a narration. The file grows and anyone who has it can hear it. Audience and review copies never carry it.
+
+**Presenter Coach.** Tick **Coach me while I rehearse** (*Settings › Rehearsals*, or **Coach** in the presenter More list). The next rehearsal listens to you in the language of the slides. Chrome or Edge (139 or later) recognises the speech on this computer. Nothing leaves it, and the words are not kept: only the counts.
+- **Report.** Per run and per slide: words a minute against a calm pace (120 to 160), filler words (such as *eh*, *dus*, *euh*, *du coup*, *um*, *you know*), slides where you read the text aloud, long pauses (5 s or more) and slides with no speech.
+- **Pace hint.** Tick **Show a pace hint in the presenter view** for a small *Slow down a little* or *A little faster* note by the timer.
+- **Language missing.** When the language is not on the computer yet, the message offers a download.
+
+**Realized times.** The presenter view measures real times, so rehearse with **P** first. They live only in that window: export them before you close it. *Settings › Time per slide* has **Export realized times** (Excel CSV or JSON). **Plan from** › *This talk*, an average of your rehearsals or one rehearsal, then **Use as the plan**, makes those times the plan.
+
+**A good routine.**
+
+1. Rehearse with the presenter view.
+2. In *Settings › Time per slide*, pick a run under **Plan from** and click **Use as the plan**.
+3. Pick a theme for the room.
+4. Click **Save a copy with these settings** (*Settings › Presentation file*) and present from that copy.
+
+**Speakers.** The Slide tab's **Speaker of this chapter…** gives a chapter (slides in a row with the same chapter title) to a speaker. A chapter without a name stays with the speaker before it. A name on a later slide of a chapter starts a handover there. **Role of this speaker** feeds the broadcast overlay. The presenter view, the cue sheet and the rehearsal report list the speakers.
+
+## 12. Narration and lessons
+
+**Record a narration.** *Slide › Talk and timing › Narration of this slide…* (or Ctrl+K, *Narration*) records your voice for the slide on screen. The browser asks for the microphone only when you press **Record**.
+- **Recording.** A 3-2-1 count-in, a live level meter and a live waveform help. Press **Next click** (or the Right arrow) at the moment each click step should appear. **Stop** ends it.
+- **The take** shows as a waveform you can play, click to seek, re-record or delete. **Play**, **Delete narration** and **Use an audio file…** (WAV, MP3, M4A, OGG or WebM) are in the same window.
+- **Captions.** **Add captions file…** shows words from a `.vtt` or `.srt` file while it plays.
+- **Clips.** *The slide's own video or sound* chooses whether the voice waits while a clip plays or the clip plays at full volume.
+- Each change is one undo step. The sound is kept in the file and shows in *Pictures and media…*. Tip: Check my slides lists slides without narration, once at least one has it.
+
+**Spoken narration (no recording).** The Narration window's *Spoken by the computer* part lets the browser's voice speak the words instead of your recording.
+- **Words.** **Make narration from notes** fills in the slide's speaker notes. **Make it for all slides** does this for every slide with notes and no narration yet (one undo step).
+- **Clicks.** A note line with a click step starts with `@2` and shows click 2 when that sentence begins. Without marks the clicks are spread over the sentences.
+- **Voice.** Pick a **Voice** (each one says *on this device* or *online*), press **Test**, then **Keep these words**. Play narrated and the narrated copy say the words sentence by sentence, with each sentence as the caption and in the Transcript.
+- **Limits.** The browser cannot record its own voice to a file, so only the words and the voice name are kept (`data-narration-tts`, `data-narration-voice`). Each viewer hears a voice of their own browser. When the chosen voice is missing, the best voice of the slides' language on that device speaks instead. A recorded narration on the same slide wins.
+
+**Narration in every language.** When the slides have more languages, the Narration window starts with **Narration in**. Pick a language and record a take, add captions or keep spoken words for that language.
+- **Translate the script** puts the original's spoken words (or its notes) in that language into the words box, translated on this computer. The first time the browser downloads the language pair. Check them, then press **Keep these words**.
+- **Viewers.** A viewer who picks Dutch hears the Dutch narration, with Dutch captions and transcript. A slide without narration in that language plays the original's, with a short note.
+- **Copies.** The same goes for *Save one language*, *Play narrated*, *Play from here* and *Export as video* in the language the editor shows (the video window says which). A copy in one language leaves out the other languages' recordings.
+
+**Play narrated.** *File › Play narrated* (opens a new tab), the **Play narrated** button in the presenter view, or *Settings › Play narrated*. It plays each slide's narration, shows its click steps at the recorded times and moves on when the narration ends. A slide without narration waits for its planned time, or 5 seconds. Clips go quiet while the voice speaks.
+- **Keys.** **Space** (or the play / pause button on the controls bar) pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again.
+
+**Narrated copy.** *File › Save a copy › Save a narrated copy…* makes `<name>-narrated.html`. It plays by itself with sound. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays through the talk.
+
+![The Start screen of a narrated copy](narrated-start.png)
+
+**Lessons.** A quiz slide in a narrated copy waits for the viewer. Next does not work and the narration does not go on until an answer is chosen. Choose with a click, a tap, Enter or Space on a focused answer, or the key 1 to 9. Then the right answer shows, with feedback and a **Continue** button.
+- **Feedback.** Write it in the editor: select an answer, then *Element › Quiz in a narrated copy › Feedback when this answer is chosen*.
+- **Progress.** The copy keeps the slides seen and answers in the viewer's browser. The next visit offers **Continue where you left off** or **Start over**. A bar shows the progress.
+- **Skip.** A viewer without a mouse can press Next twice within 4 seconds to skip a question. Skipped questions are written down.
+- Confetti and other celebrations play only after the right answer.
+
+**Transcript.** The **Transcript** button (or **T**) lists every narration caption slide by slide, with a search box that marks the words found. A click on a line goes to that slide, shows the clicks that were showing at that moment and plays the narration from there. On a phone the transcript fills the screen.
+- **No captions.** A slide with narration but no captions shows its speaker notes as transcript. *Save a narrated copy* asks first whether to keep those notes.
+
+![The transcript of a narrated lesson](narrated-transcript.png)
+
+**Branching lessons.** An answer can send the learner to a short slide of extra help. Select the answer, then *Element › Quiz in a narrated copy › After this answer, show* and pick the slide.
+- **Hide it from the normal run.** Make that slide a backup slide, or tick *Skip*. It shows after **Continue**, then the lesson goes on after the quiz.
+- **Several slides.** Put them together as backup slides. On the last one set *Slide › When this extra-help slide is done* (back after the quiz, or at a slide you choose). Extra help must go back to a slide after its quiz.
+- The progress bar says *Extra help*.
+
+## 13. Languages
+
+**Add a language.** The language switcher in the top bar (next to Find) shows the slides in another language. Choose **Add a language…**, then type over the greyed texts on the canvas. A greyed text shows the original until translated. *Slide › Languages › Add a language of the slides…* does the same.
+- **Switch.** *View › More views › Show the next language of the slides* cycles through them.
+- **Safe.** Typing in another language never changes the original. Translations are saved in the same file on the text they belong to, so duplicating, moving or editing a slide keeps them.
+- **Names.** You may type the language's name in English, in the language of the slides or of your browser (*Frans*, *Néerlandais*).
+- **Spelling and money.** The canvas spells and hyphenates in each language. Money in charts is written its way (*€12,480.50*, *€ 12.480,50*, *12 480,50 €*).
+
+**Language of the slides.** The language switcher's **Language of the slides…** sets the language the slides are written in: Nederlands, Français, English, or another code or name. It decides how numbers are written and where long words break (one undo step). A language that is already a translation is refused: remove it under *Translations…* first.
+
+**Translations window.** *Slide › Languages › Translations…* is a table of every text, original beside translation, with a progress bar per language. It also takes speaker notes, slide titles and picture descriptions.
+- **Buttons.** **Copy original** on each row, **Copy original into every empty text**, **Export CSV**, **Export XLIFF** and **Import CSV or XLIFF…** (one undo step).
+- **Import rules.** A file for a language the presentation does not have is refused. Links and formatting are kept. Pictures and scripts are dropped.
+- **What is left.** *Only texts not translated yet* shows it. A part without words (a letter such as A, a number, a symbol) counts as done.
+
+![The Translations window](translations-window.png)
+
+**Translate the whole deck (built-in AI).** *Slide › Languages › Translate the whole deck…* (or **Ctrl+K**, *translate*). It translates every text, slide title, speaker note and picture description into Dutch, French or English with the browser's own translator, on this computer. It works slide by slide with a progress bar; **Stop** changes nothing.
+- **Result.** It is stored as a language of the deck, like a translation you type. Check it in *Translations…*. **Ctrl+Z** takes it all back in one step. **Show** switches the canvas to the new language.
+- **Your work.** *Keep translations that are already there* leaves your own work alone.
+- **Left out.** Numbers that count up, code, drawings, chart rows, and texts without words.
+- **Formatting.** A text with bold or links keeps its formatting only when the translator keeps every tag. Otherwise it gets the words alone (*Translations…* marks it *Formatting lost*).
+- **Wrong language.** When the pasted text or the slides look like another language than the one set, both windows say so and offer **Language of the slides…**. The translation then starts from the language found.
+- Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
+
+**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original.
+- **Exports.** The reading version, the PDF and the pictures use the language shown in the editor.
+- **Narration** follows the language too. Record a take, add captions or keep spoken words per language in *Slide › Talk and timing › Narration of this slide…* (**Narration in**). A slide without narration in that language plays the original's.
+- **Two languages at once.** For a second screen in another language, use *More › Connect… › More windows › Second audience window*.
+
+**Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too. That covers the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The editor and the presenter view stay in English. Any other language shows these texts in English.
+
+**Save one language.** *File › Save a copy › Save one language…* writes a copy with just that language. The *In one language* card of *File › Share and export…* does the same, view only or editable.
+- **Tab title.** The browser tab title follows too: the **Presentation title** row of *Translations…*, else the translated first heading.
+- **Untranslated text** is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
+
+**Letters the fonts cover.** Every theme font holds the letters of English, Dutch, French, German, Spanish, Italian and the other Western European languages. They also hold « » ’ – — € and the narrow space French puts before ? and !.
+- **Central European letters** (Polish, Czech, Turkish, Romanian, ...) are in the default themes' fonts (Dark, Light, High contrast). In the other themes those letters, and a capital Ÿ, come from your system font, so they look slightly different.
+- **Other scripts.** Greek, Cyrillic and other scripts always use the system font.
+- **Italic.** Only the Editorial and Boardroom serif fonts (Fraunces, Newsreader) have a true italic. In other themes italic words are slanted by the browser.
+
+## 14. Review and comments
+
+**Comments.** *Edit › Add a comment to the selected element* keeps a private comment on an element. Review comments from others arrive in the same field. Each comment shows as an avatar pin on the slide. The **Comments** tab lists them as threads (this slide or all), with Reply, Resolve and Reopen. A click shows the element with a pulse.
+
+**Copy for review.** *File › Save a copy › Save a copy for review…* (or the *Get feedback* card of *File › Share and export…*) makes `<name>-review.html`. It is for someone who should read the talk and comment on it.
+- **What it holds.** It opens as the slides are presented, with a small bar: **Comments** and **Download my comments**. It has no editor, no presenter view, no speaker notes and no data tables. Kept drawings stay out unless you choose **With drawings**.
+- **Commenting.** The reviewer types a name once, then writes a short comment on a slide. A click on the slide pins it to the line or picture there (a click on one word pins it to its heading or paragraph). The pin sits at that element's top right corner, beside the words. The comment window sits beside the slide when there is room, else under it.
+- **Without a mouse.** **Pick an element** makes the parts of the slide Tab stops. Tab or arrow keys move, **Enter** pins the comment, **Esc** stops.
+- **Send back.** **Download my comments** saves a small `.json` file to send back. The **Comments** button counts what is *not sent yet* until that download.
+- **Your own file.** Saving the copy also gives your own file the ids the comments use. When your file has unsaved changes, a message asks you to **Save this file** too.
+
+**Import review comments.** *File › Import › Import review comments…* reads that file. Each comment becomes a comment on the slide (the *Comment* field of the Element tab), marked with the reviewer's name, on the element it was pinned to.
+- **Stable ids.** The element is found by an id (`data-rid`) that the review copy gives every text and picture. Moved, copied or reworded elements still match.
+- **Gone.** A comment whose element is gone becomes a note on the slide's first element, marked *could not place*.
+- The import is one undo step. Importing the same file again adds nothing twice.
+
+**Add slides from another file.** *File › Import › Add slides from another presentation file (.html)…* copies slides from a colleague's file into yours.
+
+**Open a shared copy for editing.** *File › Import › Open a shared copy for editing…* opens a copy made without the editor here, with every font, icon and tool. Its slides replace the slides of this file and its theme is used (one undo step). *Save as* (**Ctrl+Shift+S**) then keeps it as a file of its own.
+
+## 15. Share and export
+
+**Share and export.** *File › Share and export…* is the place to start. Each card says what the file holds and what stays private. Your own file does not change. The cards:
+
+| Card | You get |
+|---|---|
+| Send to the audience | One file anyone opens in a browser: **Slides only** or **With presenter view** |
+| Get feedback | A copy for review, without or with drawings. **Import comments…** reads the answers |
+| Present elsewhere | A show pack for someone who presents for you |
+| Run by itself | A narrated copy (only when slides have narration) |
+| In one language | A copy with one language, view only or editable (only when the slides have more languages) |
+| Print | Slides, handout or cue sheet, on paper or as PDF |
+| Images | Each slide as a PNG picture |
+| Video | The talk recorded as a video file |
+| Reading version | A plain page, text only or with notes |
+| Hand over to a colleague | A copy that opens in the editor: full, or without the presenter view |
+
+**The File menu.** It holds saving, every copy and export, printing and the extra windows. *Save a copy*, *Export*, *Import* and *Windows* each open their choices under them.
+
+![File menu](editor-file-menu.png)
+
+**Copies without the editor.** *File › Save a copy* (the tooltip of each entry says what it keeps):
+
+| Entry | You get |
+|---|---|
+| Save a copy to share… | `<name>-presentation.html`: view only, keeps the speaker notes, the presenter view and settings; about a third smaller |
+| Save a copy without the presenter view… | The slides and notes without the presenter view |
+| Save a copy with the slides only… | A file for the audience: no editor, no presenter view, no speaker notes. A window asks which slides go in (whole talk or one version, with or without backups). Slides left out and pictures only they use are not in the file |
+
+Keep the file with the editor for yourself. Copies without the editor also leave out data tables, reusable blocks and the marks that link slides to them. The numbers stay on the slides.
+
+**Print and PDF.** *File › Export › Print or save as PDF…* (**Ctrl+P**), or *Settings › Print, handout and PDF*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on.
+- **Pages.** Every slide prints finished, one slide to a 16:9 page without margins. The handout and notes keep A4.
+- **Browser print.** The browser's own Print prints the same slide pages, never the screen with its controls.
+- **Print on white** (in the same place) prints a dark theme in light colours on white paper and saves ink. It is on by default for the handout, off for slides.
+
+| Button | Result |
+|---|---|
+| Slides | One slide per page, landscape |
+| Handout with notes | One slide per page with its notes below, portrait (*File › Export › Print a handout with notes…*) |
+
+| Handout page | Slides page |
+|---|---|
+| ![Handout page](handout-page.png) | ![Slides page](slides-page.png) |
+
+**Cue sheet.** *File › Export › Print a cue sheet…* or *Settings › Print, handout and PDF › Print a cue sheet…*. A compact printout without slide pictures, several slides a page.
+- **Per slide:** its number and title, what each click does, the notes, the planned time and when it should be done. That is the clock time when you fill in a *Start time*, else time since the start.
+- **Options.** *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
+
+**Reading version.** *File › Export › Save a reading version…* makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. Choose first which slides go in.
+- **What it holds.** Headings, the texts in order, every picture with its description and the numbers of each chart as a table. A video or sound gets its *Transcript*. Tick *Include the speaker notes* to add them.
+- **Limits noted.** Each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture not in the file).
+
+**Slides as pictures.** *File › Export › Save slides as pictures (PNG)…* saves PNG pictures of the selected slide, the whole talk or one version, without controls. Sizes are 1920 × 1080 or 3840 × 2160 (4K).
+- **Choices.** The finished state (after the last click) or the start (before the first click). One zip or separate files.
+- **Offline.** Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
+
+**PowerPoint.** *File › Export › PowerPoint (.pptx)…* saves the selected slide, the whole talk or one version as a PowerPoint file, made offline.
+- **Each slide** is one 1920 × 1080 picture of its finished state. Its title shows in PowerPoint's outline and slide list. Its speaker notes become PowerPoint notes, in the language the editor shows.
+- **Limits.** The slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
+
+### Export as video
+
+*File › Export › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.
+
+1. Choose the size (1080p or 720p), the file type and the time per slide. The window shows how long the video will be and about how big.
+2. Press *Open the recording tab*. A new tab opens with your slides as they are now (also unsaved changes).
+3. Press *Start recording* there, then choose *This tab* in the browser's share window. Keep *Share tab audio* on for narration and video sound.
+4. The talk plays by itself. Each slide shows its clicks spread over its planned time, or a fixed time per slide. A narrated presentation follows its narration, with the voice in the video.
+5. At the end the file downloads. *Save a copy as…* puts it somewhere else.
+
+The tab's title shows the progress and the time left. Esc cancels; nothing is saved then.
+
+Limits:
+
+- **Chrome or Edge on a computer.** Safari, Firefox and phones cannot record their own tab: the command says so.
+- **A share prompt.** The browser asks every time. Only *This tab* works; a window or screen is refused.
+- **Real time.** The video takes as long as the talk: a 10-minute talk records for 10 minutes.
+- **Keep the window visible** and in front until the end. A hidden tab can stutter.
+- **Sharpness follows the window.** The video cuts out the slide (Region Capture); a slide shown smaller than the video size is scaled up. Full screen (F11) on a 1080p screen gives a sharp 1080p video. A browser that cannot cut out the slide records the whole tab.
+- **File size.** At most about 61 MB a minute at 1080p and 38 MB at 720p; calm slides need less.
+- **File type.** MP4 (H.264 and AAC) plays almost everywhere; WebM (VP9 and Opus) is smaller. When the browser cannot write the type you chose, it uses the other and says so.
+- **Not yet faster than real time.** Drawing the frames with WebCodecs is a later option; it is not built yet.
+
+### Show pack and settings
+
+**Show pack.** *File › Save a copy › Save a show pack…* (or the *Present elsewhere* card) writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`:
+- the audience copy;
+- a print copy (open it and choose *Save as PDF*; it needs the audience copy next to it);
+- the cue sheet;
+- a media checklist (every picture, video and sound with size and slide);
+- `README.txt` (the files, when the deck was last saved, how to run it).
+
+Choose the whole talk or one version, and one zip or separate downloads.
+
+**Save a copy with these settings.** *Settings › Presentation file* writes a new file with your theme, times and texts. Settings live **in this browser, on this computer**, so use this (or export and import) to use them elsewhere.
+
+**Settings files.** Each export sits in its own card.
+- *Time per slide* has **Export time plan** and **Export realized times** (Excel CSV or JSON).
+- *Theme and colours* has **Export theme**.
+- *Texts* (Look › More) has **Export texts**.
+- *Time › More › Import* has **Import a file…**, which reads any of these back.
+
+**Share online.** The file also works from GitHub Pages or any web page: `https://belgian-coder.github.io/Html-presentation-creator/Presentation.html`.
+
+## 16. Check and accessibility
+
+**Check my slides.** *All slides › Check my slides* (or *Edit › Check my slides*, or Ctrl+K, *Check my slides*) lists what to look at before you present. A line at the top counts the findings. Real problems come first. Example texts come last, one row per slide. It finds:
+- text that does not fit, and text hard to read in this theme;
+- pictures without a description, and slides with too many words;
+- example texts from a layout, and missing translations (in a quiet row);
+- videos and sounds without captions (a quiet row; **Add captions…** opens the file chooser);
+- planned times longer than the talk length.
+
+![Check my slides](editor-check.png)
+
+**Talk too long.** Type the length in Check's own **Talk length (minutes)** field (optional). The row names the three longest slides and offers a **Fit to N min** button that scales the planned times to it (one undo step). When the timers of breaks and exercises alone need more time, the row says so and names the shortest possible talk.
+
+**Fixing.**
+- **Go to** shows the first one. **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit.
+- **Remove** takes away a loose example line (an eyebrow, a note). An example text inside a card, list or table and a slide's heading are emptied instead, so the layout keeps its shape and the canvas shows *Type here*. A heading such as "Here is *the team*" counts as one example. Their translations go too, and Check also finds example words left only in a translation. The example link beside a QR code shows the code's address instead.
+- **Empty texts** get a quiet row *N empty texts*. Its **Remove** deletes a card or point with no words left.
+
+**What Check measures.**
+- **Gradients.** Text on a gradient is measured against each of its colours (the worst counts). Text over a picture or video cannot be measured and gets a quiet row *check by eye*.
+- **Edges.** Text or pictures that run off any edge of the slide count as not fitting, and so do words that run past the edge of their own card.
+- **Cover titles.** A slide with a cover title that stays too big even at its smallest size is listed too.
+- **Mock-ups.** The faded small print of the mock-up layouts is left out of the contrast check on purpose.
+
+**Present from this slide.** It says when the slide still has empty texts. Press **P** in its preview tab, and the **Present with presenter view** button closes the editor in the file's own tab and opens the presenter view on that slide.
+
+**Proofread every slide.** *Check my slides* has a part *Proofreading (on-device AI)*. **Proofread every slide** checks the slides one by one. Each mistake gets **Go to** and **Fix**; **Fix all** does them at once (one undo step).
+
+**Alt text.** Select a picture and fill *Alt text (what the picture shows, for screen readers)* in the Element tab. Check my slides lists pictures without one.
+
+**Read aloud.** *Settings › Reading and access › Speech › Read this slide aloud* reads the words the audience can see on the current slide, with the browser's own voice. Each sentence shows as a caption. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**.
+- **Voices** differ per browser and operating system. Add voices in your system's speech settings (Windows: *Settings › Time & language › Speech*).
+- **Offline.** A voice marked *on this device* works offline. A voice marked *online* (such as Edge's natural voices) needs the internet and sends the words to the browser maker. The automatic choice prefers a voice on this device.
+- **Sentence mark.** It needs a recent browser (Chrome, Edge, Safari 17.2, Firefox 140); older ones mark the whole paragraph.
+
+**Screen readers.** When a slide comes on, a polite live region says its title and place once (*Chapter 1. Slide 4 of 16. 3 clicks.*). Each click says only the words it brings in. Click items hidden before their click are hidden from screen readers and skipped by Tab until they show. A chart or a poll also has its table in the reading version.
+
+**Language marks.** Translated parts carry their language, so a screen reader speaks them correctly. Parts not yet translated say the original language.
+
+**Keyboard and focus.** Every window (the editor's windows, Settings, Tech check, second window, projector check) is a labelled dialog. The keyboard moves into it, Tab stays inside it, Esc closes it and the keyboard goes back to the control that opened it. Every control shows a focus ring and is at least 24 px high and wide.
+
+**Letter keys.** Switch off *Settings › Reading and access › More › Letter keys* (*Shortcuts with one letter or number*) when you use speech input. Keys of one letter or number then do nothing. Arrows, Page Up/Down, Space, Enter, Esc, Home, End and your clicker still work.
+
+**Reduced motion.** With reduced motion every effect shows its finished state at once, delayed parts included. Only short fades stay: a slide fades in 0.2 s (every transition becomes this fade), a window or menu in 0.12 s. Nothing moves, turns, grows or blurs. Is the Windows setting off? Press **M** to turn animations on.
+
+**Calm motion.** *Settings › Calm motion* stops the endless floating and glowing in the whole presentation. Slides still appear one after the other. Parts rise from half as far, and Cube, Flip and Push become the usual short transition. The choice stays in this browser and the audience window follows.
 
 ## 17. On-device AI (Chrome and Edge)
 
-Chrome and Edge have a small AI model built in. The editor uses it for writing help. It runs on your computer: your texts and pictures never leave it, and after a one-time download it works offline. A tool hides when your browser cannot do it. *AI › On-device AI…* shows what works here and downloads the model. The **AI** menu has the assistant at the top, then **Rewrite**, **Write** and **Deck**; it is left out when the browser has no on-device AI at all.
+Chrome and Edge have a small AI model built in. The editor uses it for writing help. It runs on your computer: your texts and pictures never leave it, and after a one-time download it works offline. A tool hides when your browser cannot do it.
+
+**AI menu.** It has the assistant at the top, then **Rewrite**, **Write** and **Deck**. *AI › On-device AI…* shows what works here and downloads the model. The menu is left out when the browser has no on-device AI at all.
+
+**Elsewhere in the editor.** *Slides from my notes* (Slide › More ways to add), *Translate the whole deck* (Slide › Languages) and *Proofread every slide* (Check my slides) use the same model.
 
 ### Writing tools
 
@@ -905,17 +1059,15 @@ Select a text on the slide, or only some words in it. Then use the **On-device A
 - **Make shorter, clearer, more formal, more energetic.** Rewrites the selected words. Formatting outside them stays.
 - **Write a draft…** Type a short instruction (*three reasons to start now*). The draft replaces the selected text, or comes as a new text box.
 - **Proofread.** Lists each mistake with the right words, and a reason when the browser gives one. **Accept** makes all corrections.
-- **Suggest a slide title, Key takeaway, Draft speaker notes.** Work on the whole slide. The title goes into the heading and the slide's title; the takeaway becomes a text box; the notes are added after the notes you have.
+- **Suggest a slide title, Key takeaway, Draft speaker notes.** Work on the whole slide. The title goes into the heading and the slide's title. The takeaway becomes a text box. The notes are added after the notes you have.
 - **Write alt text.** Select a picture. The model looks at it and writes a short description.
 - **Summary slide of the deck, Handout summary…** Read every slide (not backup or skipped ones). The summary slide goes after the current slide; the handout text is saved as a `.txt` file.
 
 Every result shows first in a window. Change it if you like, then **Accept** (one **Ctrl+Z** takes it back), **Try again** or **Cancel**. **Stop** ends a long answer.
 
-**Proofread every slide.** *Check my slides* has a part *Proofreading (on-device AI)*. **Proofread every slide** checks the slides one by one; each mistake gets **Go to** and **Fix**, and **Fix all** does them at once (one undo step).
-
 ### AI assistant
 
-*AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck** (then only the slide titles are sent to the model, to fit its memory).
+*AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck**. For the whole deck only the slide titles are sent to the model, to fit its memory.
 
 - **It knows the app.** Its instructions are made from this file: the layouts with what they are for, the themes, the rules (short texts, one idea a slide, quotes and spaces in English, Dutch and French) and an example. The list of layouts is cut to what fits the model's memory.
 - **It proposes changes, not chat.** New slide (in a layout), new words for a text, speaker notes, move a slide, split a slide, a chart slide, translate the deck. The editor checks each one; impossible ones are left out with the reason.
@@ -924,9 +1076,9 @@ Every result shows first in a window. Change it if you like, then **Accept** (on
 
 ### AI on this computer
 
-Which browser and which computer the AI needs, checked against the Chrome and Microsoft documentation of November 2026. Browsers change fast: *On-device AI…* in the editor shows the real state in your browser.
+Which browser and which computer the AI needs, checked against the Chrome and Microsoft documentation of November 2026. Browsers change fast: *AI › On-device AI…* in the editor shows the real state in your browser.
 
-Which part works in which browser and version (Chrome with Gemini Nano, Edge 158 or later with Aion Instruct behind flags, no Safari or Firefox): see the AI rows in [Browsers: what works where](BROWSERS.md#the-matrix). In short: without the flag, a tool that needs a missing part uses the Prompt API instead, when that one is there. Origin trials do not work in a file opened from your disk; use the flag there.
+**Browsers.** Chrome uses Gemini Nano. Edge 158 or later uses Aion Instruct behind flags. Safari and Firefox have none. The AI rows of [Browsers: what works where](BROWSERS.md#the-matrix) say which part works in which version. Without the flag, a tool that needs a missing part uses the Prompt API instead, when that one is there. Origin trials do not work in a file opened from your disk; use the flag there.
 
 **Specs**
 
@@ -945,4 +1097,181 @@ Which part works in which browser and version (Chrome with Gemini Nano, Edge 158
 
 **Quality limits.** These are small models. They make up facts, numbers and names, and miss mistakes. Read every result before you accept it. Edge marks its generated text with an invisible watermark. A model can refuse a task or answer in the wrong language: press **Try again**.
 
-**Privacy.** Everything runs in the browser on this computer. Nothing you select, type or show the AI is sent to Google, Microsoft or anyone else, and nothing is stored in the presentation except what you accept.
+**Privacy.** Everything runs in the browser on this computer. Nothing you select, type or show the AI is sent to Google, Microsoft or anyone else. Nothing is stored in the presentation except what you accept.
+
+## 18. Settings
+
+Press **S**, click the gear, or click **Settings** in the presenter view. Settings are saved **in this browser, on this computer**.
+
+**Groups.** The sections are cards in six groups, in the order you need them: **Look**, **Time**, **Before you present** (Connect, Clicker, Tech check, Projector check), **Presenting**, **Files and print**, **Reading and access**. Rare cards wait in a closed **More** fold at the end of their group. The list on the left (rows above the cards on a narrow screen) jumps to a group and follows your scrolling.
+
+**Find a setting.** The field above the list shows only the cards whose words match. **Esc** empties it.
+
+**Themes.** Themes are small previews: point at one to see it on the slides, click to keep it. **Customise colours and fonts…** opens the single colours, palette suggestions and font pairings. It opens by itself once you changed a colour. In the editor, fonts are set in *All slides › Fonts*; Settings links there.
+
+**Reset everything kept in this browser.** When this browser keeps its own theme, times, spotlight or texts, the note at the top says so. This button puts the file's values back after a question.
+
+![Settings panel](settings-panel.png)
+
+| Setting | What it does |
+|---|---|
+| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours**, **Export theme**. A line "2 colours are hard to read" with **Fix** moves them to the nearest readable colour. The panel itself always stays readable |
+| Texts (Look › More) | **Export texts**, **Undo all text changes** |
+| Slide layouts (Look › More) | **Show slide templates**: the hidden layouts after the last slide (or `?templates=1`) |
+| Talk version | The version of the talk to present |
+| Time per slide | **Talk length**; type `1:30` or `90` per slide. **Reset times**, **Plan from** (this talk, rehearsals) › **Use as the plan**. **Export time plan**, **Export realized times** (Excel CSV or JSON) |
+| Rehearsals | Record every run, record my voice, coach me, show the report |
+| Import (Time › More) | **Import a file…**: a time plan, realized times, a theme or a texts file |
+| Connect | Screens, windows, phone, clicker, devices, microphone |
+| Clicker | **Set up a clicker**, **Test the buttons**, **Reset to defaults** |
+| Tech check | A test before the talk |
+| Projector check | Preview slides as a projector shows them |
+| Phone as remote (Before you present › More) | **Pair a phone…**, **Use this device as the remote** |
+| Spotlight | Circle size and darkness, and the self-showing spotlight |
+| Narrated presenting | **Play narrated** |
+| Booth mode (Presenting › More) | Seconds per slide, **Start booth mode** |
+| Print, handout and PDF | Slides, handout with notes, cue sheet, **Print on white**, and the drawings buttons when the file has no presenter view |
+| Presentation file | **Save a copy with these settings** |
+| Reading view and notes | **Open the reading view**, **My notes…** |
+| Language of the slides | The language shown to everyone |
+| Calm motion | Stops endless decorative movement |
+| Speech | Live captions, microphone, read aloud |
+| Letter keys (Reading and access › More) | **Shortcuts with one letter or number** on or off |
+
+### What needs internet
+
+Everything works offline, except the options with a small globe mark. **Needs internet** means each use goes online. **Internet for the first download** means it goes online once, then works offline. While your computer is offline, a **Needs internet** mark turns red and its action says why it cannot run.
+
+- **Live captions** through the browser's speech service: Needs internet. Once the language is downloaded, they run offline (the mark goes away).
+- **Download of a caption language, a translation language or the on-device AI model** (every item of the AI menu): Internet for the first download.
+- **Read aloud with an online voice** (the voice list says *Needs internet*): offline, a voice on this device is used instead.
+- **Insert › More media › Icon from the library › More icons online**: Needs internet.
+- **A web address on an element, and a QR code** (Element tab): Needs internet to open the page, for you or the audience.
+- **Phone as remote** needs no internet: the phone and the computer only need the same network.
+
+### Live captions
+
+**Live captions** (*Settings › Reading and access › Speech*) turn the words from your microphone into captions. They run on your computer when the browser can. Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
+
+**Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Reading and access › Speech* shows the state for the language you speak:
+
+| State | Meaning |
+|---|---|
+| Works offline (already downloaded) | The language is on this computer; it is reused by every presentation |
+| Download … for offline use | Press the button once, while you have internet |
+| Needs internet | This browser cannot do this language on your computer (in tests, Chrome had French and English but not Dutch); the captions use the browser's speech service |
+
+**While you present** the presenter view shows a **Live captions** row: *Works offline – on this computer*, *Offline – on this computer*, *Through the internet* or *Paused*.
+- **Computer first.** Captions use your computer first. If they run through the internet and the connection drops (or the speech service fails), they switch to your computer at once and keep the line on screen. When the connection comes back they stay on your computer.
+- **Not downloaded.** A language that is not downloaded pauses until the connection is back. You get one message with a download button.
+
+**More caption options.** Open this fold under the captions switch for two settings:
+- **New line after a pause.** After a pause (2 seconds; 1 to 5), the next words start a new line, so sentences never run on from the last one.
+- **Translated captions.** In Chrome 144 or later or Edge 148 or later on a computer, tick up to two languages (Dutch, French, English and the presentation's own languages). The browser translates on your computer. Each line appears under your words with a small language tag, in the audience window, the reading view and the broadcast overlay. In the reading view, a viewer picks **Captions: All languages** or one language.
+  - **States.** Each language says *already downloaded*, *downloads once when you tick it*, or the download progress. Languages the browser cannot translate are hidden, with a note. Offline, languages not downloaded yet are hidden too.
+  - **Show only the translation** hides your own words and shows just the translated lines.
+
+**Before the talk.** Open the presentation on the presenting laptop while it has internet. Run the **Tech check** (its **Captions offline** step offers **Download now**), or press the download buttons in Settings. Downloads are kept per browser profile, so do it in the browser you present with. It also works from the local Presentation.html file. Other browsers (Firefox, Safari) keep the captions as before, or show none.
+
+## 19. Keys
+
+Presenting:
+
+| Key | What it does |
+|---|---|
+| → ↓ PageDown Space Enter | Next (animation step or slide) |
+| ← ↑ PageUp Backspace | Back |
+| Home / End | First / last slide |
+| 1–9, then Enter | Go to that slide number |
+| 1 to 9 | Choose a quiz answer (only in a narrated lesson copy; in a normal deck these keys do nothing, on purpose) |
+| F | Full screen on and off |
+| F5 | Full screen, as in PowerPoint |
+| B or . | Black screen (again: back) |
+| W | White screen (again: back) |
+| Ctrl (held) or Ctrl+L | Laser pointer (Esc: off) |
+| Shift+H | Hold screen for the audience (presenter view) |
+| P | Presenter view (again: reopen the audience window) |
+| L | Spotlight |
+| Z | Zoom |
+| + / − or mouse wheel | Spotlight or zoom bigger / smaller |
+| D | Pen (again: stop) |
+| H | Highlighter |
+| X | Wipe the drawing on this slide |
+| C | Chapters. On a slide with captions: captions (use Shift+C for chapters) |
+| K or ? | Key list. On a slide with a video, K plays or pauses it (use ?) |
+| G | All slides as pictures (presenter view) |
+| T | Texts (presenter view) |
+| Ctrl+F or / | Find a slide privately (presenter view) |
+| N / R | My notes / bookmark (view-only copy and reading view) |
+| S | Settings |
+| E | Editor |
+| M | Animations on or off (only when Windows reduces motion) |
+| Esc | End spotlight and zoom; close the presenter view |
+
+Editor:
+
+| Key | What it does |
+|---|---|
+| Ctrl+S / Ctrl+Shift+S | Save into this file / save as a new file |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste (an element, an image or text) |
+| Ctrl+D | Duplicate the selected element |
+| Ctrl+Shift+D | Duplicate this slide |
+| Ctrl+M | A new slide (choose its layout) |
+| Delete | Delete the selected element |
+| Enter or F2 | Type in the selected text |
+| Enter / Shift+Enter | Finish the text / new line |
+| Esc | Close menu or window, deselect, close the editor |
+| F5 | Present from this slide |
+| F10 / Shift+F10 | Go to the menu bar / open the right-click menu |
+| Alt+T | Go to the button of the message on screen (for example "Present with presenter view") |
+| Ctrl+K (or /) | Find any action; go to a slide |
+| Ctrl+F or Ctrl+H | Find and replace text |
+| Ctrl+P | Print or save as PDF |
+| F7 (Shift+F7) | Check spelling: next (previous) text |
+| ? | List of editor keys |
+| Tab / Shift+Tab | Select next / previous element |
+| Alt+↑ | Select the block that holds it |
+| Arrows (Shift) | Move a freely placed element 1 px (10 px) |
+| Ctrl+↑ / Ctrl+↓ | Move the element up / down |
+| Alt while dragging | Place without snapping |
+| Ctrl while dragging | Leave a copy behind |
+| Ctrl+] / Ctrl+[ (with Shift) | One layer forward / back (to front / to back) |
+| Ctrl+G / Ctrl+Shift+G | Group / ungroup |
+| Ctrl+Alt+C / Ctrl+Alt+V | Copy / paste style |
+| Ctrl+Shift+L / E / R | Text left / centred / right |
+| Ctrl+Shift+. / , | Text bigger / smaller |
+| Page Up / Page Down | Previous / next slide |
+| O | Overview of all slides |
+| T | Timeline |
+| G | Show the grid |
+| Ctrl + / Ctrl − / Ctrl+0 | Zoom in / out / fit |
+| Shift+2 / Shift+1 | Zoom to selection / whole slide |
+| Right-click | Menu: copy, paste, front, back, lock and more |
+
+Extra windows and copies:
+
+| Where | Keys |
+|---|---|
+| Teleprompter | **Space**, **Enter** or **PageDown** pause or resume. **Up** and **Down** move the text. **+** and **−** change the size. **[** and **]** set the side margins. **M** mirrors the text for glass. **A** switches between rehearsed pace and manual speed (**,** and **.** change it). **Home** starts the passage again |
+| Reading view | **P** pause following or back to live. **+** and **−** text size. **T** colours. **A** read aloud. **N** note, **R** bookmark |
+| Operator window | **Space**, **Enter** or **A** answer the most urgent cue |
+| Broadcast overlay | **B** background colour. **G** safe areas. **A** move the lower third |
+| Narrated copy | **Space** pause. **T** transcript. **C** hide captions. **1** to **9** choose a quiz answer |
+
+## 20. Troubleshooting
+
+- **The editor does not open.** Close the audience window first. The editor does not open while it is open.
+- **Save asks for a file every time.** Pick **this same file** the first time. In other browsers than Chrome and Edge, Save downloads the file.
+- **Save says the file changed.** Another copy or tool changed it. Choose the file, replace it, or save a new file.
+- **Animations do not play.** If Windows has animation effects turned off, press **M** to turn them on.
+- **A slide's script fails.** Next and Back still work.
+- **The audience window is blank or late.** It starts black and then shows the talk exactly. If it says *Waiting for the presenter window*, wait a few seconds. Use **Resync** in the check row.
+- **A change does not show on the projector.** Texts and pictures you change in the presenter view stay in this browser. Use **Save a copy with these settings** to keep them.
+- **My drafts are gone.** Drafts are per browser and file version. A private window keeps none. Drafts of older versions go after 30 days.
+- **My settings are missing on another computer.** Settings live in the browser. Use **Save a copy with these settings**, or export and import the settings files.
+- **The microphone is blocked.** The browser asks only when you press Record or start a voice rehearsal. Allow it in the address bar.
+- **No sound in a narrated copy.** Press **Start** first: browsers need a click before they play sound.
+- **The screen dims.** It does not while the presentation is open.
+- **Slide templates are missing.** Add `?templates=1` to the address.
+- **No internet.** Everything works offline. The fonts and pictures are inside the file.
