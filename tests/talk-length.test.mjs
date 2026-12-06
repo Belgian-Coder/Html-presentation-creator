@@ -61,3 +61,9 @@ test('translation progress: a part without words (a letter, a number, a symbol) 
   assert.equal(missing({ element: 'letter', wordless: true }, 'nl'), false);
   assert.equal(missing({ element: 'heading' }, 'nl'), true);
 });
+
+test('fitMinimum: the timers plus 5 s for each other slide with a time is the shortest Fit can make', () => {
+  const { fitMinimum } = load(['fitMinimum']);
+  const slides = [{ name: 'a', seconds: 60 }, { name: 'b', seconds: 120 }, { name: 'pause', seconds: 600, fixed: true }, { name: 'empty', seconds: 0 }];
+  assert.deepEqual(plain(fitMinimum(slides)), { timers: 600, shortest: 610 });
+});

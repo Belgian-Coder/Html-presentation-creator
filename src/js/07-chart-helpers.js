@@ -122,14 +122,15 @@
     return /^0{2,}$/.test(fraction) ? 0 : fraction.length;
   }
   /** A value's text with one look in every chart, in the shown language: its decimal mark and thousands marks ("1 245 300" written in French is "1,245,300" shown in English), marks from five digits
-      ("52310" is "52,310", from four when the cell has them), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays 1200), and text it does not understand stays as typed. */
+      ("52310" is "52,310", from four when the cell has them), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays 1200), and text it does not understand stays as typed; a typed "%" is placed as the language does (percentText). */
   function chartNiceText(text, decimals = 0) {
     const match = /^([€$£¥]?\s?)(-?)(\d(?:[\d.,\u00a0\u202f ]*\d)?)(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
     const read = match && parseWrittenNumber(match[3]), digits = read && read.ok ? Math.abs(read.value).toFixed(read.decimals) : '';
     if (!digits || digits.replace(/\D/g, '').replace(/^0+/, '') !== match[3].replace(/\D/g, '').replace(/^0+/, '')) return text;   // (every digit in it: "2024 12" is no number)
     const [, before, minus, , suffix, after] = match, fraction = (digits.split('.')[1] || '');
     const kept = (/^0{2,}$/.test(fraction) ? '' : fraction).padEnd(decimals, '0');   // (`decimals`: as many as the other numbers of its series)
-    return (minus ? '\u2212' : '') + before + numberText(Math.trunc(Math.abs(read.value)), { groupFrom: read.group ? 4 : chartGroupFrom }) + (kept ? documentDecimalMark() + kept : '') + suffix + after;
+    const body = numberText(Math.trunc(Math.abs(read.value)), { groupFrom: read.group ? 4 : chartGroupFrom }) + (kept ? documentDecimalMark() + kept : '');
+    return (minus ? '\u2212' : '') + before + (suffix.trim() === '%' ? percentText(body) : body + suffix) + after;   // ("52,5 %" in French, with its narrow space)
   }
   /** A number as the deck writes it: at most two decimals, the deck's decimal mark, and thousands marks from five digits ("1245300" is "1,245,300", or "1.245.300" in a decimal-comma deck). */
   function chartNumberText(value, groupFrom = chartGroupFrom) {

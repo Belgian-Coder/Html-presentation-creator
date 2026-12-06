@@ -85,18 +85,6 @@
     stopCountUp(element);   // a count that is still running stops (section 5)
   }
 
-  /** A "%" or currency sign written right beside a count-up (in the text or the small element next to it, "38,4 %", "€ 40") moves into its data-unit, so the number and its unit are written as the shown language writes them. */
-  function adoptCountUpUnit(number) {
-    const take = (node, pattern) => {
-      if (node && node.nodeType === 1 && /^[%$\u20ac\u00a3\u00a5]$/.test(node.textContent.trim())) { const sign = node.textContent.trim(); node.remove(); return sign; }   // (a <small>%</small>)
-      const found = node && node.nodeType === 3 && pattern.exec(node.nodeValue);
-      if (found) node.nodeValue = node.nodeValue.replace(pattern, '');
-      return found ? found[1] : '';
-    };
-    const unit = take(number.nextSibling, /^[\s\u00a0\u202f]*([%$\u20ac\u00a3\u00a5])/) || take(number.previousSibling, /([$\u20ac\u00a3\u00a5])[\s\u00a0\u202f]*$/);
-    if (unit) number.setAttribute('data-unit', unit);
-  }
-
   /** Puts `value` into the page (or the copy) for one item. Only changes the DOM, nothing else. */
   function writeTextItem(item, value) {
     if (item.kind === 'title') {
