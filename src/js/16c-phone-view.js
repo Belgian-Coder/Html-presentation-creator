@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar (round 166).
-//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, ui, readingText, currentScene, touchView, CONFIG (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config)
+//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, ui, readingText, currentScene, touchView, CONFIG (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 09-controls-touch)
 //@ where: shared
   /* ==== Phone view (round 166) ====
      A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the

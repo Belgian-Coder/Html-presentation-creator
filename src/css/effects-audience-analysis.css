@@ -1,4 +1,4 @@
-/*@ Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (its END mark is in effects-audience-analysis-2.css). */
+/*@ Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* ---- fx-timer: exercise countdown ring (MM:SS, rose in the last 10 s, pulse and burst at zero) ---- */

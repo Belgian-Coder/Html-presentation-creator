@@ -4,7 +4,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 
 - css/base.css: 2. DESIGN TOKENS, 3. BASE AND STAGE
 - css/transitions.css: 4. SLIDE TRANSITIONS
-- css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the, Building blocks of the newer templat
+- css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the
+- css/components-media-charts.css: Building blocks of the newer templat
 - css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
 - css/effects-diagrams.css: fx-equation, fx-mind-map, fx-org-tree, fx-venn, fx-cycle, fx-pyramid, fx-iceberg
 - css/effects-boards.css: fx-matrix, fx-kanban, fx-orbit, fx-constellation
@@ -13,7 +14,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll, fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
 - css/effects-compare-charts.css: radar, slope, dumbbell, bubble
 - css/effects-live-screen.css: fx-livescreen
-- css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-waterfall, fx-multiples, fx-sankey, fx-decision, fx-what-if, fx-interval
+- css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-waterfall, fx-multiples
+- css/effects-sankey-whatif.css: fx-sankey, fx-decision, fx-what-if, fx-interval
 - css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
 - css/slides-design-pass.css: 7z. DESIGN PASS
 - css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand
@@ -65,7 +67,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, chartStepNow, +12 more
 - js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, chartNotesPlace, +10 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, drawStackedBars
-- js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +4 more
+- js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +1 more
+- js/07-components-agenda-morph.js: agenda, slideMorph, stageBoxOf
 - js/07-components-motion.js: EASINGS, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, customAnimations, +8 more
 - js/07-effects-registry.js: effects, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, effectTitle, effectTarget, rebuildEffects, stillEffects, effectSend, receiveEffectMessage, +8 more
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
@@ -73,7 +76,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js: kineticStop, kineticHit, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, +7 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
 - js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, photo-pile
-- js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel, scratch, poll, emoji-rain, checklist
+- js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel
+- js/07-fx-audience-poll.js: Effects: scratch, poll, emoji-rain, checklist
 - js/07-fx-special.js: PARTICLE_COUNT, PARTICLE_PAD, PARTICLE_PUSH_RADIUS, particlesWrap, particlesTargets, particlesStart, particlesFrame, particlesShow, particlesStop, parallaxFrame, parallaxStop, ROCKET_GRAVITY, SPARK_GRAVITY, MAX_SPARKS, +8 more. Effects: particles, parallax, cube, zoom-detail, fireworks
 - js/07-fx-analysis.js: waterfallRows, waterfallTotal, backdropRgbOf, waterfallInk, multiplesCells, multiplesLabels, multiplesPanels. Effects: waterfall, multiples
 - js/07-fx-sankey-decision.js: sankeyLines, sankeyLineText, sankeySkippedNote, sankeyFlows, sankeyPaths, sankeyShares, sankeySources, sankeyLayout, sankeyMeasurer, sankeyLabelRoom, sankeyEstimateNote, sankeyRibbon, decisionNext, decisionPath. Effects: sankey, decision
@@ -88,7 +92,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, talkEnd
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, +19 more
 - js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, slideJump
-- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, +3 more
+- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, +1 more
+- js/09-controls-touch.js: touchView, setUpTouch
 - js/10-timer.js: presenter, presenterTimer, timePlan, planTotalText, paceTracker, clicksLeft
 - js/10-rehearsals.js: rehearsals. Methods: rehearsals.saved, rehearsals.recordAlways, rehearsals.setRecordAlways, rehearsals.allowed, rehearsals.start, rehearsals.slideOf, rehearsals.book, rehearsals.endVisit, rehearsals.beforeNext, rehearsals.inFirstHalf, rehearsals.follow, rehearsals.stop, rehearsals.forgetAudio, rehearsals.toggle, rehearsals.renderButton, rehearsals.renderRec, rehearsals.onPresenterOpen, rehearsals.onPresenterClose, rehearsals.voiceSaid, rehearsals.onTimerReset, rehearsals.slideList, rehearsals.measured, rehearsals.averages, rehearsals.shortTime, rehearsals.whenText, rehearsals.runStatus, rehearsals.statusOf, rehearsals.deltaText, rehearsals.renderEmpty, rehearsals.renderView, +6 more
 - js/10-timer-rehearsal-audio.js: rehearsalAudio. Methods: rehearsalAudio.wanted, rehearsalAudio.setWanted, rehearsalAudio.toggleWanted, rehearsalAudio.sizeText, rehearsalAudio.begin, rehearsalAudio.mark, rehearsalAudio.saveChunk, rehearsalAudio.journal, rehearsalAudio.end, rehearsalAudio.store, rehearsalAudio.dropChunks, rehearsalAudio.forget, rehearsalAudio.chunksOf, rehearsalAudio.recover, rehearsalAudio.prune, rehearsalAudio.cleanCues, rehearsalAudio.open, rehearsalAudio.ask, rehearsalAudio.stored, rehearsalAudio.kept, rehearsalAudio.all, rehearsalAudio.urlOf, rehearsalAudio.visitsOf, rehearsalAudio.slideStart, rehearsalAudio.clickStart, rehearsalAudio.ensurePlayer, rehearsalAudio.playAt, rehearsalAudio.release, rehearsalAudio.decorate, rehearsalAudio.drawRecordings, +4 more
