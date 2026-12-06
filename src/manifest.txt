@@ -20,6 +20,7 @@ css/review-narrated.css
 css/presenter.css
 css/presenter-phone-qa.css
 css/presenter-2.css
+css/presenter-cues.css
 css/hid-devices.css
 css/reading.css
 css/phone-view.css
@@ -134,6 +135,7 @@ js/13-themes.js
 js/13-files-import.js
 js/13-copy-policy.js
 js/13-settings-panel.js
+js/13-settings-panel-2.js
 js/13-projector-check.js
 js/13-colour-picker.js
 js/14-texts.js
