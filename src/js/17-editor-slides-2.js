@@ -1,5 +1,5 @@
 //@ Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides.
-//@ inside: const editor = { ... } (from 17-editor-slides)
+//@ inside: const editor = { ... } (from 17-editor-screen)
 //@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers)
 //@ where: editor-only
     runAction(action, button) {

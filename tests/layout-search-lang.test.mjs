@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { jsParts, sourceOf } from './helpers.mjs';
 
-const FILE = '17-editor-layouts.js';
+const FILE = '17-editor-layout-finder.js';
 const part = jsParts.find(p => p.name === FILE).text;
 const table = part.match(/FOREIGN_WORDS: (\{[\s\S]*?\n {4}\}),/)[1];
 const finder = vm.runInNewContext('({ FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'singulars', 'fits'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
