@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { load, plain, pageStub } from './helpers.mjs';
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const { addAsset, parseCountUpValue, splitCountUpTyped, mdText } = load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'readCountUpValue', 'fileSlug', 'addAsset', 'parseCountUpValue', 'splitCountUpTyped', 'mdText'], { hasOwn, ...pageStub('en') });
+const { addAsset, parseCountUpValue, splitCountUpTyped, mdText } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'fileSlug', 'addAsset', 'parseCountUpValue', 'splitCountUpTyped', 'mdText'], { hasOwn, ...pageStub('en') });
 
 /** narratedPlay.planOf, read from its own part (talkRoutes has a planOf too, so the name alone does not find it). */
 function narratedPlanOf() {
@@ -67,18 +67,3 @@ test('narratedPlay.planOf: marked times are clamped before the end, missing step
   assert.deepEqual(plain(planOf.call(player, scene(0, '1'), 5)), { steps: [], length: 5 });
 });
 
-test('countUpSeparator: the thousands separator as typed, else the deck language for big numbers', () => {
-  const inLang = lang => load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'readCountUpValue', 'parseCountUpValue', 'splitCountUpTyped', 'countUpSeparator'], { hasOwn, Intl, ...pageStub(lang) });
-  const nl = inLang('nl'), fr = inLang('fr'), en = inLang('en');
-  const typed = (page, text) => { const parts = page.splitCountUpTyped(text); return [parts.value, page.countUpSeparator(parts.number, parts.value)]; };
-  assert.deepEqual(typed(nl, '12.500,5'), ['12500.5', '.']);
-  assert.deepEqual(typed(fr, '12 500,5'), ['12500.5', ' ']);
-  assert.deepEqual(typed(fr, '12 500,5'), ['12500.5', ' ']);
-  assert.deepEqual(typed(en, '12,500.5'), ['12500.5', ',']);
-  assert.deepEqual(typed(nl, '1,5'), ['1.5', '']);
-  assert.deepEqual(typed(nl, '2024'), ['2024', '']);
-  assert.deepEqual(typed(nl, '125000'), ['125000', '.']);
-  assert.deepEqual(typed(fr, '125000'), ['125000', ' ']);
-  assert.equal(nl.countUpSeparator('125000', '125000', true), '');   // (a counter set to None: no separator of the language)
-  assert.equal(nl.countUpSeparator('125.000', '125000', true), '.');
-});

@@ -43,6 +43,12 @@
       copy.textContent = source.textContent;
       return copy;
     },
+    /** The written number as the shown language writes it ("1.245.300" written in Dutch rolls as "1,245,300" in English); a text that is more than a number stays as written. */
+    shown(text) {
+      const read = parseWrittenNumber(text), written = text.trim();
+      if (!read.ok || !/^[\d.,'\s\u00a0\u202f]+$/.test(written) || Math.abs(read.value).toFixed(read.decimals).replace(/\D/g, '') !== written.replace(/\D/g, '')) return written;
+      return numberText(read.value, { decimals: read.decimals, groupFrom: read.group ? 4 : 5 });
+    },
     /** Builds the rolling number: a window with a strip of digits for each digit of the written value. */
     build(el) {
       const fx = this.state(el);
@@ -57,10 +63,10 @@
       roll.setAttribute('aria-hidden', 'true');
       const prefix = this.affix(el, '.fx-odometer-prefix');
       if (prefix) roll.appendChild(prefix);
-      Array.from(valueText.textContent.trim()).forEach(character => {
+      Array.from(this.shown(valueText.textContent)).forEach(character => {
         if (!/[0-9]/.test(character)) {
           const separator = document.createElement('span');
-          separator.className = 'fx-od-sep';
+          separator.className = /[.,'\s\u00a0\u202f]/.test(character) ? 'fx-od-sep fx-od-mark' : 'fx-od-sep';   // (a thousands or decimal mark: a fixed narrow column)
           separator.textContent = character;
           roll.appendChild(separator);
           return;

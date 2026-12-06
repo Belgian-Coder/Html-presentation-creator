@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, pageStub } from './helpers.mjs';
 
-const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'pollVotes', 'pollFigures', 'clamp', 'chartAxisStart', 'chartHBarSize', 'intervalAxis'], pageStub('en'));
+const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'pollVotes', 'pollFigures', 'clamp', 'chartAxisStart', 'chartHBarSize', 'intervalAxis'], pageStub('en'));
 
 test('pollFigures: a total of 0 gives no bars and no winner', () => {
   assert.deepEqual(plain(ctx.pollFigures([0, 0, 0])), { total: 0, best: 0, lengths: [0, 0, 0], percents: [0, 0, 0], winners: [false, false, false] });

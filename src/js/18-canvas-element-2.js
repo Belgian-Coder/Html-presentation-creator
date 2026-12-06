@@ -102,9 +102,7 @@
         countUp: () => {
           const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
           if (!parts) { showToast(this.badNumberText()); return; }
-          const separator = countUpSeparator(parts.number, parts.value, numberElement.hasAttribute('data-separator'));   // ("12.500,5": a point between the thousands, as typed; the language's only for a counter without a choice)
-          if (separator) numberElement.setAttribute('data-separator', separator);
-          writeTextItem({ kind: 'number', element: numberElement, typed: parts.number }, parts.value);
+          writeTextItem({ kind: 'number', element: numberElement }, parts.value);   // (written as the shown language writes numbers, unless a separator is chosen)
           this.placeCountUpWords(numberElement, parts);
         },
         countFrom: () => { const from = parseFloat(value); if (Number.isFinite(from) && from !== 0) numberElement.setAttribute('data-from', String(from)); else numberElement.removeAttribute('data-from'); },
@@ -112,9 +110,10 @@
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
         countSeparator: () => {
           const separator = value === ' ,' ? ' ' : value;   // (" ,": 12 500,5, a space and a decimal comma)
-          numberElement.setAttribute('data-separator', [',', ' ', '.'].includes(separator) ? separator : '');   // (None stays None: "" is a choice, typing a number keeps it)
+          numberElement.removeAttribute('data-decimal');
+          if (value === 'auto') numberElement.removeAttribute('data-separator');   // (as the language the slides are shown in writes it)
+          else numberElement.setAttribute('data-separator', [',', ' ', '.'].includes(separator) ? separator : '');   // (None stays None: "" is a choice)
           if (value === ' ,') numberElement.setAttribute('data-decimal', ',');
-          else if ((value === ' ' || value === ',') && numberElement.getAttribute('data-decimal') === ',') numberElement.removeAttribute('data-decimal');
           numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
       };
     },

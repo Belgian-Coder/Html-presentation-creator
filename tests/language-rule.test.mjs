@@ -20,7 +20,7 @@ test('layout names: the English name and the one in the slide language (a + Slid
 });
 
 /** The chart number helpers in a page in `lang`, with that language's decimal mark. */
-const make = (lang, mark) => load(CHART_NUMBER_NAMES.concat(['chartNiceText', 'chartShown', 'chartTextDecimals', 'chartCompactDiv', 'CHART_SCALE']), Object.assign(pageStub(lang), { Math, chartGroupFrom: 5, documentDecimalMark: () => mark }));
+const make = (lang, mark) => load(CHART_NUMBER_NAMES.concat(['chartNiceText', 'parseWrittenNumber', 'numberText', 'moneyText', 'percentText', 'chartShown', 'chartTextDecimals', 'chartCompactDiv', 'CHART_SCALE']), Object.assign(pageStub(lang), { Math, chartGroupFrom: 5, documentDecimalMark: () => mark }));
 const en = make('en', '.'), nl = make('nl', ','), fr = make('fr', ',');
 const row = (text, value) => ({ valueText: text, value, decimals: 0 });
 

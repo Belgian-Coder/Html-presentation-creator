@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, pageStub } from './helpers.mjs';
 
-const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'sankeyLines', 'sankeyFlows', 'sankeyPaths', 'sankeySources', 'sankeyLayout', 'sankeyShares'], pageStub('en'));
+const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'sankeyLines', 'sankeyFlows', 'sankeyPaths', 'sankeySources', 'sankeyLayout', 'sankeyShares'], pageStub('en'));
 
 test('sankeyLines: a bad line is skipped, keepAll keeps an amount of 0', () => {
   const text = 'A > B: 40; no colon here; A > : 5; C: 3; A > C: 0\nB -> D: 12';

@@ -228,7 +228,7 @@
       pairs.forEach(pair => {
         if (!Array.isArray(pair) || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') { missing.push(JSON.stringify(pair)); return; }   // (not a pair of texts)
         const [find, text] = pair;
-        const node = nodes.find(candidate => !done.has(candidate) && candidate.nodeValue.trim() === find);
+        const node = nodes.find(candidate => !done.has(candidate) && (candidate.nodeValue.trim() === find || candidate.parentElement.getAttribute('data-to') === find));   // (a count-up by its number: "98.5" is "98.5%")
         if (!node) { missing.push(find); return; }
         done.add(node);
         node.nodeValue = node.nodeValue.replace(find, () => text);
@@ -238,6 +238,7 @@
           counter.setAttribute('data-to', number);
           const decimals = (number.split('.')[1] || '').length;
           if (decimals) counter.setAttribute('data-decimals', String(decimals)); else counter.removeAttribute('data-decimals');
+          counter.textContent = countUpText(counter, Number(number));   // (with its unit)
         }
       });
       return missing;

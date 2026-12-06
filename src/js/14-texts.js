@@ -63,19 +63,13 @@
   /** The original text in the same form as editableValueOf. */
   function originalValueOf(item) { return item.kind === 'text' ? item.original.trim() : item.original; }
 
-  /** A number typed for a count-up, read the way people write it ("1,2" in a decimal-comma deck or after one digit, "12 500"): { value: data-to's form "1.2", mark: the decimal sign typed or '' }, or null when it is not a number. */
-  function readCountUpValue(text) {
+  /** A number typed for a count-up, read the way people write it ("1,2" in a decimal-comma deck or after one digit, "12 500"): data-to's form ("49", "0.47", "-3", "1.2"), or null when it is not a number. */
+  function parseCountUpValue(text) {
     const clean = String(text).trim().replace(/^\u2212/, '-');
     if (!/^-?(?:\d[\d.,\s\u00a0\u202f]*)?\d$/.test(clean)) return null;
     const read = parseWrittenNumber(clean);
     const value = read.ok ? read.value.toFixed(read.decimals) : '';
-    if (!read.ok || clean.replace(/\D/g, '').replace(/^0+/, '') !== value.replace(/\D/g, '').replace(/^0+/, '')) return null;   // (every digit typed is in it: "1 2" is no number)
-    return { value, mark: read.decimals ? read.mark : '' };
-  }
-  /** A number for a count-up: "49", "0.47", "-3" (also "1,2" and "12 500", see readCountUpValue; null when it is not a number). */
-  function parseCountUpValue(text) {
-    const read = readCountUpValue(text);
-    return read ? read.value : null;
+    return read.ok && clean.replace(/\D/g, '').replace(/^0+/, '') === value.replace(/\D/g, '').replace(/^0+/, '') ? value : null;   // (every digit typed is in it: "1 2" is no number)
   }
   /** A number typed for a count-up with words around it ("1,2 Md €", "€ 40", "50 %"): { before, number, value, after } (value in data-to's form), or null when there is no one number in it. */
   function splitCountUpTyped(text) {
@@ -83,32 +77,24 @@
     const value = match ? parseCountUpValue(match[2]) : null;
     return value === null ? null : { before: match[1], number: match[2], value, after: match[3] };
   }
-  /** The thousands separator of a count-up typed as `number` (its value `value`, data-to's form): the one typed ("12.500,5" → ".", "12 500,5" → " ");
-      none typed in a number of 5 digits or more: the deck language's ("." in Dutch, " " in French, "," in English); else "" (`typedOnly`: only the one typed; the counter has a separator chosen, None too). */
-  function countUpSeparator(number, value, typedOnly) {
-    const decimals = (value.split('.')[1] || '').length, whole = decimals ? number.slice(0, -decimals - 1) : number;
-    const typed = (whole.match(/[.,\s]/) || [''])[0];
-    if (typed || typedOnly || value.replace(/^-/, '').split('.')[0].length < 5) return /\s/.test(typed) ? ' ' : typed;
-    let own = ',';
-    try { own = new Intl.NumberFormat(document.documentElement.lang || 'en').format(12345).replace(/\d/g, ''); } catch (error) { /* an unknown language: English */ }
-    return /\s/.test(own) ? ' ' : own;
-  }
-  /** A count-up keeps the decimal sign that was typed: a comma always, a point when it would otherwise show a comma. */
-  function keepCountUpMark(element, text) {
-    const read = readCountUpValue(text);
-    if (!read || !read.mark) return;
-    const separator = element.getAttribute('data-separator') || '';
-    const otherwise = separator === '.' ? ',' : separator === ',' ? '.' : documentDecimalMark();
-    if (read.mark === ',' || otherwise === ',') element.setAttribute('data-decimal', read.mark); else element.removeAttribute('data-decimal');
-  }
-
-  /** A count-up's end value becomes `value` (data-to's form; `typed`: the text as typed, whose decimal comma stays one); its text is left alone. */
-  function setCountUpValue(element, value, typed) {
-    if (typed !== undefined) keepCountUpMark(element, typed);
+  /** A count-up's end value becomes `value` (data-to's form: it is shown as the shown language writes numbers, countUpText); its text is left alone. */
+  function setCountUpValue(element, value) {
     const decimals = (value.split('.')[1] || '').length;
     element.setAttribute('data-to', value);
     if (decimals || element.hasAttribute('data-decimals')) element.setAttribute('data-decimals', decimals);
     stopCountUp(element);   // a count that is still running stops (section 5)
+  }
+
+  /** A "%" or currency sign written right beside a count-up (in the text or the small element next to it, "38,4 %", "€ 40") moves into its data-unit, so the number and its unit are written as the shown language writes them. */
+  function adoptCountUpUnit(number) {
+    const take = (node, pattern) => {
+      if (node && node.nodeType === 1 && /^[%$\u20ac\u00a3\u00a5]$/.test(node.textContent.trim())) { const sign = node.textContent.trim(); node.remove(); return sign; }   // (a <small>%</small>)
+      const found = node && node.nodeType === 3 && pattern.exec(node.nodeValue);
+      if (found) node.nodeValue = node.nodeValue.replace(pattern, '');
+      return found ? found[1] : '';
+    };
+    const unit = take(number.nextSibling, /^[\s\u00a0\u202f]*([%$\u20ac\u00a3\u00a5])/) || take(number.previousSibling, /([$\u20ac\u00a3\u00a5])[\s\u00a0\u202f]*$/);
+    if (unit) number.setAttribute('data-unit', unit);
   }
 
   /** Puts `value` into the page (or the copy) for one item. Only changes the DOM, nothing else. */
@@ -116,7 +102,7 @@
     if (item.kind === 'title') {
       item.element.setAttribute('data-title', value);
     } else if (item.kind === 'number') {
-      setCountUpValue(item.element, value, item.typed);
+      setCountUpValue(item.element, value);
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
       const oldValue = item.element.getAttribute(item.attribute);

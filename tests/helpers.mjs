@@ -9,7 +9,7 @@ const JS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js');
 export const jsParts = readdirSync(JS).filter(name => name.endsWith('.js')).sort().map(name => ({ name, text: readFileSync(join(JS, name), 'utf8') }));
 
 /** The chart number helpers that every chart test loads (a test adds the helpers it needs on top). */
-export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'numberLanguage', 'percentText', 'chartTypedGroup', 'chartGroupMark', 'chartNumberText', 'formatChartNumber',
+export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'percentText', 'chartTypedGroup', 'numberGroupMark', 'chartNumberText', 'formatChartNumber',
   'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'moneyText', 'chartAmountText', 'chartAmount', 'chartExactStep', 'chartTargetText'];
 
 /** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).

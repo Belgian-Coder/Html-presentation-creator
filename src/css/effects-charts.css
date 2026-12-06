@@ -43,6 +43,7 @@
 }
 .fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
 .fx-odometer .fx-od-sep { display: block; line-height: 1.15em; }
+.fx-odometer .fx-od-mark { width: .3em; text-align: center; }   /* a thousands or decimal mark: the same narrow column in every language */
 .fx-odometer .fx-od-roll { line-height: 1.15; }
 /* the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click */
 .fx-odometer.fx-first .fx-odometer-number { display: none; }

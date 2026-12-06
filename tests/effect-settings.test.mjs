@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, pageStub } from './helpers.mjs';
 
-const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'fxParts', 'fxPair', 'multiplesPair', 'waterfallParse', 'whatIfStatements'], pageStub('en'));
+const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'fxParts', 'fxPair', 'multiplesPair', 'waterfallParse', 'whatIfStatements'], pageStub('en'));
 
 test('fxPair: cut at the last colon, or the first, or no colon at all', () => {
   assert.deepEqual(plain(ctx.fxPair('Time: 10:30 ')), ['Time: 10', '30']);

@@ -107,7 +107,7 @@
       }
       return null;
     },
-    /** That number becomes <span class="count-up" data-to="…"> (its thousands separator and decimals kept), so it counts up when it appears. */
+    /** That number becomes <span class="count-up" data-to="…"> (its decimals kept, a "%" or currency sign beside it as its data-unit), so it counts up when it appears. */
     countUpNumber() {
       const element = this.selected, found = this.countableNumberOf(element);
       if (!found || editorLayers.refuses([element])) return;
@@ -119,7 +119,6 @@
       const isDecimal = !!last && (marks.length > 1 ? marks[marks.length - 1] !== marks[0] : last[2].length !== 3 || /^0[.,]/.test(token));
       const decimals = isDecimal ? last[2].length : 0;
       const whole = decimals ? token.slice(0, -(decimals + 1)) : token;
-      const grouping = (whole.match(/[.,\u202f ](?=\d{3})/) || [''])[0];
       const value = parseFloat(whole.replace(/[.,\u202f ]/g, '') + (decimals ? '.' + last[2] : ''));
       if (!Number.isFinite(value)) return;
       this.change(() => {
@@ -129,10 +128,9 @@
         span.className = 'count-up';
         span.setAttribute('data-to', String(value));
         if (decimals) span.setAttribute('data-decimals', String(decimals));
-        if (grouping) span.setAttribute('data-separator', grouping === '\u202f' ? ' ' : grouping);
-        if (decimals && last[1] === ',') span.setAttribute('data-decimal', ',');   // (a decimal comma stays one)
-        span.textContent = token;
         after.replaceWith(span);
+        adoptCountUpUnit(span);
+        span.textContent = countUpText(span, value);   // (as the shown language writes it: its marks and its unit)
       }, { rerender: true });
       showToast(ui('editor.countUpDone', { number: token }));
     },

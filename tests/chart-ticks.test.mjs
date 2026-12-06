@@ -44,7 +44,7 @@ test('compact tick labels get the decimals their step needs', () => {
 });
 
 test('a value below one keeps its decimals in the deck mark', () => {
-  const { chartNiceText } = load(['chartNiceText', 'writtenDecimalSign', 'chartGroupMark', 'numberLanguage'], { chartGroupFrom: 5, documentDecimalMark: () => ',' });
+  const { chartNiceText } = load(['chartNiceText', 'parseWrittenNumber', 'numberText', 'moneyText', 'percentText', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupMark', 'numberLanguage'], { chartGroupFrom: 5, documentDecimalMark: () => ',' });
   assert.equal(chartNiceText('0.125'), '0,125');
   assert.equal(chartNiceText('1.200'), '1.200');
 });
