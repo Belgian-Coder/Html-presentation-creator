@@ -210,6 +210,7 @@
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
+      ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
       if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !deck.querySelector('.speaker-notes');   // (a handout with notes needs a note somewhere)
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed

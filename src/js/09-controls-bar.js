@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, openIdb, idbRun, askToConfirm, printSlides (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT
@@ -385,18 +385,41 @@
 
   /* ---- Pen and highlighter while presenting (D, H; X wipes the slide; Esc stops drawing) ----
      Lines drawn on the slide with the mouse, a pen or a finger, as in PowerPoint's slide show. They belong to the slide
-     they were drawn on (back on that slide: they are there again) and to this talk only: never saved. Both windows show
-     them (the 'ink' message: the lines of one slide). */
+     and the click they were drawn on (back there: they are there again; a click before it hides them). The presenting window
+     keeps them in this browser (IndexedDB `<deck id>-deck-ink`, one record per slide name), so a reload keeps them until
+     More › Clear all drawings. Both windows show them (the 'ink' message: the lines of one slide). They are not in the file
+     unless the editor's Keep drawings in the file writes them there (an `svg.ink-kept[data-ink]` layer in the slide). */
   const INK_KINDS = ['pen', 'highlighter'];
   const INK_MAX_POINTS = 4000;   // per line (a very long scribble stops growing)
+
+  /** The drawn lines of a message or of this browser's store, checked: only lines of the two kinds, points on the slide, a click step. */
+  function inkLines(list) {
+    return (Array.isArray(list) ? list : []).filter(line => line && INK_KINDS.includes(line.kind) && Array.isArray(line.points))
+      .map(line => ({ kind: line.kind, step: Math.max(0, Math.round(Number(line.step)) || 0),
+        points: line.points.slice(0, INK_MAX_POINTS).filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
+          .map(([x, y]) => [clamp(x, 0, CONFIG.stage.width), clamp(y, 0, CONFIG.stage.height)]) }));
+  }
+  /** The SVG path of one drawn line: "M x y L x y …" (one point: a line of no length, so its round end shows as a dot). */
+  function inkPathData(points) {
+    if (!points.length) return '';
+    return 'M' + points[0].join(' ') + (points.length > 1 ? points.slice(1).map(point => ' L' + point.join(' ')).join('') : ' l0 0');
+  }
+  /** Drawn lines as SVG paths, each with the class of its kind. */
+  function inkPathsHtml(lines) { return lines.map(line => '<path class="ink-' + line.kind + '" d="' + inkPathData(line.points) + '"/>').join(''); }
+  /** A slide's drawn lines as one SVG layer over the slide (`attributes`: its class and marks). */
+  function inkSvgHtml(lines, attributes) {
+    return '<svg ' + attributes + ' viewBox="0 0 ' + CONFIG.stage.width + ' ' + CONFIG.stage.height + '" aria-hidden="true">' + inkPathsHtml(lines) + '</svg>';
+  }
+
   const ink = {
     mode: '',               // 'pen', 'highlighter' or '' (not drawing)
-    strokes: new Map(),     // slide index -> [{ kind, points: [[x, y], …] }] in stage pixels
+    strokes: new Map(),     // slide index -> [{ kind, step, points: [[x, y], …] }] in stage pixels
     layer: null,
     drawing: null,          // the line being drawn now
     sendPending: false,
+    db: null,               // the promise of this browser's store (null: not opened yet)
 
-    /** Makes the pen layer over the slide and its pointer events. */
+    /** Makes the pen layer over the slide and its pointer events, and brings back the lines kept in this browser. */
     setUp() {
       const layer = this.layer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       layer.setAttribute('class', 'ink-layer');
@@ -406,6 +429,7 @@
       layer.addEventListener('pointerdown', event => this.start(event));
       layer.addEventListener('pointermove', event => this.move(event));
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => layer.addEventListener(type, () => this.end()));
+      this.restore();
     },
     /** D / H or the ✎ button: that tool on, or off again. The zoom ends, in both windows (lines go where the slide is). */
     toggle(mode) {
@@ -418,8 +442,7 @@
     },
     /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
     offToast() {
-      const lines = (this.strokes.get(state.currentIndex) || []).length;
-      presenterHint(ui('toast.inkOff'), lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      presenterHint(ui('toast.inkOff'), this.shown().length ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -436,8 +459,15 @@
       this.strokes.delete(state.currentIndex);
       this.render();
       this.send();
+      this.keep(state.currentIndex);
       presenterHint(ui('toast.inkWiped'));
     },
+    /** True when some slide has lines. */
+    any() { return this.strokes.size > 0; },
+    /** The lines of the slide on screen that its click shows (a line drawn on a later click waits for it). */
+    shown() { return (this.strokes.get(state.currentIndex) || []).filter(line => line.step <= state.step); },
+    /** The lines of every slide by slide name (the editor's Keep drawings in the file). */
+    byName() { return new Map(Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines])); },
     /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
@@ -449,7 +479,7 @@
       if (!this.mode || event.button > 0) return;
       event.preventDefault();
       try { this.layer.setPointerCapture(event.pointerId); } catch (error) { /* a pointer that is gone already */ }
-      this.drawing = { kind: this.mode, points: [this.point(event)] };
+      this.drawing = { kind: this.mode, step: state.step, points: [this.point(event)] };
       if (!this.strokes.has(state.currentIndex)) this.strokes.set(state.currentIndex, []);
       this.strokes.get(state.currentIndex).push(this.drawing);
       this.render();
@@ -464,21 +494,21 @@
       this.render();
       this.send();
     },
-    /** Ends the line being drawn and sends the lines to the other window. */
+    /** Ends the line being drawn, sends the lines to the other window and keeps them in this browser. */
     end() {
       if (!this.drawing) return;
       this.drawing = null;
       this.send();
+      this.keep(state.currentIndex);
     },
-    /** Draws the lines of the slide that is on; the layer takes the mouse only while a tool is on. */
+    /** Draws the lines of the slide and click that are on; the layer takes the mouse only while a tool is on. */
     render() {
       if (!this.layer) return;
       stage.classList.toggle('is-inking', !!this.mode);
       stage.dataset.ink = this.mode;
       const button = byId('btnPen');
       if (button) button.setAttribute('aria-pressed', String(!!this.mode));
-      const lines = this.strokes.get(state.currentIndex) || [];
-      this.layer.innerHTML = lines.map(line => '<polyline class="ink-' + line.kind + '" points="' + line.points.map(point => point.join(',')).join(' ') + '"/>').join('');
+      this.layer.innerHTML = inkPathsHtml(this.shown());
     },
     /** The lines of this slide to the other window, at most once a frame. */
     send() {
@@ -494,16 +524,61 @@
     },
     /** A new audience window: the lines of every slide (it starts without any). */
     sendAll() { this.strokes.forEach((strokes, slideIndex) => sendToPeer('ink', { slideIndex, strokes })); },
-    /** The lines of a slide from the other window (checked: only lines of the two kinds, numbers on the slide). */
+    /** The lines of a slide from the other window. */
     apply(payload) {
       const index = Number(payload.slideIndex);
       if (!Number.isInteger(index) || index < 0 || index >= scenes.length) return;
-      const lines = (Array.isArray(payload.strokes) ? payload.strokes : []).filter(line => line && INK_KINDS.includes(line.kind) && Array.isArray(line.points))
-        .map(line => ({ kind: line.kind, points: line.points.slice(0, INK_MAX_POINTS).filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
-          .map(([x, y]) => [clamp(x, 0, CONFIG.stage.width), clamp(y, 0, CONFIG.stage.height)]) }));
       if (this.drawing && index === state.currentIndex) return;   // (drawing here now: this window's lines win)
+      const lines = inkLines(payload.strokes);
       if (lines.length) this.strokes.set(index, lines); else this.strokes.delete(index);
       if (index === state.currentIndex) this.render();
+      this.keep(index);
+    },
+    /** This browser's store of the drawings, opened once (resolves to null where the browser has none). */
+    store() {
+      if (!this.db) this.db = openIdb('deck-ink', 1, { slides: {} }).catch(() => null);
+      return this.db;
+    },
+    /** Keeps the lines of slide `index` in this browser (the presenting window only: the audience window gets them from it). */
+    keep(index) {
+      if (sync.isAudience) return;
+      const name = scenes[index].dataset.name, lines = this.strokes.get(index);
+      this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => (lines ? store.put(lines, name) : store.delete(name)))).catch(() => {});
+    },
+    /** After a reload: the lines kept in this browser come back, in both windows. */
+    async restore() {
+      if (sync.isAudience) return;
+      const db = await this.store();
+      if (!db) return;
+      try {
+        const names = await idbRun(db, 'slides', 'readonly', store => store.getAllKeys()), lists = await idbRun(db, 'slides', 'readonly', store => store.getAll());
+        names.forEach((name, at) => {
+          const index = scenes.findIndex(scene => scene.dataset.name === name), lines = inkLines(lists[at]);
+          if (index >= 0 && lines.length && !this.strokes.has(index)) this.strokes.set(index, lines);
+        });
+      } catch (error) { return; }   // (a store this browser cannot read: the talk starts without them)
+      this.render();
+      this.sendAll();
+    },
+    /** The lines of every slide go, in both windows and in this browser. */
+    forget() {
+      const indexes = Array.from(this.strokes.keys());
+      this.strokes.clear();
+      indexes.forEach(slideIndex => sendToPeer('ink', { slideIndex, strokes: [] }));
+      this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => store.clear())).catch(() => {});
+      this.render();
+    },
+    /** More › Clear all drawings (asked first). */
+    clearAll() {
+      if (!this.any()) { presenterHint(ui('toast.inkNone')); return; }
+      if (!askToConfirm(ui('confirm.inkClearAll'))) return;
+      this.forget();
+      presenterHint(ui('toast.inkCleared'));
+    },
+    /** More › Save drawings as a PDF: every slide in its end state with its lines, through the print window. */
+    printPdf() {
+      if (!this.any()) { presenterHint(ui('toast.inkNone')); return; }
+      printSlides(false, undefined, true);
     },
   };
 

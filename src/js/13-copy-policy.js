@@ -57,7 +57,7 @@
      A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
-       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
+       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts), noInk (review without withInk).
      A row: [destinations that drop it, kind, what, only on (a selector, 'attr' rows)]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
@@ -77,6 +77,7 @@
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
     ['view', 'remove', 'template#slideTemplates'],
     ['slidesOnly', 'remove', '.speaker-notes'],
+    ['noInk', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
   ];
 
@@ -95,6 +96,7 @@
     if (o.newDeck) names.push('new');
     if (o.withoutEditor || o.review || o.narrated) names.push('view');
     if (o.narrated) names.push('narrated');
+    if (o.review && !o.withInk) names.push('noInk');
     if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
     if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
     if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');

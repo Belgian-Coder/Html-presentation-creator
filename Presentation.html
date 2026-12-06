@@ -3736,13 +3736,13 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .talk-end.is-fading.is-closing { opacity: 0; transition: opacity .25s; }
 
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
-/* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark */
-.ink-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+/* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark; .ink-kept: the same lines kept in a slide (data-ink) or on a print page */
+:is(.ink-layer, .ink-kept) { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
 .stage[data-step-zoomed] .ink-layer { visibility: hidden; }   /* a click that zooms in: the lines would no longer be on what they mark */
 .stage.is-inking .ink-layer { pointer-events: auto; cursor: crosshair; touch-action: none; }
-.ink-layer polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.ink-layer .ink-pen { stroke: #ff3b5c; stroke-width: 5; }
-.ink-layer .ink-highlighter { stroke: #ffe14d; stroke-width: 26; opacity: .42; }
+:is(.ink-layer, .ink-kept) path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+:is(.ink-layer, .ink-kept) .ink-pen { stroke: #ff3b5c; stroke-width: 5; }
+:is(.ink-layer, .ink-kept) .ink-highlighter { stroke: #ffe14d; stroke-width: 26; opacity: .42; }
 #btnPen[aria-pressed="true"] { color: var(--color-accent-text, var(--color-accent)); }
 .spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) ease;
   background: radial-gradient(circle var(--spotlight-radius, 180px) at var(--pointer-x, 50%) var(--pointer-y, 50%), transparent 96%, rgba(0, 0, 0, var(--spotlight-dim, .78)) 100%); }
@@ -10692,6 +10692,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
           <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
+          <button id="btnPrintInk" data-ui="presenter.inkPdf" hidden></button>
+          <button id="btnClearInk" data-ui="presenter.inkClear" hidden></button>
           <!-- PRESENTER-ONLY-START -->
           <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
           <!-- PRESENTER-ONLY-END -->
@@ -15237,6 +15239,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.highlighterOn": "Highlighter: draw over what matters (Esc stops, X wipes)",
   "toast.inkOff": "Drawing off",
   "toast.inkWiped": "The drawing on this slide is wiped",
+  "presenter.inkPdf": "Save drawings as a PDF",
+  "presenter.inkClear": "Clear all drawings",
+  "toast.inkNone": "No drawings yet: press D to draw on a slide",
+  "toast.inkCleared": "All drawings are cleared",
+  "confirm.inkClearAll": "Clear the drawings on every slide? This cannot be undone.",
+  "cmd.keepInk": "Keep drawings in the file",
+  "cmd.keepInkHint": "The pen and highlighter lines of the talk become part of their slides",
+  "cmd.removeKeptInk": "Remove kept drawings",
+  "editor.inkNone": "No drawings from the talk to keep. Draw with D (pen) or H (highlighter) while presenting.",
+  "editor.inkKept": "Slides with drawings kept in the file: {count}. Save to keep them.",
+  "editor.inkNoneKept": "No slide holds kept drawings.",
+  "editor.inkRemoved": "Slides whose kept drawings were removed: {count}.",
+  "share.feedback.plain": "Without drawings",
+  "share.feedback.withInk": "With drawings",
+  "share.privInk": "the drawings kept from the talk",
   "cmd.insertSound": "Insert a sound or background music…",
   "editor.blockSound": "Sound…",
   "editor.sectionSound": "Sound",
@@ -16717,6 +16734,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.highlighterOn": "Markeerstift: markeer wat telt (Esc stopt, X wist)",
 "toast.inkOff": "Tekenen uit",
 "toast.inkWiped": "De tekening op deze dia is gewist",
+"presenter.inkPdf": "Tekeningen opslaan als pdf",
+"presenter.inkClear": "Alle tekeningen wissen",
+"toast.inkNone": "Nog geen tekeningen: druk op D om op een dia te tekenen",
+"toast.inkCleared": "Alle tekeningen zijn gewist",
+"confirm.inkClearAll": "De tekeningen op alle dia's wissen? Dit kun je niet ongedaan maken.",
 "toast.soundBlocked": "De browser hield het geluid tegen: klik één keer in dit venster en toon de dia opnieuw.",
 "controls.captions": "Ondertitels van de video of het geluid (C)",
 "controls.narrated": "De ingesproken uitleg afspelen of pauzeren (Spatie)",
@@ -18189,6 +18211,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.highlighterOn": "Surligneur : soulignez l’essentiel (Échap arrête, X efface)",
 "toast.inkOff": "Dessin désactivé",
 "toast.inkWiped": "Le dessin de cette diapositive est effacé",
+"presenter.inkPdf": "Enregistrer les dessins en PDF",
+"presenter.inkClear": "Effacer tous les dessins",
+"toast.inkNone": "Aucun dessin pour l’instant : appuyez sur D pour dessiner sur une diapositive",
+"toast.inkCleared": "Tous les dessins sont effacés",
+"confirm.inkClearAll": "Effacer les dessins de toutes les diapositives ? Vous ne pourrez pas annuler.",
 "toast.soundBlocked": "Le navigateur a retenu le son : cliquez une fois dans cette fenêtre, puis affichez à nouveau la diapositive.",
 "controls.captions": "Sous-titres de la vidéo ou du son (C)",
 "controls.narrated": "Lire ou mettre en pause le commentaire (Espace)",
@@ -31883,8 +31910,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     state.currentIndex = index;
     talkEnd.prepare();   // (the last slide of the talk: the closing grid's pictures are made ahead, in idle moments)
-    ink.render();   // the lines drawn on this slide earlier in the talk (section 9)
     state.step = 0;
+    ink.render();   // the lines drawn on this slide earlier in the talk (section 9; its click shows them again: showRevealSteps)
     const scene = currentScene();
     cancelPendingReset(scene);
     wakeHiddenSlide(scene);   // (its endless animations go on)
@@ -32102,6 +32129,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Shows step `step` of a slide: its data-reveal-step elements, and the components that follow steps (videos). */
   function showRevealSteps(scene, step) {
     revealStepsBehaviour.showStep(scene, step);
+    ink.render();   // the lines drawn up to this click (section 9)
     slideComponents.step(scene, step);
     customCode.step(scene, step);
   }
@@ -32818,18 +32846,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Pen and highlighter while presenting (D, H; X wipes the slide; Esc stops drawing) ----
      Lines drawn on the slide with the mouse, a pen or a finger, as in PowerPoint's slide show. They belong to the slide
-     they were drawn on (back on that slide: they are there again) and to this talk only: never saved. Both windows show
-     them (the 'ink' message: the lines of one slide). */
+     and the click they were drawn on (back there: they are there again; a click before it hides them). The presenting window
+     keeps them in this browser (IndexedDB `<deck id>-deck-ink`, one record per slide name), so a reload keeps them until
+     More › Clear all drawings. Both windows show them (the 'ink' message: the lines of one slide). They are not in the file
+     unless the editor's Keep drawings in the file writes them there (an `svg.ink-kept[data-ink]` layer in the slide). */
   const INK_KINDS = ['pen', 'highlighter'];
   const INK_MAX_POINTS = 4000;   // per line (a very long scribble stops growing)
+
+  /** The drawn lines of a message or of this browser's store, checked: only lines of the two kinds, points on the slide, a click step. */
+  function inkLines(list) {
+    return (Array.isArray(list) ? list : []).filter(line => line && INK_KINDS.includes(line.kind) && Array.isArray(line.points))
+      .map(line => ({ kind: line.kind, step: Math.max(0, Math.round(Number(line.step)) || 0),
+        points: line.points.slice(0, INK_MAX_POINTS).filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
+          .map(([x, y]) => [clamp(x, 0, CONFIG.stage.width), clamp(y, 0, CONFIG.stage.height)]) }));
+  }
+  /** The SVG path of one drawn line: "M x y L x y …" (one point: a line of no length, so its round end shows as a dot). */
+  function inkPathData(points) {
+    if (!points.length) return '';
+    return 'M' + points[0].join(' ') + (points.length > 1 ? points.slice(1).map(point => ' L' + point.join(' ')).join('') : ' l0 0');
+  }
+  /** Drawn lines as SVG paths, each with the class of its kind. */
+  function inkPathsHtml(lines) { return lines.map(line => '<path class="ink-' + line.kind + '" d="' + inkPathData(line.points) + '"/>').join(''); }
+  /** A slide's drawn lines as one SVG layer over the slide (`attributes`: its class and marks). */
+  function inkSvgHtml(lines, attributes) {
+    return '<svg ' + attributes + ' viewBox="0 0 ' + CONFIG.stage.width + ' ' + CONFIG.stage.height + '" aria-hidden="true">' + inkPathsHtml(lines) + '</svg>';
+  }
+
   const ink = {
     mode: '',               // 'pen', 'highlighter' or '' (not drawing)
-    strokes: new Map(),     // slide index -> [{ kind, points: [[x, y], …] }] in stage pixels
+    strokes: new Map(),     // slide index -> [{ kind, step, points: [[x, y], …] }] in stage pixels
     layer: null,
     drawing: null,          // the line being drawn now
     sendPending: false,
+    db: null,               // the promise of this browser's store (null: not opened yet)
 
-    /** Makes the pen layer over the slide and its pointer events. */
+    /** Makes the pen layer over the slide and its pointer events, and brings back the lines kept in this browser. */
     setUp() {
       const layer = this.layer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       layer.setAttribute('class', 'ink-layer');
@@ -32839,6 +32890,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layer.addEventListener('pointerdown', event => this.start(event));
       layer.addEventListener('pointermove', event => this.move(event));
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => layer.addEventListener(type, () => this.end()));
+      this.restore();
     },
     /** D / H or the ✎ button: that tool on, or off again. The zoom ends, in both windows (lines go where the slide is). */
     toggle(mode) {
@@ -32851,8 +32903,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
     offToast() {
-      const lines = (this.strokes.get(state.currentIndex) || []).length;
-      presenterHint(ui('toast.inkOff'), lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      presenterHint(ui('toast.inkOff'), this.shown().length ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -32869,8 +32920,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.strokes.delete(state.currentIndex);
       this.render();
       this.send();
+      this.keep(state.currentIndex);
       presenterHint(ui('toast.inkWiped'));
     },
+    /** True when some slide has lines. */
+    any() { return this.strokes.size > 0; },
+    /** The lines of the slide on screen that its click shows (a line drawn on a later click waits for it). */
+    shown() { return (this.strokes.get(state.currentIndex) || []).filter(line => line.step <= state.step); },
+    /** The lines of every slide by slide name (the editor's Keep drawings in the file). */
+    byName() { return new Map(Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines])); },
     /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
@@ -32882,7 +32940,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.mode || event.button > 0) return;
       event.preventDefault();
       try { this.layer.setPointerCapture(event.pointerId); } catch (error) { /* a pointer that is gone already */ }
-      this.drawing = { kind: this.mode, points: [this.point(event)] };
+      this.drawing = { kind: this.mode, step: state.step, points: [this.point(event)] };
       if (!this.strokes.has(state.currentIndex)) this.strokes.set(state.currentIndex, []);
       this.strokes.get(state.currentIndex).push(this.drawing);
       this.render();
@@ -32897,21 +32955,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       this.send();
     },
-    /** Ends the line being drawn and sends the lines to the other window. */
+    /** Ends the line being drawn, sends the lines to the other window and keeps them in this browser. */
     end() {
       if (!this.drawing) return;
       this.drawing = null;
       this.send();
+      this.keep(state.currentIndex);
     },
-    /** Draws the lines of the slide that is on; the layer takes the mouse only while a tool is on. */
+    /** Draws the lines of the slide and click that are on; the layer takes the mouse only while a tool is on. */
     render() {
       if (!this.layer) return;
       stage.classList.toggle('is-inking', !!this.mode);
       stage.dataset.ink = this.mode;
       const button = byId('btnPen');
       if (button) button.setAttribute('aria-pressed', String(!!this.mode));
-      const lines = this.strokes.get(state.currentIndex) || [];
-      this.layer.innerHTML = lines.map(line => '<polyline class="ink-' + line.kind + '" points="' + line.points.map(point => point.join(',')).join(' ') + '"/>').join('');
+      this.layer.innerHTML = inkPathsHtml(this.shown());
     },
     /** The lines of this slide to the other window, at most once a frame. */
     send() {
@@ -32927,16 +32985,61 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A new audience window: the lines of every slide (it starts without any). */
     sendAll() { this.strokes.forEach((strokes, slideIndex) => sendToPeer('ink', { slideIndex, strokes })); },
-    /** The lines of a slide from the other window (checked: only lines of the two kinds, numbers on the slide). */
+    /** The lines of a slide from the other window. */
     apply(payload) {
       const index = Number(payload.slideIndex);
       if (!Number.isInteger(index) || index < 0 || index >= scenes.length) return;
-      const lines = (Array.isArray(payload.strokes) ? payload.strokes : []).filter(line => line && INK_KINDS.includes(line.kind) && Array.isArray(line.points))
-        .map(line => ({ kind: line.kind, points: line.points.slice(0, INK_MAX_POINTS).filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
-          .map(([x, y]) => [clamp(x, 0, CONFIG.stage.width), clamp(y, 0, CONFIG.stage.height)]) }));
       if (this.drawing && index === state.currentIndex) return;   // (drawing here now: this window's lines win)
+      const lines = inkLines(payload.strokes);
       if (lines.length) this.strokes.set(index, lines); else this.strokes.delete(index);
       if (index === state.currentIndex) this.render();
+      this.keep(index);
+    },
+    /** This browser's store of the drawings, opened once (resolves to null where the browser has none). */
+    store() {
+      if (!this.db) this.db = openIdb('deck-ink', 1, { slides: {} }).catch(() => null);
+      return this.db;
+    },
+    /** Keeps the lines of slide `index` in this browser (the presenting window only: the audience window gets them from it). */
+    keep(index) {
+      if (sync.isAudience) return;
+      const name = scenes[index].dataset.name, lines = this.strokes.get(index);
+      this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => (lines ? store.put(lines, name) : store.delete(name)))).catch(() => {});
+    },
+    /** After a reload: the lines kept in this browser come back, in both windows. */
+    async restore() {
+      if (sync.isAudience) return;
+      const db = await this.store();
+      if (!db) return;
+      try {
+        const names = await idbRun(db, 'slides', 'readonly', store => store.getAllKeys()), lists = await idbRun(db, 'slides', 'readonly', store => store.getAll());
+        names.forEach((name, at) => {
+          const index = scenes.findIndex(scene => scene.dataset.name === name), lines = inkLines(lists[at]);
+          if (index >= 0 && lines.length && !this.strokes.has(index)) this.strokes.set(index, lines);
+        });
+      } catch (error) { return; }   // (a store this browser cannot read: the talk starts without them)
+      this.render();
+      this.sendAll();
+    },
+    /** The lines of every slide go, in both windows and in this browser. */
+    forget() {
+      const indexes = Array.from(this.strokes.keys());
+      this.strokes.clear();
+      indexes.forEach(slideIndex => sendToPeer('ink', { slideIndex, strokes: [] }));
+      this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => store.clear())).catch(() => {});
+      this.render();
+    },
+    /** More › Clear all drawings (asked first). */
+    clearAll() {
+      if (!this.any()) { presenterHint(ui('toast.inkNone')); return; }
+      if (!askToConfirm(ui('confirm.inkClearAll'))) return;
+      this.forget();
+      presenterHint(ui('toast.inkCleared'));
+    },
+    /** More › Save drawings as a PDF: every slide in its end state with its lines, through the print window. */
+    printPdf() {
+      if (!this.any()) { presenterHint(ui('toast.inkNone')); return; }
+      printSlides(false, undefined, true);
     },
   };
 
@@ -35396,13 +35499,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
      The browser's print window can also save as PDF ("Save as PDF" as the printer). onWhite: light colours on a white page
-     (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides). */
-  function printSlides(withNotes, onWhite) {
+     (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides).
+     withInk: each slide with the lines drawn on it in this talk (More › Save drawings as a PDF). */
+  function printSlides(withNotes, onWhite, withInk) {
     if (window.top !== window) {   // inside a web page (e.g. the published artifact) printing is usually blocked
       showToast(ui('toast.printNeedsFile'));
       return;
     }
-    const cleanUp = buildPrintPages(withNotes, onWhite);
+    const cleanUp = buildPrintPages(withNotes, onWhite, withInk);
     settingsPanel.close();
     setTimeout(() => {   // a moment for the copies to lay out
       try {
@@ -35413,8 +35517,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     }, 150);
   }
-  /** Builds the print pages (every slide as a still copy, with notes for the handout) and the page size; returns the clean-up, also run after printing. */
-  function buildPrintPages(withNotes, onWhite) {
+  /** Builds the print pages (every slide as a still copy, with notes for the handout, with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
+  function buildPrintPages(withNotes, onWhite, withInk) {
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
     const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
@@ -35443,6 +35547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      if (withInk && ink.strokes.has(index)) copy.insertAdjacentHTML('beforeend', inkSvgHtml(ink.strokes.get(index), 'class="ink-kept"'));   // (all its lines: the end state)
       backdrop.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);
@@ -36069,6 +36174,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
         '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-ink-pdf" data-ui="presenter.inkPdf"></button>' +   // the slides with the lines drawn in this talk, as a PDF (section 9)
+          '<button class="presenter-ink-clear" data-ui="presenter.inkClear"></button>' +   // the lines drawn on every slide go
           '<button class="presenter-hold-type" data-ui="hold.messageButton"></button>' +   // shows the hold message field, to type it before Hold
           '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
           '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
@@ -36224,6 +36331,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
     onToolClick('.presenter-hold-type', () => audienceHold.reveal());
     onToolClick('.presenter-pen', () => ink.toggle('pen'));
+    onToolClick('.presenter-ink-pdf', () => ink.printPdf());
+    onToolClick('.presenter-ink-clear', () => ink.clearAll());
     onToolClick('.notes-smaller', () => notesView.changeSize(-1));
     onToolClick('.notes-bigger', () => notesView.changeSize(1));
     notesView.applySize();
@@ -42314,7 +42423,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
-       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
+       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts), noInk (review without withInk).
      A row: [destinations that drop it, kind, what, only on (a selector, 'attr' rows)]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
@@ -42334,6 +42443,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
     ['view', 'remove', 'template#slideTemplates'],
     ['slidesOnly', 'remove', '.speaker-notes'],
+    ['noInk', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
   ];
 
@@ -42352,6 +42462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (o.newDeck) names.push('new');
     if (o.withoutEditor || o.review || o.narrated) names.push('view');
     if (o.narrated) names.push('narrated');
+    if (o.review && !o.withInk) names.push('noInk');
     if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
     if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
     if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');
@@ -42690,6 +42801,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // presentation file
       const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
       onClick('btnPrintSlides', () => printFrom(false));
+      onClick('btnPrintInk', () => ink.printPdf());   // the slides with the lines drawn in this talk (section 9)
+      onClick('btnClearInk', () => { ink.clearAll(); this.render(); });
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
       if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
       if (hasPresenterView()) {   // the cue sheet: its start time and picture column are kept in this browser
@@ -42988,6 +43101,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
+      ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
       if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !deck.querySelector('.speaker-notes');   // (a handout with notes needs a note somewhere)
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
@@ -55765,11 +55879,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const editorReview = {
     /** Save a copy for review…: asks where to put the file, like the other copies to share. The review ids must reach this file on
         disk too (a comment finds its element by them): when this file has unsaved changes, the message asks to save it, with a button. */
-    async exportCopy() {
+    async exportCopy(withInk) {
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      if (!(await editor.writeNewFile(name, editor.serialize({ review: true }), true))) return;
+      if (!(await editor.writeNewFile(name, editor.serialize({ review: true, withInk: !!withInk }), true))) return;
       if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
       else showToast(ui('editor.reviewCopyNext'));
     },
@@ -55863,6 +55977,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Keep drawings in the file (round 177) ----
+     The pen and highlighter lines of the talk (ink, section 9: memory and this browser's store) are written into each slide as
+     `<svg class="ink-kept" data-ink>`: ONE undo step. A slide that kept lines before gets the new ones added. The talk's lines
+     are then cleared (they are in the file now: shown twice they would look darker). COPY_POLICY drops the layer from a copy
+     for review, unless the copy is made With drawings. */
+  const editorInk = {
+    /** True when a slide of the file holds kept drawings. */
+    hasKept() { return editor.modelScenes().some(scene => scene.querySelector(':scope > svg[data-ink]')); },
+    /** File › Keep drawings in the file. */
+    keep() {
+      editorCanvas.finishTyping();
+      const byName = ink.byName(), slides = editor.modelScenes().filter(scene => byName.has(scene.dataset.name));
+      if (!slides.length) { showToast(ui('editor.inkNone')); return; }
+      editor.nextLabel = ui('cmd.keepInk');
+      try {
+        editor.edit(() => slides.forEach(scene => {
+          const lines = byName.get(scene.dataset.name), kept = scene.querySelector(':scope > svg[data-ink]');
+          if (kept) kept.insertAdjacentHTML('beforeend', inkPathsHtml(lines));
+          else scene.insertAdjacentHTML('beforeend', inkSvgHtml(lines, 'class="ink-kept" data-ink'));
+          editor.changedNodes.add(scene);
+        }));
+      } finally { editor.nextLabel = null; }
+      ink.forget();
+      showToast(ui('editor.inkKept', { count: slides.length }));
+    },
+    /** File › Remove kept drawings: the layers leave every slide (ONE undo step). */
+    remove() {
+      const layers = editor.modelScenes().flatMap(scene => Array.from(scene.querySelectorAll(':scope > svg[data-ink]')));
+      if (!layers.length) { showToast(ui('editor.inkNoneKept')); return; }
+      editor.nextLabel = ui('cmd.removeKeptInk');
+      try {
+        editor.edit(() => layers.forEach(layer => { editor.changedNodes.add(layer.parentNode); layer.remove(); }));
+      } finally { editor.nextLabel = null; }
+      showToast(ui('editor.inkRemoved', { count: layers.length }));
+    },
+  };
   /* ---- Narration (the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
@@ -73335,6 +73485,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],
     ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],
+    ['keep-ink', 'cmd.keepInk', '', () => editorInk.keep(), '', 'cmd.keepInkHint'],   // the lines drawn in the talk into the slides (17-editor-ink)
+    ['remove-kept-ink', 'cmd.removeKeptInk', '', () => editorInk.remove()],
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
@@ -77108,7 +77260,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
-    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [['one', '', 'review-copy', { review: true }]] },
+    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [
+      ['one', 'share.feedback.plain', 'review-copy', { review: true }],
+      ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
     { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
@@ -77128,7 +77282,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
   ];
   /** The private things COPY_POLICY can name, by the first word of a row's "what": the interface text that names it for people (other rows are plumbing). */
-  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes' };
+  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
 
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
