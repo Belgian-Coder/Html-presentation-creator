@@ -10,14 +10,14 @@
      bottom) that a swipe, × or a tap beside them closes; the timeline hidden. The keyboard: the editor shrinks to the
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
-  /* ---- Tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
+  /* ---- Tablet: the room under the slide holds the row of slides and, above it, the selection's bar ----
      can-bottom: the screen is a tablet (a finger, compact, 600 px or more wide, held upright or lying down with 700 px of height); has-bottom:
      and the person has not switched it off (the Strip button in the status bar; remembered in this browser). The row shows a
      small picture of every slide, the open one marked; a tap opens it. The selection bar (the same one that floats over the slide
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
   const editorFilmstrip = {
     key: 'presentation-editor.strip',
-    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide: round 26B)
+    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide)
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
     wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
@@ -51,7 +51,7 @@
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture (round 26B)
+        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
         const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
         let line = this.kept.get(name);
         live.add(name);
@@ -282,7 +282,7 @@
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
       const sheetOpen = (this.sheet && open('right')) || !!insertMenu;
-      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured, round 156)
+      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured)
       if (!open('right')) properties.classList.remove('is-tall');
       if (this.compact) {
         const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)

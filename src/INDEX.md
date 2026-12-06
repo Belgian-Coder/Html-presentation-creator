@@ -233,7 +233,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-clipboard.js [editor], 379 lines: Section 19: editorTools methods for clipboard and keys
 - js/19-tools-clipboard-2.js [editor], 385 lines: Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard
 - js/19-tools-groups.js [editor], 542 lines: Section 19: editorTools methods for groups, stagger, zoom, timeline drag, right-click menu, find and replace. Closes `editorTools`
-- js/20-editor-extras.js [editor], 491 lines: Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names
+- js/20-editor-extras.js [editor], 494 lines: Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names
 - js/20-extras-style-appearance.js [editor], 362 lines: Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing
 - js/20-extras-canvas-slides.js [editor], 476 lines: Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list
 - js/20-editor-gallery.js [editor], 200 lines: Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step)
@@ -249,7 +249,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-commands-menus.js [editor], 218 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
 - js/20c-commands-menubar.js [editor], 388 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys), spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 311 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
-- js/20c-commands-bar.js [editor], 327 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
+- js/20c-commands-bar.js [editor], 340 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
 - js/20c-commands-ai.js [editor], 36 lines: Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
 - js/20d-editor-timeline.js [editor], 437 lines: Section 20d: editorTimeline, the animation panel along the bottom. (first half; the rest is in 20d-editor-timeline-2)
 - js/20d-editor-timeline-2.js [editor], 497 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline

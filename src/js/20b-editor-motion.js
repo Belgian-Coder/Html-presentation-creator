@@ -110,7 +110,6 @@
     return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" aria-hidden="true"><path d="M0 ' + (1.2 / 1.6 * size).toFixed(1) + 'H' + size + 'M0 ' + (.2 / 1.6 * size).toFixed(1) + 'H' + size + '" class="ease-grid"/><polyline points="' + points.join(' ') + '"/></svg>';
   }
 
-  /** The quick animations: [group interface text, [preset name, interface text] …]. Presets: section 18. */
   /** A drawn line with fewer points: the points further than `tolerance` from the line between their neighbours stay (Douglas-Peucker). */
   function simplifyLine(points, tolerance) {
     if (points.length < 3) return points.slice();
@@ -165,6 +164,7 @@
     const round = number => Math.round(number * 1000) / 1000;
     return 'cubic-bezier(' + [1 - x2, 1 - y2, 1 - x1, 1 - y1].map(round).join(', ') + ')';
   }
+  /** The quick animations: [group interface text, [preset name, interface text] …]. Presets: section 18. */
   const QUICK_ANIMATIONS = [
     ['editor.quickIn', [['fade-in', 'editor.quickFade'], ['rise', 'editor.quickRise'], ['pop-in', 'editor.quickPop'], ['zoom-in', 'editor.quickZoom'], ['slide-from-left', 'editor.quickFromLeft'], ['slide-from-right', 'editor.quickFromRight'], ['blur-in', 'editor.quickBlur'], ['bounce-in', 'editor.quickBounce'], ['drop-in', 'editor.quickDropIn'], ['roll-in', 'editor.quickRollIn'], ['stretch-in', 'editor.quickStretchIn'], ['land-in', 'editor.quickLandIn'], ['grow-right', 'editor.quickGrow'], ['unfold', 'editor.quickUnfold'], ['swing-in', 'editor.quickSwingIn']]],
     ['editor.quickEmphasis', [['pulse', 'editor.quickPulse'], ['float', 'editor.quickFloat'], ['shake', 'editor.quickShake'], ['wobble', 'editor.quickWobble'], ['jelly', 'editor.quickJelly'], ['swing', 'editor.quickSwing'], ['flash', 'editor.quickFlash'], ['heartbeat', 'editor.quickHeartbeat'], ['tada', 'editor.quickTada'], ['glow', 'editor.quickGlow'], ['nod', 'editor.quickNod'], ['spin', 'editor.quickSpin'], ['spin-forever', 'editor.quickSpinForever'], ['bounce', 'editor.quickBounceClick'], ['orbit', 'editor.quickOrbit'], ['rock', 'editor.quickRock'], ['blink', 'editor.quickBlink']]],

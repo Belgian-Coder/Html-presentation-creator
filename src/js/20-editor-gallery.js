@@ -81,7 +81,7 @@
       button.textContent = option ? option.text : '';
       const font = PICKS[button.dataset.pick].font;
       cancelAnimationFrame(button.fontFrame || 0);
-      if (font && !select.value && !select.dataset.deckField && editorCanvas.selected) {   // (the element's own font is read in the next frame, when the panel's styles are worked out anyway: not once more per selection, round 156)
+      if (font && !select.value && !select.dataset.deckField && editorCanvas.selected) {   // (the element's own font is read in the next frame, when the panel's styles are worked out anyway: not once more per selection)
         button.fontFrame = requestAnimationFrame(() => { if (button.isConnected && !select.value) button.style.fontFamily = fontStack(select, ''); });
       } else button.style.fontFamily = font ? fontStack(select, select.value) : '';
       button.setAttribute('aria-label', select.parentElement.firstElementChild.textContent + ': ' + button.textContent);

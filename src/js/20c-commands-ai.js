@@ -1,7 +1,7 @@
 //@ Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS.
 //@ uses: COMMANDS, MENUS, MENU_OF, COMMAND_WORDS, COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, aiWriting, onDeviceAI, aiAssistant (from 20c-editor-commands, 20c-editor-commands-2, 17-editor-ai-writing, 17-editor-ai, 17-editor-ai-assistant)
 //@ where: editor-only
-  /* ---- On-device AI in the menus and in Find an action (round 60A) ----
+  /* ---- On-device AI in the menus and in Find an action ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
      aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
      and once the browser has answered, when none of its APIs can run on this device):

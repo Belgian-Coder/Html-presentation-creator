@@ -28,6 +28,23 @@
       const lying = !editorFilmstrip.active() && editorTouch.on && window.innerHeight < 500, docked = editorFilmstrip.active() || lying;
       const slot = editor.element.querySelector(lying ? '.editor-statusbar' : '.editor-bottom-bar');
       if (slot && bar.parentElement !== (docked ? slot : editor.element)) (docked ? slot : editor.element).appendChild(bar);
+      const html = this.quickbarHtml(element, members);
+      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+      const glides = !bar.hidden && this.barFor !== element;   // (shown already, now for another element: it glides there)
+      bar.hidden = false;
+      if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
+      const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
+      bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
+      const { left, top } = this.quickbarSpot(bar, element, members, outline, area);
+      bar.classList.toggle('is-gliding', glides);
+      this.barFor = element;
+      bar.style.left = left + 'px';
+      bar.style.top = top + 'px';
+      this.fadeBar();
+      editorTouch.updateCues(bar);   // (it scrolls sideways on a phone: an arrow where more is hidden)
+    },
+    /** The buttons of the selection bar for `element`, or for the several `members` selected together (null for one). */
+    quickbarHtml(element, members) {
       const textOf = item => item.isContentEditable || !!item.querySelector('[contenteditable="true"]');
       const isText = textOf(element);
       const isImage = element.matches('img, .image-frame') || !!element.querySelector(':scope > img');
@@ -36,7 +53,7 @@
       // a button: a small picture when it has one (its name is the tooltip and the screen reader's label), else its short text
       const button = (action, label, title, icon) => '<button data-action="' + action + '"' + (icon ? ' class="is-icon" aria-label="' + escapeHtml(ui(title || label)) + '"' : '') + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + (icon ? uiIcon(icon) : escapeHtml(ui(label))) + '</button>';
       const gap = '<span class="quickbar-gap"></span>';
-      const html = members ? '<span class="quickbar-count">' + escapeHtml(ui('cmd.barCount', { count: members.length })) + '</span>' +
+      return members ? '<span class="quickbar-count">' + escapeHtml(ui('cmd.barCount', { count: members.length })) + '</span>' +
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
           button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
@@ -46,19 +63,15 @@
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
         button('bar-animate', 'cmd.barAnimate', 'cmd.animate', 'animations') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('delete', 'cmd.barDelete', 'cmd.delete', 'trash') +
         '<button data-action="bar-more" class="is-icon" title="' + escapeHtml(ui('cmd.more')) + '" aria-label="' + escapeHtml(ui('cmd.more')) + '">' + uiIcon('more') + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
-      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
-      const glides = !bar.hidden && this.barFor !== element;   // (shown already, now for another element: it glides there)
-      bar.hidden = false;
-      if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
-      const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
-      bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
+    },
+    /** Where the bar goes (screen pixels): centred on the selection, above it (clear of the turn handle) or below it (clear of the move grip),
+        the first that fits in the canvas `area` and covers no other element; neither: at the top of the canvas. */
+    quickbarSpot(bar, element, members, outline, area) {
       const box = members ? members.map(item => item.getBoundingClientRect()).reduce((all, one) => {   // all of them together
         const left = Math.min(all.left, one.left), top = Math.min(all.top, one.top), right = Math.max(all.right, one.right), bottom = Math.max(all.bottom, one.bottom);
         return { left, top, right, bottom, width: right - left, height: bottom - top };
       }) : outline.getBoundingClientRect();
       const ours = members || [element];   // what the bar may lie next to, not on
-      // above it (clear of the turn handle) or below it (clear of the move grip): the first that fits in the canvas and
-      // covers no other element; neither: at the top of the canvas
       const free = editorCanvas.isFree(element), handle = CONFIG.editor.handlePx;
       const grip = free || !!members;   // a free element's move grip sits below it (a layout block's: left of it)
       const width = bar.offsetWidth, height = bar.offsetHeight;
@@ -67,16 +80,11 @@
           editorCanvas.scene.contains(node) && node !== editorCanvas.scene && !node.matches('.content') && !ours.some(item => node.contains(item) || item.contains(node))));
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
       const candidates = [box.top - height - (free ? handle * 3.6 : 10), box.bottom + (grip ? handle * 3 : 10)].filter(fits);
-      // (never over another element: it would take the clicks meant for that one, e.g. a right-click; tried in v186)
-      bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried: round 30A)
+      // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
+      bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried)
       const top = candidates.find(candidate => !coversOthers(candidate)) ?? area.top + 4;
       bar.style.visibility = '';
-      bar.classList.toggle('is-gliding', glides);
-      this.barFor = element;
-      bar.style.left = left + 'px';
-      bar.style.top = top + 'px';
-      this.fadeBar();
-      editorTouch.updateCues(bar);   // (it scrolls sideways on a phone: an arrow where more is hidden)
+      return { left, top };
     },
     /** The farther the pointer from the bar, the fainter it is; far away it lets clicks through (it never stays in the way). */
     fadeBar() {
@@ -92,8 +100,8 @@
     /** The bar's own buttons (Animate, ⋯, text size) and the docks' 📌. True when handled. */
     runAction(action, button) {
       if (editorTouch.runAction(action, button)) return true;   // the compact top bar, ✎ Edit text (20f)
-      if (action === 'media-inventory') { mediaInventory.open(); return true; }   // All slides › Pictures and media… (round 12A)
-      if (action === 'link-map') { linkMap.open(); return true; }   // All slides › Links between slides… (round 19A)
+      if (action === 'media-inventory') { mediaInventory.open(); return true; }
+      if (action === 'link-map') { linkMap.open(); return true; }
       if (action === 'pin-left' || action === 'pin-right') { this.pin(action.slice(4)); return true; }   // 📌 on a dock
       if (action === 'toggle-tips') { this.showTips(!this.tipsShown()); showToast(ui(this.tipsShown() ? 'editor.tipsOn' : 'editor.tipsOff')); return true; }
       if (action === 'text-italic') { editorCanvas.formatSelection('i'); this.hideTextBar(); return true; }
@@ -106,22 +114,8 @@
       if (action === 'text-colour') { editorCanvas.formatSelection('colour', button.getAttribute('data-colour')); return true; }
       if (action === 'view-timeline') { editorTimeline.toggle(); return true; }
       if (action === 'bar-smaller' || action === 'bar-bigger') { editorLayers.stepTextSize(action === 'bar-bigger' ? 1 : -1); return true; }
-      if (action === 'bar-align') {   // line them up, spread them (several selected); one: on the slide
-        const item = (run, label) => '<button data-action="bar-run" data-run="' + run + '">' + escapeHtml(ui(label)) + '</button>';
-        const several = editorTools.group.length > 1;
-        editorLayers.openList(button, 'editor-align-menu', (several ? '' : '<p class="editor-note">' + escapeHtml(ui('editor.alignOnSlide')) + '</p>') + item('align-left', 'editor.alignLefts') + item('align-centre', 'editor.alignCentres') + item('align-right', 'editor.alignRights') + '<hr>' +
-          item('align-top', 'editor.alignTops') + item('align-middle', 'editor.alignMiddles') + item('align-bottom', 'editor.alignBottoms') +
-          (several ? '<hr>' + item('spread-across', 'editor.spreadAcross') + item('spread-down', 'editor.spreadDown') + '<hr>' + item('same-width', 'editor.matchWidth') + item('same-height', 'editor.matchHeight') + '<hr>' + item('arrange-grid', 'editor.arrangeGrid') + (editorTools.group.length === 2 ? item('swap-places', 'editor.swapPlaces') : '') : ''));
-        return true;
-      }
-      if (action === 'bar-appear') {   // how they appear together
-        const item = (run, label) => '<button data-action="bar-run" data-run="' + run + '">' + escapeHtml(ui(label)) + '</button>';
-        editorLayers.openList(button, 'editor-align-menu', '<p class="editor-note">' + escapeHtml(ui('editor.groupAppearNote')) + '</p>' +
-          item('group-appear-sequence', 'editor.groupAppearSequence') + item('group-appear-clicks', 'editor.groupAppearClicks') + item('group-appear-together', 'editor.groupAppearTogether') + '<hr>' +
-          '<p class="editor-note">' + escapeHtml(ui('editor.staggerList', { ms: editorTools.staggerStep ?? CONFIG.editor.staggerMs })) + '</p>' +
-          item('stagger-forward', 'editor.staggerForward') + item('stagger-reverse', 'editor.staggerReverse') + item('stagger-middle', 'editor.staggerMiddle') + item('stagger-random', 'editor.staggerRandom'));
-        return true;
-      }
+      if (action === 'bar-align') { editorLayers.openList(button, 'editor-align-menu', this.alignListHtml(editorTools.group.length)); return true; }
+      if (action === 'bar-appear') { editorLayers.openList(button, 'editor-align-menu', this.appearListHtml(editorTools.staggerStep ?? CONFIG.editor.staggerMs)); return true; }
       if (action === 'bar-run') {   // an item of those lists: the panel's own button does it
         editorLayers.closeHistory();
         editor.runAction(button.dataset.run, button);
@@ -164,6 +158,25 @@
         return true;
       }
       return false;
+    },
+    /** One row of the bar's Align and Appear lists: it runs the panel's own button `run`. */
+    barRunItem(run, label) {
+      return '<button data-action="bar-run" data-run="' + run + '">' + escapeHtml(ui(label)) + '</button>';
+    },
+    /** The bar's Align list for `count` selected elements: line them up, and with several also spread, match sizes, a grid (two: swap). One: on the slide. */
+    alignListHtml(count) {
+      const item = (run, label) => this.barRunItem(run, label), several = count > 1;
+      return (several ? '' : '<p class="editor-note">' + escapeHtml(ui('editor.alignOnSlide')) + '</p>') + item('align-left', 'editor.alignLefts') + item('align-centre', 'editor.alignCentres') + item('align-right', 'editor.alignRights') + '<hr>' +
+        item('align-top', 'editor.alignTops') + item('align-middle', 'editor.alignMiddles') + item('align-bottom', 'editor.alignBottoms') +
+        (several ? '<hr>' + item('spread-across', 'editor.spreadAcross') + item('spread-down', 'editor.spreadDown') + '<hr>' + item('same-width', 'editor.matchWidth') + item('same-height', 'editor.matchHeight') + '<hr>' + item('arrange-grid', 'editor.arrangeGrid') + (count === 2 ? item('swap-places', 'editor.swapPlaces') : '') : '');
+    },
+    /** The bar's Appear list for several selected elements: how they appear together, and the order of a stagger of `ms` each. */
+    appearListHtml(ms) {
+      const item = (run, label) => this.barRunItem(run, label);
+      return '<p class="editor-note">' + escapeHtml(ui('editor.groupAppearNote')) + '</p>' +
+        item('group-appear-sequence', 'editor.groupAppearSequence') + item('group-appear-clicks', 'editor.groupAppearClicks') + item('group-appear-together', 'editor.groupAppearTogether') + '<hr>' +
+        '<p class="editor-note">' + escapeHtml(ui('editor.staggerList', { ms })) + '</p>' +
+        item('stagger-forward', 'editor.staggerForward') + item('stagger-reverse', 'editor.staggerReverse') + item('stagger-middle', 'editor.staggerMiddle') + item('stagger-random', 'editor.staggerRandom');
     },
 
     /* ======== NUMBER LABELS ======== */

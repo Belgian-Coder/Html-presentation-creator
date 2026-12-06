@@ -85,7 +85,7 @@
 .editor-check-item.is-note { border-left-color: var(--color-violet); }
 .editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
-.editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet, round 19A) */
+.editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet) */
 .editor-check-item p { margin: 0 0 5px; font-size: var(--fs-sm); line-height: 1.35; }
 .editor-check-lines { margin: 0 0 6px; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.35; }
 .editor .editor-check-item button { font-size: var(--fs-xs); padding: 3px 9px; }
@@ -147,7 +147,7 @@
 .gallery-tile[data-kind="none"] .tile-new { animation-timing-function: steps(1, jump-end); }
 .gallery-tile[data-kind="none"] { --from-o: 0; }
 
-/* ---- v216: a calmer panel ---- */
+/* ---- A calmer panel ---- */
 /* the tabs: one row of words, the open one underlined */
 .editor .editor-tabs { gap: 0; padding: 0 8px; }
 .editor .editor-tabs button { display: inline-flex; align-items: center; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 10px 7px; font-size: var(--fs-sm); white-space: nowrap; color: var(--color-text-muted); }
@@ -201,7 +201,7 @@
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: var(--fs-xs); color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
 
-/* ---- Interface motion and states (round 45B) ----
+/* ---- Interface motion and states ----
    The timings are the --motion-* tokens (base.css) and the one reduced-motion rule is section 11: nothing here has its own. */
 /* things that open: the editor itself, menus and lists (a phone's sheet rises), windows (the dim layer fades, the card rises), a new panel tab */
 :where(.editor:not([hidden])) { animation: ui-fade var(--motion-slow) var(--ease-out); }
@@ -242,7 +242,7 @@
 /* quiet scrollbars (they inherit) */
 .editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
 
-/* ==== Comments (round 51E; js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
+/* ==== Comments (js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
 .comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 var(--fs-xs) var(--font-body); letter-spacing: .02em; }
 .comment-avatar.is-small { width: 22px; height: 22px; font-size: var(--fs-xs); }
 .editor .editor-overlay .comment-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }

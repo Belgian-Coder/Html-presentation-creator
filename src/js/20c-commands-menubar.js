@@ -104,7 +104,7 @@
     runFromMenu(item) {
       if (item.getAttribute('aria-disabled') === 'true') { showToast(item.title); return; }
       const id = item.dataset.command;
-      focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button, round 29B)
+      focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button)
       this.closeMenu();
       this.runCommand(id);
       setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
@@ -302,7 +302,7 @@
     /** Shows the slide list and the panel pinned beside the slide or folded to their tabs (also when the window is too narrow or on a tablet). */
     applyLayout() {
       const element = editor.element;
-      // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice; v215)
+      // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
       element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
@@ -361,7 +361,7 @@
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
       if (!element) return;
-      if (!typing && !this.overflowFrame) this.overflowFrame = requestAnimationFrame(() => { this.overflowFrame = 0; runSafely('overflow', () => this.checkOverflow()); });   // (looked at in the next frame, when the page is laid out anyway: a selection lays it out once less, round 156)
+      if (!typing && !this.overflowFrame) this.overflowFrame = requestAnimationFrame(() => { this.overflowFrame = 0; runSafely('overflow', () => this.checkOverflow()); });   // (looked at in the next frame, when the page is laid out anyway: a selection lays it out once less)
       const scenes = editor.modelScenes();
       const index = scenes.indexOf(editor.selected);
       const slide = element.querySelector('.status-slide');

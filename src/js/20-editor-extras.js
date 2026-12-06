@@ -80,10 +80,27 @@
   const TEXT_STYLE_PROPS = Object.keys(TEXT_STYLES[0][2]);
   /** How fast an element appears (Element tab); '' keeps what the slide's CSS gives it. */
   const APPEAR_SPEEDS = [['', 'editor.speedNormal'], ['0.3s', 'editor.speedFast'], ['1.2s', 'editor.speedSlow'], ['2s', 'editor.speedVerySlow']];
-  /** How it moves while it appears; the values are the theme's motion tokens (css/02). */
   /** Where the logo sits (Presentation tab, Logo); '' is the top right corner. */
   const LOGO_CORNERS = [['', 'editor.logoTopRight'], ['top-left', 'editor.logoTopLeft'], ['bottom-right', 'editor.logoBottomRight'], ['bottom-left', 'editor.logoBottomLeft']];
+  /** How it moves while it appears; the values are the theme's motion tokens (css/02). */
   const APPEAR_EASINGS = [['', 'editor.easeNormal'], ['var(--ease-in-out)', 'editor.easeSmooth'], ['var(--ease-elastic)', 'editor.easeSpringy'], ['linear', 'editor.easeEven']];
+
+  /** Gives `target` the attribute `name` of `source`, or removes it when `source` has none (or an empty one). */
+  function copyAttribute(source, target, name) {
+    const value = source.getAttribute(name);
+    if (value) target.setAttribute(name, value); else target.removeAttribute(name);
+  }
+  /** Gives `scene` the background of the slide `source`: colour, dim, gradient, picture and its slow drift. */
+  function copySlideBackground(source, scene) {
+    scene.style.backgroundColor = source.style.backgroundColor;
+    ['--background-dim', '--background-gradient'].forEach(property => {
+      const value = source.style.getPropertyValue(property);
+      if (value) scene.style.setProperty(property, value); else scene.style.removeProperty(property);
+    });
+    if (source.hasAttribute('data-asset-background')) scene.setAttribute('data-asset-background', source.getAttribute('data-asset-background')); else scene.removeAttribute('data-asset-background');
+    scene.toggleAttribute('data-background-drift', source.hasAttribute('data-background-drift'));
+    if (!scene.getAttribute('style')) scene.removeAttribute('style');
+  }
 
   const editorLayers = {
     copiedStyle: null,    // { values: { property: value or '' }, shape: true when copied from a shape }
@@ -147,16 +164,7 @@
     runAction(action, button) {
       const actions = {
         'text-style': () => { this.closeHistory(); this.applyTextStyle(button.dataset.style); },
-        'text-style-new': () => {   // "+ Save as style": a name field in the Style section
-          this.closeHistory();
-          this.namingStyle = true;
-          editor.panelTab = 'element';
-          editor.renderPanel();
-          editorCommands.openDock('right');
-          const field = editor.element.querySelector('.editor-panel-body [data-tool-field="newTextStyle"]');
-          editor.unfoldAround(field);   // (Style folded: it opens, so the name field can be typed in)
-          if (field) field.focus();
-        },
+        'text-style-new': () => this.startNamingStyle(),
         'text-style-cancel': () => { this.namingStyle = false; editor.renderPanel(); },
         'text-style-remove': () => this.removeTextStyle(button.dataset.style),
         'copy-style': () => this.copyStyle(),
@@ -180,33 +188,10 @@
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-block': () => { this.closeHistory(); editorBlocks.insert(button.dataset.name); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
-        'history-go': () => {
-          const steps = Number(button.dataset.steps) || 0;
-          const names = editor.history.slice(-steps).reverse().map(step => step.label || ui('editor.historyChange'));
-          this.closeHistory();
-          for (let i = 0; i < steps; i++) editor.undo();
-          if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');   // (all of them named, not only the last)
-        },
-        'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {
-          const value = editor.selected.getAttribute('data-transition'), speed = editor.selected.getAttribute('data-transition-speed');
-          if (value) scene.setAttribute('data-transition', value); else scene.removeAttribute('data-transition');
-          if (speed) scene.setAttribute('data-transition-speed', speed); else scene.removeAttribute('data-transition-speed');   // (its speed too)
-        }); },
-        'advance-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {   // Moves on by itself after … seconds: the same on every slide (a corner screen)
-          const seconds = editor.selected.getAttribute('data-advance');
-          if (seconds) scene.setAttribute('data-advance', seconds); else scene.removeAttribute('data-advance');
-        }); },
-        'background-all': () => this.useOnEverySlide(scene => {
-          const source = editor.selected;
-          scene.style.backgroundColor = source.style.backgroundColor;
-          const dim = source.style.getPropertyValue('--background-dim');
-          if (dim) scene.style.setProperty('--background-dim', dim); else scene.style.removeProperty('--background-dim');
-          const gradient = source.style.getPropertyValue('--background-gradient');
-          if (gradient) scene.style.setProperty('--background-gradient', gradient); else scene.style.removeProperty('--background-gradient');
-          if (source.hasAttribute('data-asset-background')) scene.setAttribute('data-asset-background', source.getAttribute('data-asset-background')); else scene.removeAttribute('data-asset-background');
-          scene.toggleAttribute('data-background-drift', source.hasAttribute('data-background-drift'));   // (it moves slowly there too, or not)
-          if (!scene.getAttribute('style')) scene.removeAttribute('style');
-        }),
+        'history-go': () => this.undoSteps(Number(button.dataset.steps) || 0),
+        'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => ['data-transition', 'data-transition-speed'].forEach(name => copyAttribute(editor.selected, scene, name))); },
+        'advance-all': () => { this.closeHistory(); this.useOnEverySlide(scene => copyAttribute(editor.selected, scene, 'data-advance')); },   // moves on by itself after the same seconds on every slide (a corner screen)
+        'background-all': () => this.useOnEverySlide(scene => copySlideBackground(editor.selected, scene)),
         'overview-open': () => { const scene = this.sceneNamed(button.dataset.name); this.flyOverviewPicture(button, false); editor.closeDialog(); if (scene) editor.select(scene); },
         'view-snap': () => { this.setView({ snapping: !this.snapping }); showToast(ui(this.snapping ? 'editor.snapOn' : 'editor.snapOff')); },
         'line-up-left': () => this.lineUp('left'), 'line-up-centre': () => this.lineUp('centre'), 'line-up-right': () => this.lineUp('right'),
@@ -214,6 +199,24 @@
       };
       if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
       return false;
+    },
+    /** "+ Save as style": the Element tab with a name field for the new style in its Style section. */
+    startNamingStyle() {
+      this.closeHistory();
+      this.namingStyle = true;
+      editor.panelTab = 'element';
+      editor.renderPanel();
+      editorCommands.openDock('right');
+      const field = editor.element.querySelector('.editor-panel-body [data-tool-field="newTextStyle"]');
+      editor.unfoldAround(field);   // (Style folded: it opens, so the name field can be typed in)
+      if (field) field.focus();
+    },
+    /** Undoes the last `steps` changes at once (the History list); more than one: a message names them all. */
+    undoSteps(steps) {
+      const names = editor.history.slice(-steps).reverse().map(step => step.label || ui('editor.historyChange'));
+      this.closeHistory();
+      for (let i = 0; i < steps; i++) editor.undo();
+      if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');
     },
     /** Ctrl+Alt+C / Ctrl+Alt+V and Space (pan); only while no text or field has the keyboard. True when used. */
     onKey(event) {

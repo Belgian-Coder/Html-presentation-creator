@@ -32,7 +32,7 @@
 .editor .editor-form-input:focus { outline: none; }
 .editor .editor-form-input:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); font-style: italic; pointer-events: none; }
 .editor .editor-form-input[aria-invalid="true"] { border-color: var(--color-red, #d9534f); outline-color: var(--color-red, #d9534f); }
-.editor .editor-form-input.is-linked, .editor [data-fx-setting][readonly] { opacity: .75; cursor: default; background: color-mix(in srgb, var(--color-text) 5%, transparent); }   /* numbers a data table writes: shown, not typed (round 21) */
+.editor .editor-form-input.is-linked, .editor [data-fx-setting][readonly] { opacity: .75; cursor: default; background: color-mix(in srgb, var(--color-text) 5%, transparent); }   /* numbers a data table writes: shown, not typed */
 .editor .editor-form-linked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .editor .editor-form-input.is-notes { min-height: 132px; resize: vertical; white-space: pre-wrap; }
 .editor .editor-form-input.is-head { font-weight: 700; }
@@ -80,14 +80,14 @@
   .editor-form-head { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); padding-inline: 10px; }
   .editor-form-body { padding-inline: 10px; }
 }
-/* ==== Accessibility (round 29B): targets of at least 24 px; the layer and order buttons readable at rest ==== */
+/* ==== Accessibility: targets of at least 24 px; the layer and order buttons readable at rest ==== */
 :where(.editor:not(.is-touch) :is(summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):not(.editor-stage *, .editor-thumb *)) { min-height: 24px; box-sizing: border-box; }   /* (a touch editor sizes its own: 44 px) */
 :where(.editor:not(.is-touch) summary:not(.editor-stage *, .editor-thumb *)) { min-width: 24px; }
 :where(.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 24px; box-sizing: border-box; align-items: center; }
 :where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
 :where(.editor summary) { display: list-item; }   /* (no weight: a summary with its own layout keeps it) */
 .editor .anim-row > .anim-move { opacity: .85; }
-/* ==== Form view polish (round 51F): cards, a rail on a wide screen, soft switches ==== */
+/* ==== Form view polish: cards, a rail on a wide screen, soft switches ==== */
 .editor-form-doc.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
 .editor .editor-canvas.is-entering { animation: ui-fade var(--motion-slow) var(--ease-out); }
 .editor-form-thumb { border-radius: var(--r-md); box-shadow: var(--shadow-pop), 0 0 0 1px var(--color-line); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
@@ -109,7 +109,7 @@
   .editor-form-where { flex-direction: column; align-items: flex-start; gap: 8px; }
   .editor-form-body { padding-top: 16px; }
 }
-/* ==== Phone and tablet polish (round 54A): the find bar in two lines, big palette rows, a calmer status bar, a bigger sheet grip ==== */
+/* ==== Phone and tablet polish: the find bar in two lines, big palette rows, a calmer status bar, a bigger sheet grip ==== */
 .editor.is-narrow .editor-find-row { flex-wrap: wrap; }
 .editor.is-narrow .editor-find-input { flex: 1 1 100%; order: -1; }   /* (the field gets a line of its own; the count and the buttons follow) */
 .editor.is-narrow .editor-find-count { flex: 1; text-align: left; padding-left: 8px; }

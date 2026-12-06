@@ -7179,7 +7179,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-check-item.is-note { border-left-color: var(--color-violet); }
 .editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
-.editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet, round 19A) */
+.editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet) */
 .editor-check-item p { margin: 0 0 5px; font-size: var(--fs-sm); line-height: 1.35; }
 .editor-check-lines { margin: 0 0 6px; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.35; }
 .editor .editor-check-item button { font-size: var(--fs-xs); padding: 3px 9px; }
@@ -7241,7 +7241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .gallery-tile[data-kind="none"] .tile-new { animation-timing-function: steps(1, jump-end); }
 .gallery-tile[data-kind="none"] { --from-o: 0; }
 
-/* ---- v216: a calmer panel ---- */
+/* ---- A calmer panel ---- */
 /* the tabs: one row of words, the open one underlined */
 .editor .editor-tabs { gap: 0; padding: 0 8px; }
 .editor .editor-tabs button { display: inline-flex; align-items: center; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 10px 7px; font-size: var(--fs-sm); white-space: nowrap; color: var(--color-text-muted); }
@@ -7295,7 +7295,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: var(--fs-xs); color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
 
-/* ---- Interface motion and states (round 45B) ----
+/* ---- Interface motion and states ----
    The timings are the --motion-* tokens (base.css) and the one reduced-motion rule is section 11: nothing here has its own. */
 /* things that open: the editor itself, menus and lists (a phone's sheet rises), windows (the dim layer fades, the card rises), a new panel tab */
 :where(.editor:not([hidden])) { animation: ui-fade var(--motion-slow) var(--ease-out); }
@@ -7336,7 +7336,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* quiet scrollbars (they inherit) */
 .editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
 
-/* ==== Comments (round 51E; js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
+/* ==== Comments (js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
 .comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 var(--fs-xs) var(--font-body); letter-spacing: .02em; }
 .comment-avatar.is-small { width: 22px; height: 22px; font-size: var(--fs-xs); }
 .editor .editor-overlay .comment-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
@@ -7592,7 +7592,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-sheet .editor-panel .editor-dock-head::before { content: ""; position: absolute; left: 50%; top: 6px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
 .editor.sheet-open .editor-canvas-scroll { bottom: var(--sheet-cover, 0px); }   /* the slide stays in view above the sheet */
 .editor.is-compact .editor-dock { padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
-/* ==== Sheets (round 48C; js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
+/* ==== Sheets (js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
    A grab handle drags them: down closes (a tall one gets short first), up makes them tall. The back button and Esc close them, a dimmed
    backdrop behind them closes on a tap. The properties sheet is dimmed only when tall (short, the slide above it stays in use). */
 .editor { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
@@ -7632,7 +7632,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
 .editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }
 .editor.is-touch.has-keyboard .editor-statusbar { display: none; }
-/* ==== Tablets and phones, round 6 (js 20f setUpExtras): typing, pan mode, Move to…, layout targets, cues ==== */
+/* ==== Tablets and phones (js 20f setUpExtras): typing, pan mode, Move to…, layout targets, cues ==== */
 /* typing on a tablet or phone (.is-typing): the browser's own gestures in the text (cursor, select, paste), a finger can
    scroll the zoomed slide; the logo, the footer, the handles and the selection bar step aside; ✓ Done above the keyboard */
 .editor.is-touch.is-typing :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
@@ -7675,11 +7675,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-of-type { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-/* + Slide on every screen (round 32A): one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
+/* + Slide on every screen: one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
    Nothing plays until ▶ Preview is pressed. A finger gets bigger buttons, a phone shows one layout a line so the words fit in the row */
 .editor .editor-template-grid .layout-tile > button { padding-bottom: 52px; }
 .editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
-/* a mouse (round 157): no empty row under the name; the + Add / Preview / star row shows on the bottom of the picture of the tile it is on */
+/* a mouse: no empty row under the name; the + Add / Preview / star row shows on the bottom of the picture of the tile it is on */
 @media (hover: hover) {
   .editor:not(.is-touch) .layout-tile { container-type: inline-size; }
   .editor:not(.is-touch) .editor-template-grid .layout-tile > button { padding-bottom: 8px; }
@@ -7733,7 +7733,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-more-file { display: grid; gap: 2px; padding: 8px 12px 10px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; }
 .editor .editor-more-file b { font-family: var(--font-mono); font-size: var(--fs-md); overflow-wrap: anywhere; }
 .editor .editor-more-file span { font-size: var(--fs-sm); color: var(--color-text-muted); }
-/* ==== Tablets and phones, round 7 (js 20f): drawers that swipe shut, a field above the keyboard, small selections, touch sizes ==== */
+/* ==== Tablets and phones (js 20f): drawers that swipe shut, a field above the keyboard, small selections, touch sizes ==== */
 /* the drawers: a sideways swipe stays with the page (it closes the drawer, js 20f watchSwipe); up and down scroll */
 .editor.is-touch.is-compact .editor-dock { touch-action: pan-y; }
 /* the properties drawer of a phone lying down: the slide moves left of it and stays in view (js 20f docksChanged) */
@@ -7772,7 +7772,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
 .editor.is-narrow .editor-insert-menu .gallery-group { --cols: 3 !important; }
-/* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
+/* ==== Tablets and phones (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
 .editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
@@ -7822,7 +7822,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-form-input:focus { outline: none; }
 .editor .editor-form-input:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); font-style: italic; pointer-events: none; }
 .editor .editor-form-input[aria-invalid="true"] { border-color: var(--color-red, #d9534f); outline-color: var(--color-red, #d9534f); }
-.editor .editor-form-input.is-linked, .editor [data-fx-setting][readonly] { opacity: .75; cursor: default; background: color-mix(in srgb, var(--color-text) 5%, transparent); }   /* numbers a data table writes: shown, not typed (round 21) */
+.editor .editor-form-input.is-linked, .editor [data-fx-setting][readonly] { opacity: .75; cursor: default; background: color-mix(in srgb, var(--color-text) 5%, transparent); }   /* numbers a data table writes: shown, not typed */
 .editor .editor-form-linked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .editor .editor-form-input.is-notes { min-height: 132px; resize: vertical; white-space: pre-wrap; }
 .editor .editor-form-input.is-head { font-weight: 700; }
@@ -7870,14 +7870,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor-form-head { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); padding-inline: 10px; }
   .editor-form-body { padding-inline: 10px; }
 }
-/* ==== Accessibility (round 29B): targets of at least 24 px; the layer and order buttons readable at rest ==== */
+/* ==== Accessibility: targets of at least 24 px; the layer and order buttons readable at rest ==== */
 :where(.editor:not(.is-touch) :is(summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):not(.editor-stage *, .editor-thumb *)) { min-height: 24px; box-sizing: border-box; }   /* (a touch editor sizes its own: 44 px) */
 :where(.editor:not(.is-touch) summary:not(.editor-stage *, .editor-thumb *)) { min-width: 24px; }
 :where(.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 24px; box-sizing: border-box; align-items: center; }
 :where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
 :where(.editor summary) { display: list-item; }   /* (no weight: a summary with its own layout keeps it) */
 .editor .anim-row > .anim-move { opacity: .85; }
-/* ==== Form view polish (round 51F): cards, a rail on a wide screen, soft switches ==== */
+/* ==== Form view polish: cards, a rail on a wide screen, soft switches ==== */
 .editor-form-doc.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
 .editor .editor-canvas.is-entering { animation: ui-fade var(--motion-slow) var(--ease-out); }
 .editor-form-thumb { border-radius: var(--r-md); box-shadow: var(--shadow-pop), 0 0 0 1px var(--color-line); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
@@ -7899,7 +7899,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor-form-where { flex-direction: column; align-items: flex-start; gap: 8px; }
   .editor-form-body { padding-top: 16px; }
 }
-/* ==== Phone and tablet polish (round 54A): the find bar in two lines, big palette rows, a calmer status bar, a bigger sheet grip ==== */
+/* ==== Phone and tablet polish: the find bar in two lines, big palette rows, a calmer status bar, a bigger sheet grip ==== */
 .editor.is-narrow .editor-find-row { flex-wrap: wrap; }
 .editor.is-narrow .editor-find-input { flex: 1 1 100%; order: -1; }   /* (the field gets a line of its own; the count and the buttons follow) */
 .editor.is-narrow .editor-find-count { flex: 1; text-align: left; padding-left: 8px; }
@@ -68691,10 +68691,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const TEXT_STYLE_PROPS = Object.keys(TEXT_STYLES[0][2]);
   /** How fast an element appears (Element tab); '' keeps what the slide's CSS gives it. */
   const APPEAR_SPEEDS = [['', 'editor.speedNormal'], ['0.3s', 'editor.speedFast'], ['1.2s', 'editor.speedSlow'], ['2s', 'editor.speedVerySlow']];
-  /** How it moves while it appears; the values are the theme's motion tokens (css/02). */
   /** Where the logo sits (Presentation tab, Logo); '' is the top right corner. */
   const LOGO_CORNERS = [['', 'editor.logoTopRight'], ['top-left', 'editor.logoTopLeft'], ['bottom-right', 'editor.logoBottomRight'], ['bottom-left', 'editor.logoBottomLeft']];
+  /** How it moves while it appears; the values are the theme's motion tokens (css/02). */
   const APPEAR_EASINGS = [['', 'editor.easeNormal'], ['var(--ease-in-out)', 'editor.easeSmooth'], ['var(--ease-elastic)', 'editor.easeSpringy'], ['linear', 'editor.easeEven']];
+
+  /** Gives `target` the attribute `name` of `source`, or removes it when `source` has none (or an empty one). */
+  function copyAttribute(source, target, name) {
+    const value = source.getAttribute(name);
+    if (value) target.setAttribute(name, value); else target.removeAttribute(name);
+  }
+  /** Gives `scene` the background of the slide `source`: colour, dim, gradient, picture and its slow drift. */
+  function copySlideBackground(source, scene) {
+    scene.style.backgroundColor = source.style.backgroundColor;
+    ['--background-dim', '--background-gradient'].forEach(property => {
+      const value = source.style.getPropertyValue(property);
+      if (value) scene.style.setProperty(property, value); else scene.style.removeProperty(property);
+    });
+    if (source.hasAttribute('data-asset-background')) scene.setAttribute('data-asset-background', source.getAttribute('data-asset-background')); else scene.removeAttribute('data-asset-background');
+    scene.toggleAttribute('data-background-drift', source.hasAttribute('data-background-drift'));
+    if (!scene.getAttribute('style')) scene.removeAttribute('style');
+  }
 
   const editorLayers = {
     copiedStyle: null,    // { values: { property: value or '' }, shape: true when copied from a shape }
@@ -68758,16 +68775,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runAction(action, button) {
       const actions = {
         'text-style': () => { this.closeHistory(); this.applyTextStyle(button.dataset.style); },
-        'text-style-new': () => {   // "+ Save as style": a name field in the Style section
-          this.closeHistory();
-          this.namingStyle = true;
-          editor.panelTab = 'element';
-          editor.renderPanel();
-          editorCommands.openDock('right');
-          const field = editor.element.querySelector('.editor-panel-body [data-tool-field="newTextStyle"]');
-          editor.unfoldAround(field);   // (Style folded: it opens, so the name field can be typed in)
-          if (field) field.focus();
-        },
+        'text-style-new': () => this.startNamingStyle(),
         'text-style-cancel': () => { this.namingStyle = false; editor.renderPanel(); },
         'text-style-remove': () => this.removeTextStyle(button.dataset.style),
         'copy-style': () => this.copyStyle(),
@@ -68791,33 +68799,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-block': () => { this.closeHistory(); editorBlocks.insert(button.dataset.name); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
-        'history-go': () => {
-          const steps = Number(button.dataset.steps) || 0;
-          const names = editor.history.slice(-steps).reverse().map(step => step.label || ui('editor.historyChange'));
-          this.closeHistory();
-          for (let i = 0; i < steps; i++) editor.undo();
-          if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');   // (all of them named, not only the last)
-        },
-        'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {
-          const value = editor.selected.getAttribute('data-transition'), speed = editor.selected.getAttribute('data-transition-speed');
-          if (value) scene.setAttribute('data-transition', value); else scene.removeAttribute('data-transition');
-          if (speed) scene.setAttribute('data-transition-speed', speed); else scene.removeAttribute('data-transition-speed');   // (its speed too)
-        }); },
-        'advance-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {   // Moves on by itself after … seconds: the same on every slide (a corner screen)
-          const seconds = editor.selected.getAttribute('data-advance');
-          if (seconds) scene.setAttribute('data-advance', seconds); else scene.removeAttribute('data-advance');
-        }); },
-        'background-all': () => this.useOnEverySlide(scene => {
-          const source = editor.selected;
-          scene.style.backgroundColor = source.style.backgroundColor;
-          const dim = source.style.getPropertyValue('--background-dim');
-          if (dim) scene.style.setProperty('--background-dim', dim); else scene.style.removeProperty('--background-dim');
-          const gradient = source.style.getPropertyValue('--background-gradient');
-          if (gradient) scene.style.setProperty('--background-gradient', gradient); else scene.style.removeProperty('--background-gradient');
-          if (source.hasAttribute('data-asset-background')) scene.setAttribute('data-asset-background', source.getAttribute('data-asset-background')); else scene.removeAttribute('data-asset-background');
-          scene.toggleAttribute('data-background-drift', source.hasAttribute('data-background-drift'));   // (it moves slowly there too, or not)
-          if (!scene.getAttribute('style')) scene.removeAttribute('style');
-        }),
+        'history-go': () => this.undoSteps(Number(button.dataset.steps) || 0),
+        'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => ['data-transition', 'data-transition-speed'].forEach(name => copyAttribute(editor.selected, scene, name))); },
+        'advance-all': () => { this.closeHistory(); this.useOnEverySlide(scene => copyAttribute(editor.selected, scene, 'data-advance')); },   // moves on by itself after the same seconds on every slide (a corner screen)
+        'background-all': () => this.useOnEverySlide(scene => copySlideBackground(editor.selected, scene)),
         'overview-open': () => { const scene = this.sceneNamed(button.dataset.name); this.flyOverviewPicture(button, false); editor.closeDialog(); if (scene) editor.select(scene); },
         'view-snap': () => { this.setView({ snapping: !this.snapping }); showToast(ui(this.snapping ? 'editor.snapOn' : 'editor.snapOff')); },
         'line-up-left': () => this.lineUp('left'), 'line-up-centre': () => this.lineUp('centre'), 'line-up-right': () => this.lineUp('right'),
@@ -68825,6 +68810,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
       return false;
+    },
+    /** "+ Save as style": the Element tab with a name field for the new style in its Style section. */
+    startNamingStyle() {
+      this.closeHistory();
+      this.namingStyle = true;
+      editor.panelTab = 'element';
+      editor.renderPanel();
+      editorCommands.openDock('right');
+      const field = editor.element.querySelector('.editor-panel-body [data-tool-field="newTextStyle"]');
+      editor.unfoldAround(field);   // (Style folded: it opens, so the name field can be typed in)
+      if (field) field.focus();
+    },
+    /** Undoes the last `steps` changes at once (the History list); more than one: a message names them all. */
+    undoSteps(steps) {
+      const names = editor.history.slice(-steps).reverse().map(step => step.label || ui('editor.historyChange'));
+      this.closeHistory();
+      for (let i = 0; i < steps; i++) editor.undo();
+      if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');
     },
     /** Ctrl+Alt+C / Ctrl+Alt+V and Space (pan); only while no text or field has the keyboard. True when used. */
     onKey(event) {
@@ -70010,7 +70013,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.textContent = option ? option.text : '';
       const font = PICKS[button.dataset.pick].font;
       cancelAnimationFrame(button.fontFrame || 0);
-      if (font && !select.value && !select.dataset.deckField && editorCanvas.selected) {   // (the element's own font is read in the next frame, when the panel's styles are worked out anyway: not once more per selection, round 156)
+      if (font && !select.value && !select.dataset.deckField && editorCanvas.selected) {   // (the element's own font is read in the next frame, when the panel's styles are worked out anyway: not once more per selection)
         button.fontFrame = requestAnimationFrame(() => { if (button.isConnected && !select.value) button.style.fontFamily = fontStack(select, ''); });
       } else button.style.fontFamily = font ? fontStack(select, select.value) : '';
       button.setAttribute('aria-label', select.parentElement.firstElementChild.textContent + ': ' + button.textContent);
@@ -70898,7 +70901,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" aria-hidden="true"><path d="M0 ' + (1.2 / 1.6 * size).toFixed(1) + 'H' + size + 'M0 ' + (.2 / 1.6 * size).toFixed(1) + 'H' + size + '" class="ease-grid"/><polyline points="' + points.join(' ') + '"/></svg>';
   }
 
-  /** The quick animations: [group interface text, [preset name, interface text] …]. Presets: section 18. */
   /** A drawn line with fewer points: the points further than `tolerance` from the line between their neighbours stay (Douglas-Peucker). */
   function simplifyLine(points, tolerance) {
     if (points.length < 3) return points.slice();
@@ -70953,6 +70955,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const round = number => Math.round(number * 1000) / 1000;
     return 'cubic-bezier(' + [1 - x2, 1 - y2, 1 - x1, 1 - y1].map(round).join(', ') + ')';
   }
+  /** The quick animations: [group interface text, [preset name, interface text] …]. Presets: section 18. */
   const QUICK_ANIMATIONS = [
     ['editor.quickIn', [['fade-in', 'editor.quickFade'], ['rise', 'editor.quickRise'], ['pop-in', 'editor.quickPop'], ['zoom-in', 'editor.quickZoom'], ['slide-from-left', 'editor.quickFromLeft'], ['slide-from-right', 'editor.quickFromRight'], ['blur-in', 'editor.quickBlur'], ['bounce-in', 'editor.quickBounce'], ['drop-in', 'editor.quickDropIn'], ['roll-in', 'editor.quickRollIn'], ['stretch-in', 'editor.quickStretchIn'], ['land-in', 'editor.quickLandIn'], ['grow-right', 'editor.quickGrow'], ['unfold', 'editor.quickUnfold'], ['swing-in', 'editor.quickSwingIn']]],
     ['editor.quickEmphasis', [['pulse', 'editor.quickPulse'], ['float', 'editor.quickFloat'], ['shake', 'editor.quickShake'], ['wobble', 'editor.quickWobble'], ['jelly', 'editor.quickJelly'], ['swing', 'editor.quickSwing'], ['flash', 'editor.quickFlash'], ['heartbeat', 'editor.quickHeartbeat'], ['tada', 'editor.quickTada'], ['glow', 'editor.quickGlow'], ['nod', 'editor.quickNod'], ['spin', 'editor.quickSpin'], ['spin-forever', 'editor.quickSpinForever'], ['bounce', 'editor.quickBounceClick'], ['orbit', 'editor.quickOrbit'], ['rock', 'editor.quickRock'], ['blink', 'editor.quickBlink']]],
@@ -72242,33 +72245,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', 'Ctrl+M', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
     ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
-    ['ai-notes', 'cmd.aiNotes', '', () => aiDeck.openNotes(), '', 'cmd.aiHint'], ['ai-translate', 'cmd.aiTranslate', '', () => aiDeck.openTranslate(), '', 'cmd.aiHint'],   // the browser's own AI (round 53B)
+    ['ai-notes', 'cmd.aiNotes', '', () => aiDeck.openNotes(), '', 'cmd.aiHint'], ['ai-translate', 'cmd.aiTranslate', '', () => aiDeck.openTranslate(), '', 'cmd.aiHint'],   // the browser's own AI
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }, '', 'cmd.exportNoPresenterHint'], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }, '', 'cmd.exportSlidesOnlyHint'], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }, '', 'cmd.exportCleanHint'], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
-    ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues (round 34B)
-    ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // File: the operator window for the production cues (round 34B)
-    ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // File: the broadcast overlay (round 34B)
-    ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // File › Share and export… (round 52A): one window of cards for the commands below
-    ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
-    ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
-    ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
-    ['connect', 'cmd.connect', '', () => openConnect()],   // File › Windows › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
-    ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],   // All slides › Translations… (round 25A)
-    ['language-add', 'cmd.languageAdd', '', () => editorLanguages.openWindow(true)],   // Add a language… (round 25A)
-    ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
-    ['save-one-language', 'cmd.saveOneLanguage', '', () => editorLanguages.openSaveOne(), '', 'cmd.saveOneLanguageHint'],   // File › Save one language… (round 25A)
-    ['narration', 'cmd.narration', '', () => editorNarration.open()],   // Slide › Narration… (round 24B)
-    ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab(), '', 'cmd.newTabHint'],   // File › Play narrated (round 24B)
-    ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy(), '', 'cmd.narratedCopyHint'],   // File › Save a narrated copy… (round 24B)
-    ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],   // Element tab › Edit captions… (round 23A)
-    ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],   // File › Save a copy for review… (round 23B)
-    ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],   // File › Import review comments… (round 23B)
+    ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues
+    ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // the operator window for the production cues
+    ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // the broadcast overlay
+    ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // one window of cards for the commands below
+    ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],
+    ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker
+    ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // the Tech check
+    ['connect', 'cmd.connect', '', () => openConnect()],   // › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
+    ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],
+    ['language-add', 'cmd.languageAdd', '', () => editorLanguages.openWindow(true)],   // Add a language…
+    ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language
+    ['save-one-language', 'cmd.saveOneLanguage', '', () => editorLanguages.openSaveOne(), '', 'cmd.saveOneLanguageHint'],
+    ['narration', 'cmd.narration', '', () => editorNarration.open()],
+    ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab(), '', 'cmd.newTabHint'],
+    ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy(), '', 'cmd.narratedCopyHint'],
+    ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],
+    ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],
+    ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
-    ['whats-new', 'cmd.whatsNew', '', () => editorHelp.whatsNew(true)],   // Help › What's new (section 20e)
+    ['whats-new', 'cmd.whatsNew', '', () => editorHelp.whatsNew(true)],   // (section 20e)
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
     ['change-layout', 'cmd.changeLayout', '', { action: 'change-layout' }],
@@ -72286,21 +72289,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-backup', 'cmd.slideBackup', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'backup', nth: 0, press: true })],   // (ticks it, or unticks: its message says which)
     ['slide-background', 'cmd.slideBackground', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'background-image', nth: 0 })],
     ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'bar-transition', nth: 0, press: true })],
-    ['talk-versions', 'cmd.talkVersions', '', () => editorRoutes.open()],   // All slides › Talk versions… (section 17 editorRoutes)
+    ['talk-versions', 'cmd.talkVersions', '', () => editorRoutes.open()],   // (section 17 editorRoutes)
     ['slide-in-versions', 'cmd.slideInVersions', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'talk-versions', nth: 0 })],
-    ['data-tables', 'cmd.dataTables', '', () => editorTables.open()],   // All slides › Data tables… (js 19c, round 19B)
-    ['make-reusable', 'cmd.makeReusable', '', () => editorBlocks.make(), 'element'],   // Arrange › Make reusable
-    ['insert-reusable', 'cmd.insertReusable', '', () => editorBlocks.open()],   // Insert › Reusable block…
-    ['reusable-blocks', 'cmd.reusableBlocks', '', () => editorBlocks.open()],   // All slides › Reusable blocks…
-    ['update-reusable', 'cmd.updateReusable', '', () => editorBlocks.updateAll(), 'element'],   // Arrange › Update all uses of this block
-    ['detach-reusable', 'cmd.detachReusable', '', () => editorBlocks.detach(), 'element'],   // Arrange › Detach from reusable block
+    ['data-tables', 'cmd.dataTables', '', () => editorTables.open()],   // (js 19c)
+    ['make-reusable', 'cmd.makeReusable', '', () => editorBlocks.make(), 'element'],
+    ['insert-reusable', 'cmd.insertReusable', '', () => editorBlocks.open()],
+    ['reusable-blocks', 'cmd.reusableBlocks', '', () => editorBlocks.open()],
+    ['update-reusable', 'cmd.updateReusable', '', () => editorBlocks.updateAll(), 'element'],
+    ['detach-reusable', 'cmd.detachReusable', '', () => editorBlocks.detach(), 'element'],
     ['view-form', 'cmd.viewForm', '', () => editorForm.toggle()],   // the form view (section 20g)
     ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
     ['crop-image', 'cmd.crop', '', { action: 'crop-image' }, 'image'],
     ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorFind.open()], ['export-pdf', 'cmd.exportPdf', 'Ctrl+P', { action: 'export-pdf' }],
     ['settings', 'cmd.settings', '', { action: 'settings' }], ['shortcuts', 'cmd.shortcuts', '?', { action: 'shortcuts' }], ['close', 'cmd.close', 'Esc', { action: 'close' }],
-    // (v190, from a check against PowerPoint and Google Slides: where a basic user looks for these there)
+    // (from a check against PowerPoint and Google Slides: where a basic user looks for these there)
     ['align-left', 'cmd.alignLeft', 'Ctrl+Shift+L', () => editorCommands.applySetting('element', 'data-tool-field', 'textAlign', 'left'), 'text'],
     ['align-centre', 'cmd.alignCentre', 'Ctrl+Shift+E', () => editorCommands.applySetting('element', 'data-tool-field', 'textAlign', 'center'), 'text'],
     ['align-right', 'cmd.alignRight', 'Ctrl+Shift+R', () => editorCommands.applySetting('element', 'data-tool-field', 'textAlign', 'right'), 'text'],
@@ -72311,13 +72314,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
     ['open-shared-copy', 'cmd.openSharedCopy', '', () => editor.openSharedCopy()],
-    ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],   // Element tab › Captions… (round 19A)
-    ['link-map', 'cmd.linkMap', '', () => linkMap.open()],   // Slide › Links between slides… (round 19A)
+    ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],
+    ['link-map', 'cmd.linkMap', '', () => linkMap.open()],
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
-    ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],   // File › Export as video… (round 53A)
-    ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],   // File › Save slides as pictures… (round 17B)   // File › Print a cue sheet… (round 17B)
-    ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],   // File › Save a reading version… (round 12A)
-    ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],   // File › Pictures and media… (round 12A)
+    ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],
+    ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],
+    ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],
+    ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],
     ['reset-layout', 'cmd.resetLayout', '', () => editorCanvas.resetLayout()],
     ['pen-help', 'cmd.penHelp', '', () => showToast(ui('editor.penHelp'))],
     ['check-spelling', 'cmd.checkSpelling', 'F7', () => editorCommands.startSpelling()],
@@ -72639,7 +72642,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Names for the editor's fields (round 29B): a field a panel or window draws without a label gets one ----
+  /* ---- Names for the editor's fields: a field a panel or window draws without a label gets one ----
      The panels and windows are built as HTML text, so one observer names what they draw: from its placeholder or title, the
      first choice of a list ("Add a snippet…"), the summary of its section, the text just before it, else the heading above. */
   const editorA11y = {
@@ -72647,7 +72650,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Once per editor: names the fields now and again whenever something is drawn. */
     watch(root) {
       this.nameFields(root);
-      // (typing and the selection outline redraw the canvas, the bar and the status line on every key: they hold no fields to name, so they do not start a pass; the slide list does: its new pictures are taken out of the Tab order; round 30A)
+      // (typing and the selection outline redraw the canvas, the bar and the status line on every key: they hold no fields to name, so they do not start a pass; the slide list does: its new pictures are taken out of the Tab order)
       const quiet = node => { const place = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement; return !!place && !!place.closest('.editor-stage, .editor-quickbar, .status-slide, .status-selection'); };
       new MutationObserver(records => { if (records.every(record => quiet(record.target))) return; cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.nameFields(root)); }).observe(root, { childList: true, subtree: true });
     },
@@ -72694,7 +72697,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- The quick label (round 47A): one styled tooltip for the top bar's buttons, the panel's tabs, the status bar's buttons and the selection bar's ----
+  /* ---- The quick label: one styled tooltip for the top bar's buttons, the panel's tabs, the status bar's buttons and the selection bar's ----
      The pointer (after a moment) or the keyboard on one shows its title text under it (above it at the screen's bottom); the browser's own
      slow tooltip is not wanted beside it, so the title moves to data-tip. A screen reader gets the text as the button's description. */
   const editorTip = {
@@ -72775,7 +72778,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp() {
       const element = editor.element;
       editorTip.watch(element);   // (the quick label of the bars' buttons and the tabs, 20c-editor-commands.js)
-      editorA11y.watch(element);   // (names for the fields the panels and windows draw, round 29B)
+      editorA11y.watch(element);   // (names for the fields the panels and windows draw)
       editorHelp.setUp(element);   // (the pop-ups of the ⓘ in the panel, section 20e)
       this.setUpDropping(element.querySelector('.editor-canvas'));
       // ⚠ Content runs off the slide: a click selects the block that does it
@@ -73072,7 +73075,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runFromMenu(item) {
       if (item.getAttribute('aria-disabled') === 'true') { showToast(item.title); return; }
       const id = item.dataset.command;
-      focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button, round 29B)
+      focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button)
       this.closeMenu();
       this.runCommand(id);
       setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
@@ -73270,7 +73273,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the slide list and the panel pinned beside the slide or folded to their tabs (also when the window is too narrow or on a tablet). */
     applyLayout() {
       const element = editor.element;
-      // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice; v215)
+      // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
       element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
@@ -73329,7 +73332,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
       if (!element) return;
-      if (!typing && !this.overflowFrame) this.overflowFrame = requestAnimationFrame(() => { this.overflowFrame = 0; runSafely('overflow', () => this.checkOverflow()); });   // (looked at in the next frame, when the page is laid out anyway: a selection lays it out once less, round 156)
+      if (!typing && !this.overflowFrame) this.overflowFrame = requestAnimationFrame(() => { this.overflowFrame = 0; runSafely('overflow', () => this.checkOverflow()); });   // (looked at in the next frame, when the page is laid out anyway: a selection lays it out once less)
       const scenes = editor.modelScenes();
       const index = scenes.indexOf(editor.selected);
       const slide = element.querySelector('.status-slide');
@@ -73379,7 +73382,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** What the selection allows: why a command cannot run now, or '' when it can. */
     /** True for a command this copy cannot do at all: no menu row, no entry in "find an action" (the cue sheet needs the presenter view). */
-    isLeftOut(id) { return ((id === 'print-cues' || id === 'connect') && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do: round 60A)
+    isLeftOut(id) { return ((id === 'print-cues' || id === 'connect') && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do)
     blockedReason(needs) {
       const element = editorCanvas.selected;
       if (!needs) return '';
@@ -73392,7 +73395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (needs === 'text' && !(element.isContentEditable || element.querySelector('[contenteditable="true"]'))) return ui('cmd.needsText');
       if (needs === 'list' && !element.closest('.big-list')) return ui('cmd.needsList');
       if (needs === 'media' && !editorCaptions.mediaOf(element)) return ui('cmd.needsMedia');
-      if (needs === 'captioned' && !(editorCaptions.mediaOf(element) && editorCaptions.mediaOf(element).querySelector(':scope > track[data-asset]'))) return ui('cmd.needsCaptions');   // (round 23A)
+      if (needs === 'captioned' && !(editorCaptions.mediaOf(element) && editorCaptions.mediaOf(element).querySelector(':scope > track[data-asset]'))) return ui('cmd.needsCaptions');   //
       if (needs === 'image' && !element.matches('img, .image-frame') && !element.querySelector(':scope > img')) return ui('cmd.needsImage');
       return '';
     },
@@ -73687,6 +73690,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const lying = !editorFilmstrip.active() && editorTouch.on && window.innerHeight < 500, docked = editorFilmstrip.active() || lying;
       const slot = editor.element.querySelector(lying ? '.editor-statusbar' : '.editor-bottom-bar');
       if (slot && bar.parentElement !== (docked ? slot : editor.element)) (docked ? slot : editor.element).appendChild(bar);
+      const html = this.quickbarHtml(element, members);
+      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+      const glides = !bar.hidden && this.barFor !== element;   // (shown already, now for another element: it glides there)
+      bar.hidden = false;
+      if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
+      const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
+      bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
+      const { left, top } = this.quickbarSpot(bar, element, members, outline, area);
+      bar.classList.toggle('is-gliding', glides);
+      this.barFor = element;
+      bar.style.left = left + 'px';
+      bar.style.top = top + 'px';
+      this.fadeBar();
+      editorTouch.updateCues(bar);   // (it scrolls sideways on a phone: an arrow where more is hidden)
+    },
+    /** The buttons of the selection bar for `element`, or for the several `members` selected together (null for one). */
+    quickbarHtml(element, members) {
       const textOf = item => item.isContentEditable || !!item.querySelector('[contenteditable="true"]');
       const isText = textOf(element);
       const isImage = element.matches('img, .image-frame') || !!element.querySelector(':scope > img');
@@ -73695,7 +73715,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a button: a small picture when it has one (its name is the tooltip and the screen reader's label), else its short text
       const button = (action, label, title, icon) => '<button data-action="' + action + '"' + (icon ? ' class="is-icon" aria-label="' + escapeHtml(ui(title || label)) + '"' : '') + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + (icon ? uiIcon(icon) : escapeHtml(ui(label))) + '</button>';
       const gap = '<span class="quickbar-gap"></span>';
-      const html = members ? '<span class="quickbar-count">' + escapeHtml(ui('cmd.barCount', { count: members.length })) + '</span>' +
+      return members ? '<span class="quickbar-count">' + escapeHtml(ui('cmd.barCount', { count: members.length })) + '</span>' +
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
           button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
@@ -73705,19 +73725,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
         button('bar-animate', 'cmd.barAnimate', 'cmd.animate', 'animations') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('delete', 'cmd.barDelete', 'cmd.delete', 'trash') +
         '<button data-action="bar-more" class="is-icon" title="' + escapeHtml(ui('cmd.more')) + '" aria-label="' + escapeHtml(ui('cmd.more')) + '">' + uiIcon('more') + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
-      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
-      const glides = !bar.hidden && this.barFor !== element;   // (shown already, now for another element: it glides there)
-      bar.hidden = false;
-      if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
-      const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
-      bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
+    },
+    /** Where the bar goes (screen pixels): centred on the selection, above it (clear of the turn handle) or below it (clear of the move grip),
+        the first that fits in the canvas `area` and covers no other element; neither: at the top of the canvas. */
+    quickbarSpot(bar, element, members, outline, area) {
       const box = members ? members.map(item => item.getBoundingClientRect()).reduce((all, one) => {   // all of them together
         const left = Math.min(all.left, one.left), top = Math.min(all.top, one.top), right = Math.max(all.right, one.right), bottom = Math.max(all.bottom, one.bottom);
         return { left, top, right, bottom, width: right - left, height: bottom - top };
       }) : outline.getBoundingClientRect();
       const ours = members || [element];   // what the bar may lie next to, not on
-      // above it (clear of the turn handle) or below it (clear of the move grip): the first that fits in the canvas and
-      // covers no other element; neither: at the top of the canvas
       const free = editorCanvas.isFree(element), handle = CONFIG.editor.handlePx;
       const grip = free || !!members;   // a free element's move grip sits below it (a layout block's: left of it)
       const width = bar.offsetWidth, height = bar.offsetHeight;
@@ -73726,16 +73742,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           editorCanvas.scene.contains(node) && node !== editorCanvas.scene && !node.matches('.content') && !ours.some(item => node.contains(item) || item.contains(node))));
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
       const candidates = [box.top - height - (free ? handle * 3.6 : 10), box.bottom + (grip ? handle * 3 : 10)].filter(fits);
-      // (never over another element: it would take the clicks meant for that one, e.g. a right-click; tried in v186)
-      bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried: round 30A)
+      // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
+      bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried)
       const top = candidates.find(candidate => !coversOthers(candidate)) ?? area.top + 4;
       bar.style.visibility = '';
-      bar.classList.toggle('is-gliding', glides);
-      this.barFor = element;
-      bar.style.left = left + 'px';
-      bar.style.top = top + 'px';
-      this.fadeBar();
-      editorTouch.updateCues(bar);   // (it scrolls sideways on a phone: an arrow where more is hidden)
+      return { left, top };
     },
     /** The farther the pointer from the bar, the fainter it is; far away it lets clicks through (it never stays in the way). */
     fadeBar() {
@@ -73751,8 +73762,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The bar's own buttons (Animate, ⋯, text size) and the docks' 📌. True when handled. */
     runAction(action, button) {
       if (editorTouch.runAction(action, button)) return true;   // the compact top bar, ✎ Edit text (20f)
-      if (action === 'media-inventory') { mediaInventory.open(); return true; }   // All slides › Pictures and media… (round 12A)
-      if (action === 'link-map') { linkMap.open(); return true; }   // All slides › Links between slides… (round 19A)
+      if (action === 'media-inventory') { mediaInventory.open(); return true; }
+      if (action === 'link-map') { linkMap.open(); return true; }
       if (action === 'pin-left' || action === 'pin-right') { this.pin(action.slice(4)); return true; }   // 📌 on a dock
       if (action === 'toggle-tips') { this.showTips(!this.tipsShown()); showToast(ui(this.tipsShown() ? 'editor.tipsOn' : 'editor.tipsOff')); return true; }
       if (action === 'text-italic') { editorCanvas.formatSelection('i'); this.hideTextBar(); return true; }
@@ -73765,22 +73776,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (action === 'text-colour') { editorCanvas.formatSelection('colour', button.getAttribute('data-colour')); return true; }
       if (action === 'view-timeline') { editorTimeline.toggle(); return true; }
       if (action === 'bar-smaller' || action === 'bar-bigger') { editorLayers.stepTextSize(action === 'bar-bigger' ? 1 : -1); return true; }
-      if (action === 'bar-align') {   // line them up, spread them (several selected); one: on the slide
-        const item = (run, label) => '<button data-action="bar-run" data-run="' + run + '">' + escapeHtml(ui(label)) + '</button>';
-        const several = editorTools.group.length > 1;
-        editorLayers.openList(button, 'editor-align-menu', (several ? '' : '<p class="editor-note">' + escapeHtml(ui('editor.alignOnSlide')) + '</p>') + item('align-left', 'editor.alignLefts') + item('align-centre', 'editor.alignCentres') + item('align-right', 'editor.alignRights') + '<hr>' +
-          item('align-top', 'editor.alignTops') + item('align-middle', 'editor.alignMiddles') + item('align-bottom', 'editor.alignBottoms') +
-          (several ? '<hr>' + item('spread-across', 'editor.spreadAcross') + item('spread-down', 'editor.spreadDown') + '<hr>' + item('same-width', 'editor.matchWidth') + item('same-height', 'editor.matchHeight') + '<hr>' + item('arrange-grid', 'editor.arrangeGrid') + (editorTools.group.length === 2 ? item('swap-places', 'editor.swapPlaces') : '') : ''));
-        return true;
-      }
-      if (action === 'bar-appear') {   // how they appear together
-        const item = (run, label) => '<button data-action="bar-run" data-run="' + run + '">' + escapeHtml(ui(label)) + '</button>';
-        editorLayers.openList(button, 'editor-align-menu', '<p class="editor-note">' + escapeHtml(ui('editor.groupAppearNote')) + '</p>' +
-          item('group-appear-sequence', 'editor.groupAppearSequence') + item('group-appear-clicks', 'editor.groupAppearClicks') + item('group-appear-together', 'editor.groupAppearTogether') + '<hr>' +
-          '<p class="editor-note">' + escapeHtml(ui('editor.staggerList', { ms: editorTools.staggerStep ?? CONFIG.editor.staggerMs })) + '</p>' +
-          item('stagger-forward', 'editor.staggerForward') + item('stagger-reverse', 'editor.staggerReverse') + item('stagger-middle', 'editor.staggerMiddle') + item('stagger-random', 'editor.staggerRandom'));
-        return true;
-      }
+      if (action === 'bar-align') { editorLayers.openList(button, 'editor-align-menu', this.alignListHtml(editorTools.group.length)); return true; }
+      if (action === 'bar-appear') { editorLayers.openList(button, 'editor-align-menu', this.appearListHtml(editorTools.staggerStep ?? CONFIG.editor.staggerMs)); return true; }
       if (action === 'bar-run') {   // an item of those lists: the panel's own button does it
         editorLayers.closeHistory();
         editor.runAction(button.dataset.run, button);
@@ -73823,6 +73820,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return true;
       }
       return false;
+    },
+    /** One row of the bar's Align and Appear lists: it runs the panel's own button `run`. */
+    barRunItem(run, label) {
+      return '<button data-action="bar-run" data-run="' + run + '">' + escapeHtml(ui(label)) + '</button>';
+    },
+    /** The bar's Align list for `count` selected elements: line them up, and with several also spread, match sizes, a grid (two: swap). One: on the slide. */
+    alignListHtml(count) {
+      const item = (run, label) => this.barRunItem(run, label), several = count > 1;
+      return (several ? '' : '<p class="editor-note">' + escapeHtml(ui('editor.alignOnSlide')) + '</p>') + item('align-left', 'editor.alignLefts') + item('align-centre', 'editor.alignCentres') + item('align-right', 'editor.alignRights') + '<hr>' +
+        item('align-top', 'editor.alignTops') + item('align-middle', 'editor.alignMiddles') + item('align-bottom', 'editor.alignBottoms') +
+        (several ? '<hr>' + item('spread-across', 'editor.spreadAcross') + item('spread-down', 'editor.spreadDown') + '<hr>' + item('same-width', 'editor.matchWidth') + item('same-height', 'editor.matchHeight') + '<hr>' + item('arrange-grid', 'editor.arrangeGrid') + (count === 2 ? item('swap-places', 'editor.swapPlaces') : '') : '');
+    },
+    /** The bar's Appear list for several selected elements: how they appear together, and the order of a stagger of `ms` each. */
+    appearListHtml(ms) {
+      const item = (run, label) => this.barRunItem(run, label);
+      return '<p class="editor-note">' + escapeHtml(ui('editor.groupAppearNote')) + '</p>' +
+        item('group-appear-sequence', 'editor.groupAppearSequence') + item('group-appear-clicks', 'editor.groupAppearClicks') + item('group-appear-together', 'editor.groupAppearTogether') + '<hr>' +
+        '<p class="editor-note">' + escapeHtml(ui('editor.staggerList', { ms })) + '</p>' +
+        item('stagger-forward', 'editor.staggerForward') + item('stagger-reverse', 'editor.staggerReverse') + item('stagger-middle', 'editor.staggerMiddle') + item('stagger-random', 'editor.staggerRandom');
     },
 
     /* ======== NUMBER LABELS ======== */
@@ -73984,7 +74000,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hint.hidden = false;
     },
   };
-  /* ---- On-device AI in the menus and in Find an action (round 60A) ----
+  /* ---- On-device AI in the menus and in Find an action ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
      aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
      and once the browser has answered, when none of its APIs can run on this device):
@@ -75962,7 +75978,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.endCoach();
     },
   };
-  /* ---- File › Share and export… (round 52A) ----
+  /* ---- File › Share and export… ----
      One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and
      what stays private, and one Save. A card has variants (the choice row); each variant names the command that does the work (an id of
      COMMANDS, or a function for a choice that goes in as an option) and the serialize options of the copy it makes. The lists of what is
@@ -76083,7 +76099,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCommands.runCommand('reading-version');
     },
   };
-  /* ---- Export as video (round 53A) ----
+  /* ---- Export as video ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
      and the pace, then opens a preview copy of the work at #?video=1080&format=mp4&pace=0. That tab (videoRecorder) asks for a Start
      click, shares ITSELF (getDisplayMedia with preferCurrentTab), cuts the picture to the stage (Region Capture: cropTo, else Element
@@ -76526,14 +76542,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      bottom) that a swipe, × or a tap beside them closes; the timeline hidden. The keyboard: the editor shrinks to the
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
-  /* ---- Tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
+  /* ---- Tablet: the room under the slide holds the row of slides and, above it, the selection's bar ----
      can-bottom: the screen is a tablet (a finger, compact, 600 px or more wide, held upright or lying down with 700 px of height); has-bottom:
      and the person has not switched it off (the Strip button in the status bar; remembered in this browser). The row shows a
      small picture of every slide, the open one marked; a tap opens it. The selection bar (the same one that floats over the slide
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
   const editorFilmstrip = {
     key: 'presentation-editor.strip',
-    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide: round 26B)
+    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide)
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
     wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
@@ -76567,7 +76583,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture (round 26B)
+        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
         const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
         let line = this.kept.get(name);
         live.add(name);
@@ -76798,7 +76814,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
       const sheetOpen = (this.sheet && open('right')) || !!insertMenu;
-      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured, round 156)
+      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured)
       if (!open('right')) properties.classList.remove('is-tall');
       if (this.compact) {
         const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)

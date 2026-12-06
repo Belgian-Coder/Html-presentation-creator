@@ -1,7 +1,7 @@
 //@ Section 20e: videoExport, File › Export as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file.
 //@ uses: editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages)
 //@ where: editor-only
-  /* ---- Export as video (round 53A) ----
+  /* ---- Export as video ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
      and the pace, then opens a preview copy of the work at #?video=1080&format=mp4&pace=0. That tab (videoRecorder) asks for a Start
      click, shares ITSELF (getDisplayMedia with preferCurrentTab), cuts the picture to the stage (Region Capture: cropTo, else Element
