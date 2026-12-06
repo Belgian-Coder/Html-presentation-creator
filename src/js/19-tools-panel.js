@@ -1,16 +1,16 @@
 //@ Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
-//@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage (from 17-editor-core, 13-themes, 18-editor-canvas, 03-helpers, 03c-interface, 03b-icons, 04-texts, 01-config, 20-editor-extras, 02-state)
+//@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage, viewBoxSides, wholePictureOf, showViewBox (from 17-editor-core, 13-themes, 18-editor-canvas, 03-helpers, 03c-interface, 03b-icons, 04-texts, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
     /** ✂ Crop (Image section, double-click a picture, right-click, Ctrl+K "crop"): crop mode on the slide itself. The whole
         picture shows over the slide with a frame on the part that stays (the rest dimmed, a rule-of-thirds grid while
         dragging). Drag the picture to move it under the frame, a corner (Free: an edge too) to size the frame; the arrow
         keys move the picture; a small floating bar has the shapes (the slide's box, free, 1:1 …), Whole picture, Cancel and
         Crop. Enter or a click outside crops, Esc cancels. A shape other than the box's makes the picture fill the box.
-        Writes object-view-box: inset(top right bottom left) in % (the same as Zoom), one undo step. */
+        Writes --view-box: inset(top right bottom left) in % (the same as Zoom; object-view-box, js 02), one undo step. */
     openCrop(image) {
       this.cancelCrop();
-      const natural = { w: image.naturalWidth, h: image.naturalHeight };
+      const own = wholePictureOf(image), natural = { w: own.w, h: own.h };   // (a cut-out shown where object-view-box is missing: the whole picture)
       if (!natural.w || !natural.h) { showToast(ui('editor.cropNotLoaded')); return; }
       const stageElement = editorCanvas.stageElement;
       const box = editorCanvas.boxInStage(image);
@@ -22,10 +22,9 @@
       pic.h = pic.w * natural.h / natural.w;
       pic.x = box.left + (box.width - pic.w) / 2;
       pic.y = box.top + (box.height - pic.h) / 2;
-      const written = (image.style.getPropertyValue('object-view-box') || '').trim().match(/^inset\(([^)]*)\)$/);   // a crop or zoom already there: that part
-      const sides = written ? written[1].trim().split(/\s+/).map(parseFloat) : [];
-      if (sides.length && sides.every(Number.isFinite)) {
-        const [top, right = top, bottom = top, left = right] = sides, kept = { w: 100 - left - right, h: 100 - top - bottom };
+      const sides = viewBoxSides(image);   // a crop or zoom already there: that part
+      if (sides) {
+        const [top, right, bottom, left] = sides, kept = { w: 100 - left - right, h: 100 - top - bottom };
         if (kept.w > 1 && kept.h > 1) {
           const ratio = kept.w * natural.w / (kept.h * natural.h);
           frame.w = Math.min(box.width, box.height * ratio); frame.h = frame.w / ratio;
@@ -42,7 +41,7 @@
       layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
         ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div>';
       const picElement = layer.querySelector('.crop-pic'), frameElement = layer.querySelector('.crop-frame');
-      picElement.src = image.currentSrc || image.src;
+      picElement.src = own.whole;
       const bar = document.createElement('div');
       bar.className = 'editor-cropbar';
       bar.innerHTML = '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + SHAPES.map(([name, , label], index) =>
@@ -88,14 +87,16 @@
         end();
         editorCanvas.change(() => {
           // (data-crop: a crop, never read as a Zoom, so a later Focus leaves it where it is)
-          if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('object-view-box'); image.removeAttribute('data-crop'); }
+          image.style.removeProperty('object-view-box');   // (an older file's)
+          if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('--view-box'); image.removeAttribute('data-crop'); }
           else {
-            image.style.setProperty('object-view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
+            image.style.setProperty('--view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
             // a shape other than the box's: the part fills the box (it is never stretched)
             if (Math.abs(rect.w / rect.h * (natural.w / natural.h) / boxShape - 1) > .02 && ['', 'fill'].includes(image.style.objectFit)) image.style.objectFit = 'cover';
           }
           if (!image.getAttribute('style')) image.removeAttribute('style');
         });
+        showViewBox(image);
       };
       const outside = event => { if (layer.contains(event.target) || bar.contains(event.target)) return; event.preventDefault(); event.stopPropagation(); finish(false); };   // a press anywhere else crops
       const onKey = event => {

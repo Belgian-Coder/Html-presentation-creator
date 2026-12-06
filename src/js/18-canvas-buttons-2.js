@@ -252,6 +252,7 @@
           runSafely('block size', () => this.fitNewPicture(block));
         }
       }, { rerender: true });
+      this.placeholderStep = kind === 'image' ? editor.history[editor.history.length - 1] : null;   // (the chosen file joins this step: applyReplacement)
       if (this.selected && editor.panelTab !== 'element') { editor.panelTab = 'element'; editor.renderPanel(); }   // the new element's settings
       // a new shape (in the middle of the slide) over the slide's texts: say how to get it out of the way
       if (kind !== 'image' && (hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));

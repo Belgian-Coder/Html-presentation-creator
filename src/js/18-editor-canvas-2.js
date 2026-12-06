@@ -53,6 +53,12 @@
       const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       return /^(?:(?:image|images|img|dsc|dscn|pxl|photo|picture|scan|untitled|unnamed|download)[\s\d()]*|(?:img \d+ wa\d+|whatsapp image|image from \w+|untitled design|screen ?shot|schermafbeelding|bildschirmfoto|capture d.?écran|captura de pantalla)\b.*|[\s\d()]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
+    /** True when the picture's alt is empty or was made from the name of its file (the asset is named slide-file). */
+    altIsFileName(image) {
+      const alt = (image.getAttribute('alt') || '').trim(), base = (image.getAttribute('data-asset') || '').replace(/^img\//, '').replace(/\.[^.]+$/, '');
+      const made = fileSlug((editor.selected ? editor.selected.getAttribute('data-name') : '') + '-' + alt);
+      return !alt || base === made || new RegExp('^' + made + '-\\d+$').test(base);
+    },
     /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
         fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a
         picture placed freely, a third wide, lifted onto the slide (it can be dragged where it should go). */
@@ -196,7 +202,7 @@
     /** A change made on the canvas: undo step, change, write back, redraw. */
     change(changeFunction, options) {
       this.finishTyping();
-      editor.record();
+      if (!(options && options.join)) editor.record();   // (join: part of the last undo step)
       this.duplicateFrom = null;
       changeFunction();
       if (this.scene && !(options && options.keepClicks)) editorTools.closeClickGaps(this.scene);   // (a click that lost its last item goes; the later ones move up)

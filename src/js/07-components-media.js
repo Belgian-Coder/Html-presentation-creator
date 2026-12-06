@@ -614,15 +614,16 @@
         .map(([i, j]) => ({ source: plan.from[i], target: plan.to[j], box: stageBoxOf(plan.from[i]) }))
         .filter(pair => pair.box.width && pair.box.height);
     },
-    /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along. */
-    play(scene, places) {
+    /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along.
+        `on`: the stage that holds both slides (the editor's transition preview has its own). */
+    play(scene, places, on = stage) {
       scene.querySelectorAll('.is-morphed').forEach(element => element.classList.remove('is-morphed'));   // from an earlier visit
       if (!places || !places.length) return;
       // (a target inside a part still waiting for its entrance, or a click item not shown yet: no glide into nothing)
       const pairs = places.filter(({ target }) => target.isConnected && !target.parentElement.closest('.reveal:not(.is-morphed)') && !target.closest('[data-reveal-step]:not(.is-revealed)'));
       if (!pairs.length) return;
       const boxes = pairs.map(({ target }) => stageBoxOf(target));   // (all reads first, then the writes)
-      stage.classList.add('is-morphing');
+      on.classList.add('is-morphing');
       const easing = 'cubic-bezier(.45,0,.2,1)';
       pairs.forEach(({ source, target, box: from }, index) => {
         const to = boxes[index];
@@ -646,7 +647,7 @@
         const done = () => {
           target.classList.remove('is-morph-target');
           source.classList.remove('is-morph-source');
-          if (!stage.querySelector('.is-morph-target')) stage.classList.remove('is-morphing');
+          if (!on.querySelector('.is-morph-target')) on.classList.remove('is-morphing');
         };
         animation.onfinish = done;
         animation.oncancel = done;

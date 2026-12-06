@@ -52,7 +52,7 @@ Example: `<div class="card reveal" style="--order:2" data-goto="backup-costs" da
 | Kind | Markup |
 |---|---|
 | Image | New file: assets entry, change `data-asset`. `alt="..."`. `style="object-fit: contain|cover|fill"`. Focus `object-position: 50% 0%` (top; `50% 100%`, `0% 50%`, `100% 50%`; absent = middle). Circle `border-radius: 50%`. |
-| Image zoom, crop | `style="object-view-box: inset(T% R% B% L%)"`; crop also sets `data-crop` |
+| Image zoom, crop | `style="--view-box: inset(T% R% B% L%)"` (CSS gives it to `object-view-box`; older files: `object-view-box` itself); crop also sets `data-crop` |
 | Image look | `style="--image-look: <filter>"`: `grayscale(1)`, `sepia(.8)`, `brightness(.55)`, `saturate(1.5) contrast(1.08)`, `blur(4px)`, duotone `url(#duotone-teal|amber|violet)`; sliders append `brightness() contrast() saturate()` |
 | Slow zoom, frame | `data-ken-burns=""` (closer), `"out"`, `"left"`, `"right"` on the `img` (only in a frame with `overflow:hidden`). Frame: `data-frame="browser|phone|polaroid"` on `.image-frame` or `.video-frame`. Polaroid caption: `data-caption="..."` plus a generated `--caption` SVG; the text alone does nothing **(unverified)**. |
 | Video, sound | `data-play-step="N"` on the `video` or `audio` (absent = with the slide; counts as a click step). `muted` = no sound. `loop` on `audio`. `data-badge-hidden` on `.sound-badge` hides the speaker icon. |

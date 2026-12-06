@@ -107,6 +107,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck { position: relative; height: 100%; height: 100dvh; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
+img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zoom (js 02: a cut-out copy where object-view-box is missing) */
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
 /* the Needs internet mark (internetBadge, js 03c): a small muted pill; an 'always' mark turns to the warning colour while offline */
 .net-badge { display: inline-flex; align-items: center; gap: .3em; margin-left: .5em; padding: .05em .55em; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 99px; font-size: .75em; font-weight: 500; line-height: 1.5; white-space: nowrap; vertical-align: .1em; opacity: .75; }
@@ -19051,9 +19052,56 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return hasOwn(table, path) ? table[path] : path;
   }
 
+  /* A picture's crop or zoom is written as --view-box: inset(T% R% B% L%), which CSS gives to object-view-box (css/base). Browsers
+     without object-view-box (Firefox; Safari before 27.3) show the picture's own cut-out copy of that part instead: a run-time src
+     (the file keeps the asset name; cleanCopy drops src), so object-fit and object-position work on it as on the view box. */
+  const VIEW_BOX_WORKS = !window.CSS || CSS.supports('object-view-box', 'inset(0%)');
+  /** Per picture shown as a cut-out: { whole, cut, w, h } (its own file, the cut-out's address, the whole picture's size). */
+  const viewBoxCuts = new WeakMap();
+  /** Cut-outs made, by file and sides: a redraw of the same picture uses the same one. */
+  const viewBoxCutCache = new Map();
+
+  /** The picture's view box as [top, right, bottom, left] in %, from its style attribute (also an older object-view-box); null for none. */
+  function viewBoxSides(image) {
+    const match = /(?:^|;)\s*(?:--view-box|object-view-box)\s*:\s*inset\(([^)]*)\)/.exec(image.getAttribute('style') || '');
+    const sides = match ? match[1].trim().split(/\s+/).map(parseFloat) : [];
+    if (!sides.length || !sides.every(Number.isFinite)) return null;
+    const [top, right = top, bottom = top, left = right] = sides;
+    return [top, right, bottom, left];
+  }
+  /** The picture's own file and size, also when it shows a cut-out now. */
+  function wholePictureOf(image) {
+    const made = viewBoxCuts.get(image);
+    return made && image.getAttribute('src') === made.cut ? made : { whole: image.getAttribute('src') || image.currentSrc, w: image.naturalWidth, h: image.naturalHeight };
+  }
+  /** Without object-view-box: the picture shows the part its view box keeps (or its whole file again when it has none). */
+  function showViewBox(image) {
+    if (VIEW_BOX_WORKS) return;
+    const { whole } = wholePictureOf(image), sides = viewBoxSides(image);
+    if (!sides) { if (image.getAttribute('src') !== whole) image.setAttribute('src', whole); viewBoxCuts.delete(image); return; }
+    const key = whole + '#' + sides.join(' '), use = made => { if (wholePictureOf(image).whole === whole) { viewBoxCuts.set(image, made); image.setAttribute('src', made.cut); } };
+    if (viewBoxCutCache.has(key)) { use(viewBoxCutCache.get(key)); return; }
+    const picture = new Image();
+    picture.onload = () => {
+      const [top, right, bottom, left] = sides, w = picture.naturalWidth, h = picture.naturalHeight;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * (100 - left - right) / 100));
+      canvas.height = Math.max(1, Math.round(h * (100 - top - bottom) / 100));
+      canvas.getContext('2d').drawImage(picture, -w * left / 100, -h * top / 100, w, h);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const made = { whole, cut: URL.createObjectURL(blob), w, h };
+        viewBoxCutCache.set(key, made);
+        use(made);
+      });
+    };
+    picture.src = whole;
+  }
+
   /** Puts the files of every data-asset element inside `container` in place. */
   function resolveAssets(container, assets) {
     container.querySelectorAll('[data-asset]').forEach(element => element.setAttribute('src', assetUrl(element.getAttribute('data-asset'), assets)));
+    if (!VIEW_BOX_WORKS) container.querySelectorAll('img[style*="view-box"]').forEach(showViewBox);
     container.querySelectorAll('[data-asset-poster]').forEach(element => element.setAttribute('poster', assetUrl(element.getAttribute('data-asset-poster'), assets)));
     // a slide background (data-asset-background on the <section>): a CSS property the slide's style uses
     const backgrounds = Array.from(container.querySelectorAll('[data-asset-background]'));
@@ -23257,15 +23305,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         .map(([i, j]) => ({ source: plan.from[i], target: plan.to[j], box: stageBoxOf(plan.from[i]) }))
         .filter(pair => pair.box.width && pair.box.height);
     },
-    /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along. */
-    play(scene, places) {
+    /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along.
+        `on`: the stage that holds both slides (the editor's transition preview has its own). */
+    play(scene, places, on = stage) {
       scene.querySelectorAll('.is-morphed').forEach(element => element.classList.remove('is-morphed'));   // from an earlier visit
       if (!places || !places.length) return;
       // (a target inside a part still waiting for its entrance, or a click item not shown yet: no glide into nothing)
       const pairs = places.filter(({ target }) => target.isConnected && !target.parentElement.closest('.reveal:not(.is-morphed)') && !target.closest('[data-reveal-step]:not(.is-revealed)'));
       if (!pairs.length) return;
       const boxes = pairs.map(({ target }) => stageBoxOf(target));   // (all reads first, then the writes)
-      stage.classList.add('is-morphing');
+      on.classList.add('is-morphing');
       const easing = 'cubic-bezier(.45,0,.2,1)';
       pairs.forEach(({ source, target, box: from }, index) => {
         const to = boxes[index];
@@ -23289,7 +23338,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const done = () => {
           target.classList.remove('is-morph-target');
           source.classList.remove('is-morph-source');
-          if (!stage.querySelector('.is-morph-target')) stage.classList.remove('is-morphing');
+          if (!on.querySelector('.is-morph-target')) on.classList.remove('is-morphing');
         };
         animation.onfinish = done;
         animation.oncancel = done;
@@ -57181,6 +57230,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       return /^(?:(?:image|images|img|dsc|dscn|pxl|photo|picture|scan|untitled|unnamed|download)[\s\d()]*|(?:img \d+ wa\d+|whatsapp image|image from \w+|untitled design|screen ?shot|schermafbeelding|bildschirmfoto|capture d.?écran|captura de pantalla)\b.*|[\s\d()]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
+    /** True when the picture's alt is empty or was made from the name of its file (the asset is named slide-file). */
+    altIsFileName(image) {
+      const alt = (image.getAttribute('alt') || '').trim(), base = (image.getAttribute('data-asset') || '').replace(/^img\//, '').replace(/\.[^.]+$/, '');
+      const made = fileSlug((editor.selected ? editor.selected.getAttribute('data-name') : '') + '-' + alt);
+      return !alt || base === made || new RegExp('^' + made + '-\\d+$').test(base);
+    },
     /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
         fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a
         picture placed freely, a third wide, lifted onto the slide (it can be dragged where it should go). */
@@ -57324,7 +57379,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A change made on the canvas: undo step, change, write back, redraw. */
     change(changeFunction, options) {
       this.finishTyping();
-      editor.record();
+      if (!(options && options.join)) editor.record();   // (join: part of the last undo step)
       this.duplicateFrom = null;
       changeFunction();
       if (this.scene && !(options && options.keepClicks)) editorTools.closeClickGaps(this.scene);   // (a click that lost its last item goes; the later ones move up)
@@ -59759,20 +59814,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const crossfade = isPicture ? this.crossfadeFrom(media) : () => {};
       const fitted = !this.contentOverflows();   // (a slide that was too full already keeps the picture's width)
       const fresh = media.getAttribute('data-asset') === 'img/placeholder.svg';   // (a newly inserted picture, not one already chosen)
+      const ownAlt = isPicture && !this.altIsFileName(media);   // (an alt the author wrote stays; one made from the old file's name follows the new file)
+      const joins = fresh && editor.history[editor.history.length - 1] === this.placeholderStep;   // (Insert › Picture: the file joins the insert's undo step)
       this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
-        if (fresh && isPicture) media.setAttribute('alt', this.altOfFile(file));
+        if (isPicture && !ownAlt) media.setAttribute('alt', this.altOfFile(file));
+        if (isPicture) {   // the old picture's crop, zoom and shape do not fit the new one
+          ['object-view-box', '--view-box', 'aspect-ratio'].forEach(property => media.style.removeProperty(property));
+          media.removeAttribute('data-crop');
+          if (!media.getAttribute('style')) media.removeAttribute('style');
+        }
         media.removeAttribute('data-asset-poster');   // the old video's still picture would not match
         media.removeAttribute('poster');
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
         const frame = isPicture && media.closest('.image-frame');
         if (frame && ((fresh && this.isFree(frame)) || (fitted && frame.parentElement.matches('.content')))) this.fitNewPicture(frame);   // (a new free one: kept on the slide, at most half its height; one the person placed stays as it is)
-      }, { rerender: true });
+      }, { rerender: true, join: joins });
       crossfade();
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
@@ -60099,6 +60161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           runSafely('block size', () => this.fitNewPicture(block));
         }
       }, { rerender: true });
+      this.placeholderStep = kind === 'image' ? editor.history[editor.history.length - 1] : null;   // (the chosen file joins this step: applyReplacement)
       if (this.selected && editor.panelTab !== 'element') { editor.panelTab = 'element'; editor.renderPanel(); }   // the new element's settings
       // a new shape (in the middle of the slide) over the slide's texts: say how to get it out of the way
       if (kind !== 'image' && (hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
@@ -64299,18 +64362,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       frame.setAttribute('data-caption', caption);
       frame.style.setProperty('--caption', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
     },
-    /** The image's zoom in % read back from its object-view-box: inset(top right bottom left); '' = none,
+    /** The image's zoom in % read back from its view box (--view-box: inset(top right bottom left), js 02); '' = none,
         'custom' = one this field did not write (other units, not the same cut both ways, another function). */
     imageZoomOf(image) {
-      const written = (image.style.getPropertyValue('object-view-box') || '').trim();
-      if (!written || written === 'none') return '';
+      const written = /(?:^|;)\s*(?:--view-box|object-view-box)\s*:\s*([^;]*)/.exec(image.getAttribute('style') || '');
+      if (!written || written[1].trim() === 'none') return '';
       if (image.hasAttribute('data-crop')) return 'custom';   // ✂ Crop made it: not a Zoom
-      const match = written.match(/^inset\(([^)]*)\)$/);
+      const match = written[1].trim().match(/^inset\(([^)]*)\)$/);
       const parts = match ? match[1].trim().split(/\s+/) : [];
       if (!parts.length || parts.length > 4 || parts.some(part => !/^[\d.]+%$|^0$/.test(part))) return 'custom';
-      // the browser writes it short, as CSS does: inset(25%) = all four sides, inset(0% 25% 50%) = top, left and right, bottom
-      const sides = parts.map(part => parseFloat(part));
-      const top = sides[0], right = sides.length > 1 ? sides[1] : top, bottom = sides.length > 2 ? sides[2] : top, left = sides.length > 3 ? sides[3] : right;
+      const [top, right, bottom, left] = viewBoxSides(image);   // (written short, as CSS does: inset(25%) = all four sides)
       if (Math.abs((top + bottom) - (right + left)) > 0.1) return 'custom';   // a crop, not a zoom
       const shown = 1 - (right + left) / 100;   // the part of the width (and height) still in view
       return shown > 0 && shown < 1 ? String(Math.round(100 / shown)) : '';
@@ -64318,12 +64379,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes the zoom: the part shown is 1/zoom of the width and height, placed by the focus (object-position). */
     setImageView(image, zoom) {
       const factor = parseFloat(zoom) / 100;
-      if (!(factor > 1)) { image.style.removeProperty('object-view-box'); return; }
+      image.style.removeProperty('object-view-box');   // (an older file's)
+      if (!(factor > 1)) { image.style.removeProperty('--view-box'); return; }
       const [x, y] = (image.style.objectPosition || '50% 50%').split(/\s+/).map(part => clamp(parseFloat(part), 0, 100) / 100);
       const cut = (1 - 1 / factor) * 100;   // % of the image left out, per direction
       const percent = value => (Math.round(value * 100) / 100) + '%';
       const across = Number.isFinite(x) ? x : 0.5, down = Number.isFinite(y) ? y : 0.5;
-      image.style.setProperty('object-view-box', 'inset(' + [cut * down, cut * (1 - across), cut * (1 - down), cut * across].map(percent).join(' ') + ')');
+      image.style.setProperty('--view-box', 'inset(' + [cut * down, cut * (1 - across), cut * (1 - down), cut * across].map(percent).join(' ') + ')');
     },
 
     /* ---- Slide tab: background and save as template ---- */
@@ -65336,10 +65398,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         dragging). Drag the picture to move it under the frame, a corner (Free: an edge too) to size the frame; the arrow
         keys move the picture; a small floating bar has the shapes (the slide's box, free, 1:1 …), Whole picture, Cancel and
         Crop. Enter or a click outside crops, Esc cancels. A shape other than the box's makes the picture fill the box.
-        Writes object-view-box: inset(top right bottom left) in % (the same as Zoom), one undo step. */
+        Writes --view-box: inset(top right bottom left) in % (the same as Zoom; object-view-box, js 02), one undo step. */
     openCrop(image) {
       this.cancelCrop();
-      const natural = { w: image.naturalWidth, h: image.naturalHeight };
+      const own = wholePictureOf(image), natural = { w: own.w, h: own.h };   // (a cut-out shown where object-view-box is missing: the whole picture)
       if (!natural.w || !natural.h) { showToast(ui('editor.cropNotLoaded')); return; }
       const stageElement = editorCanvas.stageElement;
       const box = editorCanvas.boxInStage(image);
@@ -65351,10 +65413,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       pic.h = pic.w * natural.h / natural.w;
       pic.x = box.left + (box.width - pic.w) / 2;
       pic.y = box.top + (box.height - pic.h) / 2;
-      const written = (image.style.getPropertyValue('object-view-box') || '').trim().match(/^inset\(([^)]*)\)$/);   // a crop or zoom already there: that part
-      const sides = written ? written[1].trim().split(/\s+/).map(parseFloat) : [];
-      if (sides.length && sides.every(Number.isFinite)) {
-        const [top, right = top, bottom = top, left = right] = sides, kept = { w: 100 - left - right, h: 100 - top - bottom };
+      const sides = viewBoxSides(image);   // a crop or zoom already there: that part
+      if (sides) {
+        const [top, right, bottom, left] = sides, kept = { w: 100 - left - right, h: 100 - top - bottom };
         if (kept.w > 1 && kept.h > 1) {
           const ratio = kept.w * natural.w / (kept.h * natural.h);
           frame.w = Math.min(box.width, box.height * ratio); frame.h = frame.w / ratio;
@@ -65371,7 +65432,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
         ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div>';
       const picElement = layer.querySelector('.crop-pic'), frameElement = layer.querySelector('.crop-frame');
-      picElement.src = image.currentSrc || image.src;
+      picElement.src = own.whole;
       const bar = document.createElement('div');
       bar.className = 'editor-cropbar';
       bar.innerHTML = '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + SHAPES.map(([name, , label], index) =>
@@ -65417,14 +65478,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         end();
         editorCanvas.change(() => {
           // (data-crop: a crop, never read as a Zoom, so a later Focus leaves it where it is)
-          if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('object-view-box'); image.removeAttribute('data-crop'); }
+          image.style.removeProperty('object-view-box');   // (an older file's)
+          if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('--view-box'); image.removeAttribute('data-crop'); }
           else {
-            image.style.setProperty('object-view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
+            image.style.setProperty('--view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
             // a shape other than the box's: the part fills the box (it is never stretched)
             if (Math.abs(rect.w / rect.h * (natural.w / natural.h) / boxShape - 1) > .02 && ['', 'fill'].includes(image.style.objectFit)) image.style.objectFit = 'cover';
           }
           if (!image.getAttribute('style')) image.removeAttribute('style');
         });
+        showViewBox(image);
       };
       const outside = event => { if (layer.contains(event.target) || bar.contains(event.target)) return; event.preventDefault(); event.stopPropagation(); finish(false); };   // a press anywhere else crops
       const onKey = event => {
@@ -65846,6 +65909,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (field === 'imageZoom' ? zoom !== 'custom' : field === 'objectPosition' && zoom && zoom !== 'custom') this.setImageView(image, zoom);
           if (!image.getAttribute('style')) image.removeAttribute('style');
         });
+        showViewBox(image);
         return true;
       }
       return false;
@@ -68600,9 +68664,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (outgoing && ['circle', 'split'].includes(stage.dataset.transition)) outgoing.style.setProperty('--scene-hole', '0%');   // Circle: its hole starts closed
       if (outgoing && stage.dataset.transition === 'cube') Object.assign(outgoing.style, { transition: 'none', transform: CUBE_FACING });   // Cube: from where it faces you (as leaveScene does)
       void stage.offsetWidth;   // the start positions first, then the change (as goToSlide does)
+      const morphing = stage.dataset.transition === 'morph';   // parts the slides share glide (named ones with every transition), as goToSlide does
+      const morphPlaces = runSafely('morph', () => slideMorph.capture(slideMorph.plan(outgoing, incoming, morphing), morphing), null);
       if (outgoing) outgoing.getAnimations({ subtree: true }).forEach(animation => { try { animation.finish(); } catch (e) { /* an endless one */ } });
       if (outgoing) { outgoing.classList.remove('is-active'); outgoing.classList.add('is-leaving'); outgoing.style.removeProperty('clip-path'); outgoing.style.removeProperty('--scene-hole'); if (stage.dataset.transition === 'cube') { outgoing.style.removeProperty('transform'); outgoing.style.removeProperty('transition'); } }
       incoming.classList.add('is-active', 'is-visible');
+      runSafely('morph', () => slideMorph.play(incoming, morphPlaces, stage));
       stage.addEventListener('pointerdown', () => this.stopPreview());   // a click ends it
       this.transitionPreview = { stage, timer: setTimeout(() => this.stopPreview(), CONFIG.editor.transitionPreviewMs) };
     },

@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for changes from the panel, buttons, layers, templates and inserted blocks, second half of 19-tools-panel.
 //@ inside: const editorTools = { ... } (from 19-tools-panel)
-//@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage (from 17-editor-core, 13-themes, 18-editor-canvas, 03-helpers, 03c-interface, 03b-icons, 04-texts, 01-config, 20-editor-extras, 02-state)
+//@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage, showViewBox (from 17-editor-core, 13-themes, 18-editor-canvas, 03-helpers, 03c-interface, 03b-icons, 04-texts, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
     /* ---- Changes from the panel ---- */
     /** A change in a panel field with data-tool-field: handled by the group of fields it belongs to, else written as the style of the
@@ -242,6 +242,7 @@
           if (field === 'imageZoom' ? zoom !== 'custom' : field === 'objectPosition' && zoom && zoom !== 'custom') this.setImageView(image, zoom);
           if (!image.getAttribute('style')) image.removeAttribute('style');
         });
+        showViewBox(image);
         return true;
       }
       return false;

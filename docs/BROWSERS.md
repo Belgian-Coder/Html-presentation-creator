@@ -64,6 +64,7 @@ Nothing breaks. A feature the browser cannot do hides itself, or shows a one-lin
 | Background video: WebM (VP9) | ✅ | ✅ | ⚠️ ²² | ✅ | ✅ | ⚠️ ²² |
 | Background video: AV1 | ✅ 70 | ✅ 121 | ⚠️ 17 ²² | ✅ | ✅ | ⚠️ 17 ²² |
 | Print and PDF | ✅ | ✅ | ✅ | ✅ | ⚠️ ²³ | ⚠️ ²³ |
+| Cropped and zoomed pictures (`object-view-box`) | ✅ 104 | ✅ 104 | ⚠️ ²⁴ | ⚠️ ²⁴ | ✅ 104 | ⚠️ ²⁴ |
 
 ## Notes
 
@@ -90,6 +91,7 @@ Nothing breaks. A feature the browser cannot do hides itself, or shows a one-lin
 21. **Video export** needs *This tab* sharing (`preferCurrentTab`, 94). Cutting out the slide sharply uses Element Capture (132) or Region Capture (104); without them the whole tab is recorded. MP4 recording needs Chrome or Edge 126; otherwise the file is WebM.
 22. **Safari video.** WebM VP9 plays in Safari 14.1 or later on macOS 11.3 or later; on iPhone use MP4. AV1 plays only on devices with an AV1 chip (iPhone 15 Pro, Macs with M3 and later). **MP4 (H.264) plays everywhere: use it.**
 23. **Print on a phone** uses the phone's own print and PDF dialog. Page size and backgrounds are less reliable than on a computer.
+24. **Crop and zoom of a picture** use `object-view-box`: Chrome and Edge 104, Safari 27.3, not Firefox. Where it is missing, the page shows a cut-out copy of the kept part instead, so the picture looks the same. The file still holds the whole picture and the crop, so both can be changed later.
 
 ## A file opened from your disk (file://)
 

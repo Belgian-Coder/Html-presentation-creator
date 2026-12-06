@@ -19,9 +19,56 @@
     return hasOwn(table, path) ? table[path] : path;
   }
 
+  /* A picture's crop or zoom is written as --view-box: inset(T% R% B% L%), which CSS gives to object-view-box (css/base). Browsers
+     without object-view-box (Firefox; Safari before 27.3) show the picture's own cut-out copy of that part instead: a run-time src
+     (the file keeps the asset name; cleanCopy drops src), so object-fit and object-position work on it as on the view box. */
+  const VIEW_BOX_WORKS = !window.CSS || CSS.supports('object-view-box', 'inset(0%)');
+  /** Per picture shown as a cut-out: { whole, cut, w, h } (its own file, the cut-out's address, the whole picture's size). */
+  const viewBoxCuts = new WeakMap();
+  /** Cut-outs made, by file and sides: a redraw of the same picture uses the same one. */
+  const viewBoxCutCache = new Map();
+
+  /** The picture's view box as [top, right, bottom, left] in %, from its style attribute (also an older object-view-box); null for none. */
+  function viewBoxSides(image) {
+    const match = /(?:^|;)\s*(?:--view-box|object-view-box)\s*:\s*inset\(([^)]*)\)/.exec(image.getAttribute('style') || '');
+    const sides = match ? match[1].trim().split(/\s+/).map(parseFloat) : [];
+    if (!sides.length || !sides.every(Number.isFinite)) return null;
+    const [top, right = top, bottom = top, left = right] = sides;
+    return [top, right, bottom, left];
+  }
+  /** The picture's own file and size, also when it shows a cut-out now. */
+  function wholePictureOf(image) {
+    const made = viewBoxCuts.get(image);
+    return made && image.getAttribute('src') === made.cut ? made : { whole: image.getAttribute('src') || image.currentSrc, w: image.naturalWidth, h: image.naturalHeight };
+  }
+  /** Without object-view-box: the picture shows the part its view box keeps (or its whole file again when it has none). */
+  function showViewBox(image) {
+    if (VIEW_BOX_WORKS) return;
+    const { whole } = wholePictureOf(image), sides = viewBoxSides(image);
+    if (!sides) { if (image.getAttribute('src') !== whole) image.setAttribute('src', whole); viewBoxCuts.delete(image); return; }
+    const key = whole + '#' + sides.join(' '), use = made => { if (wholePictureOf(image).whole === whole) { viewBoxCuts.set(image, made); image.setAttribute('src', made.cut); } };
+    if (viewBoxCutCache.has(key)) { use(viewBoxCutCache.get(key)); return; }
+    const picture = new Image();
+    picture.onload = () => {
+      const [top, right, bottom, left] = sides, w = picture.naturalWidth, h = picture.naturalHeight;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * (100 - left - right) / 100));
+      canvas.height = Math.max(1, Math.round(h * (100 - top - bottom) / 100));
+      canvas.getContext('2d').drawImage(picture, -w * left / 100, -h * top / 100, w, h);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const made = { whole, cut: URL.createObjectURL(blob), w, h };
+        viewBoxCutCache.set(key, made);
+        use(made);
+      });
+    };
+    picture.src = whole;
+  }
+
   /** Puts the files of every data-asset element inside `container` in place. */
   function resolveAssets(container, assets) {
     container.querySelectorAll('[data-asset]').forEach(element => element.setAttribute('src', assetUrl(element.getAttribute('data-asset'), assets)));
+    if (!VIEW_BOX_WORKS) container.querySelectorAll('img[style*="view-box"]').forEach(showViewBox);
     container.querySelectorAll('[data-asset-poster]').forEach(element => element.setAttribute('poster', assetUrl(element.getAttribute('data-asset-poster'), assets)));
     // a slide background (data-asset-background on the <section>): a CSS property the slide's style uses
     const backgrounds = Array.from(container.querySelectorAll('[data-asset-background]'));

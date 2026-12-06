@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for the Style and Layout sections of the Element tab, and the Slide tab background.
 //@ inside: const editorTools = { ... } (from 19-tools-animations-2)
-//@ uses: editor, escapeHtml, uiIcon, editorControls, editorCanvas, showToast, editorLayers, lookParts, pictureThumbnail, STYLE_COLOURS, flipTargetOf (from 17-editor-core, 03-helpers, 03b-icons, 18-canvas-controls, 18-editor-canvas, 03c-interface, 20-editor-extras, 19-tools-animations, 20-editor-gallery)
+//@ uses: editor, escapeHtml, uiIcon, editorControls, editorCanvas, showToast, editorLayers, lookParts, pictureThumbnail, STYLE_COLOURS, flipTargetOf, viewBoxSides (from 17-editor-core, 03-helpers, 03b-icons, 18-canvas-controls, 18-editor-canvas, 03c-interface, 20-editor-extras, 19-tools-animations, 20-editor-gallery, 02-state)
 //@ where: editor-only
     /* ---- Style section of the Element tab ---- */
     styleSectionHtml(element) {
@@ -307,18 +307,16 @@
       frame.setAttribute('data-caption', caption);
       frame.style.setProperty('--caption', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
     },
-    /** The image's zoom in % read back from its object-view-box: inset(top right bottom left); '' = none,
+    /** The image's zoom in % read back from its view box (--view-box: inset(top right bottom left), js 02); '' = none,
         'custom' = one this field did not write (other units, not the same cut both ways, another function). */
     imageZoomOf(image) {
-      const written = (image.style.getPropertyValue('object-view-box') || '').trim();
-      if (!written || written === 'none') return '';
+      const written = /(?:^|;)\s*(?:--view-box|object-view-box)\s*:\s*([^;]*)/.exec(image.getAttribute('style') || '');
+      if (!written || written[1].trim() === 'none') return '';
       if (image.hasAttribute('data-crop')) return 'custom';   // ✂ Crop made it: not a Zoom
-      const match = written.match(/^inset\(([^)]*)\)$/);
+      const match = written[1].trim().match(/^inset\(([^)]*)\)$/);
       const parts = match ? match[1].trim().split(/\s+/) : [];
       if (!parts.length || parts.length > 4 || parts.some(part => !/^[\d.]+%$|^0$/.test(part))) return 'custom';
-      // the browser writes it short, as CSS does: inset(25%) = all four sides, inset(0% 25% 50%) = top, left and right, bottom
-      const sides = parts.map(part => parseFloat(part));
-      const top = sides[0], right = sides.length > 1 ? sides[1] : top, bottom = sides.length > 2 ? sides[2] : top, left = sides.length > 3 ? sides[3] : right;
+      const [top, right, bottom, left] = viewBoxSides(image);   // (written short, as CSS does: inset(25%) = all four sides)
       if (Math.abs((top + bottom) - (right + left)) > 0.1) return 'custom';   // a crop, not a zoom
       const shown = 1 - (right + left) / 100;   // the part of the width (and height) still in view
       return shown > 0 && shown < 1 ? String(Math.round(100 / shown)) : '';
@@ -326,12 +324,13 @@
     /** Writes the zoom: the part shown is 1/zoom of the width and height, placed by the focus (object-position). */
     setImageView(image, zoom) {
       const factor = parseFloat(zoom) / 100;
-      if (!(factor > 1)) { image.style.removeProperty('object-view-box'); return; }
+      image.style.removeProperty('object-view-box');   // (an older file's)
+      if (!(factor > 1)) { image.style.removeProperty('--view-box'); return; }
       const [x, y] = (image.style.objectPosition || '50% 50%').split(/\s+/).map(part => clamp(parseFloat(part), 0, 100) / 100);
       const cut = (1 - 1 / factor) * 100;   // % of the image left out, per direction
       const percent = value => (Math.round(value * 100) / 100) + '%';
       const across = Number.isFinite(x) ? x : 0.5, down = Number.isFinite(y) ? y : 0.5;
-      image.style.setProperty('object-view-box', 'inset(' + [cut * down, cut * (1 - across), cut * (1 - down), cut * across].map(percent).join(' ') + ')');
+      image.style.setProperty('--view-box', 'inset(' + [cut * down, cut * (1 - across), cut * (1 - down), cut * across].map(percent).join(' ') + ')');
     },
 
     /* ---- Slide tab: background and save as template ---- */
