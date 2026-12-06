@@ -46,7 +46,7 @@
   .presenter-phone-info { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; }
   .presenter-phone-nav.has-output { grid-template-columns: minmax(0, 1fr) minmax(112px, 1.1fr) minmax(0, 1.3fr); }
   .presenter-phone-nav.has-output .presenter-phone-count { min-width: 0; font-size: .8rem; }
-  .presenter-phone-nav button.presenter-phone-hold { height: 40px; width: 100%; max-width: 150px; border-radius: 12px; border-color: var(--color-accent); font-size: 1rem; }
+  .presenter-phone-nav button.presenter-phone-hold { min-height: 44px; width: 100%; max-width: 150px; border-radius: 12px; border-color: var(--color-accent); font-size: 1rem; }
   .presenter-phone-nav button.presenter-phone-hold[hidden] { display: none; }
   .presenter-phone-nav button.presenter-phone-hold.is-on { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
   .presenter-phone-link { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: .75rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

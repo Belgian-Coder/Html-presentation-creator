@@ -78,6 +78,11 @@
       window.addEventListener('resize', onResize);
       if (!index) setTimeout(onResize, 400);   // (the slide list slides open first)
       this.coach = { ring, bubble, onResize };
+      if (this.openedDock) {   // (the slide list it opened is closed by hand: on to the next mark, never a bubble pointing at nothing)
+        const dock = editorCommands.dockOf('left');
+        this.coach.watch = new MutationObserver(() => { if (!dock.classList.contains('is-open')) { this.openedDock = false; this.showCoach(index + 1); } });
+        this.coach.watch.observe(dock, { attributes: true, attributeFilter: ['class'] });
+      }
       onResize();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
@@ -113,6 +118,7 @@
     /** Takes the coach mark away. */
     endCoach() {
       if (!this.coach) return;
+      if (this.coach.watch) this.coach.watch.disconnect();
       if (this.openedDock) { this.openedDock = false; editorCommands.closeDock('left'); }
       if (this.coach.bubble.contains(document.activeElement)) setTimeout(() => { if (!this.coach && !this.layer) this.focusSlide(); });
       window.removeEventListener('resize', this.coach.onResize);

@@ -70,4 +70,4 @@
 .remote-nav button { min-height: 110px; font-size: 1.3rem; font-weight: 700; }
 .remote-nav .remote-forward { background: #2f5fd0; border-color: #2f5fd0; }
 .remote-page [aria-pressed="true"] { background: #f3f4f6; color: #111418; }
-@media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } }
+@media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } .remote-pointer { box-sizing: border-box; width: auto; max-width: 100%; height: calc(100dvh - 236px); align-self: center; } }   /* (lying down: the pad is as tall as fits, Back and Next stay in view) */

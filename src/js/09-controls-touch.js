@@ -1,5 +1,5 @@
 //@ Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch.
-//@ uses: CONFIG, deck, stage, clamp, glide, storage, editorIsOpen, showToast, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, settingsPanel, reviewMode (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review)
+//@ uses: CONFIG, deck, stage, clamp, glide, storage, editorIsOpen, showToast, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, settingsPanel, reviewMode, presenter, pointerTools (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer)
 //@ where: shared
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
      One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
@@ -17,6 +17,8 @@
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
     /** True when a touch is on the audience slide (not on the presenter view's own). */
     onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
+    /** True when a touch is on the presenter view's own slide (not on its private search). */
+    onOwnSlide(target) { return !!presenter.panel && !!target.closest('.presenter-main') && !target.closest('.qa-layer'); },
 
     /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
     start(event) {
@@ -27,7 +29,7 @@
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
       else if (touches.length === 1 && !event.target.closest(this.own)) {
-        this.gesture = { kind: 'tap', onSlide, press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+        this.gesture = { kind: 'tap', onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
         if (onSlide) this.hintTurn();
       }
       else this.gesture = null;
@@ -61,6 +63,7 @@
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
+      else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when it went to another slide or step. */
@@ -74,6 +77,13 @@
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
+      return false;
+    },
+    /** A tap on the presenter's own slide: its left third goes back, its right third on. True when it did. */
+    tappedOwn(x) {
+      const box = presenter.panel.querySelector('.presenter-main').getBoundingClientRect();
+      if (x < box.left + box.width / 3) { goBack(); return true; }
+      if (x > box.right - box.width / 3) { goNext(); return true; }
       return false;
     },
 
@@ -119,8 +129,8 @@
     /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
-      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden])')).some(open => open.getClientRects().length);
-      if (covered) {   // (a dialog or panel is open: the tip waits, so it never covers its buttons)
+      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
+      if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
         clearTimeout(this.turnTimer);
         if (tries < 40) this.turnTimer = setTimeout(() => this.hintTurn(tries + 1), 1500);
         return;

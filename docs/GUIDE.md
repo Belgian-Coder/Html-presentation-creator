@@ -59,7 +59,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 |---|---|
 | ![Spotlight](audience-spotlight.png) | ![Zoom](audience-zoom.png) |
 
-**Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. Drawings belong to their slide and are never saved in the file.
+**Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. Drawings belong to their slide and are never saved in the file. On a touch screen the pen's message has a **Highlighter** button.
 
 **Black screen and hold.** **B** blacks out the screen. Press it again to return. **W** shows a white screen the same way (in every window). **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen. The message field shows while the audience is on hold. To type it first, use *More › Hold message…*: the audience gets it when you press **Enter** or leave the field. While the screen is black, **Esc** first shows the slide again; while the audience is on hold, **Esc** does not close the presenter view.
 
@@ -73,7 +73,7 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Watching on a phone or tablet.** Swipe left or right, or tap the left or right third of the slide, to go back or on; the slide follows your finger a little and snaps. Tap the middle to show or hide the controls (held upright they stay). Pinch to read small text, drag to move the zoomed slide, double-tap to fit it again. Settings and the slide list come up from the bottom; pull the handle down to close them.
 
-**A phone held upright** shows the slide full width at the top and its words below it in large type (only what the clicks so far show; charts and polls as tables). The bar at the bottom holds only back, a dot per slide and next. A tip says once to turn the phone for a bigger slide; lying down, the slide fills the screen with all buttons, including the presenter view and the editor.
+**A phone held upright** shows the slide full width at the top and its words below it in large type (only what the clicks so far show; charts and polls as tables). The bar at the bottom holds back, a dot per slide, next and **⋯**: Settings, All slides, Edit and the presenter view. A tip says once to turn the phone for a bigger slide; lying down, the slide fills the screen with all buttons.
 
 **Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Booth mode*). The talk plays by itself, 20 seconds per slide, and starts again at the end. Any key, click or touch stops it. A slide with a narration or a playing video stays until it is done. Break slides are left out. With `?booth=` visitors cannot open the editor, the presenter view or the settings; a touch only pauses, and the talk starts again from the first slide when nobody touches it for a while.
 
@@ -164,7 +164,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 ![Images tab](presenter-images.png)
 
-**On a phone or tablet.** Open the file and tap the presenter button (on a phone, turn it sideways to see the button). No second window opens. The screen is your own view. Under 700 px wide (and on an upright tablet) it is one column: the slide, the timer, the next cue, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches. Swipe left for Next, right for Back. The screen stays awake. **More** opens a sheet from the bottom. The **▭** button makes the slide preview smaller for more notes. A tablet lying down keeps the side-by-side layout.
+**On a phone or tablet.** Open the file and tap the presenter button (on a phone, turn it sideways to see the button). No second window opens. The screen is your own view. Under 700 px wide (and on an upright tablet) it is one column: the slide, the timer, the next cue, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches. Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on). The screen stays awake. **More** opens a sheet from the bottom. The **▭** button makes the slide preview smaller for more notes. A tablet lying down keeps the side-by-side layout.
 
 **Hold the audience.** Press **Shift+H** or click **Hold**. The audience window shows the talk title and your short message. It takes no clicks, slides or videos until you release it. Then it jumps to the slide you are on. The hold survives a reload of your window. Nothing of it is saved in the file.
 

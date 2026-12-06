@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar (round 166).
-//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, ui, readingText, currentScene, touchView, CONFIG (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 09-controls-touch)
+//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, ui, readingText, currentScene, touchView, CONFIG, byId, uiIcon, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 09-controls-touch, 03b-icons)
 //@ where: shared
   /* ==== Phone view (round 166) ====
      A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -22,13 +22,45 @@
       const on = phoneViewApplies({ coarse: matchMedia('(pointer: coarse)').matches, width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
       deck.classList.toggle('is-phone-view', on);
+      if (on && !this.menuWired) {   // (the ⋯ button of the slim bar, wired the first time it shows)
+        this.menuWired = true;
+        byId('btnPhoneMore').insertAdjacentHTML('afterbegin', uiIcon('more'));
+        byId('btnPhoneMore').addEventListener('click', () => this.toggleMenu());
+      }
+      if (!on) this.closeMenu();
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on === this.on) return;
       this.on = on;
       if (!on) return;
       this.drawnKey = '';
       this.update();
-      setTimeout(() => touchView.hintTurn(), 1500);   // (once: "turn your phone for a bigger slide")
+      setTimeout(() => touchView.hintTurn(), CONFIG.viewerHint.delayMs + 500);   // (once: "turn your phone for a bigger slide"; after the swipe tip has come, so it waits for that one)
+    },
+    /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides). */
+    toggleMenu() {
+      if (this.menu && !this.menu.hidden) { this.closeMenu(); return; }
+      if (!this.menu) {
+        const menu = this.menu = document.createElement('div');
+        menu.className = 'phone-menu';
+        menu.setAttribute('role', 'menu');
+        menu.addEventListener('click', event => { const item = event.target.closest('[data-opens]'); if (item) { this.closeMenu(); byId(item.dataset.opens).click(); } });
+        menu.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); } });
+        document.addEventListener('pointerdown', event => { if (!event.target.closest('.phone-menu, #btnPhoneMore')) this.closeMenu(); }, true);   // (a touch elsewhere closes it)
+        deck.appendChild(menu);
+      }
+      const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid']];
+      if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
+      if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
+      this.menu.innerHTML = items.map(([id, key, icon]) => '<button type="button" role="menuitem" data-opens="' + id + '">' + uiIcon(icon) + escapeHtml(ui(key)) + '</button>').join('');
+      this.menu.hidden = false;
+      byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
+      this.menu.querySelector('button').focus({ preventScroll: true });
+    },
+    /** Closes the ⋯ sheet. */
+    closeMenu() {
+      if (!this.menu || this.menu.hidden) return;
+      this.menu.hidden = true;
+      byId('btnPhoneMore').setAttribute('aria-expanded', 'false');
     },
     /** The slide or click changed: draws the words again, a moment later so the slide's own marks are in place. */
     update() {
