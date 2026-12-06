@@ -166,6 +166,7 @@
     ['link-map', 'cmd.linkMap', '', () => linkMap.open()],
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
     ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],
+    ['record-take', 'cmd.recordTake', '', () => takeExport.open(), '', 'cmd.newTabHint'],
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],
     ['export-pptx', 'cmd.exportPptx', '', () => pptxExport.open()],
     ['export-carousel', 'cmd.exportCarousel', '', () => carouselExport.open()],
@@ -195,7 +196,7 @@
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'reading-version']],
+      ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'record-take', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
@@ -250,7 +251,7 @@
     // (from a findability test of 25 features: the words a beginner tried that found nothing)
     'insert-break': 'break pause coffee countdown timer clock', 'guide-x': 'guide ruler line alignment helper vertical', 'guide-y': 'guide ruler line alignment helper horizontal',
     tips: 'help hints explanations explain text hide show', 'check-deck': 'check errors problems proofread review before presenting mistakes', 'tab-code': 'css javascript js script code html custom developer',
-    'export-clean': 'share send email give copy publish read only final', narration: 'voice voiceover record microphone speak audio talk narrate', 'play-narrated': 'narration voiceover video self running auto play', 'narrated-copy': 'narration voiceover video self running auto share send', 'export-video': 'video movie film mp4 webm record youtube screen recording', 'export-pptx': 'powerpoint pptx microsoft office keynote google slides export', 'export-carousel': 'carousel linkedin instagram social square portrait pdf png post',  'insert-qr': 'barcode scan phone link', 'insert-agenda': 'contents toc chapters menu navigation',
+    'export-clean': 'share send email give copy publish read only final', narration: 'voice voiceover record microphone speak audio talk narrate', 'play-narrated': 'narration voiceover video self running auto play', 'narrated-copy': 'narration voiceover video self running auto share send', 'export-video': 'video movie film mp4 webm record youtube screen recording', 'export-pptx': 'powerpoint pptx microsoft office keynote google slides export', 'record-take': 'record yourself camera webcam video take retake loom talk recording', 'export-carousel': 'carousel linkedin instagram social square portrait pdf png post',  'insert-qr': 'barcode scan phone link', 'insert-agenda': 'contents toc chapters menu navigation',
     'morph-pair': 'morph glide smooth move between slides magic move', 'duplicate-glide': 'glide smooth move between slides magic move',
     'draw-path': 'move along line curve route travel fly path',
     'ai-notes': 'ai notes text paste generate write slides automatic outline gemini copilot', 'ai-translate': 'ai translate translation language dutch french english whole deck automatic',
