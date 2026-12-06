@@ -585,6 +585,19 @@ def check_slide_links(deck, slides, errors, warnings):
                 errors.append('%s: %s="%s" points to no slide' % ((slide.get('data-name') if slide else 'deck'), attribute, target))
 
 
+QR_LINK = re.compile(r'^(?:wifi:.+|[a-z][a-z0-9+.-]*:\S+|[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)$', re.I)
+
+
+def check_qr_codes(deck, slides, errors, warnings):
+    """A QR code holds a link or an address (the page's Check my slides has the same rule: qrIsLink), not sample words such as "Your link"."""
+    for node in deck.nodes:
+        text = node.get('data-qr')
+        if node.in_template or text is None or QR_LINK.match(text.strip()):
+            continue
+        slide = deck.slide_of(node)
+        warnings.append('%s: the QR code holds "%s", not a link (a scan opens nothing)' % ((slide.get('data-name') if slide else 'deck'), text.strip()))
+
+
 def check_branches(deck, slides, errors, warnings):
     """Quiz answers send to backup or skipped slides, and the extra help never loops back."""
     # extra help after a quiz answer (data-branch): the target must be a backup or skipped slide, and its end (data-rejoin) must come after the quiz
@@ -847,6 +860,7 @@ VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are 
     check_runtime_markup,
     check_marks,
     check_slide_links,
+    check_qr_codes,
     check_branches,
     check_deck_lists,
     check_review_ids,

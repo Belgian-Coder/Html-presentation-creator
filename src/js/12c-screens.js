@@ -63,6 +63,17 @@
 
   const SHARE_PRESETS = ['quarter', 'left', 'full', 'custom'];
 
+  /** The slide's size in device pixels in the window for screen sharing of `preset` on `area` (ratio: device pixels per CSS pixel). */
+  function sharePixels(preset, area, ratio, custom) {
+    const plan = shareWindowPlan(shareRegion(preset, area, custom), CONFIG.screens.popupFrame, ratio);
+    return { width: Math.round(plan.width * ratio), height: Math.round(plan.height * ratio) };
+  }
+
+  /** The preset when none was chosen: the smallest that shows the slide at 720p or more (CONFIG.screens.shareMinHeight), else full screen. */
+  function defaultSharePreset(area, ratio) {
+    return ['quarter', 'left'].find(preset => sharePixels(preset, area, ratio).height >= CONFIG.screens.shareMinHeight) || 'full';
+  }
+
   const screenPlacement = {
     details: null,        // the browser's ScreenDetails, once allowed
     names: [],            // the names of its screens (screenNames)
@@ -247,7 +258,8 @@
     /** The saved preset and custom place ({ preset, left, top, width }). */
     shareChoice() {
       const saved = storage.read(CONFIG.storageKeys.shareWindow) || {};
-      return { preset: SHARE_PRESETS.includes(saved.preset) ? saved.preset : 'quarter', left: Number(saved.left) || 0, top: Number(saved.top) || 0, width: Number(saved.width) || 1280 };
+      const preset = SHARE_PRESETS.includes(saved.preset) ? saved.preset : defaultSharePreset(this.currentArea(), window.devicePixelRatio || 1);
+      return { preset, left: Number(saved.left) || 0, top: Number(saved.top) || 0, width: Number(saved.width) || 1280 };
     },
     /** The room of the screen this window is on (screen coordinates, without the taskbar). */
     currentArea() {
@@ -313,6 +325,7 @@
               SHARE_PRESETS.map(preset => '<label><input type="radio" name="sharePreset" value="' + preset + '"> <span data-ui="share.' + preset + '"></span></label>').join('') +
               '<div class="screen-share-custom">' + ['left', 'top', 'width'].map(field => '<label><span data-ui="share.custom' + field[0].toUpperCase() + field.slice(1) + '"></span> <input type="number" min="0" step="10" data-share="' + field + '"></label>').join('') + '</div>' +
             '</fieldset>' +
+            '<p class="second-note screen-share-size" aria-live="polite"></p>' +
             '<div class="second-actions"><button type="button" class="screen-share-open second-open" data-ui="share.open"></button></div></div>' +
         '</div>';
       deck.appendChild(element);
@@ -329,10 +342,10 @@
         else if (!view) showToast(ui('toast.audienceNotOpen'));   // (kept for when it opens)
       });
       const saveShare = () => {
-        const choice = { preset: (element.querySelector('[name="sharePreset"]:checked') || {}).value || 'quarter' };
+        const choice = { preset: (element.querySelector('[name="sharePreset"]:checked') || {}).value || this.shareChoice().preset };
         element.querySelectorAll('[data-share]').forEach(input => { choice[input.dataset.share] = Number(input.value) || 0; });
         storage.write(CONFIG.storageKeys.shareWindow, choice);
-        element.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+        this.renderShareSize(choice);
       };
       element.querySelector('.screen-share').addEventListener('change', saveShare);
       element.querySelector('.screen-share-open').addEventListener('click', () => { saveShare(); this.closeDialog(); this.openShare(); });
@@ -367,7 +380,16 @@
       const choice = this.shareChoice();
       element.querySelectorAll('[name="sharePreset"]').forEach(radio => { radio.checked = radio.value === choice.preset; });
       element.querySelectorAll('[data-share]').forEach(input => { input.value = choice[input.dataset.share]; });
-      element.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+      this.renderShareSize(choice);
+    },
+    /** The custom fields, and the slide's size in the window for screen sharing, with a warning below 720p. */
+    renderShareSize(choice) {
+      this.dialog.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+      const size = sharePixels(choice.preset, this.currentArea(), window.devicePixelRatio || 1, choice);
+      const small = size.height < CONFIG.screens.shareMinHeight;
+      const note = this.dialog.querySelector('.screen-share-size');
+      note.textContent = ui('share.size', size) + (small ? ' ' + ui('share.small') : '');
+      note.classList.toggle('is-warning', small);
     },
   };
   screenPlacement.start();

@@ -243,6 +243,7 @@
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
         scene.querySelectorAll('[data-editor-note]:not([data-editor-note-done])').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
+        scene.querySelectorAll('[data-qr]').forEach(element => { const text = element.getAttribute('data-qr').trim(); if (!this.qrIsLink(text)) findings.push([scene, element, ui('editor.checkQr', { text }), [], 'qr']); });   // (a QR code still holding "Your link": a scan gives nothing)
         scene.querySelectorAll('.fx-waterfall').forEach(chart => { const total = waterfallTotal(chart); if (total && total.differs) findings.push([scene, total.item, ui('editor.checkWaterfallTotal', { label: total.label, written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) }), [], 'total']); });   // (the printed total is not what the bars add up to)
         this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
         scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
@@ -281,7 +282,11 @@
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll', big: 'editor.checkFixBig' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', qr: 'editor.checkGroupQr', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    /** True when a QR code's text is a link or an address a phone can open (https://…, www.site.be, mailto:, tel:, WIFI:, an e-mail address); deck.py validate has the same rule. */
+    qrIsLink(text) {
+      return /^(?:wifi:.+|[a-z][a-z0-9+.-]*:\S+|[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)$/i.test(text);
+    },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);

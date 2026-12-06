@@ -81,11 +81,11 @@
   function effectNumber(text) { return Math.max(0, parseWrittenNumber(text).value); }
   /** The vote count written in a poll row (a whole number, never below 0). */
   function pollVotes(text) { return Math.max(0, Math.round(parseWrittenNumber(text).value)); }
-  /** The figures of a poll from its vote counts: share of all votes (0 to 1, bar and label alike), whole percent, and which rows win. */
+  /** The figures of a poll from its vote counts: bar length (0 to 1 of the largest count, so the winner's bar is full), whole percent of all votes, and which rows win. */
   function pollFigures(counts) {
     const total = counts.reduce((sum, count) => sum + count, 0);
     const best = Math.max(0, ...counts);
-    return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
+    return { total, best, lengths: counts.map(count => (best ? count / best : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
   function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)

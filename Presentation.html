@@ -2542,9 +2542,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-poll-list .poll-go { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-poll { display: grid; grid-template-columns: 280px 1fr 130px 90px; align-items: center; column-gap: 28px; min-height: 84px; }
 .fx-poll .poll-label { grid-column: 1; grid-row: 1; font-size: 2.2rem; font-weight: 700; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
-.fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 1.6rem; font-weight: 500; color: var(--color-text-muted); }
+.fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 2.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (big enough to read in a window for screen sharing) */
 .fx-poll .poll-track { grid-column: 2; grid-row: 1; height: 56px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); overflow: hidden; }
-.fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); }
+.fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)); }   /* (the other answers neutral: only the winner in the accent) */
 .fx-poll .poll-percent { grid-column: 3; grid-row: 1; justify-self: end; font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; font-variant-numeric: tabular-nums; }
 .fx-poll .poll-track.is-winner .poll-fill { background: var(--color-accent); box-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .fx-poll:is(:not(.fx-live), .is-grown):has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
@@ -4359,6 +4359,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 :is(.second-bar, .tech-check-bar) { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
 :is(.second-bar, .tech-check-bar) h2 { flex: 1; margin: 0; font: 700 1.35rem/1.2 var(--font-display); letter-spacing: var(--title-tracking, 0); }
 .second-note, .second-none { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.second-note.is-warning { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }   /* (the window for screen sharing below 720p) */
 .second-none[hidden], .second-form[hidden], .second-listing[hidden] { display: none; }
 .second-form { display: grid; gap: 10px; }
 .second-field { display: flex; align-items: center; gap: 10px; }
@@ -5250,7 +5251,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
 .print-pages.is-on-white .glow { display: none; }   /* (the background glows of a dark theme would print as coloured clouds) */
-/* only while the print buttons print (class "is-printing" on <html>); Ctrl+P prints the page as it is */
+/* only while printing (class "is-printing" on <html>: the print buttons, and Ctrl+P through the beforeprint handler of js/10) */
 @media print {
   html.is-printing, html.is-printing body { color-scheme: light; height: auto !important; overflow: visible !important; background: #fff !important; }
   html.is-printing body > :not(.print-pages) { display: none !important; }
@@ -10979,6 +10980,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.customLeft": "Left (px)",
   "share.customTop": "Top (px)",
   "share.customWidth": "Width (px)",
+  "share.size": "The slide: {width} × {height} pixels.",
+  "share.small": "Below 720p: small text may be hard to read for the others. Choose a larger place.",
   "share.open": "Open the window",
   "share.windowTitle": "Slides – share this window",
   "share.opened": "In Teams or Zoom, share the window “{title}”.",
@@ -11477,6 +11480,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "sr.step": "Step {step} of {total}.",
   "sr.stepBack": "Back to step {step} of {total}.",
   "sr.stepStart": "Back to the start of the slide.",
+  "sr.timer": "Timer started: {minutes} min.",
+  "sr.scratch": "The answer: {answer}.",
+  "sr.poll": "Result: {list}. Most votes: {winner}.",
   "lesson.chooseAnswer": "Choose an answer to continue.",
   "lesson.chooseOrSkip": "Choose an answer to continue, or press Next again within 4 seconds to skip this question.",
   "lesson.answers": "Answers",
@@ -14402,6 +14408,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkRouteLine": "\"{name}\": {slides}",
   "editor.checkRouteLineEmpty": "no slide to present",
   "editor.checkLink": "links to \"{name}\", a slide that is not there",
+  "editor.checkQr": "the QR code holds \"{text}\", not a link: a scan opens nothing (Element tab › QR code)",
   "editor.checkAlt": "an image without a description (for screen readers)",
   "editor.checkPlaceholder": "still says \"{text}\"",
   "editor.splitOrder": "Which first",
@@ -15423,6 +15430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkGroupContrast": "{count} texts are hard to read in this theme",
   "editor.checkGroupAlt": "{count} images without a description (for screen readers)",
   "editor.checkGroupLink": "{count} links to slides that are not there",
+  "editor.checkGroupQr": "{count} QR codes without a link",
   "editor.checkGroupNote": "{count} comments",
   "editor.checkGroupSample": "{count} example texts: {texts}",
   "editor.checkEmptyOne": "1 empty text",
@@ -16145,6 +16153,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "sr.step": "Stap {step} van {total}.",
 "sr.stepBack": "Terug naar stap {step} van {total}.",
 "sr.stepStart": "Terug naar het begin van de dia.",
+"sr.timer": "Timer gestart: {minutes} min.",
+"sr.scratch": "Het antwoord: {answer}.",
+"sr.poll": "Resultaat: {list}. Meeste stemmen: {winner}.",
 "lesson.chooseAnswer": "Kies een antwoord om verder te gaan.",
 "lesson.chooseOrSkip": "Kies een antwoord om verder te gaan, of druk binnen 4 seconden nog eens op Volgende om deze vraag over te slaan.",
 "lesson.answers": "Antwoorden",
@@ -17083,6 +17094,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "share.customLeft": "Links (px)",
 "share.customTop": "Boven (px)",
 "share.customWidth": "Breedte (px)",
+"share.size": "De dia: {width} × {height} pixels.",
+"share.small": "Kleiner dan 720p: kleine tekst is voor de anderen misschien moeilijk leesbaar. Kies een grotere plaats.",
 "share.open": "Venster openen",
 "share.windowTitle": "Dia's – deel dit venster",
 "share.opened": "Deel in Teams of Zoom het venster “{title}”.",
@@ -17555,6 +17568,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "sr.step": "Étape {step} sur {total}.",
 "sr.stepBack": "Retour à l’étape {step} sur {total}.",
 "sr.stepStart": "Retour au début de la diapositive.",
+"sr.timer": "Minuteur lancé : {minutes} min.",
+"sr.scratch": "La réponse : {answer}.",
+"sr.poll": "Résultat : {list}. Le plus de votes : {winner}.",
 "lesson.chooseAnswer": "Choisissez une réponse pour continuer.",
 "lesson.chooseOrSkip": "Choisissez une réponse pour continuer, ou appuyez de nouveau sur Suivante dans les 4 secondes pour passer cette question.",
 "lesson.answers": "Réponses",
@@ -18493,6 +18509,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "share.customLeft": "Gauche (px)",
 "share.customTop": "Haut (px)",
 "share.customWidth": "Largeur (px)",
+"share.size": "La diapositive : {width} × {height} pixels.",
+"share.small": "Moins de 720p : les petits textes risquent d’être difficiles à lire pour les autres. Choisissez une place plus grande.",
 "share.open": "Ouvrir la fenêtre",
 "share.windowTitle": "Diapositives – partagez cette fenêtre",
 "share.opened": "Dans Teams ou Zoom, partagez la fenêtre « {title} ».",
@@ -18935,7 +18953,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
     audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, shareSettleMs: 400, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
-    screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 } },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame
+    screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 }, shareMinHeight: 720 },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame; the least slide height (device pixels) for the window for screen sharing
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
       spotlightSizePercent: 20,                       // start radius of the circle, % of the slide height (Settings can change it)
       minSpotlightSizePercent: 8, maxSpotlightSizePercent: 50,   // also the limits for the mouse wheel and + / −
@@ -21159,11 +21177,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function effectNumber(text) { return Math.max(0, parseWrittenNumber(text).value); }
   /** The vote count written in a poll row (a whole number, never below 0). */
   function pollVotes(text) { return Math.max(0, Math.round(parseWrittenNumber(text).value)); }
-  /** The figures of a poll from its vote counts: share of all votes (0 to 1, bar and label alike), whole percent, and which rows win. */
+  /** The figures of a poll from its vote counts: bar length (0 to 1 of the largest count, so the winner's bar is full), whole percent of all votes, and which rows win. */
   function pollFigures(counts) {
     const total = counts.reduce((sum, count) => sum + count, 0);
     const best = Math.max(0, ...counts);
-    return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
+    return { total, best, lengths: counts.map(count => (best ? count / best : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
   function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit); }   // (data-unit="%": "25 %" in French)
@@ -23634,6 +23652,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                                          ("rolls the number to {target}"), for an effect that waits for a click: an
                                          empty click item inside it starts it (see effectWaitingFor)
        triggers(element)                 optional: its starting click items when they are not inside it (the poll's poll-go beside its rows)
+       spoken(element, step)             optional: a short line the screen reader says when a click starts it (the poll's result,
+                                         the scratch card's answer): its click item has no words of its own
      The live element gets class fx-live: its CSS plays only under .fx-live. A still copy is built again from scratch,
      then loses fx-live and the − + bar. The editor's canvas never runs effects: it shows the HTML as written (with the
      still drawing of a canvasDrawing effect).
@@ -23676,6 +23696,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function effectFirstClick(effect, element) {
     const steps = effect.step ? effectStarters(effect, element).map(revealStepOf).filter(step => step > 0) : [];
     return steps.length ? Math.min(...steps) : 0;
+  }
+  /** The screen reader's lines of the effects that the clicks after `from` up to `to` start (their spoken()), or ''. */
+  function effectSpokenWords(scene, from, to) {
+    return effectsIn(scene).filter(([effect, element]) => effect.spoken && effectStarters(effect, element).some(item => revealStepOf(item) > from && revealStepOf(item) <= to))
+      .map(([effect, element]) => effect.spoken(element, to)).filter(Boolean).join(' ');
   }
   /** An effect's name as people read it ("Split flap"). */
   function effectTitle(effect) { return effect.name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()); }
@@ -26512,6 +26537,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     name: 'timer',
     selector: '.fx-timer',
     cue: 'cue.fx.timer',
+    /** The screen reader at its click: its time. */
+    spoken(el) { return ui('sr.timer', { minutes: this.adjust.read(el) }); },
     /** A running clock counts real minutes: it is settled as soon as it shows (its pulse and burst are animations). */
     settled() { return true; },
     adjust: {
@@ -26867,6 +26894,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cue: 'cue.fx.scratch',
     /** The answer under the foil (the hint label and the presenter's cue). */
     target(el) { const answer = el.querySelector('.scratch-text'); return answer ? answer.textContent : ''; },
+    /** The screen reader at its click: the answer. */
+    spoken(el) { return ui('sr.scratch', { answer: this.target(el).trim() }); },
     /** Adds the foil canvas and listens to the mouse on it. */
     build(el) {
       const canvas = document.createElement('canvas');
@@ -27054,6 +27083,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The vote count of a row. */
     votes(row) { return this.adjust.read(row); },
+    /** The screen reader at its click (said by the first row for the whole poll): every answer's percent, and the winner. */
+    spoken(el, step) {
+      const rows = this.rowsOf(el);
+      if (rows[0] !== el || step < 1) return '';
+      const figures = pollFigures(rows.map(row => this.votes(row))), label = row => (row.querySelector('.poll-label') || row).textContent.trim();
+      return ui('sr.poll', { list: rows.map((row, i) => label(row) + ' ' + percentText(figures.percents[i])).join(', '), winner: rows.filter((row, i) => figures.winners[i]).map(label).join(', ') || '—' });
+    },
     /** The answer rows next to this one (same parent). */
     rowsOf(el) { return Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')); },
     /** Adds the bar and the percent to a row. */
@@ -27074,12 +27110,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Sets bar length, percent and winner of every row of the poll that is built. */
     refreshRows(el) {
       const rows = this.rowsOf(el);
-      const figures = pollFigures(rows.map(row => this.votes(row)));   // (bar length and label share one basis: the share of all votes)
+      const figures = pollFigures(rows.map(row => this.votes(row)));   // (the bars against the largest count, the labels the share of all votes)
       rows.forEach((row, i) => {
         const track = row.querySelector(':scope > .poll-track');
         const percent = row.querySelector(':scope > .poll-percent');
         if (!track || !percent) return;
-        track.style.setProperty('--w', String(figures.shares[i]));
+        track.style.setProperty('--w', String(figures.lengths[i]));
         track.style.setProperty('--i', String(i));
         percent.style.setProperty('--i', String(i));
         percent.dataset.value = String(figures.percents[i]);
@@ -30892,7 +30928,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');   // (no ".." after a full stop)
       const charts = chartStepWords(scene, from, to);   // (a story chart's new state, a callout that came)
-      announce((words + ' ' + charts).trim() || ui('sr.step', { step: to, total }));
+      announce([words, charts, effectSpokenWords(scene, from, to)].join(' ').trim() || ui('sr.step', { step: to, total }));   // (an effect's click item has no words: the effect says what it shows)
     },
     /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
     textOf(element) {
@@ -34339,6 +34375,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('toast.printNeedsFile'));
       return;
     }
+    const cleanUp = buildPrintPages(withNotes, onWhite);
+    settingsPanel.close();
+    setTimeout(() => {   // a moment for the copies to lay out
+      try {
+        window.print();
+      } catch (e) {
+        cleanUp();
+        showToast(ui('toast.printNotAllowed'));
+      }
+    }, 150);
+  }
+  /** Builds the print pages (every slide as a still copy, with notes for the handout) and the page size; returns the clean-up, also run after printing. */
+  function buildPrintPages(withNotes, onWhite) {
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
     const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
@@ -34387,16 +34436,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     root.classList.add('is-printing');
     const cleanUp = () => { pages.remove(); pageStyle.remove(); root.classList.remove('is-printing'); };
     window.addEventListener('afterprint', cleanUp, { once: true });   // the print window was closed
-    settingsPanel.close();
-    setTimeout(() => {   // a moment for the copies to lay out
-      try {
-        window.print();
-      } catch (e) {
-        cleanUp();
-        showToast(ui('toast.printNotAllowed'));
-      }
-    }, 150);
+    return cleanUp;
   }
+  // the browser's own Print (its menu, or Ctrl+P where the key handler of section 9 does not see it): the slides as 16:9 pages, never the page with its controls (the reading view prints itself)
+  window.addEventListener('beforeprint', () => { if (!root.classList.contains('is-printing') && !deck.classList.contains('is-reading-view')) buildPrintPages(false); });
 
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
@@ -38009,6 +38052,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const SHARE_PRESETS = ['quarter', 'left', 'full', 'custom'];
 
+  /** The slide's size in device pixels in the window for screen sharing of `preset` on `area` (ratio: device pixels per CSS pixel). */
+  function sharePixels(preset, area, ratio, custom) {
+    const plan = shareWindowPlan(shareRegion(preset, area, custom), CONFIG.screens.popupFrame, ratio);
+    return { width: Math.round(plan.width * ratio), height: Math.round(plan.height * ratio) };
+  }
+
+  /** The preset when none was chosen: the smallest that shows the slide at 720p or more (CONFIG.screens.shareMinHeight), else full screen. */
+  function defaultSharePreset(area, ratio) {
+    return ['quarter', 'left'].find(preset => sharePixels(preset, area, ratio).height >= CONFIG.screens.shareMinHeight) || 'full';
+  }
+
   const screenPlacement = {
     details: null,        // the browser's ScreenDetails, once allowed
     names: [],            // the names of its screens (screenNames)
@@ -38193,7 +38247,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The saved preset and custom place ({ preset, left, top, width }). */
     shareChoice() {
       const saved = storage.read(CONFIG.storageKeys.shareWindow) || {};
-      return { preset: SHARE_PRESETS.includes(saved.preset) ? saved.preset : 'quarter', left: Number(saved.left) || 0, top: Number(saved.top) || 0, width: Number(saved.width) || 1280 };
+      const preset = SHARE_PRESETS.includes(saved.preset) ? saved.preset : defaultSharePreset(this.currentArea(), window.devicePixelRatio || 1);
+      return { preset, left: Number(saved.left) || 0, top: Number(saved.top) || 0, width: Number(saved.width) || 1280 };
     },
     /** The room of the screen this window is on (screen coordinates, without the taskbar). */
     currentArea() {
@@ -38259,6 +38314,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
               SHARE_PRESETS.map(preset => '<label><input type="radio" name="sharePreset" value="' + preset + '"> <span data-ui="share.' + preset + '"></span></label>').join('') +
               '<div class="screen-share-custom">' + ['left', 'top', 'width'].map(field => '<label><span data-ui="share.custom' + field[0].toUpperCase() + field.slice(1) + '"></span> <input type="number" min="0" step="10" data-share="' + field + '"></label>').join('') + '</div>' +
             '</fieldset>' +
+            '<p class="second-note screen-share-size" aria-live="polite"></p>' +
             '<div class="second-actions"><button type="button" class="screen-share-open second-open" data-ui="share.open"></button></div></div>' +
         '</div>';
       deck.appendChild(element);
@@ -38275,10 +38331,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (!view) showToast(ui('toast.audienceNotOpen'));   // (kept for when it opens)
       });
       const saveShare = () => {
-        const choice = { preset: (element.querySelector('[name="sharePreset"]:checked') || {}).value || 'quarter' };
+        const choice = { preset: (element.querySelector('[name="sharePreset"]:checked') || {}).value || this.shareChoice().preset };
         element.querySelectorAll('[data-share]').forEach(input => { choice[input.dataset.share] = Number(input.value) || 0; });
         storage.write(CONFIG.storageKeys.shareWindow, choice);
-        element.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+        this.renderShareSize(choice);
       };
       element.querySelector('.screen-share').addEventListener('change', saveShare);
       element.querySelector('.screen-share-open').addEventListener('click', () => { saveShare(); this.closeDialog(); this.openShare(); });
@@ -38313,7 +38369,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const choice = this.shareChoice();
       element.querySelectorAll('[name="sharePreset"]').forEach(radio => { radio.checked = radio.value === choice.preset; });
       element.querySelectorAll('[data-share]').forEach(input => { input.value = choice[input.dataset.share]; });
-      element.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+      this.renderShareSize(choice);
+    },
+    /** The custom fields, and the slide's size in the window for screen sharing, with a warning below 720p. */
+    renderShareSize(choice) {
+      this.dialog.querySelector('.screen-share-custom').hidden = choice.preset !== 'custom';
+      const size = sharePixels(choice.preset, this.currentArea(), window.devicePixelRatio || 1, choice);
+      const small = size.height < CONFIG.screens.shareMinHeight;
+      const note = this.dialog.querySelector('.screen-share-size');
+      note.textContent = ui('share.size', size) + (small ? ' ' + ui('share.small') : '');
+      note.classList.toggle('is-warning', small);
     },
   };
   screenPlacement.start();
@@ -64823,6 +64888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
         scene.querySelectorAll('[data-editor-note]:not([data-editor-note-done])').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
+        scene.querySelectorAll('[data-qr]').forEach(element => { const text = element.getAttribute('data-qr').trim(); if (!this.qrIsLink(text)) findings.push([scene, element, ui('editor.checkQr', { text }), [], 'qr']); });   // (a QR code still holding "Your link": a scan gives nothing)
         scene.querySelectorAll('.fx-waterfall').forEach(chart => { const total = waterfallTotal(chart); if (total && total.differs) findings.push([scene, total.item, ui('editor.checkWaterfallTotal', { label: total.label, written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) }), [], 'total']); });   // (the printed total is not what the bars add up to)
         this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
         scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
@@ -64861,7 +64927,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll', big: 'editor.checkFixBig' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', qr: 'editor.checkGroupQr', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    /** True when a QR code's text is a link or an address a phone can open (https://…, www.site.be, mailto:, tel:, WIFI:, an e-mail address); deck.py validate has the same rule. */
+    qrIsLink(text) {
+      return /^(?:wifi:.+|[a-z][a-z0-9+.-]*:\S+|[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)$/i.test(text);
+    },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);

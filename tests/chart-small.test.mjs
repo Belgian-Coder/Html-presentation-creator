@@ -5,16 +5,16 @@ import { load, plain, pageStub } from './helpers.mjs';
 
 const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'parseWrittenNumber', 'pollVotes', 'pollFigures', 'clamp', 'chartAxisStart', 'chartHBarSize', 'intervalAxis'], pageStub('en'));
 
-test('pollFigures: a total of 0 gives no shares and no winner', () => {
-  assert.deepEqual(plain(ctx.pollFigures([0, 0, 0])), { total: 0, best: 0, shares: [0, 0, 0], percents: [0, 0, 0], winners: [false, false, false] });
-  assert.deepEqual(plain(ctx.pollFigures([])), { total: 0, best: 0, shares: [], percents: [], winners: [] });
+test('pollFigures: a total of 0 gives no bars and no winner', () => {
+  assert.deepEqual(plain(ctx.pollFigures([0, 0, 0])), { total: 0, best: 0, lengths: [0, 0, 0], percents: [0, 0, 0], winners: [false, false, false] });
+  assert.deepEqual(plain(ctx.pollFigures([])), { total: 0, best: 0, lengths: [], percents: [], winners: [] });
 });
 
 test('pollFigures: a tie gives two winners', () => {
   const figures = plain(ctx.pollFigures([3, 1, 3, 1]));
   assert.deepEqual(figures.winners, [true, false, true, false]);
   assert.deepEqual(figures.percents, [38, 13, 38, 13]);
-  assert.equal(figures.shares[0], 3 / 8);
+  assert.deepEqual(figures.lengths, [1, 1 / 3, 1, 1 / 3]);   // (bars against the largest count: the winners are full)
 });
 
 test('pollVotes: a whole number, never below 0', () => {

@@ -37,7 +37,7 @@
       });
       const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');   // (no ".." after a full stop)
       const charts = chartStepWords(scene, from, to);   // (a story chart's new state, a callout that came)
-      announce((words + ' ' + charts).trim() || ui('sr.step', { step: to, total }));
+      announce([words, charts, effectSpokenWords(scene, from, to)].join(' ').trim() || ui('sr.step', { step: to, total }));   // (an effect's click item has no words: the effect says what it shows)
     },
     /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
     textOf(element) {

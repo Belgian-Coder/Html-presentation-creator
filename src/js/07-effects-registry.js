@@ -31,6 +31,8 @@
                                          ("rolls the number to {target}"), for an effect that waits for a click: an
                                          empty click item inside it starts it (see effectWaitingFor)
        triggers(element)                 optional: its starting click items when they are not inside it (the poll's poll-go beside its rows)
+       spoken(element, step)             optional: a short line the screen reader says when a click starts it (the poll's result,
+                                         the scratch card's answer): its click item has no words of its own
      The live element gets class fx-live: its CSS plays only under .fx-live. A still copy is built again from scratch,
      then loses fx-live and the − + bar. The editor's canvas never runs effects: it shows the HTML as written (with the
      still drawing of a canvasDrawing effect).
@@ -73,6 +75,11 @@
   function effectFirstClick(effect, element) {
     const steps = effect.step ? effectStarters(effect, element).map(revealStepOf).filter(step => step > 0) : [];
     return steps.length ? Math.min(...steps) : 0;
+  }
+  /** The screen reader's lines of the effects that the clicks after `from` up to `to` start (their spoken()), or ''. */
+  function effectSpokenWords(scene, from, to) {
+    return effectsIn(scene).filter(([effect, element]) => effect.spoken && effectStarters(effect, element).some(item => revealStepOf(item) > from && revealStepOf(item) <= to))
+      .map(([effect, element]) => effect.spoken(element, to)).filter(Boolean).join(' ');
   }
   /** An effect's name as people read it ("Split flap"). */
   function effectTitle(effect) { return effect.name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()); }
