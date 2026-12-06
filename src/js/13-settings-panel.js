@@ -45,6 +45,7 @@
       this.element.hidden = false;
       byId('settingsSections').scrollTop = 0;
       this.renderNav();   // (after the panel is shown: the cards have a place)
+      if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
       const close = byId('btnCloseSettings');
       close.classList.add('is-first-focus');   // (the focus the panel opens with: a quiet ring until the keyboard moves on)
       close.addEventListener('blur', () => close.classList.remove('is-first-focus'), { once: true });

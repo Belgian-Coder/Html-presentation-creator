@@ -353,7 +353,7 @@ Press **E** (or click the pencil button). The editor changes the file itself. It
 
 **On a tablet or phone.** Tap the pencil at the bottom. On a phone held upright, tap **⋯**, then **Edit**.
 
-**First start.** A start screen offers **Start from a template** (it has the keyboard), **Import slides** or **Keep working on this**. Then three small tips point at **+ Slide**, the panel and **Present**, with step dots, **Skip** and **Next**. *Help › Welcome screen and tour* shows the start screen again. Its **Take the 1-minute tour** runs a short guided tour of the main parts: click **Next**, or **Skip the tour**. *Help › Show first-use tips again* brings back the three small tips.
+**First start.** A start screen offers **Start from a template** (it has the keyboard), **Import slides** or **Keep working on this** (**Look around the example** in a file never saved). Then three small tips point at **+ Slide**, the panel and **Present from this slide**, with step dots, **Skip** and **Next**. *Help › Welcome screen and tour* shows the start screen again. Its **Take the 1-minute tour** runs a short guided tour of the main parts: click **Next**, or **Skip the tour**. *Help › Show first-use tips again* brings back the three small tips.
 
 ![The guided tour](editor-tour.png)
 
@@ -388,7 +388,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 - **Theme.** The **Theme** row above the starters (a mini slide per theme, in its colours and font) shows every starter in that theme and gives the new presentation that theme.
 - **Language of the slides.** The chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in. The starters' texts, slide titles, speaker tips and pictures are then in Dutch or French. Slide names in the address stay short English ids. The new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too.
 - **Talk length (minutes)** starts at the starter's length. Type another and the slides' planned times are spread over it. A break or exercise keeps its timer.
-- **Where it goes.** **Start fresh in this file** replaces all slides here with the starter (one undo step). **Save as a new file** keeps this presentation as it is and writes the starter to a new file.
+- **Where it goes.** The second step shows the chosen starter, the talk length and two large cards. **Save as a new file** keeps this presentation as it is and writes the starter to a new file. **Start fresh in this file** replaces all slides here with the starter (one undo step). From the start screen, **Save as a new file** comes first; from *File › New presentation…*, **Start fresh in this file** does.
 - **Speaker tips** are example texts. *Check my slides* offers to remove them. Narration made from the notes and the transcript leave them out.
 
 ![File › New presentation](editor-new-presentation.png)
@@ -502,7 +502,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![A layout playing live while the pointer rests on it](editor-layout-preview.png)
 
-**Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). Dutch and French words work too (*grafiek*, *tijdlijn*, *citation*, *sondage*). In a Dutch or French deck the tiles show the example words in that language. **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser.
+**Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). Dutch and French words work too (*grafiek*, *tijdlijn*, *citation*, *sondage*). In a Dutch or French deck the tiles show the example words in that language. While you search, each tab shows how many of its layouts match; a tab with none is dimmed. **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser.
 
 **After a new slide.** The new slide pulses once in the slide list. The cursor is in its title with the words selected: type to replace them. One click on a picture placeholder opens the picture chooser. A double-click on the Layout card opens the layouts and does not pick one. The editor itself always uses one plain interface font; the theme's fonts and colours only draw the slides.
 
@@ -856,7 +856,7 @@ Tips for single layouts:
 - **Wrong language.** When the pasted text or the slides look like another language than the one set, both windows say so and offer **Language of the slides…**. The translation then starts from the language found.
 - Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
 
-**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original.
+**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A language the file does not have shows the original, with a short message.
 - **Exports.** The reading version, the PDF and the pictures use the language shown in the editor.
 - **Narration** follows the language too. Record a take, add captions or keep spoken words per language in *Slide › Talk and timing › Narration of this slide…* (**Narration in**). A slide without narration in that language plays the original's.
 - **Two languages at once.** For a second screen in another language, use *More › Connect… › More windows › Second audience window*.
@@ -894,7 +894,7 @@ Tips for single layouts:
 
 ## 15. Share and export
 
-**Share and export.** *File › Share and export…* is the place to start. Each card says what the file holds and what stays private. Your own file does not change. The cards:
+**Share and export.** *File › Share and export…* is the place to start. Each card says what the file holds and what stays private. Your own file does not change. A card that cannot be made yet sits small at the end, under *Not ready yet*, with a button to what it needs (**Record a narration…**, **Add a language…**). The cards:
 
 | Card | You get |
 |---|---|
@@ -902,7 +902,7 @@ Tips for single layouts:
 | Get feedback | A copy for review, without or with drawings. **Import comments…** reads the answers |
 | Present elsewhere | A show pack for someone who presents for you |
 | Run by itself | A narrated copy (only when slides have narration) |
-| In one language | A copy with one language, view only or editable (only when the slides have more languages) |
+| In one language | A copy with one language: view only (slides only: no editor, presenter view or notes) or editable (only when the slides have more languages) |
 | Print | Slides, handout or cue sheet, on paper or as PDF |
 | Images | Each slide as a PNG picture |
 | Video | The talk recorded as a video file |
@@ -1105,7 +1105,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view. Settin
 
 **Groups.** The sections are cards in six groups, in the order you need them: **Look**, **Time**, **Before you present** (Connect, Clicker, Tech check, Projector check), **Presenting**, **Files and print**, **Reading and access**. Rare cards wait in a closed **More** fold at the end of their group. The list on the left (rows above the cards on a narrow screen) jumps to a group and follows your scrolling.
 
-**Find a setting.** The field above the list shows only the cards whose words match. **Esc** empties it.
+**Find a setting.** Settings opens with the keyboard in this field (on a computer). It shows only the cards whose words match. **Esc** empties it.
 
 **Themes.** Themes are small previews: point at one to see it on the slides, click to keep it. **Customise colours and fonts…** opens the single colours, palette suggestions and font pairings. It opens by itself once you changed a colour. In the editor, fonts are set in *All slides › Fonts*; Settings links there.
 

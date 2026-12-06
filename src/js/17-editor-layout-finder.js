@@ -39,7 +39,7 @@
       exercice: 'exercise activity quiz', consigne: 'exercise activity task', histogramme: 'chart bars'
     },
     favourites: [], recent: [],
-    query: '', tabBeforeSearch: null,
+    query: '', tabBeforeSearch: null, searching: false,   // (searching: the box holds words that count)
     /** A list kept in this browser ('favourites' or 'recent'): layout names ('' = the empty slide). */
     read(kind) {
       try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
@@ -136,18 +136,21 @@
       this.countTabs(grid);
       if (editor.templateCategory === 'favourites') this.reshow(grid, 'favourites');
     },
-    /** Favourites and Recent: their counts, shown only when they have layouts. */
+    /** The tabs' counts again (a star changed Favourites), and the narrow screen's list. */
     countTabs(grid) {
-      const buttons = Array.from(grid.querySelectorAll('button[data-action="add-template"]'));
-      this.TABS.forEach(kind => {
-        const tab = grid.querySelector('.editor-template-tabs [data-tab="' + kind + '"]');
-        if (!tab) return;
-        const count = buttons.filter(button => this.inTab(button, kind)).length;
-        tab.textContent = ui('editor.category.' + kind) + ' ' + count;
-        tab.hidden = !count;
-      });
+      this.labelTabs(grid, Array.from(grid.querySelectorAll('button[data-action="add-template"]')));
       const tabs = grid.querySelector('.editor-template-tabs');
       if (tabs && tabs.drawPick) tabs.drawPick();
+    },
+    /** The count on every tab: its layouts, or while searching its matches (a tab with none is dimmed); Favourites and Recent only when they have layouts. */
+    labelTabs(grid, buttons) {
+      grid.querySelectorAll('.editor-template-tabs [data-tab]').forEach(tab => {
+        const kind = tab.dataset.tab, own = buttons.filter(button => kind === 'all' || this.inTab(button, kind));
+        const count = this.searching ? own.filter(button => !button.hidden).length : kind === 'all' ? editor.layoutCount() : own.length;
+        tab.textContent = ui('editor.category.' + kind) + ' ' + count;
+        tab.classList.toggle('is-none', this.searching && !count);
+        tab.hidden = !own.length;
+      });
     },
     /** Shows a tab again through addCategoryTabs (its `show`). */
     reshow(grid, tab) {
@@ -244,9 +247,11 @@
       const head = grid.querySelector('.layout-finder');
       const count = head && head.querySelector('.layout-find-count'), none = head && head.querySelector('.layout-find-none');
       const words = this.wordsOf(this.query).filter(word => !this.STOP_WORDS.has(word));
-      if (!this.query || !words.length) {
+      this.searching = !!this.query && words.length > 0;
+      if (!this.searching) {
         if (count) count.textContent = '';
         if (none) none.hidden = true;
+        this.labelTabs(grid, buttons);
         return;
       }
       const scores = buttons.map(button => this.score(button, words));
@@ -258,6 +263,7 @@
       });
       if (count) count.textContent = ui('editor.layoutFound', { count: shown });
       if (none) none.hidden = shown > 0;
+      this.labelTabs(grid, buttons);
       scaleThumbnails(grid);
     },
     /** The layouts shown, in the order on screen (rows, then left to right): the tiles are in that order in the DOM (arrange). */

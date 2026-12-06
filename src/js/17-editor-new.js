@@ -1,12 +1,13 @@
 //@ Section 17: editor methods for a new presentation (starters, New here, as a new file), Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug (from 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config)
+//@ uses: packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug, uiIcon, escapeHtml, scaleThumbnails, colorSettings (from 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts)
 //@ where: editor-only
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
-    openNewDialog() {
+    openNewDialog(fromWelcome) {
       const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
       this.starterTheme = '';
+      this.newFromWelcome = !!fromWelcome;   // (the welcome tile promises a new file: step 2 offers that first)
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets(), specs = this.starters();
       grid.innerHTML = '';
@@ -299,22 +300,29 @@
       if (starterId && minutes > 0) Object.entries(this.fittedTimes(slides, minutes)).forEach(([name, seconds]) => slides.find(slide => slide.getAttribute('data-name') === name).setAttribute('data-estimate', String(seconds)));
       return slides;
     },
-    /** New presentation, step 2: how to start, in this file (the slides are replaced, one undo step) or in a new file. themeName: the theme chosen in step 1 ('' keeps the file's own). */
+    /** New presentation, step 2: the chosen starter, the talk length and two choices as cards, in a new file or in this file (the slides are replaced, one undo step). themeName: the theme chosen in step 1 ('' keeps the file's own). */
     newPresentation(starterId, themeName) {
       if (themeName === undefined) themeName = this.starterTheme || '';
       const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
-      const count = this.modelScenes().length;
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p>' + this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '<div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
-      grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
-      grid.querySelector('.new-here').textContent = ui('editor.newHere');
-      grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
-      grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
+      const count = this.modelScenes().length, slides = this.startSlides(this.model, starterId);
+      const card = (kind, icon, title, note) => '<button type="button" class="new-how-card new-' + kind + '" aria-describedby="new' + kind + 'Note">' + uiIcon(icon) + '<b>' + escapeHtml(ui(title)) + '</b><small id="new' + kind + 'Note">' + escapeHtml(note) + '</small></button>';
+      const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count }))];
+      if (!this.newFromWelcome) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file)
+      grid.innerHTML = '<div class="new-how"><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
+        this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
+        '<div class="new-how-cards">' + cards.join('') + '</div></div>';
+      grid.querySelector('.new-how-card').classList.add('is-primary');
+      grid.querySelector('.new-how-name b').textContent = starterId ? ui('editor.starter.' + starterId) : ui('editor.starterBlank');
+      grid.querySelector('.new-how-name small').textContent = starterId ? ui('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : ui('editor.starterBlankInfo');
+      const undoTrial = themeName && themeLibrary.colorsOf(themeName) ? colorSettings.tryOut(themeName) : null;   // (the picture in the theme chosen in step 1; the file's own comes back when the window closes)
+      grid.whenClosed = () => { if (undoTrial) undoTrial(); };
+      if (slides[0]) grid.querySelector('.new-how-pick .editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(slides[0], this.modelAssets()));
+      scaleThumbnails(grid.querySelector('.new-how-pick'));
       const minutes = () => Math.max(0, Math.round(parseFloat(grid.querySelector('.new-minutes').value) || 0));   // (the talk length asked: the slides' times are scaled to it)
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
       grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
-      dialog.setAttribute('aria-describedby', 'newHereNote');   // (the warning is read with the window's title)
-      grid.querySelector('.new-here').focus();
+      grid.querySelector('.new-how-card').focus({ preventScroll: true });
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
     newHere(starterId, themeName, minutes) {

@@ -6098,7 +6098,8 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
 .layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }
 .layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
-.editor .editor-template-tabs button[data-tab][hidden] { display: none; }   /* (Favourites, Recent with no layouts: also on touch screens) */
+.editor .editor-template-tabs button[data-tab][hidden] { display: none; }
+.editor-template-tabs button.is-none:not([aria-selected="true"]) { opacity: .45; }   /* (a search found nothing in this tab) */   /* (Favourites, Recent with no layouts: also on touch screens) */
 .layout-find-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .layout-find-row .layout-find { flex: 0 1 420px; min-width: 0; font-size: var(--fs-base); padding: 8px 12px; border-radius: var(--r-md); }
 .layout-find-count { color: var(--color-text-muted); font-size: var(--fs-md); white-space: nowrap; }
@@ -6444,8 +6445,15 @@ audio.capedit-player { background: none; max-height: none; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
-.share-card:not(.is-off):is(:hover, :focus-within) { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
-.share-card.is-off { opacity: .65; }
+.share-cards .share-card:is(:hover, :focus-within) { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.share-later-title { margin: 4px 0 -4px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* the cards that cannot be made yet: last, one small line each */
+.share-later { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; }
+.share-later .share-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-style: dashed; background: none; animation: none; }
+.share-later .share-ic { width: 30px; height: 30px; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text-muted); }
+.share-later .share-ic .ic { width: 17px; height: 17px; }
+.share-later h3 { margin: 0; font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: normal; }
+.share-later .share-why { margin: 0; }
+.editor-template-grid .share-box .share-later button { display: inline-flex; padding: 5px 12px; font-size: var(--fs-sm); }
 .share-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: var(--fs-base); letter-spacing: normal; }
 .share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
@@ -6530,7 +6538,26 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 5px; }   /* (the keyboard's place among the themes keeps its ring) */
 .editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
 .editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
-.reading-box .new-file-note { font-size: var(--fs-md); }
+/* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */
+.new-how { grid-column: 1 / -1; display: grid; gap: 18px; min-width: 0; }
+.new-how-pick { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+.new-how-pick .editor-thumb-stage { color: var(--deck-text); }
+.new-how-name { display: grid; gap: 2px; min-width: 0; }
+.new-how-name b { font-size: var(--fs-base); }
+.new-how-name small { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.new-how-pick .editor-field { max-width: 15rem; margin: 0; }
+.new-how-pick .new-minutes { width: 7ch; }
+.new-how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.editor-template-grid button.new-how-card { align-content: start; gap: 6px; padding: 18px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
+.new-how-card b { font-size: var(--fs-base); }
+.new-how-card small { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text-muted); }
+.editor-template-grid button.new-how-card.is-primary { border: 2px solid var(--chrome-accent, var(--color-accent)); background: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 10%, var(--color-surface)); }
+.new-how-card.is-primary .ic { color: var(--chrome-accent, var(--color-accent)); }
+.editor-template-grid button.new-how-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-text) 30%, var(--color-line)); }
+.editor-template-grid button.new-how-card.is-primary:hover { border-color: var(--chrome-accent, var(--color-accent)); }
+@media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
 /* ==== On-device AI (round 60A) ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
@@ -8011,7 +8038,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="tagline reveal" style="--order:5">How we <span class="missed"><span class="highlight missed-word">crossed out</span></span> one word</div>
       <p class="subtitle reveal" style="--order:7">A short line about the talk.</p>
     </div>
-    <aside class="speaker-notes"><p>The letters drop in one by one; the highlighted word gets crossed out. Type your own short word (each letter in its own span) in the editor.</p></aside>
+    <aside class="speaker-notes"><p>The letters drop in one by one; the highlighted word gets crossed out. Use a short word of four or five letters.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 03 · agenda ==================== -->
   <section class="scene" data-name="agenda" data-title="Agenda" data-estimate="30">
@@ -13136,6 +13163,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.shareExport": "Share and export…",
   "share.title": "Share and export",
   "share.intro": "Pick what you want to do. Each card says what the file holds and what stays private. Your own file does not change.",
+  "share.notReady": "Not ready yet",
   "share.save": "Save…",
   "share.print": "Print…",
   "share.includes": "Holds: {list}",
@@ -13162,12 +13190,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.elsewhere.text": "A show pack for someone who presents for you: the talk, a print copy, the cue sheet and the media checklist.",
   "share.selfrunning.name": "Run by itself",
   "share.selfrunning.text": "Plays with your narration, with no one at the controls.",
+  "share.selfrunning.why": "Needs a narration on at least one slide.",
+  "share.selfrunning.fix": "Record a narration…",
   "share.language.name": "In one language",
   "share.language.text": "A copy with the slides in just one language.",
   "share.language.label": "Language",
   "share.language.view": "View only",
   "share.language.edit": "Editable",
-  "share.language.none": "Add a language first: Slide › Languages › Add a language of the slides…",
+  "share.language.why": "Needs a second language of the slides.",
+  "share.language.fix": "Add a language…",
   "share.print.name": "Print",
   "share.print.text": "Paper or PDF: one slide a page, or a handout.",
   "share.print.slides": "Slides",
@@ -13665,7 +13696,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.saveOneTitle": "Save one language",
   "editor.saveOneNote": "Writes a copy of the presentation with only the chosen language in it, as plain HTML. The other languages are left out of the copy.",
   "editor.saveOneChoose": "Language to keep",
-  "editor.saveOneViewOnly": "View-only copy (without the editor)",
+  "editor.saveOneViewOnly": "View-only copy (no editor, presenter view or speaker notes)",
   "editor.saveOneGo": "Save copy…",
   "cmd.captionsEdit": "Edit captions…",
   "cmd.needsCaptions": "for a video or sound that has captions",
@@ -15056,6 +15087,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.importHint": "Bring in slides from another presentation",
   "welcome.continueTitle": "Keep working on this",
   "welcome.continueHint": "Carry on with \u201c{title}\u201d",
+  "welcome.exampleTitle": "Look around the example",
+  "welcome.exampleHint": "See what it can do, then make it yours",
   "welcome.draftTitle": "Continue your draft",
   "welcome.draftHint": "Your unsaved changes are back",
   "welcome.tour": "Take the 1-minute tour",
@@ -15063,7 +15096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.coachAdd": "Add a slide here: choose from {count} layouts.",
   "welcome.coachAddTouch": "Open ▤ Slides and tap + New slide: {count} layouts are waiting.",
   "welcome.coachChange": "Click anything on the slide, then change it here.",
-  "welcome.coachPlay": "Press play to see it the way your audience will.",
+  "welcome.coachPlay": "Press Present from this slide (F5) to see it the way your audience will. Esc brings you back here.",
   "welcome.coachCount": "{step} of {total}",
   "welcome.coachHide": "Skip",
   "welcome.coachNext": "Next",
@@ -20850,7 +20883,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     init() {
       const wanted = this.asked();
       const code = this.find(wanted);
-      if (wanted && !code && wanted.toLowerCase() !== this.originalCode && this.list().length) showToast(ui('lang.unknown', { code: wanted }));
+      const inAddress = /[?&]lang=/.test(location.search + location.hash);   // (asked in the address: said even when the deck has no other language)
+      if (wanted && !code && wanted.toLowerCase() !== this.originalCode && (this.list().length || inAddress)) showToast(ui('lang.unknown', { code: wanted }));
       this.code = code;
       if (!code) return;
       this.showIn(stage, code, true);
@@ -33768,7 +33802,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const isDeckKey = isKey(event, 'next') || isKey(event, 'back') || isKey(event, 'blank');
     const active = document.activeElement;
     // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
-    const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
+    const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select') && !(active.id === 'settingsSearch' && !active.value && event.key.startsWith('Arrow'));   // (the empty search field, where the panel opens: an arrow still goes to the slides)
     const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel :is(button, input, summary)');
     if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return true;
     settingsPanel.close(true);
@@ -43043,6 +43077,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.element.hidden = false;
       byId('settingsSections').scrollTop = 0;
       this.renderNav();   // (after the panel is shown: the cards have a place)
+      if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
       const close = byId('btnCloseSettings');
       close.classList.add('is-first-focus');   // (the focus the panel opens with: a quiet ring until the keyboard moves on)
       close.addEventListener('blur', () => close.classList.remove('is-first-focus'), { once: true });
@@ -50461,9 +50496,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
-    openNewDialog() {
+    openNewDialog(fromWelcome) {
       const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
       this.starterTheme = '';
+      this.newFromWelcome = !!fromWelcome;   // (the welcome tile promises a new file: step 2 offers that first)
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets(), specs = this.starters();
       grid.innerHTML = '';
@@ -50756,22 +50792,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (starterId && minutes > 0) Object.entries(this.fittedTimes(slides, minutes)).forEach(([name, seconds]) => slides.find(slide => slide.getAttribute('data-name') === name).setAttribute('data-estimate', String(seconds)));
       return slides;
     },
-    /** New presentation, step 2: how to start, in this file (the slides are replaced, one undo step) or in a new file. themeName: the theme chosen in step 1 ('' keeps the file's own). */
+    /** New presentation, step 2: the chosen starter, the talk length and two choices as cards, in a new file or in this file (the slides are replaced, one undo step). themeName: the theme chosen in step 1 ('' keeps the file's own). */
     newPresentation(starterId, themeName) {
       if (themeName === undefined) themeName = this.starterTheme || '';
       const dialog = this.openDialog(ui('editor.newHowTitle'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
-      const count = this.modelScenes().length;
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip" id="newHereNote"></p>' + this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '<div class="editor-buttons"><button type="button" class="is-primary new-here" aria-describedby="newHereNote"></button><button type="button" class="new-file"></button></div><p class="editor-note new-file-note"></p></div>';
-      grid.querySelector('.editor-note').textContent = ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count });
-      grid.querySelector('.new-here').textContent = ui('editor.newHere');
-      grid.querySelector('.new-file').textContent = ui('editor.newAsFile');
-      grid.querySelector('.new-file-note').textContent = ui('editor.newAsFileInfo');
+      const count = this.modelScenes().length, slides = this.startSlides(this.model, starterId);
+      const card = (kind, icon, title, note) => '<button type="button" class="new-how-card new-' + kind + '" aria-describedby="new' + kind + 'Note">' + uiIcon(icon) + '<b>' + escapeHtml(ui(title)) + '</b><small id="new' + kind + 'Note">' + escapeHtml(note) + '</small></button>';
+      const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count }))];
+      if (!this.newFromWelcome) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file)
+      grid.innerHTML = '<div class="new-how"><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
+        this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
+        '<div class="new-how-cards">' + cards.join('') + '</div></div>';
+      grid.querySelector('.new-how-card').classList.add('is-primary');
+      grid.querySelector('.new-how-name b').textContent = starterId ? ui('editor.starter.' + starterId) : ui('editor.starterBlank');
+      grid.querySelector('.new-how-name small').textContent = starterId ? ui('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : ui('editor.starterBlankInfo');
+      const undoTrial = themeName && themeLibrary.colorsOf(themeName) ? colorSettings.tryOut(themeName) : null;   // (the picture in the theme chosen in step 1; the file's own comes back when the window closes)
+      grid.whenClosed = () => { if (undoTrial) undoTrial(); };
+      if (slides[0]) grid.querySelector('.new-how-pick .editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(slides[0], this.modelAssets()));
+      scaleThumbnails(grid.querySelector('.new-how-pick'));
       const minutes = () => Math.max(0, Math.round(parseFloat(grid.querySelector('.new-minutes').value) || 0));   // (the talk length asked: the slides' times are scaled to it)
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
       grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
-      dialog.setAttribute('aria-describedby', 'newHereNote');   // (the warning is read with the window's title)
-      grid.querySelector('.new-here').focus();
+      grid.querySelector('.new-how-card').focus({ preventScroll: true });
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
     newHere(starterId, themeName, minutes) {
@@ -52012,9 +52055,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tab.type = 'button';
         tab.setAttribute('role', 'tab');
         tab.dataset.tab = category;
-        const count = category === 'all' ? this.layoutCount() : buttons.filter(button => layoutFinder.inTab(button, category)).length;
-        tab.textContent = ui('editor.category.' + category) + ' ' + count;
-        tab.hidden = !count;   // (Favourites and Recent only when they have layouts)
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });
         segments.appendChild(tab);
       });
@@ -52033,9 +52073,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.templateCategory = category;
         layoutPreview.stop();
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
-        placeSegmentMark(segments);
         buttons.forEach(button => { button.hidden = category !== 'all' && !layoutFinder.inTab(button, category); });
-        layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches
+        layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches; the tabs' counts
+        placeSegmentMark(segments);   // (after the counts: a tab's width follows its number)
         buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)
         layoutFinder.arrange(grid, buttons);   // (in the order shown: Tab and the arrows agree) and one Tab stop
         tabs.drawPick();
@@ -52990,7 +53030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       exercice: 'exercise activity quiz', consigne: 'exercise activity task', histogramme: 'chart bars'
     },
     favourites: [], recent: [],
-    query: '', tabBeforeSearch: null,
+    query: '', tabBeforeSearch: null, searching: false,   // (searching: the box holds words that count)
     /** A list kept in this browser ('favourites' or 'recent'): layout names ('' = the empty slide). */
     read(kind) {
       try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
@@ -53087,18 +53127,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.countTabs(grid);
       if (editor.templateCategory === 'favourites') this.reshow(grid, 'favourites');
     },
-    /** Favourites and Recent: their counts, shown only when they have layouts. */
+    /** The tabs' counts again (a star changed Favourites), and the narrow screen's list. */
     countTabs(grid) {
-      const buttons = Array.from(grid.querySelectorAll('button[data-action="add-template"]'));
-      this.TABS.forEach(kind => {
-        const tab = grid.querySelector('.editor-template-tabs [data-tab="' + kind + '"]');
-        if (!tab) return;
-        const count = buttons.filter(button => this.inTab(button, kind)).length;
-        tab.textContent = ui('editor.category.' + kind) + ' ' + count;
-        tab.hidden = !count;
-      });
+      this.labelTabs(grid, Array.from(grid.querySelectorAll('button[data-action="add-template"]')));
       const tabs = grid.querySelector('.editor-template-tabs');
       if (tabs && tabs.drawPick) tabs.drawPick();
+    },
+    /** The count on every tab: its layouts, or while searching its matches (a tab with none is dimmed); Favourites and Recent only when they have layouts. */
+    labelTabs(grid, buttons) {
+      grid.querySelectorAll('.editor-template-tabs [data-tab]').forEach(tab => {
+        const kind = tab.dataset.tab, own = buttons.filter(button => kind === 'all' || this.inTab(button, kind));
+        const count = this.searching ? own.filter(button => !button.hidden).length : kind === 'all' ? editor.layoutCount() : own.length;
+        tab.textContent = ui('editor.category.' + kind) + ' ' + count;
+        tab.classList.toggle('is-none', this.searching && !count);
+        tab.hidden = !own.length;
+      });
     },
     /** Shows a tab again through addCategoryTabs (its `show`). */
     reshow(grid, tab) {
@@ -53195,9 +53238,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const head = grid.querySelector('.layout-finder');
       const count = head && head.querySelector('.layout-find-count'), none = head && head.querySelector('.layout-find-none');
       const words = this.wordsOf(this.query).filter(word => !this.STOP_WORDS.has(word));
-      if (!this.query || !words.length) {
+      this.searching = !!this.query && words.length > 0;
+      if (!this.searching) {
         if (count) count.textContent = '';
         if (none) none.hidden = true;
+        this.labelTabs(grid, buttons);
         return;
       }
       const scores = buttons.map(button => this.score(button, words));
@@ -53209,6 +53254,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       if (count) count.textContent = ui('editor.layoutFound', { count: shown });
       if (none) none.hidden = shown > 0;
+      this.labelTabs(grid, buttons);
       scaleThumbnails(grid);
     },
     /** The layouts shown, in the order on screen (rows, then left to right): the tiles are in that order in the DOM (arrange). */
@@ -55963,11 +56009,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.saveOne(code, viewOnly);
       });
     },
-    /** Writes the copy: the slides in `code` ('' the original), no other language, as a new file (with its own deck id). */
+    /** Writes the copy: the slides in `code` ('' the original), no other language, as a new file (with its own deck id); view only: also no presenter view or notes. */
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-' + (code || this.originalCode()) + '.html';
-      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true } : {})), viewOnly);
+      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true, withoutPresenter: true, withoutNotes: true } : {})), viewOnly);
     },
   };
 
@@ -77891,15 +77937,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.onClose();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';
-      const draft = editor.dirty, title = editor.model && editor.model.title || '';
+      const title = editor.model && editor.model.title || '', saved = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-saved-at');
+      const own = editor.dirty ? 'draft' : saved ? 'continue' : 'example';   // (the third tile: unsaved changes, a file saved before, or the example as it came)
       layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
-        WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' && draft ? 'welcome.draftTitle' : key)) + '</b><small>' +
-          escapeHtml(id === 'continue' ? ui(draft ? 'welcome.draftHint' : 'welcome.continueHint', { title }) : ui('welcome.' + id + 'Hint')) + '</small></button>').join('') + '</div>' +
+        WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +
+          escapeHtml(ui('welcome.' + (id === 'continue' ? own : id) + 'Hint', { title })) + '</small></button>').join('') + '</div>' +
         '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
         this.end();
-        if (name === 'template') editor.openNewDialog();
+        if (name === 'template') editor.openNewDialog(true);
         else if (name === 'import') editor.importSlides();
         else if (name === 'tour') editorTour.start();
         else this.showCoach(0);
@@ -77952,7 +77999,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window; its arrow points at the part's middle. */
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
-      Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      const edge = 3, ringLeft = Math.max(edge, box.left - area.left - 4), ringTop = Math.max(edge, box.top - area.top - 4);   // (a part at the window's edge: the ring stays inside, never cut off)
+      const ringRight = Math.min(area.width - edge, box.right - area.left + 4), ringBottom = Math.min(area.height - edge, box.bottom - area.top + 4);
+      Object.assign(ring.style, { left: ringLeft + 'px', top: ringTop + 'px', width: ringRight - ringLeft + 'px', height: ringBottom - ringTop + 'px' });
       const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
       bubble.style.width = dock && dock.contains(target) ? Math.min(290, dock.getBoundingClientRect().width - 16) + 'px' : '';
       if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
@@ -78003,7 +78052,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-copy-policy): no rule is copied here.
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
-    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs?, language?, more?, go? }
+    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
@@ -78011,9 +78060,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
       ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
     { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
-    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
-    { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
-      ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true }],
+    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
+    { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.why')), fix: ['language-add', 'share.language.fix'], variants: [
+      ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
@@ -78034,24 +78083,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
 
-    /** The window: the cards. */
+    /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send' });
       const grid = dialog.querySelector('.editor-template-grid');
+      const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
-        SHARE_CARDS.map((card, n) => this.cardHtml(card, n)).join('') + '</div></div>';
-      const cards = grid.querySelector('.share-cards');
-      cards.addEventListener('click', event => {
+        SHARE_CARDS.filter(card => !later.includes(card)).map((card, n) => this.cardHtml(card, n)).join('') + '</div>' +
+        (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>';
+      const box = grid.querySelector('.share-box');
+      box.addEventListener('click', event => {
         const button = event.target.closest('button');
         const element = button && button.closest('.share-card');
         if (!button || button.disabled || !element) return;
         const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card);
-        if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
+        if (button.dataset.fix) { editor.closeDialog(); editorCommands.runCommand(card.fix[0]); }
+        else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
         else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
         else if (button.dataset.go) this.run(card);
       });
-      cards.addEventListener('change', event => {
+      box.addEventListener('change', event => {
         const element = event.target.closest('.share-card');
         if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
       });
@@ -78067,24 +78119,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** One card's markup. */
     cardHtml(card, n) {
-      const sel = this.selection(card), why = card.needs ? card.needs() : '', variants = this.variantsOf(card);
+      const sel = this.selection(card), variants = this.variantsOf(card);
       const choices = variants.length > 1 ? '<div class="share-choices" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
-      const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select' + (why ? ' disabled' : '') + '>' +
+      const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
       const more = card.more ? '<button type="button" data-more="1">' + escapeHtml(ui(card.more[1])) + '</button>' : '';
       const element = document.createElement('article');
-      element.className = 'share-card' + (why ? ' is-off' : '');
+      element.className = 'share-card';
       element.dataset.card = card.id;
       element.style.setProperty('--n', n);
       element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' +
-        '<div class="share-actions"><button type="button" class="is-primary" data-go="1"' + (why ? ' disabled' : '') + '>' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + (why ? '' : more) +
-        (why ? '<span class="share-why">' + escapeHtml(why) + '</span>' : '') + '</div>';
+        '<div class="share-actions"><button type="button" class="is-primary" data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
+    },
+    /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
+    laterHtml(card) {
+      return '<article class="share-card is-off" data-card="' + card.id + '"><span class="share-ic">' + uiIcon(card.icon) + '</span><div><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
+        '<p class="share-why">' + escapeHtml(card.needs()) + '</p></div>' + (card.fix ? '<button type="button" data-fix="1">' + escapeHtml(ui(card.fix[1])) + '</button>' : '') + '</article>';
     },
     /** Marks the chosen variant and writes what this copy holds and what stays private. */
     refresh(element, card) {

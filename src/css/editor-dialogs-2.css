@@ -231,8 +231,15 @@
 .share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
-.share-card:not(.is-off):is(:hover, :focus-within) { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
-.share-card.is-off { opacity: .65; }
+.share-cards .share-card:is(:hover, :focus-within) { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.share-later-title { margin: 4px 0 -4px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* the cards that cannot be made yet: last, one small line each */
+.share-later { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; }
+.share-later .share-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-style: dashed; background: none; animation: none; }
+.share-later .share-ic { width: 30px; height: 30px; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text-muted); }
+.share-later .share-ic .ic { width: 17px; height: 17px; }
+.share-later h3 { margin: 0; font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: normal; }
+.share-later .share-why { margin: 0; }
+.editor-template-grid .share-box .share-later button { display: inline-flex; padding: 5px 12px; font-size: var(--fs-sm); }
 .share-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: var(--fs-base); letter-spacing: normal; }
 .share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
@@ -317,5 +324,24 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 5px; }   /* (the keyboard's place among the themes keeps its ring) */
 .editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
 .editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
-.reading-box .new-file-note { font-size: var(--fs-md); }
+/* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */
+.new-how { grid-column: 1 / -1; display: grid; gap: 18px; min-width: 0; }
+.new-how-pick { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+.new-how-pick .editor-thumb-stage { color: var(--deck-text); }
+.new-how-name { display: grid; gap: 2px; min-width: 0; }
+.new-how-name b { font-size: var(--fs-base); }
+.new-how-name small { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.new-how-pick .editor-field { max-width: 15rem; margin: 0; }
+.new-how-pick .new-minutes { width: 7ch; }
+.new-how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.editor-template-grid button.new-how-card { align-content: start; gap: 6px; padding: 18px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
+.new-how-card b { font-size: var(--fs-base); }
+.new-how-card small { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text-muted); }
+.editor-template-grid button.new-how-card.is-primary { border: 2px solid var(--chrome-accent, var(--color-accent)); background: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 10%, var(--color-surface)); }
+.new-how-card.is-primary .ic { color: var(--chrome-accent, var(--color-accent)); }
+.editor-template-grid button.new-how-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-text) 30%, var(--color-line)); }
+.editor-template-grid button.new-how-card.is-primary:hover { border-color: var(--chrome-accent, var(--color-accent)); }
+@media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
