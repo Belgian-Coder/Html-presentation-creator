@@ -978,6 +978,18 @@ Limits:
 - **File type.** MP4 (H.264 and AAC) plays almost everywhere; WebM (VP9 and Opus) is smaller. When the browser cannot write the type you chose, it uses the other and says so.
 - **Not yet faster than real time.** Drawing the frames with WebCodecs is a later option; it is not built yet.
 
+### Record a take
+
+*Record a take…* records you presenting: your voice, your clicks and a round camera picture, as one video file. Use it for a course, an absent colleague or a pitch sent by mail.
+
+1. Choose the size, the file type and the corner of the camera bubble (or no camera). Press *Open the recording tab*.
+2. In the new tab, pick your microphone and press *Start recording*. Choose *This tab* when the browser asks, then allow the microphone and the camera.
+3. Present as usual: Next, Back, your clicker, your voice. The bar at the top shows a red dot and the time. *Camera* turns the bubble on or off; *Move camera* puts it in the next corner.
+4. *Stop* (or Esc) ends the take. You see every slide with its time.
+5. *Retake from here* records again from that slide on; the part before it stays. *Save video* joins the parts into one file and downloads it.
+
+Nothing is uploaded. The take stays in this browser (IndexedDB) until you save or discard it, so a closed tab loses nothing: *Record a take…* shows it again. Joining parts plays them in real time; keep the tab visible. Chrome or Edge on a computer.
+
 ### Show pack and settings
 
 **Show pack.** *File › Save a copy › Save a show pack…* (or the *Present elsewhere* card) writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`:
