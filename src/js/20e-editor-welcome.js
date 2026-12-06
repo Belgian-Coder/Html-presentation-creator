@@ -68,7 +68,7 @@
       bubble.setAttribute('role', 'dialog');
       bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
       const last = index === COACH_MARKS.length - 1;
-      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1])) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
         (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui('welcome.coachNext')) + '</button></div>';
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });

@@ -1,4 +1,4 @@
-//@ Section 17: aiAssistant, the on-device AI assistant (Edit › On-device AI › AI assistant…): a guide made from the app itself, answers as checked actions, a self-check loop with Check my slides, Apply as one undo step.
+//@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…): a guide made from the app itself, answers as checked actions, a self-check loop with Check my slides, Apply as one undo step.
 //@ uses: onDeviceAI, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES (from 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages)
 //@ where: editor-only
   /* ---- The AI assistant (Prompt API, Chrome and Edge, round 60A) ----
@@ -267,6 +267,11 @@
       textarea.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.ask(box, textarea.value.trim()); } });
       if (this.result) this.drawActions(box);
       setTimeout(() => textarea.focus(), 0);
+      onDeviceAI.check('prompt', 'en').then(state => {   // (the model cannot run on this device: say so, as Slides from my notes does)
+        if (state !== 'unavailable' || !box.isConnected) return;
+        box.querySelector('.ai-progress').textContent = ui('editor.aiUnavailable');
+        box.querySelector('[data-ai="ask"]').disabled = true;
+      });
     },
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
     /** Asks the model, checks its answer, hands problems back (at most twice), then lists the actions. */
@@ -348,7 +353,7 @@
       const ctx = result.ctx, scene = ctx.scene;
       if (scene && !scene.isConnected) { showToast(ui('ai.textGone')); return; }
       editor.closeDialog();
-      let done = 0, translate = null, split = false;
+      let done = 0, translate = null;
       editor.asOneStep(ui('ai.history', { tool: ui('ai.assistantTitle') }), () => {
         let after = scene;
         const changes = picked.filter(action => ['rewrite', 'setNotes', 'addSlide', 'suggestChart'].includes(action.type));
@@ -380,13 +385,12 @@
           editor.moveSlide(moving, rest[action.position - 1] || null);
           done++;
         }));
-        split = picked.some(action => action.type === 'splitSlide');
         translate = picked.find(action => action.type === 'translate') || null;
-      });
-      editor.renderAll();
-      if (split && scene && scene.isConnected) runSafely('ai split', () => {   // (its own undo step: it needs the list selected on the canvas)
-        const list = editorTools.biggestListOf(scene), [target] = list ? editorTools.canvasTwinsOf(scene, [list]) : [];
-        if (target) { editorCanvas.selectElement(target); editorTools.splitSlide(); done++; }
+        editor.renderAll();
+        if (picked.some(action => action.type === 'splitSlide') && scene && scene.isConnected) runSafely('ai split', () => {   // (drawn first: it needs the list selected on the canvas; still the same undo step)
+          const list = editorTools.biggestListOf(scene), [target] = list ? editorTools.canvasTwinsOf(scene, [list]) : [];
+          if (target) { editorCanvas.selectElement(target); editorTools.splitSlide(); done++; }
+        });
       });
       showToast(countText(done, 'ai.assistantAppliedOne', 'ai.assistantApplied'));
       this.result = null;

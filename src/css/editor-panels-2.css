@@ -71,7 +71,8 @@
 .editor-panel-body.is-cards :is(.editor-section-head[data-folded], .anim-pace:not([open]) > summary)::after { rotate: -45deg; translate: -30% -50%; }
 .editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
-.editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
+.editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; gap: 12px; cursor: pointer; }
+.editor-panel-body.is-cards .editor-check > span { flex: 1 1 auto; min-width: 0; }   /* (a long label wraps and the row grows: two switches never overlap) */
 /* a number or time field with − and + (the field's name on the left, the stepper on the right) */
 .editor-field.has-stepper { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
 .editor-field.has-stepper > span { grid-area: 1 / 1; padding-right: 0; }

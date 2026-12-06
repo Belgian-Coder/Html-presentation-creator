@@ -1,6 +1,15 @@
 //@ Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar.
 //@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface)
 //@ where: editor-only
+  /** The rows of a menu as HTML (`htmlOf` draws one, '' when it is left out); a heading with no rows under it, and a line with none before or after it, are left out. */
+  function menuRowsHtml(rows, htmlOf) {
+    const isRow = part => !!part && part.row !== '-' && !part.row.heading;
+    const parts = rows.map(row => ({ row, html: htmlOf(row) })).filter(part => part.html)
+      .filter((part, at, all) => !part.row.heading || isRow(all[at + 1]));
+    return parts.filter((part, at) => part.row !== '-' || (parts.slice(0, at).some(isRow) && !!parts[at + 1] && parts[at + 1].row !== '-'))
+      .map(part => part.html).join('');
+  }
+
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
@@ -18,13 +27,12 @@
       // ⚠ Content runs off the slide: a click selects the block that does it
       element.querySelector('.status-overflow').addEventListener('click', () => this.selectOverflowing());
       element.querySelector('.status-overflow').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.selectOverflowing(); } });
-      element.querySelector('.editor-menubar').innerHTML = MENUS.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
       const bar = element.querySelector('.editor-menubar');
+      this.drawMenubar();
       bar.addEventListener('click', event => { const button = event.target.closest('[data-menu-id]'); if (button) { if (this.menu && this.menu.id === button.dataset.menuId) this.closeMenu(); else this.openMenu(button.dataset.menuId); } });
       bar.addEventListener('pointerover', event => { const button = event.target.closest('[data-menu-id]'); if (button && event.pointerType !== 'touch' && this.menu && this.menu.id !== button.dataset.menuId) this.openMenu(button.dataset.menuId); });   // one open: the pointer moves between them
       bar.addEventListener('keydown', event => this.onMenubarKey(event));
       // one Tab stop for the whole bar (the arrow keys go along it): the button that had the keyboard last
-      bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });
       bar.addEventListener('focusin', event => { const now = event.target.closest('[data-menu-id]'); if (now) bar.querySelectorAll('[data-menu-id]').forEach(button => { button.tabIndex = button === now ? 0 : -1; }); });
       // Alt alone (pressed and let go, nothing else in between) or F10: the keyboard on the menu bar
       window.addEventListener('keydown', event => { this.altAlone = event.key === 'Alt' && !event.repeat; }, true);
@@ -210,6 +218,15 @@
 
     /* ======== MENU BAR ======== */
 
+    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it); drawn again only when that changes. */
+    drawMenubar() {
+      const bar = editor.element.querySelector('.editor-menubar');
+      const shown = MENUS.filter(menu => !menu[3] || menu[3]());
+      if (bar.dataset.menus === shown.map(menu => menu[0]).join()) return;
+      bar.dataset.menus = shown.map(menu => menu[0]).join();
+      bar.innerHTML = shown.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
+      bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });   // (one Tab stop for the whole bar)
+    },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
     commandById(id) {
       const extra = {
@@ -230,7 +247,7 @@
       if (row === '-') return '<hr>';
       if (row.heading) return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>';
       if (Array.isArray(row)) {
-        const rows = row[1].map(inner => this.menuRowHtml(inner)).join('');
+        const rows = menuRowsHtml(row[1], inner => this.menuRowHtml(inner));
         return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
           '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
       }
@@ -264,7 +281,7 @@
       const box = document.createElement('div');
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
-      box.innerHTML = entry[2].map(row => this.menuRowHtml(row)).join('');
+      box.innerHTML = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -364,7 +381,7 @@
       else if (event.key === 'ArrowLeft' && inside) { event.preventDefault(); this.toggleSubmenu(inside.previousElementSibling, false); inside.previousElementSibling.focus(); }   // (← folds it)
       else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
-        const ids = MENUS.map(menu => menu[0]);
+        const ids = Array.from(editor.element.querySelectorAll('.editor-menubar [data-menu-id]'), button => button.dataset.menuId);
         const next = ids[(ids.indexOf(this.menu.id) + (event.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
         const box = this.openMenu(next);
         const first = box && box.querySelector('[data-command], .menu-sub-head');

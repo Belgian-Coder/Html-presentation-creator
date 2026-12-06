@@ -6755,7 +6755,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-panel-body.is-cards :is(.editor-section-head[data-folded], .anim-pace:not([open]) > summary)::after { rotate: -45deg; translate: -30% -50%; }
 .editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
-.editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
+.editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; gap: 12px; cursor: pointer; }
+.editor-panel-body.is-cards .editor-check > span { flex: 1 1 auto; min-width: 0; }   /* (a long label wraps and the row grows: two switches never overlap) */
 /* a number or time field with − and + (the field's name on the left, the stepper on the right) */
 .editor-field.has-stepper { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
 .editor-field.has-stepper > span { grid-area: 1 / 1; padding-right: 0; }
@@ -11711,7 +11712,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationNotesTitle": "Speaker notes in the copy",
   "editor.narrationNotesYes": "Include the notes",
   "editor.narrationNotesNo": "Leave the notes out",
-  "cmd.narratedCopy": "Save a narrated copy (plays by itself with sound)…",
+  "cmd.narratedCopy": "Save a narrated copy…",
+  "cmd.narratedCopyHint": "Plays by itself, with sound",
   "narrated.button": "Play narrated",
   "narrated.tooltip": "Play each slide's narration; click steps and slide changes follow the recording",
   "narrated.heading": "Narrated presenting",
@@ -12753,7 +12755,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "menu.subAddMore": "More ways to add",
   "menu.subOrder": "Move and overview",
   "menu.subTalk": "Talk and timing",
-  "menu.subLanguages": "Languages and data",
+  "menu.subLanguages": "Languages",
+  "menu.subLinksData": "Links and data",
   "menu.subReusable": "Reusable block",
   "menu.subLayer": "Layer",
   "menu.subAlign": "Align",
@@ -13133,7 +13136,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.translations": "Translations (every text in each language)…",
   "cmd.languageAdd": "Add a language of the slides…",
   "cmd.languageNext": "Show the next language of the slides",
-  "cmd.saveOneLanguage": "Save one language (a copy with only that language)…",
+  "cmd.saveOneLanguage": "Save one language…",
+  "cmd.saveOneLanguageHint": "A copy with only that language",
   "lang.heading": "Language of the slides",
   "lang.note": "Shows the slide texts, titles and speaker notes in this language. The presenter view and the audience window follow. A text without a translation stays in the original language.",
   "lang.choose": "Language",
@@ -13504,7 +13508,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.versionsRestored": "Restored the version of {time}. It is not saved yet: Undo goes back.",
   "editor.historyRestoreVersion": "Restore an earlier version",
   "cmd.saveAs": "Save as new file…",
-  "cmd.exportClean": "Save a copy to share (view only, without the editor; keeps the speaker notes)…",
+  "cmd.exportClean": "Save a copy to share…",
+  "cmd.exportCleanHint": "View only, without the editor; keeps the speaker notes",
   "cmd.new": "New presentation…",
   "cmd.play": "Present from this slide",
   "cmd.settings": "Theme and settings",
@@ -14117,8 +14122,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.keyBrightness": "Brightness ×",
   "editor.keyHue": "Hue (°)",
   "editor.quickFlash": "Flash",
-  "cmd.exportNoPresenter": "Save a copy without the presenter view (keeps the speaker notes)…",
-  "cmd.exportSlidesOnly": "Save a copy with the slides only (no editor, no presenter view, no speaker notes)…",
+  "cmd.exportNoPresenter": "Save a copy without the presenter view…",
+  "cmd.exportNoPresenterHint": "Keeps the speaker notes",
+  "cmd.exportSlidesOnly": "Save a copy with the slides only…",
+  "cmd.exportSlidesOnlyHint": "No editor, no presenter view, no speaker notes",
   "editor.blockDiamond": "Diamond",
   "editor.blockHexagon": "Hexagon",
   "editor.blockHeart": "Heart",
@@ -14326,7 +14333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.layerBack": "One layer back (under the next one)",
   "editor.layerFrontAlready": "It is already the frontmost here (To the front: above everything).",
   "editor.layerBackAlready": "It is already the backmost here (To the back: behind the slide's own texts and images).",
-  "cmd.zoomSelection": "Zoom in on the selection (Shift+1: the whole slide)",
+  "cmd.zoomSelection": "Zoom in on the selection",
   "editor.key_zoomSelection": "Shift+2 / Shift+1",
   "editor.key_zoomSelectionText": "Zoom in on the selection / the whole slide again",
   "editor.copyToSlides": "⧉ Copy to other slides…",
@@ -14593,7 +14600,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.draftHint": "Your unsaved changes are back",
   "welcome.tour": "Take the 1-minute tour",
   "welcome.coachLabel": "A tip",
-  "welcome.coachAdd": "Add a slide here. Over 70 layouts are waiting.",
+  "welcome.coachAdd": "Add a slide here: choose from {count} layouts.",
   "welcome.coachAddTouch": "Open ▤ Slides and tap + New slide: over 70 layouts are waiting.",
   "welcome.coachChange": "Click anything on the slide, then change it here.",
   "welcome.coachPlay": "Press play to see it the way your audience will.",
@@ -14732,9 +14739,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.iconReplaceTitle": "Replace the icon",
   "editor.iconTabBuiltin": "Built in",
   "editor.iconTabOnline": "More icons online",
-  "editor.iconSearch": "Search by name or word, e.g. rocket",
+  "editor.iconSearch": "Search in English by name or word, e.g. rocket",
   "editor.iconCount": "{count} icons",
-  "editor.iconNone": "No icon found. Try another word.",
+  "editor.iconNone": "No icon found. Try another word, in English.",
   "editor.iconOnlineIntro": "Search many more icons on the internet. Only your search words go to api.iconify.design, and the one icon you pick; nothing else. Only icon sets that may be used commercially are shown.",
   "editor.iconOnlineAllow": "Search online",
   "editor.iconOnlineSearch": "Search",
@@ -54425,7 +54432,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.sessions = {};
     },
 
-    /* ---- The On-device AI window (Edit › On-device AI › On-device AI…) ---- */
+    /* ---- The On-device AI window (AI › On-device AI…) ---- */
     /** The state of one API in words, and its button (Download, when it can be downloaded). */
     stateHtml(entry, state, language) {
       const share = this.downloads[entry.id];
@@ -54514,10 +54521,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (task.original) box.querySelector('.ai-original p').textContent = task.original;
       if (instruction) { instruction.value = task.instruction || ''; instruction.placeholder = ui(task.instructionPlaceholder || 'ai.instructionPlaceholder'); }
       grid.whenClosed = () => { this.stop(); return null; };   // (Cancel, Esc or Done: whatever runs stops)
+      let made = false;   // (a result came in: Accept may be used)
+      const canAccept = () => made && !!result.value.trim() && result.value !== (task.original || '');   // (a result like the original changes nothing)
+      const canMake = () => !instruction || !!instruction.value.trim();   // (Make waits for an instruction)
+      again.disabled = !canMake();
       const go = () => {
         this.stop();
         const controller = this.controller = new AbortController();
-        accept.disabled = true; again.disabled = true; stop.hidden = false;
+        made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
         result.value = ''; details.innerHTML = '';
         progress.textContent = ui('ai.working');
         const hooks = {
@@ -54526,20 +54537,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
         };
         const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
-        Promise.resolve().then(() => task.make(hooks)).then(made => {
+        Promise.resolve().then(() => task.make(hooks)).then(answer => {
           if (replaced() || controller.signal.aborted) return;
-          const text = typeof made === 'string' ? made : (made && made.text) || '';
+          const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
           result.value = text;
-          details.innerHTML = (made && made.detailsHtml) || '';
+          details.innerHTML = (answer && answer.detailsHtml) || '';
           progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
-          accept.disabled = !text.trim();
+          made = true; accept.disabled = !canAccept();
         }).catch(error => {
           if (replaced()) return;
           progress.textContent = controller.signal.aborted ? ui('ai.stopped') : ui('ai.failed', { reason: (error && error.message) || String(error) });
         }).finally(() => {
           if (replaced()) return;
           this.controller = null;
-          again.disabled = false; stop.hidden = true;
+          again.disabled = !canMake(); stop.hidden = true;
           if (!accept.disabled) accept.focus();
         });
       };
@@ -54548,14 +54559,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!what) return;
         if (what.dataset.ai === 'again') go();
         else if (what.dataset.ai === 'stop') this.stop();
-        else if (what.dataset.ai === 'accept' && result.value.trim()) {
+        else if (what.dataset.ai === 'accept' && canAccept()) {
           const text = result.value;
           editor.closeDialog();
           runSafely('ai accept', () => task.accept(text));
         }
       });
-      if (instruction) { setTimeout(() => instruction.focus(), 0); instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); go(); } }); }
-      else go();
+      result.addEventListener('input', () => { accept.disabled = !canAccept(); });
+      if (instruction) {
+        setTimeout(() => instruction.focus(), 0);
+        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !canMake(); });
+        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canMake()) { event.preventDefault(); go(); } });
+      } else go();
     },
     /** Stops what runs (the model stops making text). */
     stop() {
@@ -54568,7 +54583,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      takeaway, a speaker notes draft; for a picture: alt text; for the deck: a summary slide, a handout summary. Each shows
      its result first (aiPreview: Accept is one undo step, Try again, Cancel). A tool uses its own API (Rewriter, Writer,
      Summarizer, Proofreader) and the Prompt API when that one is missing; it hides when neither works for the language.
-     Found in the Element tab, the right-click menu, Edit › On-device AI and Ctrl+K. Check my slides can proofread every
+     Found in the Element tab, the right-click menu, the AI menu and Ctrl+K. Check my slides can proofread every
      slide (Proofreader, else the Prompt API): each finding with Go and Fix. */
 
   /** Leaf texts of a slide that hold words (not notes, drawings, code or parts a script makes). */
@@ -54671,6 +54686,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!startSet) range.selectNodeContents(host);
     else if (last) range.setEnd(last, last.data.length);
     return range;
+  }
+  /** Makes the corrections `items` ({ start, end, to }, places in `host`'s text) from the end backwards, so the places stay right; formatting around them stays. */
+  function aiFixRanges(host, items) {
+    items.slice().sort((a, b) => b.start - a.start).forEach(item => {
+      const range = aiRangeAt(host, item.start, item.end);
+      range.deleteContents();
+      if (item.to) range.insertNode(host.ownerDocument.createTextNode(item.to));
+    });
+    host.normalize();
   }
   /** How many characters of `host`'s text come before (`node`, `offset`). */
   function aiOffsetIn(host, node, offset) {
@@ -54806,14 +54830,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (id === 'ai-write') {
         Object.assign(task, { instruction: '', multiLine: true, original: original || '' });
         task.make = hooks => {
-          if (!hooks.instruction) throw new Error(ui('ai.needInstruction'));
           if (api === 'writer') return onDeviceAI.run({ api, method: 'write', input: hooks.instruction, want: { tone: 'neutral', length: 'short', context: 'Text for one presentation slide.' }, callOptions: original ? { context: 'The slide now says: ' + original } : {}, onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal }).then(text => aiCleanResult(text));
           const prompt = aiPromptFor('write', { language, instruction: hooks.instruction, slide: editor.selected ? this.slideText(editor.selected) : '' });
           return onDeviceAI.prompt(prompt.system, prompt.user, hooks).then(text => aiCleanResult(text));
         };
         if (!target) task.accept = text => this.insertText(text, name);
       } else if (id === 'ai-proofread') {
-        task.make = hooks => this.proofread(original, api, hooks).then(items => ({ text: aiApplyCorrections(original, items), detailsHtml: this.correctionsHtml(items) }));
+        let found = [];
+        task.make = hooks => this.proofread(original, api, hooks).then(items => { found = items; return { text: aiApplyCorrections(original, items), detailsHtml: this.correctionsHtml(items) }; });
+        task.accept = text => text === aiApplyCorrections(original, found) ? this.correctText(target, found, name) : this.replaceText(target, text, name);   // (changed by hand: the whole text is replaced)
         task.acceptLabel = ui('ai.acceptCorrections');
       } else {
         const how = tool.how, rewrite = this.REWRITES[how];
@@ -54842,17 +54867,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!items.length) return '<p class="editor-note">' + escapeHtml(ui('ai.noMistakes')) + '</p>';
       return '<ul>' + items.map(item => '<li><del>' + escapeHtml(item.from) + '</del> → <ins>' + escapeHtml(item.to || '∅') + '</ins>' + (item.explanation ? ' <span>' + escapeHtml(item.explanation) + '</span>' : '') + '</li>').join('') + '</ul>';
     },
+    /** Where the words worked on are now: { host, start, end }, or null (a toast says they are gone). */
+    findTarget(target) {
+      const host = target.host && target.host.isConnected ? target.host : editorCanvas.elementAtPath(target.path);
+      let start = target.start;
+      if (host && host.textContent.slice(start, target.end) !== target.text) start = host.textContent.indexOf(target.text);   // (the slide was drawn again or changed: the words are found again)
+      if (!host || start < 0) { showToast(ui('ai.textGone')); return null; }
+      return { host, start, end: start + target.text.length };
+    },
+    /** Makes Proofread's corrections each in its own place (one undo step): bold, links and other formatting stay. */
+    correctText(target, items, label) {
+      const found = this.findTarget(target);
+      if (!found) return;
+      editor.nextLabel = ui('ai.history', { tool: label });
+      try { editorCanvas.change(() => aiFixRanges(found.host, items.map(item => Object.assign({}, item, { start: item.start + found.start, end: item.end + found.start })))); } finally { editor.nextLabel = null; }
+    },
     /** Puts `text` in place of the words worked on (one undo step); its formatting outside those words stays. */
     replaceText(target, text, label) {
       if (!target) return;
-      let host = target.host && target.host.isConnected ? target.host : editorCanvas.elementAtPath(target.path);
-      if (!host) { showToast(ui('ai.textGone')); return; }
-      let { start, end } = target;
-      if (host.textContent.slice(start, end) !== target.text) {   // (the slide was drawn again or changed: the words are found again)
-        const at = host.textContent.indexOf(target.text);
-        if (at < 0) { showToast(ui('ai.textGone')); return; }
-        start = at; end = at + target.text.length;
-      }
+      const found = this.findTarget(target);
+      if (!found) return;
+      const { host, start, end } = found;
       const words = host.matches('li, h1, h2, h3, h4, h5, h6, td, th, .label') ? text.replace(/\s*\n\s*/g, ' ') : text;
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
@@ -55055,13 +55090,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editor.edit(() => {
           const byText = new Map();
           chosen.forEach(item => { if (!byText.has(item.element)) byText.set(item.element, []); byText.get(item.element).push(item); });
-          Array.from(byText.values()).forEach(list => list.sort((a, b) => b.start - a.start).forEach(item => {   // (from the end of each text: the places stay right)
-            const range = aiRangeAt(item.element, item.start, item.end);
-            range.deleteContents();
-            if (item.to) range.insertNode(item.element.ownerDocument.createTextNode(item.to));
-            item.element.normalize();
-            editor.changedNodes.add(item.scene);
-          }));
+          byText.forEach((list, element) => { aiFixRanges(element, list); editor.changedNodes.add(list[0].scene); });
         });
       } finally { editor.nextLabel = null; }
       proof.items = proof.items.filter(item => !chosen.includes(item) && item.element.isConnected && !chosen.some(done => done.element === item.element));   // (other findings in a changed text: their places moved, check again)
@@ -55866,6 +55895,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       textarea.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.ask(box, textarea.value.trim()); } });
       if (this.result) this.drawActions(box);
       setTimeout(() => textarea.focus(), 0);
+      onDeviceAI.check('prompt', 'en').then(state => {   // (the model cannot run on this device: say so, as Slides from my notes does)
+        if (state !== 'unavailable' || !box.isConnected) return;
+        box.querySelector('.ai-progress').textContent = ui('editor.aiUnavailable');
+        box.querySelector('[data-ai="ask"]').disabled = true;
+      });
     },
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
     /** Asks the model, checks its answer, hands problems back (at most twice), then lists the actions. */
@@ -55947,7 +55981,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ctx = result.ctx, scene = ctx.scene;
       if (scene && !scene.isConnected) { showToast(ui('ai.textGone')); return; }
       editor.closeDialog();
-      let done = 0, translate = null, split = false;
+      let done = 0, translate = null;
       editor.asOneStep(ui('ai.history', { tool: ui('ai.assistantTitle') }), () => {
         let after = scene;
         const changes = picked.filter(action => ['rewrite', 'setNotes', 'addSlide', 'suggestChart'].includes(action.type));
@@ -55979,13 +56013,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           editor.moveSlide(moving, rest[action.position - 1] || null);
           done++;
         }));
-        split = picked.some(action => action.type === 'splitSlide');
         translate = picked.find(action => action.type === 'translate') || null;
-      });
-      editor.renderAll();
-      if (split && scene && scene.isConnected) runSafely('ai split', () => {   // (its own undo step: it needs the list selected on the canvas)
-        const list = editorTools.biggestListOf(scene), [target] = list ? editorTools.canvasTwinsOf(scene, [list]) : [];
-        if (target) { editorCanvas.selectElement(target); editorTools.splitSlide(); done++; }
+        editor.renderAll();
+        if (picked.some(action => action.type === 'splitSlide') && scene && scene.isConnected) runSafely('ai split', () => {   // (drawn first: it needs the list selected on the canvas; still the same undo step)
+          const list = editorTools.biggestListOf(scene), [target] = list ? editorTools.canvasTwinsOf(scene, [list]) : [];
+          if (target) { editorCanvas.selectElement(target); editorTools.splitSlide(); done++; }
+        });
       });
       showToast(countText(done, 'ai.assistantAppliedOne', 'ai.assistantApplied'));
       this.result = null;
@@ -62323,7 +62356,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const draw = () => {
         queued = false;
         const width = scroller.clientWidth;
-        if (!width) return;   // (the tab is hidden: drawn when it is shown)
+        if (!width || !list.length) return;   // (the tab is hidden: drawn when it is shown; nothing found: the empty-state text stays)
         const wide = Math.max(1, Math.floor(width / this.CELL_WIDTH)), cell = width / wide, rows = Math.ceil(list.length / wide);
         const from = Math.max(0, Math.floor(scroller.scrollTop / this.CELL_HEIGHT) - 1) * wide;
         const to = Math.min(list.length, Math.ceil((scroller.scrollTop + scroller.clientHeight) / this.CELL_HEIGHT + 1) * wide);
@@ -70230,7 +70263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
-    ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }, '', 'cmd.exportNoPresenterHint'], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }, '', 'cmd.exportSlidesOnlyHint'], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }, '', 'cmd.exportCleanHint'], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
     ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues (round 34B)
     ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // File: the operator window for the production cues (round 34B)
     ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // File: the broadcast overlay (round 34B)
@@ -70242,10 +70275,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],   // All slides › Translations… (round 25A)
     ['language-add', 'cmd.languageAdd', '', () => editorLanguages.openWindow(true)],   // Add a language… (round 25A)
     ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
-    ['save-one-language', 'cmd.saveOneLanguage', '', () => editorLanguages.openSaveOne()],   // File › Save one language… (round 25A)
+    ['save-one-language', 'cmd.saveOneLanguage', '', () => editorLanguages.openSaveOne(), '', 'cmd.saveOneLanguageHint'],   // File › Save one language… (round 25A)
     ['narration', 'cmd.narration', '', () => editorNarration.open()],   // Slide › Narration… (round 24B)
     ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab(), '', 'cmd.newTabHint'],   // File › Play narrated (round 24B)
-    ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy()],   // File › Save a narrated copy… (round 24B)
+    ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy(), '', 'cmd.narratedCopyHint'],   // File › Save a narrated copy… (round 24B)
     ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],   // Element tab › Edit captions… (round 23A)
     ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],   // File › Save a copy for review… (round 23B)
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],   // File › Import review comments… (round 23B)
@@ -70326,7 +70359,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'print-handout', 'save-pictures', 'export-video', 'reading-version']], 'print-cues',
+      ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-video', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
@@ -70343,9 +70376,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       'change-layout', 'reset-layout', 'slide-background', 'slide-notes', 'slide-transition', 'preview-transition', '-',
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
       ['menu.subTalk', ['slide-time', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions']],
-      ['menu.subLanguages', ['translations', 'language-add', 'ai-translate', 'link-map', 'data-tables', 'reusable-blocks']], '-', 'tab-slide']],
+      ['menu.subLanguages', ['translations', 'language-add', 'ai-translate']], ['menu.subLinksData', ['link-map', 'data-tables']], '-', 'tab-slide']],
     ['animate', 'menu.animate', ['animate-quick', 'draw-path', 'morph-pair', '-', 'copy-appear', 'paste-appear', '-', 'play-slide', 'record', '-', 'tab-animations']],
-    ['arrange', 'menu.arrange', ['group', 'ungroup', ['menu.subReusable', ['make-reusable', 'update-reusable', 'detach-reusable']], '-',
+    ['arrange', 'menu.arrange', ['group', 'ungroup', ['menu.subReusable', ['make-reusable', 'update-reusable', 'detach-reusable', 'reusable-blocks']], '-',
       ['menu.subLayer', ['to-front', 'layer-forward', 'layer-back', 'to-back']],
       ['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']],
       ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'lock']],
@@ -70442,7 +70475,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
     'menu.subCopy': 'copy', 'menu.subExport': 'download', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
-    'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subReusable': 'package',
+    'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subLinksData': 'link', 'menu.subReusable': 'package',
     'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
   };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
@@ -70737,6 +70770,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.box.hidden = true;
     },
   };
+  /** The rows of a menu as HTML (`htmlOf` draws one, '' when it is left out); a heading with no rows under it, and a line with none before or after it, are left out. */
+  function menuRowsHtml(rows, htmlOf) {
+    const isRow = part => !!part && part.row !== '-' && !part.row.heading;
+    const parts = rows.map(row => ({ row, html: htmlOf(row) })).filter(part => part.html)
+      .filter((part, at, all) => !part.row.heading || isRow(all[at + 1]));
+    return parts.filter((part, at) => part.row !== '-' || (parts.slice(0, at).some(isRow) && !!parts[at + 1] && parts[at + 1].row !== '-'))
+      .map(part => part.html).join('');
+  }
+
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
@@ -70754,13 +70796,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // ⚠ Content runs off the slide: a click selects the block that does it
       element.querySelector('.status-overflow').addEventListener('click', () => this.selectOverflowing());
       element.querySelector('.status-overflow').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.selectOverflowing(); } });
-      element.querySelector('.editor-menubar').innerHTML = MENUS.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
       const bar = element.querySelector('.editor-menubar');
+      this.drawMenubar();
       bar.addEventListener('click', event => { const button = event.target.closest('[data-menu-id]'); if (button) { if (this.menu && this.menu.id === button.dataset.menuId) this.closeMenu(); else this.openMenu(button.dataset.menuId); } });
       bar.addEventListener('pointerover', event => { const button = event.target.closest('[data-menu-id]'); if (button && event.pointerType !== 'touch' && this.menu && this.menu.id !== button.dataset.menuId) this.openMenu(button.dataset.menuId); });   // one open: the pointer moves between them
       bar.addEventListener('keydown', event => this.onMenubarKey(event));
       // one Tab stop for the whole bar (the arrow keys go along it): the button that had the keyboard last
-      bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });
       bar.addEventListener('focusin', event => { const now = event.target.closest('[data-menu-id]'); if (now) bar.querySelectorAll('[data-menu-id]').forEach(button => { button.tabIndex = button === now ? 0 : -1; }); });
       // Alt alone (pressed and let go, nothing else in between) or F10: the keyboard on the menu bar
       window.addEventListener('keydown', event => { this.altAlone = event.key === 'Alt' && !event.repeat; }, true);
@@ -70946,6 +70987,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ======== MENU BAR ======== */
 
+    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it); drawn again only when that changes. */
+    drawMenubar() {
+      const bar = editor.element.querySelector('.editor-menubar');
+      const shown = MENUS.filter(menu => !menu[3] || menu[3]());
+      if (bar.dataset.menus === shown.map(menu => menu[0]).join()) return;
+      bar.dataset.menus = shown.map(menu => menu[0]).join();
+      bar.innerHTML = shown.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
+      bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });   // (one Tab stop for the whole bar)
+    },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
     commandById(id) {
       const extra = {
@@ -70966,7 +71016,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (row === '-') return '<hr>';
       if (row.heading) return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>';
       if (Array.isArray(row)) {
-        const rows = row[1].map(inner => this.menuRowHtml(inner)).join('');
+        const rows = menuRowsHtml(row[1], inner => this.menuRowHtml(inner));
         return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
           '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
       }
@@ -71000,7 +71050,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = document.createElement('div');
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
-      box.innerHTML = entry[2].map(row => this.menuRowHtml(row)).join('');
+      box.innerHTML = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -71100,7 +71150,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (event.key === 'ArrowLeft' && inside) { event.preventDefault(); this.toggleSubmenu(inside.previousElementSibling, false); inside.previousElementSibling.focus(); }   // (← folds it)
       else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
-        const ids = MENUS.map(menu => menu[0]);
+        const ids = Array.from(editor.element.querySelectorAll('.editor-menubar [data-menu-id]'), button => button.dataset.menuId);
         const next = ids[(ids.indexOf(this.menu.id) + (event.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
         const box = this.openMenu(next);
         const first = box && box.querySelector('[data-command], .menu-sub-head');
@@ -71945,7 +71995,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /* ---- On-device AI in the menus and in Find an action (round 60A) ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API):
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
+     and once the browser has answered, when none of its APIs can run on this device):
      the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
@@ -71955,7 +72006,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   COMMANDS.push(['ai-assistant', 'ai.cmdAssistant', '', () => aiAssistant.open()], ['ai-status', 'ai.cmdStatus', '', () => onDeviceAI.openStatus()]);
   const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
     { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
-    { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status']];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
+    { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status'], aiMenuShown];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
+  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer). */
+  function aiMenuShown() {
+    onDeviceAI.refresh(() => editorCommands.drawMenubar());
+    return !!onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState);
+  }
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
@@ -73855,7 +73911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bubble.setAttribute('role', 'dialog');
       bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
       const last = index === COACH_MARKS.length - 1;
-      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1])) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
         (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui('welcome.coachNext')) + '</button></div>';
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });

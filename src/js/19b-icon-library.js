@@ -110,7 +110,7 @@
       const draw = () => {
         queued = false;
         const width = scroller.clientWidth;
-        if (!width) return;   // (the tab is hidden: drawn when it is shown)
+        if (!width || !list.length) return;   // (the tab is hidden: drawn when it is shown; nothing found: the empty-state text stays)
         const wide = Math.max(1, Math.floor(width / this.CELL_WIDTH)), cell = width / wide, rows = Math.ceil(list.length / wide);
         const from = Math.max(0, Math.floor(scroller.scrollTop / this.CELL_HEIGHT) - 1) * wide;
         const to = Math.min(list.length, Math.ceil((scroller.scrollTop + scroller.clientHeight) / this.CELL_HEIGHT + 1) * wide);

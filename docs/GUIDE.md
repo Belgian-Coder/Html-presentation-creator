@@ -574,7 +574,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Save one language.** *File › Save one language (a copy with only that language)…* writes a copy with just that language. Text without a translation is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
 
-**Translate the whole deck (built-in AI).** *Slide › Languages and data › Translate the whole deck…* (or **Ctrl+K**, *translate*) translates every text, slide title, speaker note and picture description into Dutch, French or English with the browser's own translator, on this computer. It works slide by slide with a progress bar; **Stop** changes nothing. The result is stored as a language of the deck, like a translation you type: check it in *Translations…*, and **Ctrl+Z** takes it all back in one step. **Show** switches the canvas to the new language. *Keep translations that are already there* leaves your own work alone. Left out: numbers that count up, code, drawings, chart rows, and texts without words. A text with bold or links keeps its formatting only when the translator keeps every tag; otherwise it gets the words alone (*Translations…* marks it *Formatting lost*). Both windows check the language: when the pasted text or the slides look like another language than the one set, they say so and offer **Language of the slides…**; the translation then starts from the language found. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
+**Translate the whole deck (built-in AI).** *Slide › Languages › Translate the whole deck…* (or **Ctrl+K**, *translate*) translates every text, slide title, speaker note and picture description into Dutch, French or English with the browser's own translator, on this computer. It works slide by slide with a progress bar; **Stop** changes nothing. The result is stored as a language of the deck, like a translation you type: check it in *Translations…*, and **Ctrl+Z** takes it all back in one step. **Show** switches the canvas to the new language. *Keep translations that are already there* leaves your own work alone. Left out: numbers that count up, code, drawings, chart rows, and texts without words. A text with bold or links keeps its formatting only when the translator keeps every tag; otherwise it gets the words alone (*Translations…* marks it *Formatting lost*). Both windows check the language: when the pasted text or the slides look like another language than the one set, they say so and offer **Language of the slides…**; the translation then starts from the language found. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
 
 **Check.** *Check my slides* lists missing translations in a quiet row.
 
@@ -599,17 +599,17 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 |---|---|
 | ![Handout page](handout-page.png) | ![Slides page](slides-page.png) |
 
-**Cue sheet.** *Settings › Print a cue sheet…* or *File › Print a cue sheet…*. A compact printout without slide pictures, several slides a page. Per slide: its number and title, what each click does, the notes, the planned time and when it should be done (the clock time when you fill in a *Start time*, else time since the start). *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
+**Cue sheet.** *Settings › Print a cue sheet…* or *File › Export › Print a cue sheet…*. A compact printout without slide pictures, several slides a page. Per slide: its number and title, what each click does, the notes, the planned time and when it should be done (the clock time when you fill in a *Start time*, else time since the start). *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
 
 **The File menu** holds saving, every copy and export, printing and the extra windows. A row with an arrow (**Save a copy**, **Export**, **Import**, **Windows**) opens its choices under it; **Export** holds the PDF, the handout, pictures, video and the reading version, and **Windows** starts with **Connect…**; the long Insert, Slide and Arrange menus work the same way.
 
 ![File menu](editor-file-menu.png)
 
-**Copies without the editor.** In the editor's File menu:
+**Copies without the editor.** In the editor's *File › Save a copy* menu (the tooltip of each entry says what it keeps):
 
 | Entry | You get |
 |---|---|
-| Save a copy to share (view only, without the editor; keeps the speaker notes) | `<name>-presentation.html`: keeps the presenter view and settings, about a third smaller |
+| Save a copy to share (view only; keeps the speaker notes) | `<name>-presentation.html`: keeps the presenter view and settings, about a third smaller |
 | Save a copy without the presenter view (keeps the speaker notes) | The slides and notes without the presenter view |
 | Save a copy with the slides only (no editor, no presenter view, no speaker notes) | A file for the audience. A window asks which slides go in (whole talk or one version, with or without backups). Slides left out and pictures only they use are not in the file |
 
