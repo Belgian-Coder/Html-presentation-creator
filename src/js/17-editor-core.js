@@ -310,6 +310,7 @@
       (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
       this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
     },
+    /** Writes the planned length of the talk on the model's deck (no minutes: removes it). */
     setTalkAttribute(minutes) {
       const deckElement = this.model.getElementById('deck');
       if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes');
@@ -469,7 +470,7 @@
       cancelIdleCallback(this.draftIdle);
       this.draftIdle = requestIdleCallback(() => {
         this.draftIdle = 0;
-        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends, round 169)
+        if (this.element && this.element.matches('.is-moving, .is-dragging-handle')) { this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), CONFIG.editor.draftAfterMs); return; }   // (a drag: the draft waits until it ends)
         this.flushDraft();
       }, { timeout: CONFIG.editor.draftIdleMs });
     },

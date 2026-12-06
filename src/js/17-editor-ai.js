@@ -1,7 +1,7 @@
 //@ Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel).
 //@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages)
 //@ where: editor-only
-  /* ---- On-device AI (Chrome and Edge built-in AI, round 60A) ----
+  /* ---- On-device AI (Chrome and Edge built-in AI) ----
      The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,
      Proofreader, Translator and LanguageDetector. The same global names in Chrome (Gemini Nano) and Edge (its own small
      model). Nothing is sent anywhere: the browser downloads the model once (shared by every site), then it works offline.
@@ -116,6 +116,7 @@
     },
     /** The options a state is asked with for `api` (the Translator: from the language to French, or English). */
     wantFor(api, language = this.language()) { return api === 'translator' ? { source: language, target: language === 'en' ? 'fr' : 'en' } : {}; },
+    /** The key of a known state: the API and the options it was asked with. */
     keyOf(api, language, want) { return api + ' ' + JSON.stringify(aiOptionsFor(api, language, want)); },
     /** The state already known (from `check`): a state, 'missing', or '' when not asked yet. */
     known(api, language = this.language(), want = {}) { return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing'; },
@@ -292,6 +293,7 @@
      needs an instruction first). The result streams into a text field the person may still change; Cancel or Esc stops it. */
   const aiPreview = {
     controller: null,
+    /** Opens the window of one AI task: its fields, the result and its buttons. */
     open(task) {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(task.title, { icon: 'star' });

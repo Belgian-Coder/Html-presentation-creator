@@ -1,7 +1,7 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields).
 //@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state)
 //@ where: editor-only
-  /* ---- Languages of the slides (Round 25A; the page's side is deckLanguages, section 4b) ----
+  /* ---- Languages of the slides (the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
      element as data-tr-<code>. The language switcher in the top bar picks what the canvas, the slide list, the Slide tab's
      title and notes, the reading version and the pictures show. On the canvas (showOnCanvas) each text that can be translated
@@ -25,9 +25,11 @@
     /* ---- The model's languages ---- */
     /** The language of the slides as written. */
     originalCode() { return (editor.model.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase(); },
+    /** The name of the original language. */
     originalName() { return LANGUAGE_NAMES[this.originalCode()] || this.originalCode(); },
     /** The languages of the deck besides the original: [{ code, name }]. */
     list() { return deckLanguages.parse(editor.model.getElementById('deck')).filter(entry => entry.code !== this.originalCode()); },
+    /** The name of a language of the deck ('' : the original). */
     nameOf(code) { const entry = this.list().find(item => item.code === code); return entry ? entry.name : code ? (LANGUAGE_NAMES[code] || code) : this.originalName(); },
     /** Writes the list into the model (not an undo step by itself: the caller makes one). */
     writeList(list) {
@@ -39,6 +41,7 @@
       if (this.chosen === null) this.chosen = deckLanguages.code || '';
       return this.chosen;
     },
+    /** True while the Translations window is open. */
     isOpen() { return !!this.box && !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && this.box.isConnected; },
 
     /* ---- What can be translated ---- */
@@ -269,19 +272,19 @@
       const code = this.code();
       if (!code) return scene;
       const copy = scene.cloneNode(true);
-      deckLanguages.showIn(copy, code, true);   // (each translated part keeps its language mark for the reading version, round 26B)
+      deckLanguages.showIn(copy, code, true);   // (each translated part keeps its language mark for the reading version)
       return copy;
     },
     /** A copy of the document with one language written into its slides and every other language (and the list) taken out. */
     bake(copy, code) {
       const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
       const shown = !!code && code !== original;
-      if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language (round 31B)
+      if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language
         copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
-        deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked: round 171)
+        deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked)
       }
       const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);

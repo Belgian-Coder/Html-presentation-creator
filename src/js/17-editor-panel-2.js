@@ -1,5 +1,5 @@
-//@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel.
-//@ inside: const editor = { ... } (from 17-editor-panel; the object ends here)
+//@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel.
+//@ inside: const editor = { ... } (from 17-editor-panel)
 //@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
@@ -26,6 +26,7 @@
       const described = /aria-describedby/.test(inputHtml) ? inputHtml : inputHtml.replace(/<(input|select|textarea)\b/, match => match + ' aria-describedby="' + id + '"');
       return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '">' + name + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
     },
+    /** The name of a transition as people read it. */
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */
     transitionGalleryHtml() {
@@ -66,13 +67,14 @@
     mountLookPicture(body) {
       const tile = body.querySelector('[data-look="layout"]'), scene = this.selected;
       if (!tile || !scene) return;
-      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture, round 156)
+      const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture)
         if (!tile.isConnected || this.selected !== scene) return;   // (the panel was drawn again, or another slide opened)
         tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
         scaleThumbnailsNow(tile);
       };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(mount, { timeout: 250 }); else setTimeout(mount, 0);
     },
+    /** The Slide tab: title, name, time, transition, notes and the slide's other settings. */
     slidePanelHtml() {
       const scene = this.selected;
       if (!scene) return '';
@@ -85,8 +87,8 @@
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
-        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
-        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
+        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter
+        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker
         // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
@@ -96,7 +98,7 @@
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
-        editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
+        editorLesson.slideFieldHtml(scene) +   // Where extra help ends
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
     },
@@ -108,6 +110,7 @@
       if (!this.slidePicks || this.slidePicks.size < 2) return null;
       return this.modelScenes().filter(scene => this.slidePicks.has(scene.getAttribute('data-name')));
     },
+    /** The label of a button that copies a setting to other slides: the picked slides, else every slide. */
     everySlideLabel(everyKey) {   // (everyKey: what it copies, "Same transition on every slide"; else "Use on every slide")
       const picked = this.pickedSlides();
       return picked ? ui('editor.useOnPicked', { count: picked.length }) : ui(everyKey || 'editor.useOnEverySlide');
@@ -169,6 +172,7 @@
       if (again) again.focus({ preventScroll: true });
       showToast(ui('editor.themeUsed', { name }) + (before && before !== name ? ' ' + ui('editor.themeBack', { name: before }) : ''));
     },
+    /** The All slides tab: title, timings, fonts, footer, number format and the deck's other settings. */
     deckPanelHtml() {
       const deckElement = this.model.getElementById('deck');
       const style = deckElement.getAttribute('style') || '';
@@ -193,9 +197,9 @@
         this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
-        mediaInventory.panelHtml() +   // Pictures and media… (round 12A)
-        linkMap.panelHtml() +   // Links between slides… (round 19A)
-        editorTables.panelHtml() +   // Data tables… and Reusable blocks… (round 19B)
+        mediaInventory.panelHtml() +   // Pictures and media…
+        linkMap.panelHtml() +   // Links between slides…
+        editorTables.panelHtml() +   // Data tables… and Reusable blocks…
         editorTools.findReplaceHtml() +
         editorTools.checkHtml() +   // ✓ Check the presentation
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.deckNote', { id: deckElement.getAttribute('data-deck-id') || '' })) + '</p>';
@@ -204,12 +208,13 @@
     notesToText(scene) {
       const notes = scene.querySelector(':scope > .speaker-notes');
       if (!notes) return '';
-      const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes, round 25A)
+      const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes)
       if (inLanguage) return inLanguage.join('\n');
       return Array.from(notes.querySelectorAll('p, li')).map(line => (line.hasAttribute('data-note-step') ? line.getAttribute('data-note-step') + ': ' : '') + line.textContent.trim()).join('\n');
     },
+    /** Writes the speaker notes from the Notes field ("2: text" lights up on click 2). */
     textToNotes(scene, text) {
-      if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation, round 25A)
+      if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
       let notes = scene.querySelector(':scope > .speaker-notes');
       const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
       if (!lines.length) { if (notes) notes.remove(); return; }
@@ -217,7 +222,7 @@
         notes = this.model.createElement('aside');
         notes.className = 'speaker-notes';
         scene.append(this.model.createTextNode('  '), notes, this.model.createTextNode('\n    '));
-        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation, round 25A)
+        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation)
       }
       notes.textContent = '';
       lines.forEach(line => {
@@ -228,6 +233,7 @@
         notes.appendChild(paragraph);
       });
     },
+    /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {
       const input = event.target;
       this.leftField = input;   // (Tab out of a field: the change comes after the keyboard left it; focusSignature)
@@ -238,6 +244,7 @@
       this.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
       try { this.onPanelChangeNamed(event); } finally { this.nextLabel = null; }
     },
+    /** Sends a panel change to the part it belongs to: the Code tab, the Slide tab, All slides, Copy to, or the element. */
     onPanelChangeNamed(event) {
       const input = event.target;
       if (editorTools.playStep >= 0) editorTools.stopPlaying();   // see runAction
@@ -247,45 +254,7 @@
       const scene = this.selected;
       if (input.hasAttribute('data-route-slide') && scene) { editorRoutes.setSlide(Number(input.getAttribute('data-route-slide')), scene.getAttribute('data-name'), input.checked); return; }   // In versions (editorRoutes)
       if (input.dataset.slideField && scene) {
-        const field = input.dataset.slideField;
-        const value = input.type === 'checkbox' ? input.checked : input.value;
-        if (field === 'name') {
-          const name = String(value).trim().toLowerCase();
-          const taken = name !== scene.getAttribute('data-name') && this.modelScenes().some(other => other.getAttribute('data-name') === name);
-          if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || taken) { showToast(ui(taken ? 'editor.nameTaken' : 'editor.badName')); this.renderPanel(); return; }
-          const oldName = scene.getAttribute('data-name');
-          this.edit(() => {
-            scene.setAttribute('data-name', name);
-            this.renameLinks(oldName, name);
-          }, { node: scene });
-        } else if (field === 'estimate') {
-          const seconds = parseMinutesSeconds(value);
-          if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
-          this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
-          const times = storage.read(CONFIG.storageKeys.estimates) || {};
-          if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
-            delete times[scene.getAttribute('data-name')];
-            storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
-          }
-        } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
-        else if (field === 'transitionSpeed') {
-          this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
-          editorLayers.previewTransition();   // you see it at once (section 20)
-        }
-        else if (field === 'advance') {   // Moves on by itself after … seconds (section 8)
-          const seconds = Math.round(Number(value));
-          this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
-        }
-        else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
-        else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker (round 27B)
-        else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide (round 34B)
-        else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay (round 34B)
-        else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends (round 33B)
-        else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
-        else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
-        else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
-        else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
-        else if (field === 'notes') this.edit(() => this.textToNotes(scene, value), { node: scene });
+        this.onSlideFieldChange(input, scene);
       } else if (input.dataset.logoField) {
         editorLayers.setLogo(input);
       } else if (input.hasAttribute('data-copy-all')) {   // Copy to other slides: all of them, or none
@@ -296,183 +265,91 @@
       } else if (input.hasAttribute('data-copy-slide')) {   // (kept outside the panel: a redraw keeps the ticks)
         if (input.checked) editorTools.copyToTicked.add(input.getAttribute('data-copy-slide')); else editorTools.copyToTicked.delete(input.getAttribute('data-copy-slide'));
       } else if (input.dataset.deckField) {
-        const field = input.dataset.deckField;
-        if (field === 'title') { this.edit(() => { this.model.title = input.value; }); return; }
-        const deckElement = this.model.getElementById('deck');
-        if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }   // self-running: after the last slide, the first again (section 8)
-        if (field === 'smartTransitions') { this.edit(() => deckElement.toggleAttribute('data-smart-transitions', input.checked)); return; }   // a slide without a transition gets one from its context (section 8)
-        if (field === 'fontHeadings' || field === 'fontText') {   // All slides › Fonts: every title, or all running text (css/05)
-          const name = field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text';
-          this.edit(() => { if (DECK_FONTS.some(([value]) => value === input.value) && input.value) deckElement.setAttribute(name, input.value); else deckElement.removeAttribute(name); });
-          return;
-        }
-        if (field === 'textScale') {   // All slides › Text size: bigger for a classroom or a large room
-          this.edit(() => { if (['bigger', 'biggest'].includes(input.value)) deckElement.setAttribute('data-text-scale', input.value); else deckElement.removeAttribute('data-text-scale'); });
-          editorCommands.checkOverflow();
-          return;
-        }
-        if (field === 'progressLine') {   // a thin bar that grows with the talk (section 7)
-          this.edit(() => { if (['top', 'bottom'].includes(input.value)) deckElement.setAttribute('data-progress-line', input.value); else deckElement.removeAttribute('data-progress-line'); });
-          return;
-        }
-        if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
-          this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
-          this.renderAll();
-          return;
-        }
-        if (field === 'footer' || field === 'footerText') {   // a footer on every slide (section 7)
-          const attribute = field === 'footer' ? 'data-footer' : 'data-footer-text', value = input.value.trim();
-          this.edit(() => { if (value) deckElement.setAttribute(attribute, value); else deckElement.removeAttribute(attribute); });
-          this.renderAll();
-          return;
-        }
-        const property = field === 'stagger' ? '--reveal-stagger' : '--scene-enter-delay';
-        const ms = clamp(parseInt(input.value, 10) || 0, 0, 3000);
-        this.edit(() => {
-          const rest = (deckElement.getAttribute('style') || '').split(';').map(part => part.trim()).filter(part => part && !part.startsWith(property));
-          rest.push(property + ': ' + ms + 'ms');
-          deckElement.setAttribute('style', rest.join('; '));
-        });
+        this.onDeckFieldChange(input);
       } else if (!editorTools.onPanelChange(event)) {
         editorCanvas.onPanelChange(event);
       }
     },
-
-    fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
-    /** True when Ctrl+Z / Ctrl+Y belong to the field that has the keyboard (its own typing), not to the editor's history:
-        a text field typed in and not yet applied, or a slide text being typed in. Anything else (a field whose change went
-        in, a list, a tick box, a slide text not typed in yet) undoes the editor's last change. */
-    fieldUndoesItself(active, typing) {
-      if (!typing || !active) return false;
-      if (active.isContentEditable) return !active.closest('.editor-stage') || !!editorCanvas.typingRecorded;
-      if (!active.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"]')) return false;
-      return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
-    },
-    /* ---- Keys while the editor is open (section 9 sends every key here) ---- */
-    onKeyDown(event) {
-      this.byKeyboard = true;   // (renderPanel keeps the keyboard's place only for keyboard work)
-      const active = document.activeElement;
-      const typing = !!active && (active.isContentEditable || active.matches('input, textarea, select'));
-      const withModifier = event.ctrlKey || event.metaKey;
-      const key = event.key.toLowerCase();
-      if (settingsPanel.isOpen()) {
-        if (event.key === 'Escape') { event.preventDefault(); settingsPanel.close(); }
-        else if (event.key === 'Tab') trapTab(settingsPanel.element, event);
-        else if (withModifier && key === 's') { event.preventDefault(); settingsPanel.close(); if (event.shiftKey) this.saveAs(); else this.save(); }
-        return;
-      }
-      if (editorTimeline.onKey(event)) return;   // the animation panel: Delete removes the selected keyframe (section 20d)
-      if (event.key === 'Enter' && active && active.matches('[data-tool-field="newTextStyle"]')) { event.preventDefault(); editorLayers.saveTextStyle(active.value); return; }   // the style's name: saved
-      if (editorCommands.onKey(event, typing)) return;   // Ctrl+K or /: find an action; its window has the keyboard (section 20c)
-      if (event.key === 'F6' && !withModifier && !event.altKey && this.element.querySelector('.editor-dialog').hidden) {   // F6: the next part of the editor
-        event.preventDefault();
-        if (typing && active.isContentEditable) editorCanvas.finishTyping();
-        this.cycleRegion(event.shiftKey);
-        return;
-      }
-      if (editorCommands.onAppKey(event, typing)) return;   // F5, F10, Ctrl+M, Ctrl+Shift+D (section 20c)
-      if (editorTools.onMenuKey(event)) return;   // the right-click menu has the keyboard
-      if (editorLayers.onHistoryKey(event)) return;   // so has the History list (section 20)
-      if (this.element.querySelector('.editor-dialog').hidden && editorTools.onZoomKey(event)) return;
-      if (withModifier && key === 'p' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.exportPdf(); return; }   // Ctrl+P: the slides, not the editor screen
-      if (withModifier && key === 's') {
-        event.preventDefault();
-        if (typing && active.closest('.editor-panel-body')) active.blur();   // what you just typed goes in first
-        if (event.shiftKey) this.saveAs(); else this.save();
-        return;
-      }
-      if (withModifier && !event.altKey && (key === 'z' || key === 'y') && !this.fieldUndoesItself(active, typing)) {
-        event.preventDefault();
-        if (key === 'y' || event.shiftKey) this.redo(); else this.undo();
-        return;
-      }
-      // (the "press Esc again" question only holds for the very next key: any other key, or an Esc used for something else, ends it)
-      const escapeArmed = event.key === 'Escape' && this.escapeAt && Date.now() - this.escapeAt < CONFIG.editor.escapeAgainMs;
-      this.escapeAt = 0;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        if (editorTools.pickingColour) return;   // it cancelled the colour picker
-        if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
-        if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
-        if (editorLayers.closeHistory()) return;   // the History list
-        if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
-        if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
-        else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
-        else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
-        else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
-        else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
-        else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
-        else if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
-        else if (editorCanvas.selected) editorCanvas.selectElement(null);
-        else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
-        else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
-        else if (escapeArmed) this.close();
-        else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
-        return;
-      }
-      if (typing || event.defaultPrevented) return;   // (defaultPrevented: the canvas already used the key, e.g. Tab out of a text)
-      if (!this.element.querySelector('.editor-dialog').hidden) return;
-      if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey) && !((event.key === 'Enter' || event.key === ' ') && active && active.matches('button'))) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
-      const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
-      // Shift+F10 or the menu key: the right-click menu of the selected element (nothing selected: of the slide), at its middle
-      if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !withModifier)) && editorCanvas.scene) {
-        event.preventDefault();
-        const target = editorCanvas.selected || editorCanvas.scene, box = target.getBoundingClientRect();
-        editorTools.focusBeforePointer = null;
-        editorTools.pointerDownAt = 0;
-        editorTools.openMenu({ target, clientX: Math.round(box.left + Math.min(box.width / 2, 120)), clientY: Math.round(box.top + Math.min(box.height / 2, 80)), preventDefault() {} });
-        return;
-      }
-      // Enter or F2 on a selected text: typing in it, the caret at the end (as F2 in Excel, Enter in PowerPoint)
-      // (not the Enter that just finished a text: section 18 took it and gave the keyboard back)
-      if ((event.key === 'Enter' || event.key === 'F2') && !event.defaultPrevented && !event.repeat && !withModifier && !event.altKey && !event.shiftKey && onSlide && editorCanvas.selected && editorTools.group.length <= 1) {
-        const element = editorCanvas.selected;
-        const host = element.isContentEditable ? element : element.querySelector('[contenteditable="true"]');
-        if (host) {
-          event.preventDefault();
-          host.focus();
-          const range = document.createRange();
-          range.selectNodeContents(host);
-          range.collapse(false);
-          const selection = window.getSelection();
-          selection.removeAllRanges();
-          selection.addRange(range);
-          return;
+    /** A field of the Slide tab changed (data-slide-field): its name, time, title, transition, speaker, cues and the rest, one undo step each. */
+    onSlideFieldChange(input, scene) {
+      const field = input.dataset.slideField;
+      const value = input.type === 'checkbox' ? input.checked : input.value;
+      if (field === 'name') {
+        const name = String(value).trim().toLowerCase();
+        const taken = name !== scene.getAttribute('data-name') && this.modelScenes().some(other => other.getAttribute('data-name') === name);
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || taken) { showToast(ui(taken ? 'editor.nameTaken' : 'editor.badName')); this.renderPanel(); return; }
+        const oldName = scene.getAttribute('data-name');
+        this.edit(() => {
+          scene.setAttribute('data-name', name);
+          this.renameLinks(oldName, name);
+        }, { node: scene });
+      } else if (field === 'estimate') {
+        const seconds = parseMinutesSeconds(value);
+        if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
+        this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
+        const times = storage.read(CONFIG.storageKeys.estimates) || {};
+        if (hasOwn(times, scene.getAttribute('data-name'))) {   // the editor's time wins from now on
+          delete times[scene.getAttribute('data-name')];
+          storage.write(CONFIG.storageKeys.estimates, Object.keys(times).length ? times : null);
         }
+      } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
+      else if (field === 'transitionSpeed') {
+        this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
+        editorLayers.previewTransition();   // you see it at once (section 20)
       }
-      if (editorTools.onKey(event)) return;
-      if (editorLayers.onKey(event)) return;
-      if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
-        event.preventDefault();
-        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
-        return;
+      else if (field === 'advance') {   // Moves on by itself after … seconds (section 8)
+        const seconds = Math.round(Number(value));
+        this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
       }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
-      const grouped = editorTools.group.length > 1;
-      // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
-      if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {
-        event.preventDefault();
-        editorCanvas.turnBy((event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 15));
-        return;
-      }
-      if (event.key.startsWith('Arrow') && editorCanvas.selected && (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(editorCanvas.selected))) {
-        event.preventDefault();
-        const step = event.shiftKey ? 10 : 1;
-        const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
-        if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
-        return;
-      }
-      if (onSlide && event.key.startsWith('Arrow') && editorCanvas.selected && !editorCanvas.selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
-        this.arrowHintFor = editorCanvas.selected;
-        showToast(ui('editor.arrowsLayoutHint'));
-      }
-      if (event.key === 'PageDown' || event.key === 'PageUp') {
-        event.preventDefault();
-        const list = this.modelScenes();
-        const index = list.indexOf(this.selected) + (event.key === 'PageDown' ? 1 : -1);
-        if (list[index]) this.select(list[index]);
-      }
+      else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
+      else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker
+      else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide
+      else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay
+      else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends
+      else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
+      else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
+      else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
+      else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
+      else if (field === 'notes') this.edit(() => this.textToNotes(scene, value), { node: scene });
     },
-  };
+    /** A field of the All slides tab changed (data-deck-field): the title, looping, fonts, text size, progress line, number format, footer, timings. */
+    onDeckFieldChange(input) {
+      const field = input.dataset.deckField;
+      if (field === 'title') { this.edit(() => { this.model.title = input.value; }); return; }
+      const deckElement = this.model.getElementById('deck');
+      if (field === 'loop') { this.edit(() => deckElement.toggleAttribute('data-loop', input.checked)); return; }   // self-running: after the last slide, the first again (section 8)
+      if (field === 'smartTransitions') { this.edit(() => deckElement.toggleAttribute('data-smart-transitions', input.checked)); return; }   // a slide without a transition gets one from its context (section 8)
+      if (field === 'fontHeadings' || field === 'fontText') {   // All slides › Fonts: every title, or all running text (css/05)
+        const name = field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text';
+        this.edit(() => { if (DECK_FONTS.some(([value]) => value === input.value) && input.value) deckElement.setAttribute(name, input.value); else deckElement.removeAttribute(name); });
+        return;
+      }
+      if (field === 'textScale') {   // All slides › Text size: bigger for a classroom or a large room
+        this.edit(() => { if (['bigger', 'biggest'].includes(input.value)) deckElement.setAttribute('data-text-scale', input.value); else deckElement.removeAttribute('data-text-scale'); });
+        editorCommands.checkOverflow();
+        return;
+      }
+      if (field === 'progressLine') {   // a thin bar that grows with the talk (section 7)
+        this.edit(() => { if (['top', 'bottom'].includes(input.value)) deckElement.setAttribute('data-progress-line', input.value); else deckElement.removeAttribute('data-progress-line'); });
+        return;
+      }
+      if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
+        this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
+        this.renderAll();
+        return;
+      }
+      if (field === 'footer' || field === 'footerText') {   // a footer on every slide (section 7)
+        const attribute = field === 'footer' ? 'data-footer' : 'data-footer-text', value = input.value.trim();
+        this.edit(() => { if (value) deckElement.setAttribute(attribute, value); else deckElement.removeAttribute(attribute); });
+        this.renderAll();
+        return;
+      }
+      const property = field === 'stagger' ? '--reveal-stagger' : '--scene-enter-delay';
+      const ms = clamp(parseInt(input.value, 10) || 0, 0, 3000);
+      this.edit(() => {
+        const rest = (deckElement.getAttribute('style') || '').split(';').map(part => part.trim()).filter(part => part && !part.startsWith(property));
+        rest.push(property + ': ' + ms + 'ms');
+        deckElement.setAttribute('style', rest.join('; '));
+      });
+    },
 

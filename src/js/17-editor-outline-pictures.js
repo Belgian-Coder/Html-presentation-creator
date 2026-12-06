@@ -1,7 +1,7 @@
 //@ Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures).
 //@ uses: editor, outlineLayouts, countText, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core, 17-editor-ai-deck, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
-  /* ---- Slide › Slides from an outline… (round 8A) ----
+  /* ---- Slide › Slides from an outline… ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
      and a label ("42% fewer errors") a big number, "notes:" speaker notes; other lines are points. Each block becomes
      a slide in a layout that fits it (a chapter divider, title and points, cards for 3-5 short points, numbers, a
@@ -276,6 +276,8 @@
       if (slide.points.length) return slide.points.slice(0, 6).map(point => '• ' + short(point)).join('  ') + (slide.points.length > 6 ? '  …' : '');
       return '';
     },
+    /** Puts `text` in `element`, when the layout has that element. */
+    setText(element, text) { if (element) element.textContent = text; },
     /** One slide made from its layout (a copy of the template, texts filled in), ready for editor.insertSlide. */
     build(slide) {
       const LAYOUT = { chapter: 'template-section', statement: 'template-quote', quote: 'template-quote', numbers: 'template-stats', cards: 'template-cards', points: 'template-title-bullets',
@@ -285,7 +287,7 @@
       const scene = (template || editor.blankSlide()).cloneNode(true);
       const doc = scene.ownerDocument;
       const one = selector => scene.querySelector(selector);
-      const setText = (element, text) => { if (element) element.textContent = text; };
+      const setText = this.setText;
       const eyebrow = () => { const label = one('.eyebrow'); if (label && slide.chapter) label.textContent = slide.chapter; else if (label) label.remove(); };
       // a list of copies of the first item (with the template's spacing between them)
       const refill = (container, model, items, fill) => {
@@ -316,24 +318,7 @@
         if (slide.title) setText(heading, slide.title); else if (heading) heading.remove();
         const stats = one('.stats'), model = stats && stats.querySelector('.stat');
         if (stats && model) {
-          refill(stats, model, slide.numbers, (copy, number, index, models) => {
-            copy.className = index ? 'stat reveal' : models[0].className;   // (the first one, amber, is the key figure)
-            copy.setAttribute('style', '--order:' + (index + 2));
-            copy.innerHTML = models[0].innerHTML;
-            const value = copy.querySelector('.stat-value');
-            value.replaceChildren();
-            if (number.prefix) value.appendChild(doc.createTextNode(number.prefix));
-            const counter = doc.createElement('span');
-            counter.className = 'count-up';
-            counter.setAttribute('data-to', number.to);
-            if (number.decimals) counter.setAttribute('data-decimals', String(number.decimals));
-            if (number.group) counter.setAttribute('data-separator', number.group === '\u202f' ? ' ' : number.group);
-            if (number.decimals && number.mark === ',') counter.setAttribute('data-decimal', ',');   // (a decimal comma stays one)
-            counter.textContent = number.value;
-            value.appendChild(counter);
-            if (number.suffix) value.appendChild(doc.createTextNode(number.suffix));
-            setText(copy.querySelector('.stat-label'), number.label);
-          });
+          refill(stats, model, slide.numbers, (copy, number, index, models) => this.fillStat(copy, number, index, models));
           if (slide.numbers.length !== 3) stats.setAttribute('style', 'grid-template-columns: repeat(' + slide.numbers.length + ', minmax(0, 1fr))');
         }
       } else if (kind === 'cards') {
@@ -341,14 +326,7 @@
         setText(heading, slide.title);
         const cards = one('.cards'), model = cards && cards.querySelector('.card');
         if (cards && model) {
-          refill(cards, model, slide.points, (copy, point, index, models) => {
-            copy.innerHTML = models[index % models.length].innerHTML;   // (the icons take turns)
-            copy.setAttribute('style', '--order:' + (index + 2));
-            const split = /^(.{2,40}?)\s*(?::| — | – | - )\s*(.+)$/.exec(point);
-            setText(copy.querySelector('b'), split ? split[1] : point);
-            const line = copy.querySelector('span');
-            if (split) setText(line, split[2]); else if (line) line.remove();
-          });
+          refill(cards, model, slide.points, (copy, point, index, models) => this.fillCard(copy, point, index, models));
           cards.classList.remove('cols-4', 'cols-5');
           if (slide.points.length > 3) cards.classList.add('cols-' + slide.points.length);
         }
@@ -369,6 +347,40 @@
           else list.remove();
         }
       }
+      this.finishBuilt(scene, slide);
+      return scene;
+    },
+    /** One figure of a numbers slide: a copy of the layout's first figure with the number counting up, its prefix, suffix and label. */
+    fillStat(copy, number, index, models) {
+      copy.className = index ? 'stat reveal' : models[0].className;   // (the first one, amber, is the key figure)
+      copy.setAttribute('style', '--order:' + (index + 2));
+      copy.innerHTML = models[0].innerHTML;
+      const value = copy.querySelector('.stat-value');
+      value.replaceChildren();
+      if (number.prefix) value.appendChild(copy.ownerDocument.createTextNode(number.prefix));
+      const counter = copy.ownerDocument.createElement('span');
+      counter.className = 'count-up';
+      counter.setAttribute('data-to', number.to);
+      if (number.decimals) counter.setAttribute('data-decimals', String(number.decimals));
+      if (number.group) counter.setAttribute('data-separator', number.group === '\u202f' ? ' ' : number.group);
+      if (number.decimals && number.mark === ',') counter.setAttribute('data-decimal', ',');   // (a decimal comma stays one)
+      counter.textContent = number.value;
+      value.appendChild(counter);
+      if (number.suffix) value.appendChild(copy.ownerDocument.createTextNode(number.suffix));
+      this.setText(copy.querySelector('.stat-label'), number.label);
+    },
+    /** One card of a cards slide: its words split into a bold name and a line ("Name: what it does"); the icons take turns. */
+    fillCard(copy, point, index, models) {
+      copy.innerHTML = models[index % models.length].innerHTML;   // (the icons take turns)
+      copy.setAttribute('style', '--order:' + (index + 2));
+      const split = /^(.{2,40}?)\s*(?::| — | – | - )\s*(.+)$/.exec(point);
+      this.setText(copy.querySelector('b'), split ? split[1] : point);
+      const line = copy.querySelector('span');
+      if (split) this.setText(line, split[2]); else if (line) line.remove();
+    },
+    /** The end of a made slide: no glides, the outline's speaker notes, a short data-name from the title, the title and the planned time. */
+    finishBuilt(scene, slide) {
+      const doc = scene.ownerDocument;
       scene.querySelectorAll('[data-morph]').forEach(element => element.removeAttribute('data-morph'));   // (no glide between the new slides)
       scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { if (notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE) notes.previousSibling.remove(); notes.remove(); });
       if (slide.notes.length) {
@@ -385,7 +397,6 @@
       scene.setAttribute('data-name', name || 'slide');
       scene.setAttribute('data-title', title);
       scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind]));
-      return scene;
     },
     /** Insert: the slides after the selected one, as one undo step; the first one is selected. */
     insert(slides) {
@@ -410,4 +421,4 @@
       showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
     },
   };
-  /* ---- File › Save slides as pictures… (round 17B) ----
+  /* ---- File › Save slides as pictures… ----

@@ -1,7 +1,7 @@
 //@ Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI).
 //@ uses: editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers)
 //@ where: editor-only
-  /* ---- The layouts a "layout:" line of an outline asks for (round 53B) ----
+  /* ---- The layouts a "layout:" line of an outline asks for ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's
      title asks for one of these (outlineSlides.fitLayout checks that what the slide holds fits). Points of the form
      "Label: text" give a step its name, a milestone its time, a comparison its column and a chart its row. */
@@ -145,7 +145,7 @@
     },
   };
 
-  /* ---- The browser's own AI, behind one object (round 53B) ----
+  /* ---- The browser's own AI, behind one object ----
      Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the
      On-device AI window), so there is one way to find and start the AI. api: 'prompt' (LanguageModel), 'translator'
      (Translator), 'detector' (LanguageDetector). options.onProgress(share) follows a model download. */
@@ -158,7 +158,7 @@
     create(api, options) { return onDeviceAI.create(api, options); },
   };
 
-  /* ---- Slides from my notes, Translate the whole deck, the language check (round 53B) ----
+  /* ---- Slides from my notes, Translate the whole deck, the language check ----
      Slides from my notes: the Prompt API (Chrome: Gemini Nano, Edge: its own small model) answers with JSON that fits SCHEMA; toOutline
      writes it as an outline (with "layout:" lines) and the Slides from an outline window shows it for review: Insert is one undo step there.
      Long notes are read in parts (chunks). Translate the whole deck: the Translator API writes data-tr-<code> on every text

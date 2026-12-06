@@ -1,5 +1,5 @@
 //@ Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides.
-//@ inside: const editor = { ... } (from 17-editor-slides)
+//@ inside: const editor = { ... } (from 17-editor-screen)
 //@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers)
 //@ where: editor-only
     runAction(action, button) {
@@ -17,6 +17,7 @@
       if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, ''));
       try { work(); } finally { if (command) this.nextLabel = null; }
     },
+    /** Runs a button's action by its name: the editor's own actions here, the rest by the part that knows it. */
     runActionNamed(action, button) {
       const actions = {
         undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true),
@@ -24,11 +25,11 @@
         close: () => this.close(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
-        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),   // round 19B
+        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),
         'command-palette': () => editorCommands.openPalette(),
         'export-clean': () => this.exportWithoutEditor(),
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
-        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first (round 16B)
+        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first
         'add-template': () => {
           const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
           if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
@@ -50,7 +51,7 @@
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
-      runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
+      runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window
       if (soon) this.redrawSoon(['list', 'panel']);
       else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
@@ -60,7 +61,7 @@
       if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
       if (editorRoutes.isOpen()) editorRoutes.render();   // the Talk versions window too
       if (mediaInventory.isShown()) mediaInventory.render();   // and the Pictures and media window (after an undo or redo it shows the files as they are now)
-      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window (round 19B)
+      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window
       if (editorBlocks.isOpen()) editorBlocks.render();
     },
     /** Draws the panel and/or the slide list ('panel', 'list') soon instead of now: just after the next paint, so what was clicked,
@@ -84,6 +85,7 @@
       if (parts.has('list')) this.renderSlideList();
       if (parts.has('panel')) this.renderPanel();
     },
+    /** The status bar: the file name, saved or not, and the open slide. */
     renderStatus() {
       if (!this.element) return;
       setPlainText(this.element.querySelector('.editor-file > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
@@ -104,59 +106,66 @@
     /* ---- The slide list (left) ---- */
     setUpSlideList() {
       const list = this.element.querySelector('.editor-slide-list');
-      let dragged = null;
       // a click on a slide gives the keyboard back to the editor's keys (as before); only F6 puts it in the list
       list.addEventListener('click', event => { if (event.detail && list.contains(document.activeElement)) document.activeElement.blur(); }, true);
       // picked slides are "in hand" (Delete deletes them) until you click or type anywhere outside the list
       ['pointerdown', 'focusin'].forEach(type => this.element.addEventListener(type, event => { if (!list.contains(event.target)) this.picksInHand = false; }, true));
       // with the keyboard in the list (F6): ↑ ↓ Home End choose a slide, Enter goes to that slide
-      list.addEventListener('keydown', event => {
-        if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it (round 169)
-          event.preventDefault();
-          event.stopPropagation();
-          const before = this.modelScenes().indexOf(this.selected);
-          this.moveSelectedBy(event.key === 'ArrowUp' ? -1 : 1);
-          const at = this.modelScenes().indexOf(this.selected), item = list.querySelector('li[tabindex="0"]');
-          if (item) item.focus();
-          if (at !== before) announce(ui('editor.touchMovedTo', { number: at + 1 }), true);
-          return;
-        }
-        if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
-        const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
-        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
-        if (next !== undefined) {
-          event.preventDefault();
-          event.stopPropagation();   // (not also: move the selected element)
-          if (scenes[next] && next !== index) this.select(scenes[next]);
-        } else if (event.key === 'Enter') {
-          event.preventDefault();
-          event.stopPropagation();
-          this.focusRegion(0);
-        }
-      });
+      list.addEventListener('keydown', event => this.onSlideListKey(event, list));
       list.addEventListener('click', event => {
         const item = event.target.closest('li[data-index]');
         if (!item) return;
         const scene = this.modelScenes()[Number(item.dataset.index)];
         // Ctrl+click or Shift+click: several slides picked (with the open one), for "Use on the selected slides"
-        if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
-          editorCanvas.selectElement(null);   // (Delete is for the picked slides now, not an element)
-          this.picksInHand = true;   // (Delete now deletes the picks: js 17-editor-panel)
-          this.slidePicks = this.slidePicks || new Set();
-          if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
-          const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
-          if (event.shiftKey) {   // Shift: every slide from the open one to this one
-            const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
-            this.slidePicks = new Set(scenes.slice(from, to + 1).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again)
-          } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
-          this.renderSlideList();
-          this.renderPanel();
-          if (this.slidePicks.size === 2 || event.shiftKey) showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));   // (said once, not on every Ctrl+click)
-          return;
-        }
+        if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) { this.pickSlide(scene, event.shiftKey); return; }
         this.slidePicks = null;
         this.select(scene);
       });
+      this.setUpSlideDrag(list);
+    },
+    /** With the keyboard in the slide list (F6): ↑ ↓ Home End choose a slide, Enter goes to it, Alt+↑/↓ moves it. */
+    onSlideListKey(event, list) {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it
+        event.preventDefault();
+        event.stopPropagation();
+        const before = this.modelScenes().indexOf(this.selected);
+        this.moveSelectedBy(event.key === 'ArrowUp' ? -1 : 1);
+        const at = this.modelScenes().indexOf(this.selected), item = list.querySelector('li[tabindex="0"]');
+        if (item) item.focus();
+        if (at !== before) announce(ui('editor.touchMovedTo', { number: at + 1 }), true);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
+      const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
+      const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
+      if (next !== undefined) {
+        event.preventDefault();
+        event.stopPropagation();   // (not also: move the selected element)
+        if (scenes[next] && next !== index) this.select(scenes[next]);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.focusRegion(0);
+      }
+    },
+    /** Ctrl+click (or Shift+click, `range`) on a slide in the list: picks it with the open one, for "Use on the selected slides" and Delete. */
+    pickSlide(scene, range) {
+      editorCanvas.selectElement(null);   // (Delete is for the picked slides now, not an element)
+      this.picksInHand = true;   // (Delete now deletes the picks: onCanvasKey, 17-editor-keys)
+      this.slidePicks = this.slidePicks || new Set();
+      if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
+      const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
+      if (range) {   // Shift: every slide from the open one to this one
+        const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
+        this.slidePicks = new Set(scenes.slice(from, to + 1).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again)
+      } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
+      this.renderSlideList();
+      this.renderPanel();
+      if (this.slidePicks.size === 2 || range) showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));   // (said once, not on every Ctrl+click)
+    },
+    /** Dragging slides in the list: a picture follows the pointer, a line shows where it lands, a drop moves it (picked slides go together). */
+    setUpSlideDrag(list) {
+      let dragged = null;
       list.addEventListener('dragstart', event => {
         const item = event.target.closest('li[data-index]');
         if (!item) return;
@@ -203,6 +212,7 @@
       });
       list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
     },
+    /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {
       this.redrawParts.delete('list');
       const list = this.element.querySelector('.editor-slide-list');
@@ -216,12 +226,12 @@
         list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) { this.buildListPicture(event.target.listPicture); fitListPicture(event.target); } }, true);
       }
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
-      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them (round 169)
+      // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
       let waiting = false;
       scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
-        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
+        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them)
         const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
         let picture = repeated ? null : this.listPictures.get(pictureKey);
         livePictures.add(pictureKey);
@@ -295,14 +305,14 @@
     showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
       cancelAnimationFrame(this.openLineFrame || 0);
-      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll, round 156)
+      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll)
         this.openLineFrame = 0;
         if (!selectedItem.isConnected) return;
         const box = selectedItem.getBoundingClientRect(), view = list.getBoundingClientRect();
         if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
       });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
-      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
     },
     /** Another slide was opened (`from`: the one before): the two lines swap their marks, the other lines stay. False when the list
         is not as drawn (a slide added, moved or changed since): it must be drawn again. */
@@ -347,6 +357,7 @@
         if (this.focusRegion(region)) return;
       }
     },
+    /** Puts the keyboard in a part of the editor (F6): 0 the slide, 1 the slide list, 2 the panel, 3 the menu bar, 4 the What's new card; false when that part is not on screen. */
     focusRegion(region, quiet) {
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')

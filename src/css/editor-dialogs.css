@@ -30,7 +30,7 @@
 .editor-route-slide.is-drop-after { box-shadow: 0 3px 0 var(--color-teal); }
 .editor-route-grip { width: 1em; color: var(--color-text-muted); }
 .editor-route-heading { margin-top: 8px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
-/* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks; round 19B): their windows ==== */
+/* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks): their windows ==== */
 .data-box, .block-box { grid-column: 1 / -1; display: grid; align-content: start; gap: 12px; min-width: 0; }
 .data-box .editor-note, .block-box .editor-note { margin: 0; }
 .data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -69,7 +69,7 @@
 .data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .data-uses small { color: var(--color-text-muted); }
 .data-grid input.is-bad-number { outline: 2px solid var(--color-rose); outline-offset: -2px; background: color-mix(in srgb, var(--color-rose) 12%, transparent); }
-/* round 150: the grid window's tools, picked range, drop target, row and series tools */
+/* the grid window's tools, picked range, drop target, row and series tools */
 .data-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .data-tools { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1 1 18em; }
 .grid-preview { flex: 0 0 min(100%, 260px); pointer-events: none; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; }
@@ -109,7 +109,7 @@
 .block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
 .block-row > small { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .block-master { display: grid; gap: 6px; }
-/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml; round 17B): the window's block under the versions ==== */
+/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml): the window's block under the versions ==== */
 .editor-fit { margin: 4px 0 0; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--color-line); border-radius: var(--r-md); }
 .editor-fit legend { padding: 0 6px; font-weight: 600; }
 .editor-fit-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
@@ -124,7 +124,7 @@
 .editor-fit-total.is-over { color: var(--color-rose); }
 .editor-fit-cuts { margin: 0; padding-left: 18px; font-size: var(--fs-md); }
 .editor-fit-result .editor-buttons { align-items: flex-end; }
-/* ==== Save slides as pictures (js 17 slidePictures; round 17B) ==== */
+/* ==== Save slides as pictures (js 17 slidePictures) ==== */
 .picture-options { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0; }
 .picture-options .editor-field { min-width: 210px; }
 .picture-progress { font-family: var(--font-mono); }
@@ -148,7 +148,7 @@
 /* + Slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
    picture's corners (17 openTemplateDialog). The tools box has the picture's place and size; only its buttons take clicks */
 .layout-tile { position: relative; display: grid; min-width: 0; }
-/* a tile lifts and glows under the pointer, like the galleries' tiles, and its picture grows a little (round 47B; the live preview is still only ▶ Preview's) */
+/* a tile lifts and glows under the pointer, like the galleries' tiles, and its picture grows a little (the live preview is still only ▶ Preview's) */
 .layout-tile { transition: translate var(--motion-base) var(--ease-out); }
 .layout-tile::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 4px; }   /* (the pointer stays on the tile that lifted from under it) */
 .layout-tile > button { transition: var(--state-transition); }
@@ -206,10 +206,10 @@
 .outline-actions { justify-content: flex-end; position: sticky; bottom: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
 .editor.is-narrow .outline-text { min-height: 34vh; }
-/* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory; round 12A) ==== */
+/* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory) ==== */
 .reading-box, .media-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .reading-box .editor-note, .media-box .editor-note { margin: 0; }
-/* which slides go in a shared copy (17 exportScope; round 16B) */
+/* which slides go in a shared copy (17 exportScope) */
 .scope-box { margin: 0; padding: 8px 10px; display: grid; gap: 6px; border: 1px solid var(--color-line); border-radius: var(--r-sm); min-width: 0; }
 .scope-box legend { padding: 0 6px; font-weight: 600; }
 .scope-box .editor-check { margin: 0; }
@@ -240,7 +240,7 @@
 .media-row.is-missing { border-color: var(--color-rose); }   /* (a file the slides name that is not in the presentation) */
 .media-row.is-missing .media-icon { color: var(--color-rose); }
 .media-flag.is-missing { color: var(--color-rose); }
-/* Links between slides… (round 19A): a row per link, broken ones red, links that leave the chosen version amber */
+/* Links between slides…: a row per link, broken ones red, links that leave the chosen version amber */
 .linkmap-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .linkmap-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-md); }
 .linkmap-summary { margin: 0; font-weight: 600; font-size: var(--fs-md); }
@@ -264,7 +264,7 @@
 .linkmap-fixer label span { white-space: nowrap; }
 .linkmap-fixer select { max-width: 100%; }
 .editor.is-touch .editor-template-grid .linkmap-box button { min-height: 44px; }
-/* ==== Edit captions… (js 18 captionEditor, round 23A): the window with one row for each caption ==== */
+/* ==== Edit captions… (js 18 captionEditor): the window with one row for each caption ==== */
 .capedit { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .capedit-player { width: 100%; max-height: 200px; border-radius: var(--r-sm); background: #000; }
 audio.capedit-player { background: none; max-height: none; }

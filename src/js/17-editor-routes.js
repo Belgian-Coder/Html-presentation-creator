@@ -1,7 +1,7 @@
 //@ Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare).
 //@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
 //@ where: editor-only
-  /* ---- Speakers of the chapters in the editor (round 27B; section 10 `speakers` says what the file means) ----
+  /* ---- Speakers of the chapters in the editor (section 10 `speakers` says what the file means) ----
      The Slide tab's Speaker field: the chapter of the open slide (slides in a row with the same title) goes to a speaker,
      written as data-speaker on the chapter's first slide (and taken off its other slides). Empty: the chapter stays with the speaker
      before it. One undo step. */
@@ -45,7 +45,7 @@
     },
   };
 
-  /* ---- Production cues in the editor (round 34B; `productionCues` in section 10 says what the file means) ----
+  /* ---- Production cues in the editor (`productionCues` in section 10 says what the file means) ----
      The Slide tab's Production cues field (one cue a line) writes data-cues on the open slide, and its Role field gives the speaker of
      the slide a role for the broadcast overlay (data-speaker-roles on #deck, JSON name -> role). Each change is one undo step. */
   const editorCues = {
@@ -94,8 +94,9 @@
     selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
-    fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot (round 17B): the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
+    fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot: the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
+    /** The deck element of the editor's file. */
     deckElement() { return editor.model.getElementById('deck'); },
     /** The versions of the editor's file. */
     routes() { return talkRoutes.parse(this.deckElement()); },
@@ -154,6 +155,7 @@
     },
     /** A version's slides that are played (a slide marked Skip is in the list but not presented). */
     playedOf(route) { return this.scenesOf(route).filter(scene => !scene.hasAttribute('data-skip')); },
+    /** The planned seconds of a slide. */
     secondsOf(scene) { return plannedSeconds(scene); },
     /** "9:30 of 10:00 · 0:30 to spare" (or "too long"), and whether it is over. */
     timeText(seconds, minutes) {
@@ -200,7 +202,7 @@
         '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
     },
 
-    /* ---- Fit to a time slot (round 17B) ----
+    /* ---- Fit to a time slot ----
        The chapters (slides in a row with the same data-title) marked "can be left out" are kept on #deck (data-optional-chapters,
        a list of the data-name of each chapter's first slide: two chapters with the same title are two; a file from before
        holds titles, which still count and become names with the next tick). Fit proposes which of them to leave out so the full talk fits the minutes asked, using the times of

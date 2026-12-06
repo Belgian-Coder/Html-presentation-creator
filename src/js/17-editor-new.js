@@ -34,6 +34,33 @@
         grid.appendChild(button);
         show(button, fan);
       };
+      this.addStarterThemes(grid);
+      grid.appendChild(this.starterLanguages(() => redraw()));
+      const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
+      const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
+      let blank = title ? blankScene() : null;
+      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
+        const id = tile.dataset.starter;
+        if (!id) { blank = blankScene(); show(tile, [blank]); return; }
+        show(tile, fanOf(id, this.starterScenes(this.model, id)));
+      }));
+      Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
+        const scenes = this.starterScenes(this.model, id);
+        if (!scenes.length) return;
+        const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
+        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
+      }));
+      scaleThumbnails(grid);
+      const first = grid.querySelector('.starter-tile');
+      if (first && !editorTouch.on) {   // (the keyboard starts on the starter, not on the window's close button; this focus looks calm, not like a keyboard ring)
+        first.classList.add('is-first-focus');
+        first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
+        first.focus({ preventScroll: true });
+      }
+    },
+    /** New presentation: the strip of themes over the starters (a swatch redraws the pictures in that theme; the file's own theme comes back when the window closes). */
+    addStarterThemes(grid) {
       let chosenTheme = '', undoTrial = null;   // (the theme tried on the pictures; put back when this window closes)
       const strip = document.createElement('div');
       strip.className = 'starter-themes';
@@ -56,6 +83,31 @@
         list.appendChild(swatch);
       });
       if (names.length > 1) grid.appendChild(strip);
+      strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
+        const swatch = event.target.closest('.starter-swatch');
+        if (!swatch) return;
+        event.stopPropagation();
+        if (undoTrial) { undoTrial(); undoTrial = null; }
+        chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
+        if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
+        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
+        grid.querySelectorAll('.starter-tile .editor-thumb-stage').forEach(stage => fitHeroTitles(stage));   // (the pictures follow the theme's colours by themselves; its fonts fit the titles again)
+        this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
+      });
+      strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
+        const swatches = Array.from(strip.querySelectorAll('.starter-swatch')), at = swatches.indexOf(event.target);
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = swatches[event.key === 'Home' ? 0 : event.key === 'End' ? swatches.length - 1 : (at + step + swatches.length) % swatches.length];
+        next.focus();
+        if (next.getAttribute('aria-checked') !== 'true') next.click();
+      });
+      grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
+    },
+    /** New presentation: the language chips (Nederlands, Français, English); a choice sets starterLang and calls onChange. */
+    starterLanguages(onChange) {
       // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
       const browserCode = String(navigator.language || '').toLowerCase().split('-')[0];
       this.starterLang = ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : ['nl', 'fr', 'en'].includes(editorLanguages.originalCode()) ? editorLanguages.originalCode() : 'en';
@@ -82,7 +134,7 @@
         event.stopPropagation();
         this.starterLang = chip.dataset.lang;
         langs.querySelectorAll('.starter-lang').forEach(other => { other.setAttribute('aria-checked', String(other === chip)); other.tabIndex = other === chip ? 0 : -1; });
-        redraw();
+        onChange();
       });
       langs.addEventListener('keydown', event => {   // ← →: the next language (as radio buttons do)
         const chips = Array.from(langs.querySelectorAll('.starter-lang')), at = chips.indexOf(event.target), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -93,51 +145,7 @@
         next.focus();
         next.click();
       });
-      grid.appendChild(langs);
-      strip.addEventListener('click', event => {   // a swatch: the pictures redraw in that theme (a second press goes back to the file's own)
-        const swatch = event.target.closest('.starter-swatch');
-        if (!swatch) return;
-        event.stopPropagation();
-        if (undoTrial) { undoTrial(); undoTrial = null; }
-        chosenTheme = chosenTheme === swatch.dataset.theme ? '' : swatch.dataset.theme;
-        if (chosenTheme) undoTrial = colorSettings.tryOut(chosenTheme);
-        strip.querySelectorAll('.starter-swatch').forEach(other => { other.setAttribute('aria-checked', String(other.dataset.theme === (chosenTheme || current))); other.tabIndex = other === swatch ? 0 : -1; });
-        grid.querySelectorAll('.starter-tile .editor-thumb-stage').forEach(stage => fitHeroTitles(stage));   // (the pictures follow the theme's colours by themselves; its fonts fit the titles again)
-        this.starterTheme = chosenTheme;   // (the tile's own handler, section 17, calls newPresentation(starter): it reads this)
-      });
-      strip.addEventListener('keydown', event => {   // ← → ↑ ↓ Home End: the next theme is chosen (as radio buttons do)
-        const swatches = Array.from(strip.querySelectorAll('.starter-swatch')), at = swatches.indexOf(event.target);
-        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const next = swatches[event.key === 'Home' ? 0 : event.key === 'End' ? swatches.length - 1 : (at + step + swatches.length) % swatches.length];
-        next.focus();
-        if (next.getAttribute('aria-checked') !== 'true') next.click();
-      });
-      grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
-      const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
-      const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
-      let blank = title ? blankScene() : null;
-      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
-      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
-        const id = tile.dataset.starter;
-        if (!id) { blank = blankScene(); show(tile, [blank]); return; }
-        show(tile, fanOf(id, this.starterScenes(this.model, id)));
-      }));
-      Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
-        const scenes = this.starterScenes(this.model, id);
-        if (!scenes.length) return;
-        const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
-        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
-      }));
-      scaleThumbnails(grid);
-      const first = grid.querySelector('.starter-tile');
-      if (first && !editorTouch.on) {   // (the keyboard starts on the starter, not on the window's close button; this focus looks calm, not like a keyboard ring)
-        first.classList.add('is-first-focus');
-        first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
-        first.focus({ preventScroll: true });
-      }
+      return langs;
     },
     /** The slides of a starter's fan (indexes in `layouts`, its layouts in order): the first, then the two whose layouts the fewest starters use
         (a title, a list, a chapter page, a pause or a QR code never: every starter has those). */
@@ -375,7 +383,7 @@
       else showToast(ui('editor.exportPdfNote'));
     },
 
-    /** File › Print a cue sheet… (round 17B): the talk version, an optional start time and the picture column; then the cue sheet of
+    /** File › Print a cue sheet…: the talk version, an optional start time and the picture column; then the cue sheet of
         the work as it is now (also unsaved) opens in a new tab that prints it (#print-cues, section 23). It follows the version chosen. */
     printCueSheet() {
       editorCanvas.finishTyping();

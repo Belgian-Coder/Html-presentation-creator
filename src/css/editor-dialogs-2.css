@@ -1,7 +1,7 @@
 /*@ Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, second half of editor-dialogs. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
-/* ==== Languages of the slides (js 17 editorLanguages, round 25A): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
+/* ==== Languages of the slides (js 17 editorLanguages): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
 .editor-lang-select { width: auto; max-width: 11em; font-size: var(--fs-md); padding: 4px 6px; }   /* (the phone's Menu sheet: its own picker) */
 /* the switcher: a chip with the language's short code and its name; the menu lists the languages the same way */
 .editor .editor-lang-button { position: relative; min-height: 33px; display: inline-flex; align-items: center; gap: 8px; max-width: 15em; padding: 3px 28px 3px 4px; font-size: var(--fs-md); }
@@ -47,7 +47,7 @@
 .editor-check-item.is-translation { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* texts not translated yet (quiet) */
 .editor.is-touch .trans :is(button, input, select, textarea) { min-height: 44px; }
 @media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
-/* ==== Narration of a slide (js 17 editorNarration, round 24B): the recording window ==== */
+/* ==== Narration of a slide (js 17 editorNarration): the recording window ==== */
 .narr { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .narr-status { margin: 0; font-weight: 600; }
 .narr-steps, .narr-captions { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
@@ -55,7 +55,7 @@
 .narr-buttons { flex-wrap: wrap; }
 .narr-media-box { display: grid; gap: 12px; }
 .narr-media-box[hidden] { display: none; }
-/* spoken by the computer (round 66): the words, the voice, the voices on this device */
+/* spoken by the computer: the words, the voice, the voices on this device */
 .narr-tts { display: grid; gap: 10px; }
 .narr-tts h4, .narr-tts p { margin: 0; }
 .narr-tts-text { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; font: inherit; }
@@ -107,7 +107,7 @@
 .editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
 .editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .editor.is-touch .editor-template-grid .media-box button { min-height: 44px; }
-/* Make pictures smaller (round 23B; js 17 mediaShrink) */
+/* Make pictures smaller (js 17 mediaShrink) */
 .media-shrink-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .media-shrink-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
 .media-shrink-options label { display: grid; gap: 2px; font-size: var(--fs-md); min-width: 0; }
@@ -118,7 +118,7 @@
 .media-shrink-list small { grid-column: 1 / -1; color: var(--color-text-muted); }
 .media-shrink-list .is-gain { color: var(--color-teal); font-weight: 600; }
 .media-shrink-total { margin: 0; font-weight: 600; }
-/* Compare talk versions (round 23B; js 17 editorRoutes.compareHtml) */
+/* Compare talk versions (js 17 editorRoutes.compareHtml) */
 .editor-compare { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); min-width: 0; }
 .editor-compare h4, .editor-compare h5 { margin: 0; }
 .editor-compare-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
@@ -187,7 +187,7 @@
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
 .editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
 .editor.is-narrow .editor-find-count { min-width: 3.4em; }
-/* ==== Outline, Translations and Talk versions polish (round 51F) ==== */
+/* ==== Outline, Translations and Talk versions polish ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: var(--fs-xs); }
 .outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: slide; }
@@ -225,7 +225,7 @@
 .editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: var(--r-lg); }
-/* ==== File › Share and export… (js 20e editorShare; round 52A): one card per outcome ==== */
+/* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
@@ -269,7 +269,7 @@
 .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
 
-/* Window headers and empty lists (round 54B): a picture badge before the title; an empty window shows its picture */
+/* Window headers and empty lists: a picture badge before the title; an empty window shows its picture */
 .editor-dialog-head { gap: 10px; justify-content: flex-start; }
 .editor-dialog-head h2 { flex: 1; min-width: 0; }
 .editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-md); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }

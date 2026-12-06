@@ -1,7 +1,7 @@
 //@ Section 17: editorCaptions and captionEditor (captions of video and sound).
 //@ uses: editor, editorCanvas, showToast, mediaCaptions, escapeHtml, CONFIG, stage, addAsset (from 17-editor-core, 18-editor-canvas, 03c-interface, 07-components-media, 03-helpers, 01-config, 02-state, 15-images)
 //@ where: editor-only
-  /* ---- Captions… (Element tab of a video or sound; round 19A) ----
+  /* ---- Captions… (Element tab of a video or sound) ----
      A .vtt or .srt file chosen here is read by mediaCaptions.parse (tags stripped) and kept as a clean WebVTT file in the
      ASSETS block (img/<slide>-<file>.vtt), named by a <track kind="captions" data-asset="…"> inside the video or sound.
      Choosing again replaces it; Remove captions takes the track away (the file leaves the presentation when it is saved).
@@ -18,13 +18,13 @@
       const count = track ? mediaCaptions.cuesOfTrack(track, editor.modelAssets()).length : 0;
       return '<h4 data-ui="editor.captionsSection"></h4>' +
         '<p class="editor-note">' + escapeHtml(count ? ui('editor.captionsHave', { count }) : ui('editor.captionsNone')) + '</p>' +
-        '<div class="editor-buttons">' + (track ? '<button data-action="captions-edit" data-ui="cmd.captionsEdit"></button>' : '') +   // (round 23A)
+        '<div class="editor-buttons">' + (track ? '<button data-action="captions-edit" data-ui="cmd.captionsEdit"></button>' : '') +   //
         '<button data-action="captions" data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
         (track ? '<button data-action="captions-remove" data-ui="editor.captionsRemove"></button>' : '') + '</div>' +
         (track ? this.placeHtml(media) : '') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.captionsNote')) + '</p>';
     },
-    /** Caption place (round 22B): below the media (the default when it fits), the top or the bottom of the slide, kept as data-caption-place on the media; and the switch of the long-cue preview on the canvas. */
+    /** Caption place: below the media (the default when it fits), the top or the bottom of the slide, kept as data-caption-place on the media; and the switch of the long-cue preview on the canvas. */
     placeHtml(media) {
       const current = media.getAttribute('data-caption-place') || '';
       const option = (value, label) => '<option value="' + value + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>';
@@ -107,7 +107,7 @@
     },
   };
 
-  /* ---- Edit captions… (Element tab of a video or sound that has captions; Insert menu; round 23A) ----
+  /* ---- Edit captions… (Element tab of a video or sound that has captions; Insert menu) ----
      A window lists every caption: its start, end and words, one row each. Words and times can be changed, a caption deleted,
      a new one added at the play time of the clip (the window has its own copy of the clip to play; the slide's own clip is not
      touched) and any caption played from its start (it stops at its end). The times are checked when you save: two times like
@@ -134,7 +134,9 @@
     cleanWords(value) {
       return String(value).split('\n').map(line => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n').replace(/-->/g, '->').slice(0, mediaCaptions.MAX_CHARS);
     },
+    /** The rows of the captions list in the open window. */
     rows() { return this.box ? Array.from(this.box.querySelectorAll('.capedit-list > li')) : []; },
+    /** The field `name` (start, end, text) of a captions row. */
     field(row, name) { return row.querySelector('[data-field="' + name + '"]'); },
 
     /** The window for the captions of `media`. */
@@ -237,6 +239,7 @@
       const warned = this.box ? this.box.querySelectorAll('.capedit-row.has-warn').length : 0;
       return ui('capEdit.count', { count: this.rows().length }) + (warned ? ' ' + ui('capEdit.warnings', { count: warned }) : '');
     },
+    /** The status line under the list: `words`, marked as a problem when `bad`. */
     setStatus(words, bad) {
       const line = this.box && this.box.querySelector('.capedit-status');
       if (!line) return;
@@ -313,6 +316,7 @@
       this.setStatus(this.countText(), false);
       this.showCaption();
     },
+    /** A button in the captions window: add a caption, save, play or delete a row. */
     onClick(event) {
       const button = event.target.closest('[data-cap]');
       if (!button || !this.box || !this.box.contains(button)) return;

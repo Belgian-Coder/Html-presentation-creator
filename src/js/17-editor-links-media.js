@@ -1,7 +1,7 @@
-//@ Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies).
-//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, deck, assetRefsOf, slideRefs, djb2 (from 17-editor-core, 03-helpers, 03c-interface, 18-editor-canvas, 17-editor-routes, 15-images, 02-state)
+//@ Section 17: linkMap, mediaInventory (links between slides, pictures and media).
+//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, assetRefsOf, slideRefs, ui (from 17-editor-core, 03-helpers, 03c-interface, 18-editor-canvas, 17-editor-routes, 15-images, 04-texts)
 //@ where: editor-only
-  /* ---- Links between slides… (Slide menu, and All slides › Links between slides; round 19A) ----
+  /* ---- Links between slides… (Slide menu, and All slides › Links between slides) ----
      Every link in the file that jumps to a slide, one row each, in slide order: an agenda item (data-goto), a button or
      shape with a link (data-goto), a text link to a slide (<a href="#name">) and the end of an agenda chapter
      (data-until). A row says where the link is, what it says and which slide it goes to. A slide that is not there is
@@ -144,7 +144,7 @@
     },
   };
 
-  /* ---- Pictures and media… (File menu, and All slides › Pictures and media; round 12A) ----
+  /* ---- Pictures and media… (File menu, and All slides › Pictures and media) ----
      Every file kept in the ASSETS block (pictures, videos, sounds) with its size in the file, its kind and the slides
      that use it (a click goes there and selects it), biggest first, the fonts as one line; files with the same data
      under two names (Merge duplicates) and files nothing uses (Remove unused; Save drops them too). Replace everywhere…
@@ -199,9 +199,9 @@
     },
     /** What kind of file an element wants from its asset attribute: 'image', 'video', 'audio' or '' (any). */
     expectedKind(element, attribute) {
-      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language: round 171)
-      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration, round 24B)
-      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip, round 163)
+      if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language)
+      if (/^data-narration(-|$)/.test(attribute)) return 'audio';   // (a slide's narration)
+      if (attribute === 'data-background-video') return 'video';   // (a slide's background clip)
       if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
       const tag = element.tagName.toLowerCase();
       return tag === 'img' ? 'image' : tag === 'video' ? 'video' : tag === 'audio' ? 'audio' : '';
@@ -250,7 +250,7 @@
       groups.forEach(group => { const keeper = this.keeperOf(group, uses); group.forEach(name => { if (name !== keeper) sameAs.set(name, keeper); }); });
       const unused = Object.keys(assets).filter(name => this.isUnused(uses.get(name)));
       const merges = this.mergeable(groups, uses);
-      const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller… (round 23B)
+      const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller…
       const mediaSize = Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0);
       const rows = Object.keys(assets).map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
       const rowHtml = ({ name, size }) => {
@@ -295,6 +295,10 @@
         (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
         '<ul class="media-list">' + list + '</ul></div>';
       const box = this.grid.querySelector('.media-box');
+      this.wireList(box, assets);
+    },
+    /** The drawn list comes alive: its clicks, the file's size as Save writes it (worked out just after), the thumbnails of the rows on screen. */
+    wireList(box, assets) {
       box.addEventListener('click', event => this.onClick(event));
       // the size of the file as Save writes it (unused files left out), worked out just after the window shows
       setTimeout(() => {
@@ -467,110 +471,3 @@
       showToast(ui('media.replaced' + (places === 1 ? 'One' : ''), { name, count: places }));
     },
   };
-  /* ---- Review copies (round 23B; the reviewer's side is reviewMode, section 22b) ----
-     Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review
-     comments…: the .json a reviewer downloaded. Each comment becomes an editor note (data-editor-note, the "Comment" field
-     of the Element tab) on the element it names, or on the slide's first heading when that element is gone, written
-     "[Name · when] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
-     so the same file imported again adds nothing twice. One undo step. */
-  const editorReview = {
-    /** Save a copy for review…: asks where to put the file, like the other copies to share. The review ids must reach this file on
-        disk too (a comment finds its element by them): when this file has unsaved changes, the message asks to save it, with a button. */
-    async exportCopy() {
-      editorCanvas.finishTyping();
-      editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
-      const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      if (!(await editor.writeNewFile(name, editor.serialize({ review: true }), true))) return;
-      if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
-      else showToast(ui('editor.reviewCopyNext'));
-    },
-    /** Import review comments…: reads a reviewer's comments file. */
-    importFile() {
-      editorCanvas.finishTyping();
-      editorCanvas.pickFile('.json,application/json', file => file.text().then(text => this.importText(text)).catch(() => showToast(ui('editor.reviewUnreadable'))));
-    },
-    /** Gives every element a reviewer can name a stable id (data-rid, kept in this file, so a comment finds its element again after
-        elements were moved, copied or reworded). An element that has one keeps it; a copy of it in the same slide gets a new one. */
-    ensureIds() {
-      const scenes = editor.modelScenes();
-      const modelDeck = editor.model.getElementById('deck');
-      let next = Math.max(0, parseInt(modelDeck && modelDeck.getAttribute('data-rid-next'), 10) || 0);   // (the counter only goes up: the id of a deleted element is never given again)
-      scenes.forEach(scene => scene.querySelectorAll('[data-rid]').forEach(element => { const n = parseInt(element.getAttribute('data-rid').slice(1), 36); if (n >= next) next = n + 1; }));
-      let touched = 0;
-      scenes.forEach(scene => {
-        const used = new Set();
-        scene.querySelectorAll('*').forEach(element => {
-          if (element.closest('aside, style, script, [data-fx-runtime]') || !reviewMode.textOf(element)) return;
-          const have = element.getAttribute('data-rid');
-          if (have && /^[\w-]{1,20}$/.test(have) && !used.has(have)) { used.add(have); return; }
-          const id = 'e' + (next++).toString(36);
-          element.setAttribute('data-rid', id);
-          used.add(id);
-          editor.changedNodes.add(scene);
-          touched++;
-        });
-      });
-      if (modelDeck && next > 0 && modelDeck.getAttribute('data-rid-next') !== String(next)) { modelDeck.setAttribute('data-rid-next', String(next)); if (!touched) editor.changed(); }
-      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids belong to the file, not to an edit: no undo step, so Undo never takes them from the comments that use them; the canvas is drawn again so that what is typed on it keeps them)
-      return touched;
-    },
-    /** What belongs to one element and its place in the file, not to a copy of it: review ids and comments (one list). */
-    OWN_MARKS: ['data-rid', 'data-review-ids', 'data-editor-note', 'data-editor-note-done'],
-    /** Takes the review ids and comments off a copy and everything inside it: a duplicate, a paste, a copy to other slides or a block
-        master or use starts without them (new ids come from ensureIds). */
-    stripIds(copy) {
-      [copy].concat(Array.from(copy.querySelectorAll(this.OWN_MARKS.map(name => '[' + name + ']').join(',')))).forEach(node => this.OWN_MARKS.forEach(name => node.removeAttribute(name)));
-    },
-    /** A short code of a text (for a comment that came without an id). */
-    codeOf(text) {
-      return djb2(text).toString(36);
-    },
-    /** The element a comment is written on in the editor's slide: the one it names ({ element, placed: true }), else a slide-level
-        note on the first heading or element ({ element, placed: false }: the note says so). */
-    placeFor(scene, comment) {
-      const found = reviewMode.findElement(scene, comment.target);
-      if (found) return { element: found, placed: true };
-      return { element: scene.querySelector('h1, h2, h3') || Array.from(scene.children).find(child => !/^(aside|style|script)$/i.test(child.localName)) || scene, placed: false };
-    },
-    /** The comments of a downloaded file are added as editor notes. Returns { added, skipped, name } (null: not a review file). */
-    importText(text) {
-      const data = parseJsonOr(text, null);
-      if (!data || data.type !== 'deck-review-comments' || !Array.isArray(data.comments)) { showToast(ui('editor.reviewUnreadable')); return null; }
-      if (data.deck && data.deck !== DECK_ID.replace(/-copy-[a-z0-9]+$/, '') && !askToConfirm(ui('editor.reviewOtherDeck', { title: String(data.title || '').slice(0, 80) }))) return null;
-      const name = String(data.reviewer || '').replace(/\s+/g, ' ').trim().slice(0, 40) || ui('editor.reviewAnonymous');
-      const byName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
-      const seen = new Set();
-      editor.model.querySelectorAll('[data-review-ids]').forEach(element => element.getAttribute('data-review-ids').split(' ').forEach(id => seen.add(id)));
-      const fresh = [];
-      data.comments.slice(0, 500).forEach(comment => {
-        const text = comment && typeof comment.text === 'string' ? comment.text.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
-        const scene = comment ? byName.get(comment.slide) : null;
-        if (!text || !scene) return;
-        const id = typeof comment.id === 'string' && /^[\w-]{1,60}$/.test(comment.id) ? comment.id : 'h' + this.codeOf(name + '|' + comment.slide + '|' + text);
-        if (seen.has(id)) return;
-        seen.add(id);
-        fresh.push({ id, scene, comment, text });
-      });
-      const skipped = data.comments.length - fresh.length;
-      if (!fresh.length) { showToast(ui('editor.reviewNothingNew')); return { added: 0, skipped, name }; }
-      editor.nextLabel = ui('editor.reviewHistory');
-      let unplaced = 0;
-      const touched = new Set();   // (the elements that got a comment: the Comments tab marks them New)
-      try {
-        editor.edit(() => fresh.forEach(({ id, scene, comment, text }) => {
-          const { element, placed } = this.placeFor(scene, comment);
-          if (!placed && comment.target) unplaced++;   // (a comment of the whole slide has no element to lose)
-          const note = (element.getAttribute('data-editor-note') || '').trim();
-          const at = new Date(comment.at), when = isNaN(at) ? '' : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[\]·]/g, '');   // (who and when: "[Ana · 2 Dec, 14:05] text")
-          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + (when ? ' · ' + when : '') + '] ' + (!placed && comment.target ? ui('editor.reviewUnplaced') + ' ' : '') + text);
-          element.setAttribute('data-review-ids', ((element.getAttribute('data-review-ids') || '') + ' ' + id).trim());
-          editor.changedNodes.add(scene);
-          touched.add(element);
-        }));
-      } finally { editor.nextLabel = null; }
-      editorComments.showImported(touched);
-      showToast([ui('editor.reviewImported', { count: fresh.length, name }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
-      return { added: fresh.length, skipped, unplaced, name };
-    },
-  };
-

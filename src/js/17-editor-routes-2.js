@@ -2,7 +2,7 @@
 //@ inside: const editorRoutes = { ... } (from 17-editor-routes; the object ends here)
 //@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
 //@ where: editor-only
-    /* ---- Compare… (round 23B): two versions side by side, read only ---- */
+    /* ---- Compare…: two versions side by side, read only ---- */
     compare: { on: false, a: '', b: '' },   // the comparison in the window: shown or not, and the two versions (id; '' is the full talk)
     /** The slides a version presents ('' : the full talk) in its order; a slide marked Skip is not presented. */
     compareScenes(id) {
@@ -32,6 +32,7 @@
         onlyB: listB.filter(scene => !namesA.has(nameOf(scene))),
       };
     },
+    /** The planned seconds of a list of slides. */
     compareSeconds(list) { return list.reduce((sum, scene) => sum + this.secondsOf(scene), 0); },
     /** The comparison block under the versions: two pickers, the times, then the slides in groups. */
     compareHtml() {
@@ -94,6 +95,7 @@
 
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
+    /** Opens the Talk versions window. */
     open() {
       editor.openDialog(ui('route.title'), { done: true, icon: 'route' });
       this.render();
@@ -141,8 +143,8 @@
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
           (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
-      html += this.compareHtml();   // Compare… (round 23B)
-      html += this.fitHtml(route);   // Fit to a time slot (round 17B)
+      html += this.compareHtml();   // Compare…
+      html += this.fitHtml(route);   // Fit to a time slot
       const box = document.createElement('div');
       box.className = 'editor-routes';
       box.innerHTML = html;
@@ -160,6 +162,7 @@
       const routes = this.routes();
       return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
+    /** A click in the Talk versions window. */
     onClick(event) {
       if (this.onFitClick(event) || this.onCompareClick(event)) return;
       const pick = event.target.closest('[data-route-pick]');
@@ -206,6 +209,7 @@
       route.order = true;
       this.save(routes, 'route.historyOrder');
     },
+    /** A field in the Talk versions window changed. */
     onChange(event) {
       if (this.onFitChange(event) || this.onCompareChange(event)) return;
       const input = event.target;

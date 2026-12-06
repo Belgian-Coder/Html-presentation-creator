@@ -1,7 +1,7 @@
 //@ Section 17: mediaShrink (make pictures smaller) and editorHeldImports.
 //@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS (from 17-editor-links-media, 03-helpers, 17-editor-core, 03c-interface, 15-images, 02-state)
 //@ where: editor-only
-  /* ---- Pictures and media › Make smaller… (round 23B) ----
+  /* ---- Pictures and media › Make smaller… ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a
      smaller size: a largest width (1920, 2560 or as it is), a quality and a format (WebP, or JPEG with a picture that has see-through
      parts kept as PNG). The window shows each picture's size before and after and the total saving as the choices change;
@@ -25,6 +25,7 @@
       return Object.keys(assets).filter(name => /^data:image\/(png|jpeg|jpg|webp)[;,]/i.test(assets[name]) && String(assets[name]).length > this.MIN_SIZE && uses.has(name) && !mediaInventory.isUnused(uses.get(name)))
         .map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
     },
+    /** The picture type of a data: URL ("image/jpeg"). */
     mimeOf(dataUrl) { return ((/^data:(image\/[a-z0-9.+-]+)/i.exec(dataUrl) || [])[1] || '').toLowerCase().replace('image/jpg', 'image/jpeg'); },
     /** True for an animated PNG (an acTL chunk before the first IDAT, found by walking the whole file's chunks) or an animated WebP (an ANIM or ANMF chunk, or the animation flag). */
     isAnimated(bytes, mime) {
@@ -90,6 +91,7 @@
       this.drawView();
       this.calculate();
     },
+    /** Draws the Make pictures smaller view: the options and the list of pictures. */
     drawView() {
       const list = this.list, choice = this.options;
       const widthOption = (value, key) => '<option value="' + value + '"' + (choice.width === value ? ' selected' : '') + '>' + escapeHtml(ui(key)) + '</option>';
@@ -189,7 +191,9 @@
      this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
      (editorCanvas.replayImport), one undo step. A file too big for the storage is only named: the person chooses it again. */
   const editorHeldImports = {
+    /** The session storage key of the files held for after a reload. */
     key() { return SESSION_KEYS.heldImports; },
+    /** The files held for after a reload. */
     list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
     /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
     hold(replay, fileName, dataUrl) {

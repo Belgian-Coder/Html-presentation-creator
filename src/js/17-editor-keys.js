@@ -1,0 +1,147 @@
+//@ Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field.
+//@ inside: const editor = { ... } (from 17-editor-panel-2; the object ends here)
+//@ uses: editor, CONFIG, stage, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch (from 17-editor-core, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 20f-editor-touch)
+//@ where: editor-only
+    fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
+    /** True when Ctrl+Z / Ctrl+Y belong to the field that has the keyboard (its own typing), not to the editor's history:
+        a text field typed in and not yet applied, or a slide text being typed in. Anything else (a field whose change went
+        in, a list, a tick box, a slide text not typed in yet) undoes the editor's last change. */
+    fieldUndoesItself(active, typing) {
+      if (!typing || !active) return false;
+      if (active.isContentEditable) return !active.closest('.editor-stage') || !!editorCanvas.typingRecorded;
+      if (!active.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"]')) return false;
+      return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
+    },
+    /* ---- Keys while the editor is open (section 9 sends every key here) ---- */
+    /** A key while the editor is open: the settings panel, the windows and menus that have the keyboard, the app keys (save, undo), then Esc or the slide's own keys. */
+    onKeyDown(event) {
+      this.byKeyboard = true;   // (renderPanel keeps the keyboard's place only for keyboard work)
+      const active = document.activeElement;
+      const typing = !!active && (active.isContentEditable || active.matches('input, textarea, select'));
+      const withModifier = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (settingsPanel.isOpen()) {
+        if (event.key === 'Escape') { event.preventDefault(); settingsPanel.close(); }
+        else if (event.key === 'Tab') trapTab(settingsPanel.element, event);
+        else if (withModifier && key === 's') { event.preventDefault(); settingsPanel.close(); if (event.shiftKey) this.saveAs(); else this.save(); }
+        return;
+      }
+      if (editorTimeline.onKey(event)) return;   // the animation panel: Delete removes the selected keyframe (section 20d)
+      if (event.key === 'Enter' && active && active.matches('[data-tool-field="newTextStyle"]')) { event.preventDefault(); editorLayers.saveTextStyle(active.value); return; }   // the style's name: saved
+      if (editorCommands.onKey(event, typing)) return;   // Ctrl+K or /: find an action; its window has the keyboard (section 20c)
+      if (event.key === 'F6' && !withModifier && !event.altKey && this.element.querySelector('.editor-dialog').hidden) {   // F6: the next part of the editor
+        event.preventDefault();
+        if (typing && active.isContentEditable) editorCanvas.finishTyping();
+        this.cycleRegion(event.shiftKey);
+        return;
+      }
+      if (editorCommands.onAppKey(event, typing)) return;   // F5, F10, Ctrl+M, Ctrl+Shift+D (section 20c)
+      if (editorTools.onMenuKey(event)) return;   // the right-click menu has the keyboard
+      if (editorLayers.onHistoryKey(event)) return;   // so has the History list (section 20)
+      if (this.element.querySelector('.editor-dialog').hidden && editorTools.onZoomKey(event)) return;
+      if (withModifier && key === 'p' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.exportPdf(); return; }   // Ctrl+P: the slides, not the editor screen
+      if (withModifier && key === 's') {
+        event.preventDefault();
+        if (typing && active.closest('.editor-panel-body')) active.blur();   // what you just typed goes in first
+        if (event.shiftKey) this.saveAs(); else this.save();
+        return;
+      }
+      if (withModifier && !event.altKey && (key === 'z' || key === 'y') && !this.fieldUndoesItself(active, typing)) {
+        event.preventDefault();
+        if (key === 'y' || event.shiftKey) this.redo(); else this.undo();
+        return;
+      }
+      // (the "press Esc again" question only holds for the very next key: any other key, or an Esc used for something else, ends it)
+      const escapeArmed = event.key === 'Escape' && this.escapeAt && Date.now() - this.escapeAt < CONFIG.editor.escapeAgainMs;
+      this.escapeAt = 0;
+      if (event.key === 'Escape') { event.preventDefault(); this.onEscapeKey(active, typing, escapeArmed); return; }
+      if (typing || event.defaultPrevented) return;   // (defaultPrevented: the canvas already used the key, e.g. Tab out of a text)
+      if (!this.element.querySelector('.editor-dialog').hidden) return;
+      this.onCanvasKey(event, active, withModifier, key);
+    },
+    /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, a second Esc closes the editor. */
+    onEscapeKey(active, typing, escapeArmed) {
+      if (editorTools.pickingColour) return;   // it cancelled the colour picker
+      if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
+      if (editorMotion.closeEase(true)) return;   // the easing window (section 20b)
+      if (editorLayers.closeHistory()) return;   // the History list
+      if (editorLayers.transitionPreview) { editorLayers.stopPreview(); return; }   // Esc ends the transition preview first
+      if (editorMotion.drawing) { editorMotion.setDrawing(false); this.renderPanel(); }   // ✎ Draw a path off again
+      else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
+      else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
+      else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
+      else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
+      else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
+      else if (editorTools.playStep >= 0) editorTools.stopPlaying();
+      else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
+      else if (editorCanvas.selected) editorCanvas.selectElement(null);
+      else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
+      else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
+      else if (escapeArmed) this.close();
+      else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
+    },
+    /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
+    onCanvasKey(event, active, withModifier, key) {
+      if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey) && !((event.key === 'Enter' || event.key === ' ') && active && active.matches('button'))) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
+      const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
+      // Shift+F10 or the menu key: the right-click menu of the selected element (nothing selected: of the slide), at its middle
+      if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !withModifier)) && editorCanvas.scene) {
+        event.preventDefault();
+        const target = editorCanvas.selected || editorCanvas.scene, box = target.getBoundingClientRect();
+        editorTools.focusBeforePointer = null;
+        editorTools.pointerDownAt = 0;
+        editorTools.openMenu({ target, clientX: Math.round(box.left + Math.min(box.width / 2, 120)), clientY: Math.round(box.top + Math.min(box.height / 2, 80)), preventDefault() {} });
+        return;
+      }
+      // Enter or F2 on a selected text: typing in it, the caret at the end (as F2 in Excel, Enter in PowerPoint)
+      // (not the Enter that just finished a text: section 18 took it and gave the keyboard back)
+      if ((event.key === 'Enter' || event.key === 'F2') && !event.defaultPrevented && !event.repeat && !withModifier && !event.altKey && !event.shiftKey && onSlide && editorCanvas.selected && editorTools.group.length <= 1) {
+        const element = editorCanvas.selected;
+        const host = element.isContentEditable ? element : element.querySelector('[contenteditable="true"]');
+        if (host) {
+          event.preventDefault();
+          host.focus();
+          const range = document.createRange();
+          range.selectNodeContents(host);
+          range.collapse(false);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          return;
+        }
+      }
+      if (editorTools.onKey(event)) return;
+      if (editorLayers.onKey(event)) return;
+      if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
+        event.preventDefault();
+        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
+        return;
+      }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
+      const grouped = editorTools.group.length > 1;
+      // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
+      if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {
+        event.preventDefault();
+        editorCanvas.turnBy((event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 15));
+        return;
+      }
+      if (event.key.startsWith('Arrow') && editorCanvas.selected && (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(editorCanvas.selected))) {
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+        if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
+        return;
+      }
+      if (onSlide && event.key.startsWith('Arrow') && editorCanvas.selected && !editorCanvas.selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
+        this.arrowHintFor = editorCanvas.selected;
+        showToast(ui('editor.arrowsLayoutHint'));
+      }
+      if (event.key === 'PageDown' || event.key === 'PageUp') {
+        event.preventDefault();
+        const list = this.modelScenes();
+        const index = list.indexOf(this.selected) + (event.key === 'PageDown' ? 1 : -1);
+        if (list[index]) this.select(list[index]);
+      }
+    },
+  };
+
