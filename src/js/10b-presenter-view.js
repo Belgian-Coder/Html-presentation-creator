@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c).
-//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers, 02-state)
+//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers, 02-state, 07-fx-live-screen)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
@@ -319,6 +319,7 @@
     const panel = presenter.panel;
     const index = state.currentIndex;
     const clicks = clicksLeft();
+    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live (round 40)
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && clicks <= 1;

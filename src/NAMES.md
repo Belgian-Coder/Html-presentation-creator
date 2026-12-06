@@ -12,6 +12,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device, fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-photo-pile
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll, fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
 - css/effects-compare-charts.css: radar, slope, dumbbell, bubble
+- css/effects-live-screen.css: fx-livescreen
 - css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-waterfall, fx-multiples, fx-sankey, fx-decision, fx-what-if, fx-interval
 - css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
 - css/slides-design-pass.css: 7z. DESIGN PASS
@@ -75,6 +76,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-analysis.js: waterfallRows, waterfallTotal, backdropRgbOf, waterfallInk, multiplesCells, multiplesLabels, multiplesPanels. Effects: waterfall, multiples
 - js/07-fx-sankey-decision.js: sankeyLines, sankeyLineText, sankeySkippedNote, sankeyFlows, sankeyPaths, sankeyShares, sankeySources, sankeyLayout, sankeyMeasurer, sankeyLabelRoom, sankeyEstimateNote, sankeyRibbon, decisionNext, decisionPath. Effects: sankey, decision
 - js/07-fx-charts-3.js: CHART3_HEIGHT, chartRows, chartDelays, chartLiftAxis, chartLeastOverlap, chartPlot, chartAdd, chartSigned, chartTokenText, chartHeadAdd, chartGroup, chartStepper, chartMotion, chartColour
+- js/07-fx-live-screen.js: LIVE_CORNERS, LIVE_RELAY, LIVE_WHOLE, parseLiveCrop, liveCropText, liveCropFit, liveBoxToSource, liveCropFromDrag, liveFrameSize, liveErrorKey, liveScreen. Effects: live-screen. Methods: liveScreen.supported, liveScreen.run, liveScreen.corner, liveScreen.part, liveScreen.button, liveScreen.build, liveScreen.enter, liveScreen.leave, liveScreen.render, liveScreen.fit, liveScreen.start, liveScreen.toggleCamera, liveScreen.pause, liveScreen.stop, liveScreen.clearMedia, liveScreen.setCrop, liveScreen.cropMode, liveScreen.dragStart, liveScreen.tell, liveScreen.peerElement, liveScreen.attach, liveScreen.sendFrames, liveScreen.frame, liveScreen.message, liveScreen.updateRow, liveScreen.liveOf
 - js/07-fx-what-if.js: formulaTokens, formulaParse, formulaRun, whatIfDecimals, whatIfSlider, whatIfModel, whatIfSeries, whatIfLook, whatIfParts, whatIfPart, chartLabelMeasure, whatIfChart, whatIfChecks, whatIfShow, +9 more. Effects: what-if, interval
 - js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +4 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines
