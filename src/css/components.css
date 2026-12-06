@@ -9,6 +9,7 @@
 .eyebrow.warning { color: var(--color-rose); }
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: var(--title-tracking); line-height: 1; font-stretch: var(--display-stretch); }
 h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
+.scene :is(code, kbd, samp, pre) { font-family: var(--font-mono); }
 .highlight { color: var(--color-accent); }
 /* The editor's own opacity and shadow belong to the element itself: never passed on to what lies inside it (a group's click item
    would else get them twice) */
@@ -78,6 +79,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ---- Generic building blocks, used by the slide templates (open the file with ?templates=1) ---- */
 .template-title { font-size: calc(8rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .95; }   /* (the theme's title spacing: big heavy letters never touch) */
 .section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
+.content:has(> .eyebrow:first-child + .section-number) { text-align: center; }   /* (one big number: the column in the middle of the slide, not only its left half) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
 .two-columns:has(> :is(.subtitle, .big-list):first-child + :is(.image-placeholder, .image-frame)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
