@@ -4,6 +4,8 @@
 
 Each entry in this guide says what a feature is, where to find it, the key (if there is one) and one tip.
 
+**Which browser?** Chrome or Edge on a computer for everything. What works in Safari, Firefox and on phones: [Browsers: what works where](BROWSERS.md).
+
 ![The opening slide](slide-01-title.png)
 
 **Contents**
@@ -778,7 +780,7 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 
 ### Live captions offline and translated
 
-**Offline captions.** In Chrome or Edge 139 or later, the browser can recognise speech on your computer. Then nothing leaves the computer and captions keep working without internet. *Settings › Live captions* shows the state for the language you speak:
+**Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Live captions* shows the state for the language you speak:
 
 | State | Meaning |
 |---|---|
@@ -816,7 +818,7 @@ While you present, the presenter view shows a **Live captions** row: *Works offl
 | Chrome (135 or later) | Yes | Yes |
 | Edge (135 or later) | Yes | Yes |
 | Safari | No captions in most versions; where they work, they follow the system's default input | Yes |
-| Firefox | No live captions | Yes |
+| Firefox | Before 160: no live captions. From 160: on this computer only, not tested yet | Yes |
 
 Where captions follow the system's default input, make your microphone the default. In Windows: *Settings › System › Sound › Input*, pick it under *Choose a device for speaking or recording*. On a Mac: *System Settings › Sound › Input*.
 
@@ -871,17 +873,7 @@ Every result shows first in a window. Change it if you like, then **Accept** (on
 
 Which browser and which computer the AI needs, checked against the Chrome and Microsoft documentation of November 2026. Browsers change fast: *On-device AI…* in the editor shows the real state in your browser.
 
-| Part | Used for | Chrome (Gemini Nano) | Edge (Aion Instruct) | Safari, Firefox |
-|---|---|---|---|---|
-| Prompt API (`LanguageModel`) | AI assistant, speaker notes, alt text, the other tools when their own part is missing, Slides from my notes | Stable from Chrome 148 | Preview from Edge 158: flag *Prompt API* in `edge://flags` | No |
-| Summarizer | Title, takeaway, summary slide, handout | Stable from Chrome 138 | Preview from Edge 158: flag *Summarizer API* | No |
-| Writer | Write a draft | Flag (developer trial) | Preview from Edge 158: flag *Writer API* | No |
-| Rewriter | Shorter, clearer, more formal, more energetic | Flag (developer trial) | Preview from Edge 158: flag *Rewriter API* | No |
-| Proofreader | Proofread, Proofread every slide | Flag (developer trial; an origin trial ran in Chrome 141–145) | Preview from Edge 158: flag *Proofreader API*; no reasons for corrections | No |
-| Translator | Translate the whole deck | Stable from Chrome 138 (its own small models per language pair) | In Edge, its own models per language pair (Microsoft names no version or flag) | No |
-| Language Detector | Checks the language of notes and slides | Stable from Chrome 138 | In Edge (Microsoft names no version or flag) | No |
-
-Without the flag, a tool that needs a missing part uses the Prompt API instead, when that one is there. Origin trials do not work in a file opened from your disk; use the flag there.
+Which part works in which browser and version (Chrome with Gemini Nano, Edge 158 or later with Aion Instruct behind flags, no Safari or Firefox): see the AI rows in [Browsers: what works where](BROWSERS.md#the-matrix). In short: without the flag, a tool that needs a missing part uses the Prompt API instead, when that one is there. Origin trials do not work in a file opened from your disk; use the flag there.
 
 **Specs**
 
