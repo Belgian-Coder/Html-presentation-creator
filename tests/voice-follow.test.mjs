@@ -52,3 +52,9 @@ test('progress: the share of the words before a sentence', () => {
   assert.equal(h.voiceProgress([['a', 'b'], ['c', 'd']], 1), 0.5);
   assert.equal(h.voiceProgress([], 0), 0);
 });
+
+test('locate: a sentence far ahead (a skipped part) is found by one search of all sentences', () => {
+  const many = units(['Welkom allemaal.', 'Eerst de kosten.', 'Dan de opbrengsten.', 'Een pauze.', 'Wat vragen.', 'Nog een punt.', 'Tot slot de plannen voor volgend jaar met het nieuwe team.']);
+  assert.equal(h.voiceLocate(many, h.voiceWords('de plannen voor volgend jaar met het nieuwe team'), 0).unit, 6);
+  assert.equal(h.voiceLocate(many, h.voiceWords('goedemorgen iedereen hier'), 0), null);
+});

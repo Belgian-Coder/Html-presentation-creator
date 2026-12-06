@@ -1,5 +1,5 @@
 //@ Section 17: editorOutline, the Outline view (every slide's title and points as one editable text that writes back into the slides) and outlinePlan (the outline's rows as slides, pure).
-//@ uses: editor, editorCanvas, editorForm, editorLanguages, editorTools, outlineSlides, placeSlide, slideBannerOf, INLINE_TAGS, CONFIG, deck, escapeHtml, uiIcon, showToast, countText, playAgain, runSafely (from 17-editor-core, 18-editor-canvas, 20g-editor-form, 17-editor-languages, 19-tools-animations-2, 17-editor-outline-pictures, 13-copy-policy, 01-config, 02-state, 03-helpers, 03b-icons)
+//@ uses: editor, editorCanvas, editorForm, editorLanguages, editorTools, outlineSlides, placeSlide, slideBannerOf, INLINE_TAGS, CONFIG, deck, escapeHtml, uiIcon, showToast, countText, playAgain, runSafely, revealStepOf (from 17-editor-core, 18-editor-canvas, 20g-editor-form, 17-editor-languages, 19-tools-animations-2, 17-editor-outline-pictures, 13-copy-policy, 01-config, 02-state, 03-helpers, 03b-icons)
 //@ where: editor-only
   /* ---- View › Outline view ----
      The whole deck as one outline: per slide a title row and its points one level deeper (sub-points deeper still). Typing,
@@ -55,6 +55,21 @@
     before.forEach(slide => { if (!kept.has(slide.ref)) slide.points.forEach(point => { if (!held.has(point.ref)) removed.push(point.ref); }); });
     const moved = made.length !== before.length || made.some((slide, at) => slide.ref !== before[at].ref);
     return { slides: made, removed, moved, changed: moved || removed.length > 0 || made.some(slide => slide.titleChanged || slide.pointsChanged) };
+  }
+
+  /** The click a new outline point comes on: one after the point before it (`previous`, its step), else the step of the item it is made like (`model`); 0: no click. */
+  function outlineNewStep(model, previous) { return previous > 0 ? previous + 1 : Math.max(0, model || 0); }
+
+  /** Pasted plain text as outline lines ({ text, title, point, deeper }; the "#", "-" or "1." mark taken off; `deeper`: a point indented more than the least indented point) and `fresh` (it starts with a line break). */
+  function outlinePasteLines(raw) {
+    const all = String(raw).split(/\r\n?|\n/).map(line => ({ indent: /^[ \t]*/.exec(line)[0].replace(/\t/g, '    ').length, text: line.replace(/\s+/g, ' ').trim() }));   // (the indent is measured before the line is trimmed)
+    const fresh = !all.length || !all[0].text;
+    const lines = all.filter(line => line.text).map(({ indent, text }) => {
+      const title = /^#{1,6}\s+(.*)$/.exec(text), point = !title && /^(?:[-*+•]|\d+[.)])\s+(.*)$/.exec(text);
+      return { indent, title: !!title, point: !!point, text: title ? title[1] : point ? point[1] : text };
+    });
+    const base = Math.min(...lines.filter(line => line.point).map(line => line.indent));
+    return { fresh, lines: lines.map(({ indent, title, point, text }) => ({ text, title, point, deeper: point && indent > base })) };
   }
 
   const editorOutline = {
@@ -404,7 +419,7 @@
           list = own && own.parentElement === top.item ? own : (this.nestedOf(top.item) || this.newList(top.item, true));
         }
         const after = lastIn.has(list) ? lastIn.get(list) : null;
-        if (!ref) ref = point.ref = this.newPoint(list, after || (list === (top && top.item.parentElement) ? top.item : null));
+        if (!ref) ref = point.ref = this.newPoint(list, after || (list === (top && top.item.parentElement) ? top.item : null), after);
         this.place(list, ref.item, after);
         lastIn.set(list, ref.item);
         if (point.level === 1 || !top) top = ref;
@@ -426,8 +441,8 @@
       this.lists.add(list);
       return list;
     },
-    /** A new empty point for `list`, made like `like` (an item: its classes and style, not its words, translations or comments). */
-    newPoint(list, like) {
+    /** A new empty point for `list`, made like `like` (an item: its classes and style, not its words, translations or comments); after `previous` (an item) it comes one click later. */
+    newPoint(list, like, previous) {
       const doc = list.ownerDocument, model = like || list.querySelector(':scope > li');
       const bare = element => {
         Array.from(element.attributes).forEach(attribute => { if (/^(id|data-tr-.*|data-sample|data-rid|data-editor-note.*|data-review-ids|data-morph)$/.test(attribute.name)) element.removeAttribute(attribute.name); });
@@ -437,6 +452,10 @@
       const modelPoint = model && this.pointOf(model);
       let unit = item;
       if (!modelPoint || modelPoint.unit !== model) { unit = modelPoint ? bare(modelPoint.unit.cloneNode(false)) : doc.createElement('span'); item.appendChild(unit); }
+      [item, unit].forEach(node => node.removeAttribute('data-reveal-step'));
+      const step = outlineNewStep(model ? revealStepOf(model) : 0, previous ? revealStepOf(previous) : 0), scene = list.closest('section.scene');
+      if (step && previous && revealStepOf(previous) && scene) editorCanvas.makeRoomForClick(step, scene);   // (the later clicks move one on: the order stays)
+      if (step) item.setAttribute('data-reveal-step', String(step));
       return { item, unit };
     },
     /** Puts `item` in `list` right after `after` (null: first), on a line of its own; an item already there stays. */
@@ -655,17 +674,15 @@
       const text = event.target.closest && event.target.closest('.oview-text');
       if (!text) return;
       event.preventDefault();
-      const all = (event.clipboardData || window.clipboardData).getData('text/plain').split(/\r\n?|\n/).map(line => line.replace(/\s+/g, ' ').trim());
-      const lines = all.filter(Boolean), fresh = !all[0];
+      const raw = (event.clipboardData || window.clipboardData).getData('text/plain'), { lines, fresh } = outlinePasteLines(raw);
       if (!lines.length) return;
-      if (lines.length === 1 && !fresh) { document.execCommand('insertText', false, lines[0]); return; }
+      if (lines.length === 1 && !fresh) { document.execCommand('insertText', false, raw.replace(/\s+/g, ' ').trim()); return; }
       let row = text.parentElement;
       const level = Number(row.dataset.level);
-      if (!fresh) document.execCommand('insertText', false, lines[0].replace(/^(#{1,6}|[-*+•]|\d+[.)])\s+/, ''));
+      if (!fresh) document.execCommand('insertText', false, lines[0].text);
       lines.slice(fresh ? 0 : 1).forEach(line => {
-        const title = /^#{1,6}\s+(.*)$/.exec(line), point = /^(\s*)(?:[-*+•]|\d+[.)])\s+(.*)$/.exec(line);
-        const next = title ? 0 : Math.max(1, level === 0 ? 1 : level);
-        const fresh = this.newRow(next, document.createTextNode(title ? title[1] : point ? point[2] : line));
+        const base = Math.max(1, level === 0 ? 1 : level), next = line.title ? 0 : line.deeper ? Math.min(2, base + 1) : base;
+        const fresh = this.newRow(next, document.createTextNode(line.text));
         (Number(row.dataset.level) === 0 && next > 0 ? this.titleEnd(row) : row).after(fresh);
         row = fresh;
       });

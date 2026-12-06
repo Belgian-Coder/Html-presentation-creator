@@ -33,18 +33,21 @@
   }
   /** How many of `heard` are words of `unit` (both word lists). */
   function voiceHits(unit, heard) { return heard.filter(word => unit.some(other => voiceSameWord(word, other))).length; }
-  /** Where the speaker is: the unit (a sentence's words) that the last heard words fit best, looked for from one before `from` to three after;
-      { unit, score } or null when nothing fits well enough. A tie stays at the nearest unit. */
+  /** Where the speaker is: the unit (a sentence's words) that the last heard words fit best, looked for from one before `from` to three after,
+      and when nothing there fits, once in all units (a skipped part); { unit, score } or null when nothing fits well enough. A tie stays at the nearest unit. */
   function voiceLocate(units, heard, from) {
     const recent = voiceKeyWords(heard).slice(-CONFIG.voice.recentWords);
     if (recent.length < 2) return null;
-    let best = null;
-    for (let k = Math.max(0, from - 1); k < Math.min(units.length, from + 4); k++) {
-      const hits = voiceHits(units[k], recent);
-      const score = hits / recent.length - Math.abs(k - from) * 0.01;
-      if (hits >= 2 && (!best || score > best.score)) best = { unit: k, score };
-    }
-    return best && best.score >= CONFIG.voice.minScore ? best : null;
+    const scan = (first, last, step) => {
+      let best = null;
+      for (let k = Math.max(0, first); k < Math.min(units.length, last); k++) {
+        const hits = voiceHits(units[k], recent);
+        const score = hits / recent.length - Math.abs(k - from) * step;
+        if (hits >= 2 && (!best || score > best.score)) best = { unit: k, score };
+      }
+      return best && best.score >= CONFIG.voice.minScore ? best : null;
+    };
+    return scan(from - 1, from + 4, 0.01) || scan(0, units.length, 0.001);   // (far away: a smaller cost for the distance, so a clear fit still counts)
   }
   /** True when a unit has been said: most of its key words were heard, or its last key word was among the last words heard (with some of the rest). */
   function voiceDone(unit, heard) {

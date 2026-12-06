@@ -24,8 +24,12 @@
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
-    { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [['one', '', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
-    { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [['one', '', 'export-video', { previewCopy: true, withoutNotes: true }]] },
+    { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [
+      ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
+      ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }]] },
+    { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
+      ['auto', 'share.video.auto', 'export-video', { previewCopy: true, withoutNotes: true }],
+      ['take', 'share.video.take', 'record-take', { previewCopy: true, withoutNotes: true }]] },
     { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', variants: [
       ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['notes', 'share.reading.notes', () => editorShare.openReading(true), { withoutEditor: true, withoutPresenter: true }]] },

@@ -50,3 +50,10 @@ test('plan: an empty or fully cut segment adds nothing; a slide seen twice is tw
   assert.deepEqual(plan.pieces.map(piece => piece.id), ['d']);
   assert.deepEqual(plan.slides.map(visit => [visit.name, visit.length]), [['a', 3000], ['b', 3000], ['a', 4000]]);
 });
+
+test('a take is kept under the deck that opened the tab (deck= in the address), else under the tab\'s own id', () => {
+  const { takeDeckOf } = load(['takeDeckOf']);
+  assert.equal(takeDeckOf('#?take=1080&format=auto&camera=&deck=my-talk', 'my-talk-copy-x1'), 'my-talk');
+  assert.equal(takeDeckOf('#?take=1080', 'own'), 'own');
+  assert.equal(takeDeckOf('', 'own'), 'own');
+});

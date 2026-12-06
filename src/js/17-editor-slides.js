@@ -106,6 +106,7 @@
       const oldHeading = heading(old), newHeading = heading(made);
       if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
       else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
+      else if (newHeading && !oldHeading && finish) newHeading.remove();   // (a design idea for a slide without a title, e.g. a quote: no example title in its place)
       const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
       if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
       else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
@@ -118,10 +119,11 @@
         group.parts.forEach((source, k) => { const index = Math.min(k, spots.length - 1); (buckets[index] = buckets[index] || []).push(source); });
         buckets.forEach((list, index) => { const place = spots[index]; editorLanguages.join(place, list, index === 0 && !group.parts.includes(group.key) ? group.key : null); editorTools.unmarkSample(place); used.add(place); });
       });
+      this.carryClicks(old, from, to);
       const list = content(made).querySelector('ul, ol');
       const extra = from.slice(to.length);
       if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(list.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-        const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
+        const own = this.clickOfPoint(old, group), last = list.lastElementChild.getAttribute('data-reveal-step'); if (own) point.setAttribute('data-reveal-step', own.getAttribute('data-reveal-step')); else if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (its own click, else one click on: the order of the points stays)
       else extra.forEach(group => unplaced.push(...group.parts));
       if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
       const pictured = this.carryPictures(old, made, content(made));
@@ -141,6 +143,27 @@
       if (finish) designIdeas.finish(made, to, used, finish);   // (a design idea: no example words left, its numbers filled in)
       editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       return { made, pictured, unplaced };
+    },
+    /** The element that brings an old point (a layout group) in on a click, or null: the point itself, one of its texts, or what holds them inside the slide's content. */
+    clickOfPoint(old, group) {
+      const content = this.layoutContent(old);
+      for (const node of [group.key, ...group.parts]) { const holder = node.closest('[data-reveal-step]'); if (holder && holder !== content && content.contains(holder) && revealStepOf(holder)) return holder; }
+      return null;
+    },
+    /** Change layout: when the old slide's points came on clicks, point n of the new layout comes on the click (and with the effect) of old point n; one that came at once does so again. */
+    carryClicks(old, from, to) {
+      const holders = from.map(group => this.clickOfPoint(old, group));
+      if (!holders.some(Boolean)) return;   // (no clicks on the old points: the layout's own way stays)
+      to.slice(0, from.length).forEach((group, at) => {
+        const target = group.key.matches('li, .card, .agenda-item') ? group.key : group.parts[0], holder = holders[at];
+        [target, ...target.querySelectorAll('[data-reveal-step]')].forEach(node => { node.removeAttribute('data-reveal-step'); node.removeAttribute('data-reveal-effect'); });
+        if (!holder) return;
+        target.setAttribute('data-reveal-step', holder.getAttribute('data-reveal-step'));
+        if (holder.hasAttribute('data-reveal-effect')) target.setAttribute('data-reveal-effect', holder.getAttribute('data-reveal-effect'));
+        target.classList.remove('reveal');   // (never both: it comes on its click, not with the slide)
+        target.style.removeProperty('--order');
+        if (!target.getAttribute('style')) target.removeAttribute('style');
+      });
     },
     /** Change layout: each picture frame (or bare picture) of the old slide fills a placeholder of the new layout in order; leftovers go into its content. How many there were. */
     carryPictures(old, made, content) {

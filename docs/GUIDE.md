@@ -461,7 +461,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 - **Fast.** Cards fill in as you scroll, so long decks stay fast.
 - **Editing.** Points have ↑ ↓ × and **+ Add point**. **Find** lights the matches in the fields too. **▭ Slide view** shows the slide itself. Every change is a normal change, so Undo works.
 
-**Outline view.** *View › More views › Outline view* (or **Ctrl+K**, *outline*) shows every slide's title and its points as one text. Type to change them; **Enter** adds a point, **Tab** and **Shift+Tab** change its level, **Alt+↑ ↓** or the grip move a slide or a point, and a point moved up to the top level starts a new slide. The slides follow after a short pause, one undo step per burst of typing; pictures, cards, charts and other parts stay as they are and show as small chips. **Esc** goes back to the slide.
+**Outline view.** *View › More views › Outline view* (or **Ctrl+K**, *outline*) shows every slide's title and its points as one text. Type to change them; **Enter** adds a point, **Tab** and **Shift+Tab** change its level, **Alt+↑ ↓** or the grip move a slide or a point, and a point moved up to the top level starts a new slide. A new point under a point that comes on a click comes one click later. Pasted Markdown keeps its levels: `#` lines start slides, `-` lines are points, and indented `-` lines are sub-points. The slides follow after a short pause, one undo step per burst of typing; pictures, cards, charts and other parts stay as they are and show as small chips. **Esc** goes back to the slide.
 
 **Editing on a tablet or phone.** **Slides** and **Properties** slide the slide list and settings in. **⋯** holds the menus, *Find* and *Close*.
 - **Touch.** Tap an element to select it. Double-tap a text (or tap **✎ Edit text**) to type. **✓ Done** ends typing. Hold a finger on an element for its menu; a ring fills while you hold.
@@ -519,7 +519,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Slide › Reset the layout* puts moved parts back in place.
 
-**Design ideas.** *Design ideas for this slide…* (**Ctrl+K**, *design ideas*) opens a panel with up to six finished versions of the open slide: your own title, points, numbers and pictures as cards, steps, numbers, one big number, picture and text, a checklist and more. Plain rules pick them from what the slide holds (how many points, how long, a number, a picture), and a version whose words would not fit is left out; nothing is sent anywhere. Click one (or choose it with the arrow keys and press Enter) to use it: one undo step, and the slide keeps its name, notes and translations.
+**Design ideas.** *Design ideas for this slide…* (**Ctrl+K**, *design ideas*) opens a panel with up to six finished versions of the open slide: your own title, points, numbers and pictures as cards, steps, numbers, one big number, picture and text, a checklist and more. Plain rules pick them from what the slide holds (how many points, how long, a number, a picture), and a version whose words would not fit is left out; nothing is sent anywhere. Click one (or choose it with the arrow keys and press Enter) to use it: one undo step, and the slide keeps its name, notes, translations and clicks (a point that came on a click comes on the same click in the new layout). *Change layout* keeps the clicks the same way.
 
 **Effects.** Many layouts play an effect: rolling numbers, a gauge, a chat, a spinning wheel, a 3D cube, fireworks. The HTML as written is the end state; the script plays the effect while presenting. In the editor an effect shows its texts as written, with a faint outline and a small label (*Gauge · plays when presenting*). **Present from this slide** or the slide thumbnail shows the effect itself.
 
@@ -908,8 +908,8 @@ Tips for single layouts:
 | Run by itself | A narrated copy (only when slides have narration) |
 | In one language | A copy with one language: view only (slides only: no editor, presenter view or notes) or editable (only when the slides have more languages) |
 | Print | Slides, handout or cue sheet, on paper or as PDF |
-| Images | Each slide as a PNG picture |
-| Video | The talk recorded as a video file |
+| Images | Each slide as a PNG picture (**Pictures**), or a **Carousel** of square or portrait pages |
+| Video | A video file: the talk **Plays by itself**, or you **Record a take** presenting it |
 | Reading version | A plain page, text only or with notes |
 | Hand over to a colleague | A copy that opens in the editor: full, or without the presenter view |
 
@@ -957,7 +957,7 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - **Each slide** is one 1920 × 1080 picture of its finished state. Its title (its heading, with a big number before it) shows in PowerPoint's outline and slide list. A slide that is mostly a photo is saved as a JPEG, so the file stays small. Its speaker notes become PowerPoint notes, in the language the editor shows.
 - **Limits.** The slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
 
-**Carousel.** *File › Export › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. Each slide keeps its 16:9 shape in its finished state, fitted on the page with the theme's background around it and an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both.
+**Carousel.** *File › Export › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. Each slide keeps its 16:9 shape in its finished state, fitted on the page with the theme's background around it and an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both. Instagram and LinkedIn take at most 20 pages in one post: with more slides the window says so, and it starts on the first talk version that fits.
 
 ### Export as video
 
@@ -992,7 +992,7 @@ Limits:
 4. *Stop* (or Esc) ends the take. You see every slide with its time.
 5. *Retake from here* records again from that slide on; the part before it stays. *Save video* joins the parts into one file and downloads it.
 
-Nothing is uploaded. The take stays in this browser (IndexedDB) until you save or discard it, so a closed tab loses nothing: *Record a take…* shows it again. Joining parts plays them in real time; keep the tab visible. Chrome or Edge on a computer.
+Nothing is uploaded. The take stays in this browser (IndexedDB) until you save or discard it, so a closed tab loses nothing: *Record a take…* in the same presentation shows it again. Each presentation keeps its own take. Joining parts plays them in real time; keep the tab visible. Chrome or Edge on a computer.
 
 ### Show pack and settings
 

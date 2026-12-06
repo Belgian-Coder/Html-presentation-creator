@@ -7,6 +7,7 @@
      The PDF is written here (one JPEG page each, drawn at twice the size so text stays sharp): one file, the exact page
      shape, no print window. The PNG pictures go in one zip (the store-only zip writer of slidePictures). */
   const CAROUSEL_SHAPES = { square: [1080, 1080], portrait: [1080, 1350] };
+  const CAROUSEL_MAX_PAGES = 20;   // (Instagram and LinkedIn take at most 20 pages in one post)
 
   const carouselExport = {
     job: null,   // the run in progress ({ stopped }): closing the window stops it
@@ -32,7 +33,8 @@
       shape.replaceChildren(new Option(ui('carousel.square'), 'square'), new Option(ui('carousel.portrait'), 'portrait'));
       format.replaceChildren(new Option(ui('carousel.pdf'), 'pdf'), new Option(ui('carousel.png'), 'png'), new Option(ui('carousel.both'), 'both'));
       go.textContent = ui('carousel.save');
-      const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; } });
+      const scope = exportScope.bind(box, { extra: picked => (picked.scenes.length > CAROUSEL_MAX_PAGES ? ui('carousel.tooMany', { count: picked.scenes.length, max: CAROUSEL_MAX_PAGES }) : ''), onChange: picked => { go.disabled = !picked.scenes.length; } });
+      this.pickFitting(box, scope);
       if (this.job) this.job.stopped = true;
       new MutationObserver((records, observer) => { if (dialog.hidden) { if (this.job) this.job.stopped = true; observer.disconnect(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)
       go.addEventListener('click', () => {
@@ -51,6 +53,15 @@
           progress.textContent = ui('pictures.failed', { error: error && error.message ? error.message : String(error) });
         });
       });
+    },
+
+    /** At the start: when the whole talk has more pages than a post takes, the first talk version that fits is chosen instead (if there is one). */
+    pickFitting(box, scope) {
+      if (scope.picked().scenes.length <= CAROUSEL_MAX_PAGES) return;
+      const fitting = Array.from(box.querySelectorAll('input[name="scope"]')).find(input => input.value !== '' && input.value !== 'current' && exportScope.scenesFor(input.value, false).length <= CAROUSEL_MAX_PAGES);
+      if (!fitting) return;
+      fitting.checked = true;
+      fitting.dispatchEvent(new Event('change'));
     },
 
     /** Draws every page and downloads the PDF and/or the PNG pictures; resolves true when saved, false when the window was closed first. */

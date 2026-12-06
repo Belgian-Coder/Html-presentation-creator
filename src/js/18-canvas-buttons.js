@@ -4,14 +4,14 @@
 //@ where: editor-only
     /* ---- Buttons of the Element tab ---- */
     /** Click `next` and every later click move one up (what shows on them, played media and note lines): room for a new click. */
-    makeRoomForClick(next) {
-      this.scene.querySelectorAll('[data-reveal-step], [data-play-step]').forEach(node => {
+    makeRoomForClick(next, scene = this.scene) {
+      scene.querySelectorAll('[data-reveal-step], [data-play-step]').forEach(node => {
         if (node.closest('.speaker-notes')) return;
         const attribute = node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step';
         const value = parseInt(node.getAttribute(attribute), 10) || 0;
         if (value >= next) node.setAttribute(attribute, value + 1);
       });
-      this.scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
+      scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
     },
     /** A button of the Element tab was pressed: its action runs on the selected element (Insert and Today's date need none). */
     runAction(action, button) {

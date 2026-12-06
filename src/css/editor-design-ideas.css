@@ -21,12 +21,13 @@
 .design-idea:active .editor-thumb { scale: .98; }
 .design-idea-name { font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .design-idea:hover .design-idea-name, .design-idea:focus-visible .design-idea-name { color: var(--color-text); }
-.design-idea.is-new { animation: ui-in var(--motion-base) var(--ease-out) both; animation-delay: calc(var(--at, 0) * 40ms); }
+.design-idea-item { display: grid; min-width: 0; }
+.design-idea-item.is-new { animation: ui-in var(--motion-base) var(--ease-out) both; animation-delay: calc(var(--at, 0) * 40ms); }
 .design-idea.is-pending .editor-thumb { background: linear-gradient(100deg, color-mix(in srgb, var(--color-text) 6%, transparent) 30%, color-mix(in srgb, var(--color-text) 12%, transparent) 50%, color-mix(in srgb, var(--color-text) 6%, transparent) 70%) 0 0 / 300% 100%; animation: design-idea-wait 1.4s linear infinite; }
 .design-idea.is-pending .design-idea-name { display: block; width: 60%; height: .8em; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 @keyframes design-idea-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@media (prefers-reduced-motion: reduce) { :root:not(.force-motion) :is(.design-ideas.is-entering, .design-idea.is-new, .design-idea.is-pending .editor-thumb) { animation: none; } :root:not(.force-motion) .design-idea .editor-thumb { transition: none; } }
-.calm-motion :is(.design-ideas.is-entering, .design-idea.is-new, .design-idea.is-pending .editor-thumb) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not(.force-motion) :is(.design-ideas.is-entering, .design-idea-item.is-new, .design-idea.is-pending .editor-thumb) { animation: none; } :root:not(.force-motion) .design-idea .editor-thumb { transition: none; } }
+.calm-motion :is(.design-ideas.is-entering, .design-idea-item.is-new, .design-idea.is-pending .editor-thumb) { animation: none; }
 .calm-motion .design-idea .editor-thumb { transition: none; }
 .editor.is-narrow .design-ideas { grid-column: 1 / -1; justify-self: end; width: min(360px, 100%); }
 .editor.is-touch .design-ideas-head button { min-width: 44px; min-height: 44px; }

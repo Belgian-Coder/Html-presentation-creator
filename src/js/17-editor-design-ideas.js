@@ -103,7 +103,8 @@
     element: null,
     key: '',          // the open slide's HTML the shown ideas were made for
     job: 0,           // the build that is running (a newer one stops the older)
-    timer: 0,
+    timer: 0,         // the wait after a change (followSoon)
+    buildTimer: 0,    // the next picture of a running build
     room: new WeakMap(),   // layout -> { slots, extendable }
     MAX: 6,
 
@@ -127,6 +128,7 @@
       this.element.hidden = true;
       this.job++;
       clearTimeout(this.timer);
+      clearTimeout(this.buildTimer);
       this.element.querySelector('.design-ideas-grid').replaceChildren();
       this.key = '';
       editor.focusRegion(0, true);
@@ -182,7 +184,7 @@
         if (job !== this.job || !this.isOpen()) return;
         if (index >= ideas.length || shown.length >= this.MAX) { this.done(grid, status, shown.length); return; }
         runSafely('design idea', () => { const tile = this.tileFor(scene, ideas[index], assets, numbers); if (tile) { shown.push(tile); this.place(grid, tile, shown.length - 1); } });
-        this.timer = setTimeout(() => requestAnimationFrame(() => step(index + 1)), 0);   // (one picture a frame: the editor stays quick)
+        this.buildTimer = setTimeout(() => requestAnimationFrame(() => step(index + 1)), 0);   // (one picture a frame: the editor stays quick)
       };
       requestAnimationFrame(() => step(0));
     },
@@ -227,15 +229,15 @@
         fitHeroTitles(copy);
         if (!this.fits(copy)) return null;
         const label = ui('editor.designIdea.' + idea.family);
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'design-idea';
+        const item = document.createElement('div');
+        item.className = 'design-idea-item';
+        item.setAttribute('role', 'listitem');   // (a list item holds the button: a button keeps its own role)
+        item.innerHTML = '<button type="button" class="design-idea"><span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="design-idea-name">' + escapeHtml(label) + '</span></button>';
+        const tile = item.firstElementChild;
         tile.dataset.template = idea.name;
-        tile.setAttribute('role', 'listitem');
         tile.setAttribute('aria-label', ui('editor.designIdeaUse', { name: label }));
-        tile.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="design-idea-name">' + escapeHtml(label) + '</span>';
         tile.querySelector('.editor-thumb-stage').appendChild(copy);   // (the measured copy itself: made once)
-        return tile;
+        return item;
       } finally { box.remove(); }
     },
     /** True when Check my slides would find nothing that does not fit: no text past its box or the slide, no cover title too big, no block off the slide. */
@@ -246,7 +248,7 @@
     },
     /** Puts a finished tile in the place of the `at`-th waiting one. */
     place(grid, tile, at) {
-      const waiting = grid.querySelectorAll('.design-idea.is-pending')[0];
+      const waiting = grid.querySelector('.design-idea.is-pending');
       if (waiting) waiting.replaceWith(tile); else grid.appendChild(tile);
       if (!motion.reduced) { tile.style.setProperty('--at', at); tile.classList.add('is-new'); }
       scaleThumbnails(grid);

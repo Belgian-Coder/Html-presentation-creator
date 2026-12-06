@@ -240,6 +240,7 @@
       editorMotion.setDrawing(false);
       editorCode.onClose();
       editorCanvas.finishTyping();
+      runSafely('outline view', () => editorOutline.commit());   // (words typed in the Outline view in its pause are written first: the slides and the draft have them)
       this.flushDraft();
       const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;

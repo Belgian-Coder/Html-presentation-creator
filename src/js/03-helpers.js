@@ -259,11 +259,11 @@
     return entry && entry.done && entry.value !== undefined ? entry.value : fallback;
   }
 
-  /** Opens this deck's browser database `<deck id>-<name>` with object stores { store name: options }. Rejects where the browser has none or blocks it. */
-  function openIdb(name, version, stores) {
+  /** Opens this deck's browser database `<deck id>-<name>` (`owner`: another deck id, e.g. the one a preview copy came from) with object stores { store name: options }. Rejects where the browser has none or blocks it. */
+  function openIdb(name, version, stores, owner = DECK_ID) {
     return new Promise((resolve, reject) => {
       try {
-        const request = indexedDB.open(DECK_ID + '-' + name, version);
+        const request = indexedDB.open(owner + '-' + name, version);
         request.onupgradeneeded = () => Object.entries(stores).forEach(([store, options]) => {
           if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store, options);
         });

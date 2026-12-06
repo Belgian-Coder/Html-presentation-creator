@@ -81,3 +81,17 @@ test('a ref used twice counts once; the second row is new', () => {
   const result = plan(deck(), rows);
   assert.deepEqual(result.slides[0].points.map(point => point.ref), ['a1', null, 'a2']);
 });
+
+const { outlineNewStep, outlinePasteLines } = load(['outlineNewStep', 'outlinePasteLines']);
+test('a new outline point comes one click after the point before it, else on its model\'s click', () => {
+  assert.equal(outlineNewStep(2, 2), 3);
+  assert.equal(outlineNewStep(1, 0), 1);
+  assert.equal(outlineNewStep(0, 0), 0);
+});
+test('pasted Markdown: titles, points and indented sub-points (indent measured before trimming)', () => {
+  const result = plain(outlinePasteLines('\n# Plan\n- one\n  - detail\n\t- tab detail\n2. two\nplain text'));
+  assert.equal(result.fresh, true);
+  assert.deepEqual(result.lines.map(line => [line.text, line.title, line.point, line.deeper]), [
+    ['Plan', true, false, false], ['one', false, true, false], ['detail', false, true, true], ['tab detail', false, true, true], ['two', false, true, false], ['plain text', false, false, false]]);
+  assert.equal(plain(outlinePasteLines('first\n- a')).fresh, false);
+});

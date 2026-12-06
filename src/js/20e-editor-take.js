@@ -1,5 +1,5 @@
 //@ Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole.
-//@ uses: editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFillChoices, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, editorUi (from 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
+//@ uses: editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFillChoices, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, editorUi (from 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks the size, the file type and the corner of the camera bubble, then opens a preview copy of the
@@ -13,6 +13,13 @@
      and nothing is saved in the presentation. */
 
   const TAKE_CORNERS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];   // (clockwise: Move camera goes to the next one)
+  const TAKE_STORES = { segments: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
+
+  /** The deck id a take is kept under: the `deck=` of the take tab's address (the deck it was opened from), else `own`. */
+  function takeDeckOf(hash, own) {
+    const match = /[?&]deck=([\w-]+)/.exec(String(hash || ''));
+    return match ? match[1] : own;
+  }
 
   /** The joined take from its segments ([{ id, ms, cut, cues: [[slide name, click, ms]] }]; cut: where the segment ends in the take, null for its whole length):
       the pieces to play ({ id, to, start }, each from its own start), the slide visits ({ name, segment, at (ms into its segment), start, length }) and the total in ms. */
@@ -77,7 +84,7 @@
     /** Opens the work as it is now in a new tab that records you presenting it. */
     start() {
       editor.closeDialog();
-      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera);
+      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(DECK_ID));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
       showToast(editorUi(opened ? 'take.opened' : 'toast.popupBlockedTab'));
     },
   };
@@ -85,7 +92,7 @@
   /* ---- The recording tab: a preview copy opened at #?take=… ---- */
   const takeRecorder = {
     TICK_MS: 100,
-    options: null,     // { height, format, camera (a corner, '' for none) }
+    options: null,     // { height, format, camera (a corner, '' for none), deck (the id the take is kept under) }
     phase: 'idle',     // idle, asking, recording, stopping, list, joining
     segments: [],      // the take: [{ id, at, ms, cut, cues, mime, partial }] in order
     blobs: new Map(),  // segment id -> its video (this tab's copy of what the store holds)
@@ -453,8 +460,24 @@
     stores: false,     // true once the store answered (else the take lives in this tab only)
     /** The database: a promise of it, or of null where the browser has none (a preview tab may have no storage). */
     open() {
-      if (!this.dbPromise) this.dbPromise = openIdb('deck-takes', 1, { segments: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } }).then(db => { this.stores = true; return db; }).catch(() => null);
+      if (!this.dbPromise) this.dbPromise = openIdb('deck-takes', 1, TAKE_STORES, this.owner()).then(async db => { this.stores = true; await this.adoptOld(db); return db; }).catch(() => null);
       return this.dbPromise;
+    },
+    /** The deck id this take is kept under (the deck that opened the tab). */
+    owner() { return (this.options && this.options.deck) || DECK_ID; },
+    /** Once: a take kept under this tab's own id (before takes were kept per deck) moves into the deck's store, then the old store goes. */
+    async adoptOld(db) {
+      const oldName = DECK_ID + '-deck-takes';
+      if (this.owner() === DECK_ID || !indexedDB.databases) return;
+      const names = await indexedDB.databases().then(list => list.map(item => item.name)).catch(() => []);
+      if (!names.includes(oldName)) return;
+      try {
+        const old = await openIdb('deck-takes', 1, TAKE_STORES);
+        const [notes, chunks] = await Promise.all([idbRun(old, 'segments', 'readonly', store => store.getAll()), idbRun(old, 'chunks', 'readonly', store => store.getAll())]);
+        await idbRun(db, ['segments', 'chunks'], 'readwrite', (segments, pieces) => { notes.forEach(note => segments.put(note)); chunks.forEach(piece => pieces.put(piece)); });
+        old.close();
+        indexedDB.deleteDatabase(oldName);
+      } catch (error) { console.warn('take: old store', error); }
     },
     /** One request on a store, as a promise of { value } (null when it failed). */
     async ask(mode, make, storeName = 'segments') {
@@ -502,7 +525,7 @@
       const match = /[?&]take=(\d+)/.exec(location.hash);
       if (!match || !deck.hasAttribute('data-preview-copy')) return;
       const read = name => (new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash) || [])[1] || '';
-      const options = { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', camera: TAKE_CORNERS.includes(read('camera')) ? read('camera') : '' };
+      const options = { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', camera: TAKE_CORNERS.includes(read('camera')) ? read('camera') : '', deck: takeDeckOf(location.hash, DECK_ID) };
       setTimeout(() => this.setUp(options).catch(error => console.error('take', error)), 0);   // (after init: section 23)
     },
   };
