@@ -177,6 +177,7 @@
     return !fx || !(fx.raf || fx.spinning || fx.pending || fx.running);
   }
   const SLOW_DRIFT_MS = 12000;
+  /** True when the current slide has stopped moving: no running animation, count-up or effect. */
   function deckSettled() {
     const scene = currentScene();
     if (!scene) return true;

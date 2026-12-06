@@ -358,6 +358,7 @@
       const mark = like ? like.mark : '.';
       return { periods, items, decimals, mark, group: like && like.group ? like.group : mark === ',' ? '.' : ',' };
     },
+    /** A text that changes when the numbers of the table change. */
     signature(el) { return JSON.stringify(this.read(el)); },
     /** A number written with the decimals of the table. */
     format(el, value) {

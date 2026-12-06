@@ -279,7 +279,7 @@
       } },
   ], 'fx.hint.decision');
 
-  /* ---- Settings of the what-if and the uncertainty chart (round 33A) ---- */
+  /* ---- Settings of the what-if and the uncertainty chart ---- */
   /** The lines of a model as the Model field shows them: one statement each (cut at ; and line breaks). */
   function whatIfStatements(text) { return String(text || '').split(/[;\n]+/).map(line => line.trim()).filter(Boolean); }
   /** Writes the baseline into the written numbers of a what-if (the slider line and each measure), keeping how each number is written (sign, unit, thousands). */
@@ -398,7 +398,7 @@
       write(el, text) { if (text.trim()) el.setAttribute('data-reference', text.trim()); else el.removeAttribute('data-reference'); } },
     fxAttributeSetting('referenceLabel', 'fx.set.intervalRefLabel', '', 'data-reference-label'),
   ], 'fx.hint.interval');
-  /* the live screen (round 40): the webcam bubble's corner, the LIVE badge, the part of the shared window to show */
+  /* the live screen: the webcam bubble's corner, the LIVE badge, the part of the shared window to show */
   effectSettings('live-screen', [
     { key: 'camera', label: 'fx.set.lsCamera', type: 'choice',
       options: () => [['off', ui('fx.set.lsCameraOff')], ['bottom-right', ui('fx.set.lsBottomRight')], ['bottom-left', ui('fx.set.lsBottomLeft')], ['top-right', ui('fx.set.lsTopRight')], ['top-left', ui('fx.set.lsTopLeft')]],

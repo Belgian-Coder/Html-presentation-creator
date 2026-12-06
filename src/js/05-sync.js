@@ -17,7 +17,7 @@
 
   /** True while the animations are forced on (?motion=1 or the M key). */
   function isMotionForced() { return root.classList.contains('force-motion'); }
-  /** True while Settings › Calm motion is on (the decorative loops made by the script stay still, round 26B). */
+  /** True while Settings › Calm motion is on (the decorative loops made by the script stay still). */
   function isCalmMotion() { return root.classList.contains('calm-motion'); }
 
   /** Forces the animations on or off, whatever the system asks. */
@@ -26,10 +26,11 @@
     motion.reduced = motion.osPrefersReduced && !on;
   }
 
-  /* ---- Calm motion (Settings, round 26B) ----
+  /* ---- Calm motion (Settings) ----
      Decorative endless movement (floating, drifting, glowing, flowing colours, twinkling) stops: the class "calm-motion" on <html>
      (CSS section 11). Reveals and the signals that mean something go on. Saved in this browser; the other window follows. */
   const calmMotion = {
+    /** True when Calm motion is chosen in this browser. */
     isOn() { return storage.read(CONFIG.storageKeys.calmMotion) === true; },
     /** At start-up: the saved choice. */
     init() { root.classList.toggle('calm-motion', this.isOn()); },
@@ -73,20 +74,20 @@
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
-       hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone (round 23A)
+       hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone
        talkend                { on }  the closing grid after the last slide of the talk opened or closed (section 8, talkEnd)
-       lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b; round 25A)
-       techcheck              { token, phase }  presenter -> audience: the Tech check's cue (phase cue: show a note and answer) or tone (play it) (round 27B)
-       techcheck-ack          { token, width, height, screenWidth, screenHeight, fullscreen }  audience -> presenter: the cue arrived (round 27B)
-       confidence             { elapsed, leftMs, hasPlan, paused, speaker, message, showNotes, held, ... }  presenter -> confidence monitor, every second (round 28A)
-     Extra windows (round 28A, section 12c): a second audience window in another language (?view=second), a side-by-side window with
+       lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b)
+       techcheck              { token, phase }  presenter -> audience: the Tech check's cue (phase cue: show a note and answer) or tone (play it)
+       techcheck-ack          { token, width, height, screenWidth, screenHeight, fullscreen }  audience -> presenter: the cue arrived
+       confidence             { elapsed, leftMs, hasPlan, paused, speaker, message, showNotes, held, ... }  presenter -> confidence monitor, every second
+     Extra windows (section 12c): a second audience window in another language (?view=second), a side-by-side window with
      the original and the translation (?view=split; its translation is an iframe, ?view=frame, that gets what the window gets) and the
      confidence monitor (?view=confidence) are audience windows of the same presenter. The presenter sends them every message the
      audience window gets (also the hold screen; not the Tech check or move); hello, presence and pong carry { view } so the
      presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
-  /* The kinds of window (round 38A): ONE row each ('' is the audience window or the presenter); everything that treats windows differently reads its row.
+  /* The kinds of window: ONE row each ('' is the audience window or the presenter); everything that treats windows differently reads its row.
      audience: an output the audience sees, so it goes on hold · follows: only follows the presenter (no keys but full screen, no swipes, always quiet) ·
      keepsLanguage · single: one window of the kind at a time · code: the address parameter of what it was opened for · title: the interface text of its name ·
      key: its own keys · receive { type: fn(payload) } / reply { type: fn(item, payload) }: the messages only it takes, and what it sends back besides hello,
@@ -156,7 +157,7 @@
     try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
   }
 
-  // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
+  // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation
   let sharedStageScale = 0;
   // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
   const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang'];
@@ -182,151 +183,167 @@
     if (sync.isAudience) sync.lastFromPresenterAt = performance.now();   // (the presenter is there: no need to announce this window)
     if (sync.view === 'split') relayToFrames(message);   // (the translation inside the side-by-side window gets what this window gets)
     if (message.type === 'presence' && !relinked) return;   // (already linked: nothing to do)
+    if (answerProtocolMessage(message)) return;
+    if (ignoresPeerMessage(message.type)) return;
+    sync.applyingRemoteMessage = true;
+    try {
+      applyPeerMessage(message.type, message.payload || {});
+      updatePresenterView();
+      // a move made in the audience window also goes to the extra windows (sendToPeer is silent while a message is applied); what belongs to one window only stays out
+      if (!sync.isAudience && event.source === sync.audienceWindow && isForwarded(message.type)) sendToExtraWindows(message);
+    } finally {
+      sync.applyingRemoteMessage = false;
+    }
+  }
+
+  /** The link's own messages (hello, ping, pong, the side-by-side scale, the tech check): answers them; true when it was one. */
+  function answerProtocolMessage(message) {
     if (isGreeting(message.type)) {
       if (!sync.isAudience) {
         sync.helloReceived = true;
         if (hasPresenterView()) audienceConnection.onHello();   // (the checks, section 12)
         sendSnapshot();              // the new window goes to this slide and click; this window's slide is not restarted
       }
-      return;
+      return true;
     }
     if (message.type === 'ping') {   // the audience window answers where it is
       if (sync.isAudience) {
         pingFrames();   // (a side-by-side window asks its translation too, and tells what it answered)
         sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer(), prompter: sync.kind.answer ? sync.kind.answer() : null });
       }
-      return;
+      return true;
     }
     if (message.type === 'pong') {
       if (!sync.isAudience && hasPresenterView()) audienceConnection.onAnswer(message.payload || {});
-      return;
+      return true;
     }
-    if (message.type === 'stage-scale') {   // the side-by-side window says which scale both panes use (round 32A)
+    if (message.type === 'stage-scale') {   // the side-by-side window says which scale both panes use
       if (sync.view === 'frame') { sharedStageScale = Number((message.payload || {}).scale) || 0; fitStageToWindow(); }
-      return;
+      return true;
     }
-    if (message.type === 'techcheck') {   // the Tech check's cue (round 27B): the audience window shows a note and confirms, or plays the tone
+    if (message.type === 'techcheck') {   // the Tech check's cue: the audience window shows a note and confirms, or plays the tone
       if (sync.isAudience) answerTechCheck(message.payload || {});
-      return;
+      return true;
     }
     if (message.type === 'techcheck-ack') {   // its confirmation, with the audience window's size
       if (!sync.isAudience) receiveTechCheckAck(message.payload || {});
-      return;
+      return true;
     }
+    return false;
+  }
+
+  /** True when this window must not apply a message of this type now (waiting for the snapshot, held, or still loading). */
+  function ignoresPeerMessage(type) {
     // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
     // it would be applied to a slide that is about to be replaced, or twice)
-    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(message.type)) return;
+    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(type)) return true;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(message.type)) return;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
-    if (!sync.isAudience && !sync.helloReceived) return;
-    const payload = message.payload || {};
-    sync.applyingRemoteMessage = true;
-    try {
-      const scene = currentScene();
-      switch (message.type) {
-        case 'go':
-          // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
-          if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
-          // the sender never sends its own slide twice, so the same slide means "restart"
-          if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
-            runSafely('slide components', () => slideComponents.leave(currentScene()));
-            state.currentIndex = -1;
-          }
-          agenda.returnTo = payload.agendaReturn || null;   // both windows know the way back to an agenda
-          goToSlide(payload.slideIndex, payload.showEndState, payload.restore || undefined);
-          break;
-        case 'step':
-          if (scene.dataset.name === payload.slideName) {
-            state.step = payload.step;
-            revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
-            try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
-            selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
-          }
-          break;
-        case 'blank':
-          if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
-          showBlank(payload.on, payload.white);
-          break;
-        case 'hold':   // the hold screen of the audience window (round 23A)
-          if (sync.isAudience) applyAudienceHold(payload);
-          break;
-        case 'snapshot':
-          if (sync.isAudience) applySnapshot(payload);
-          break;
-        case 'fx-value':   // a number of an effect changed on the slide (section 7, adjustableValues)
-          adjustableValues.receive(payload);
-          break;
-        case 'fx-message':   // an effect's own message (section 7, effectSend)
-          receiveEffectMessage(payload);
-          break;
-        case 'motion':
-          setForceMotion(!!payload.on);
-          break;
-        case 'calm':   // Settings › Calm motion was switched in the other window (round 26B)
-          calmMotion.set(!!payload.on, true);
-          break;
-        case 'move':
-          if (sync.isAudience) moveAudienceWindow(payload);
-          break;
-        case 'share':   // the window for screen sharing (Teams, Zoom)
-          if (sync.isAudience && !sync.view) applyShareWindow(payload);
-          break;
-        case 'pointer':
-          pointerTools.apply(payload);
-          break;
-        case 'laser':   // the laser dot of a Logitech Spotlight (section 12e)
-          if (hasPresenterView()) devicePointer.apply(payload);
-          break;
-        case 'ink':   // lines drawn on a slide (section 9)
-          ink.apply(payload);
-          break;
-        case 'image':
-          imageSwaps.onPeerMessage(payload);
-          break;
-        case 'break':
-          breakTimers.apply(payload);
-          break;
-        case 'media':   // a video or sound played, paused or moved in the presenter window
-          mediaSync.apply(payload);
-          break;
-        case 'narrationmix':   // the voice of Play narrated speaks in the other window: the clips here go quiet (round 31B)
-          narrationMix.apply(payload);
-          break;
-        case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
-          mediaCaptions.setOn(!!payload.on, true);
-          break;
-        case 'route':   // a talk version chosen in the other window
-          talkRoutes.choose(payload.id || payload.name || '', true);
-          break;
-        case 'talkend':   // the closing grid after the last slide opened or closed in the other window (round 166)
-          if (!sync.kind.audience) break;
-          if (payload.on) talkEnd.open(); else talkEnd.close();
-          break;
-        case 'runskips':   // slides left out for this run by the presenter's time recovery
-          if (sync.isAudience) applyRunSkips(payload.names);
-          break;
-        case 'lang':   // the language of the slides chosen in the other window (round 25A)
-          deckLanguages.choose(payload.code || '', true);
-          break;
-        case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
-          if (!sync.isAudience) showToast(String(payload.text || ''));
-          break;
-        case 'caption':
-          liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations, round 39)
-          if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang, payload.only);   // (the broadcast overlay has its own caption line, round 34B)
-          break;
-        default: {
-          const take = sync.kind.receive && sync.kind.receive[message.type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
-          if (take) take(payload);
+    if (!sync.isAudience && !sync.helloReceived) return true;
+    return false;
+  }
+
+  /** Does in this window what a message from the other window says happened there (a slide, a click, a video, a setting). */
+  function applyPeerMessage(type, payload) {
+    const scene = currentScene();
+    switch (type) {
+      case 'go':
+        // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
+        if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
+        // the sender never sends its own slide twice, so the same slide means "restart"
+        if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
+          runSafely('slide components', () => slideComponents.leave(currentScene()));
+          state.currentIndex = -1;
         }
+        agenda.returnTo = payload.agendaReturn || null;   // both windows know the way back to an agenda
+        goToSlide(payload.slideIndex, payload.showEndState, payload.restore || undefined);
+        break;
+      case 'step':
+        if (scene.dataset.name === payload.slideName) {
+          state.step = payload.step;
+          revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
+          try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
+          selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
+        }
+        break;
+      case 'blank':
+        if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
+        showBlank(payload.on, payload.white);
+        break;
+      case 'hold':   // the hold screen of the audience window
+        if (sync.isAudience) applyAudienceHold(payload);
+        break;
+      case 'snapshot':
+        if (sync.isAudience) applySnapshot(payload);
+        break;
+      case 'fx-value':   // a number of an effect changed on the slide (section 7, adjustableValues)
+        adjustableValues.receive(payload);
+        break;
+      case 'fx-message':   // an effect's own message (section 7, effectSend)
+        receiveEffectMessage(payload);
+        break;
+      case 'motion':
+        setForceMotion(!!payload.on);
+        break;
+      case 'calm':   // Settings › Calm motion was switched in the other window
+        calmMotion.set(!!payload.on, true);
+        break;
+      case 'move':
+        if (sync.isAudience) moveAudienceWindow(payload);
+        break;
+      case 'share':   // the window for screen sharing (Teams, Zoom)
+        if (sync.isAudience && !sync.view) applyShareWindow(payload);
+        break;
+      case 'pointer':
+        pointerTools.apply(payload);
+        break;
+      case 'laser':   // the laser dot of a Logitech Spotlight (section 12e)
+        if (hasPresenterView()) devicePointer.apply(payload);
+        break;
+      case 'ink':   // lines drawn on a slide (section 9)
+        ink.apply(payload);
+        break;
+      case 'image':
+        imageSwaps.onPeerMessage(payload);
+        break;
+      case 'break':
+        breakTimers.apply(payload);
+        break;
+      case 'media':   // a video or sound played, paused or moved in the presenter window
+        mediaSync.apply(payload);
+        break;
+      case 'narrationmix':   // the voice of Play narrated speaks in the other window: the clips here go quiet
+        narrationMix.apply(payload);
+        break;
+      case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
+        mediaCaptions.setOn(!!payload.on, true);
+        break;
+      case 'route':   // a talk version chosen in the other window
+        talkRoutes.choose(payload.id || payload.name || '', true);
+        break;
+      case 'talkend':   // the closing grid after the last slide opened or closed in the other window
+        if (!sync.kind.audience) break;
+        if (payload.on) talkEnd.open(); else talkEnd.close();
+        break;
+      case 'runskips':   // slides left out for this run by the presenter's time recovery
+        if (sync.isAudience) applyRunSkips(payload.names);
+        break;
+      case 'lang':   // the language of the slides chosen in the other window
+        deckLanguages.choose(payload.code || '', true);
+        break;
+      case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
+        if (!sync.isAudience) showToast(String(payload.text || ''));
+        break;
+      case 'caption':
+        liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations)
+        if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang, payload.only);   // (the broadcast overlay has its own caption line)
+        break;
+      default: {
+        const take = sync.kind.receive && sync.kind.receive[type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
+        if (take) take(payload);
       }
-      updatePresenterView();
-      // a move made in the audience window also goes to the extra windows (sendToPeer is silent while a message is applied); what belongs to one window only stays out
-      if (!sync.isAudience && event.source === sync.audienceWindow && isForwarded(message.type)) sendToExtraWindows(message);
-    } finally {
-      sync.applyingRemoteMessage = false;
     }
   }
 
@@ -350,10 +367,10 @@
   /** Audience window: the presenter's snapshot. Its slide and click show at once (no click is played again), and the
       black screen it started with stays only while the presenter's screen is black. */
   function applySnapshot(payload) {
-    if (typeof payload.lang === 'string' && deckLanguages.choose(payload.lang, true)) return;   // (the presenter's language of the slides: this window reloads in it, then asks again; round 25A)
+    if (typeof payload.lang === 'string' && deckLanguages.choose(payload.lang, true)) return;   // (the presenter's language of the slides: this window reloads in it, then asks again)
     sync.snapshotApplied = true;
     sync.waitingForSnapshot = false;
-    applyAudienceHold(payload.hold || { on: false }, true);   // (the hold screen, round 23A: up or gone as the presenter's is; a release waits for the slide)
+    applyAudienceHold(payload.hold || { on: false }, true);   // (the hold screen: up or gone as the presenter's is; a release waits for the slide)
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
     if (Array.isArray(payload.skips)) applyRunSkips(payload.skips);   // (slides the presenter left out for this run: before the route, so its order counts them)
     if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
@@ -384,6 +401,7 @@
      again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
      too), keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
   const talkResume = {
+    /** The session storage key of the place in the talk. */
     key() { return SESSION_KEYS.talkPlace; },
     /** As the page goes: the slide, click, media places and running break timers. */
     save() {

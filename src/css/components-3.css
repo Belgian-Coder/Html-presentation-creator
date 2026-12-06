@@ -1,5 +1,5 @@
 /*@ Section 5: story charts (one state per click) and click-in callouts on charts. */
-/*@ uses: design tokens (var(--color-*), var(--font-*), --chart-*) of css/base.css and components.css; the keyframes chart-fade */
+/*@ uses: design tokens (var(--color-*), var(--font-*), --chart-*) of css/base.css and components-media-charts.css; the keyframes chart-fade */
 /*@ where: shared */
 /* story chart (data-story, js 07 charts 3): the state's name stands big behind the marks and fades into the next one; the marks are moved by the script */
 .chart-story-state { fill: var(--color-text-muted); fill-opacity: .3; font-family: var(--font-display); font-weight: 800; letter-spacing: -.02em; text-anchor: end; pointer-events: none; }

@@ -318,7 +318,7 @@
     /** The comet circles slowly and endlessly, from this angle. */
     startLoop(el, angle) {
       const comet = el.querySelector('.cy-comet');
-      if (!comet || !el._fx || isCalmMotion()) return;   // (Settings › Calm motion: the comet stays where it is, round 26B)
+      if (!comet || !el._fx || isCalmMotion()) return;   // (Settings › Calm motion: the comet stays where it is)
       if (el._fx.anim) el._fx.anim.cancel();
       el._fx.loopStart = angle;
       el._fx.anim = comet.animate([{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + (angle + 360) + 'deg)' }], { duration: COMET_LOOP_MS, iterations: Infinity, easing: 'linear' });

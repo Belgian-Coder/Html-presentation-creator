@@ -166,7 +166,7 @@
     },
   });
 
-  /* ---- fx-device: a laptop and a phone with real screens (round 163) ----
+  /* ---- fx-device: a laptop and a phone with real screens ----
      A screen (.fx-screen) holds the drawn app (an SVG in the theme's colours), a tall screenshot (<img class="fx-page" data-asset>) or a
      clip (<video class="fx-page slide-video" data-asset muted loop>, played with the slide). On entry the devices tilt in with a short 3D
      turn (not with less motion, nor with Back). Without data-screen-stops the CSS scrolls the screens slowly up and down; with

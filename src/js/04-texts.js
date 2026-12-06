@@ -70,6 +70,7 @@
       }
       return key;
     },
+    /** True when this interface text was changed in this browser. */
     isChanged(key) { return hasOwn(this.overrides(), key); },
     /** Saves a changed text in this browser; the text of the file removes the change. */
     set(key, text) {
@@ -78,7 +79,9 @@
       else changed[key] = text;
       this.save(changed);
     },
+    /** Removes every changed interface text. */
     resetAll() { this.save({}); },
+    /** Keeps the changed texts (key to text) and stores them in this browser. */
     save(changed) {
       this.changed = changed;
       storage.write(CONFIG.storageKeys.interfaceTexts, Object.keys(changed).length ? changed : null);
@@ -92,7 +95,7 @@
 
   /** A keyboard shortcut in brackets, such as " (Esc)", " (Ctrl+Z)" or the French " (Échap)", " (Maj+H)": dropped on a screen without keys. */
   const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Échap|Suppr|Maj|Entrée|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
-  const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse)');   // (asked once: ui() runs hundreds of times for one panel, round 169)
+  const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse)');   // (asked once: ui() runs hundreds of times for one panel)
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {

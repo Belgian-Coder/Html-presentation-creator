@@ -73,7 +73,7 @@
     return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code) ? code : 'en';
   }
   /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language
-      the slides are shown in (round 31B); the editor's parts are English. Nothing when the page itself is in that language. */
+      the slides are shown in; the editor's parts are English. Nothing when the page itself is in that language. */
   function markInterface(element) {
     if (!element || element.hasAttribute('lang')) return element;
     const code = interfaceTexts.english || editorIsOpen() ? 'en' : interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
@@ -93,6 +93,7 @@
     if (sync.isAudience) sendToPeer('hint', { text: message });
     else showToast(message, null, action);
   }
+  /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
     const toast = document.createElement('div');
@@ -182,7 +183,7 @@
   /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on). */
   function playAgain(element, className) {
     element.classList.remove(className);
-    void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles, round 156)
+    void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles)
     element.classList.add(className);
   }
 
@@ -212,6 +213,7 @@
     pattern: /(^| )is-(current|selected|active|on)( |$)/,
     own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
     seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
+    /** Watches the page for controls and keeps their aria state in step with their classes. */
     start() {
       const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => { this.sync(element); this.rove(element); }); };
       new MutationObserver(records => records.forEach(record => {
@@ -223,6 +225,7 @@
         .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected'] });
       scan(document.body);
     },
+    /** Sets a control's aria-selected or aria-current from its is-* class. */
     sync(element) {
       if (!element.matches('button, [role="tab"]') || element.closest('.scene')) return;
       const on = this.pattern.test(element.getAttribute('class') || ''), tab = element.getAttribute('role') === 'tab';
@@ -233,7 +236,7 @@
       else if (on) element.setAttribute('aria-current', 'true');
       else element.removeAttribute('aria-current');
     },
-    /** Roving tabindex (round 169): in a row of tabs only the chosen tab is a Tab stop (the arrows go along the row); a row with none chosen keeps them all. */
+    /** Roving tabindex: in a row of tabs only the chosen tab is a Tab stop (the arrows go along the row); a row with none chosen keeps them all. */
     rove(element) {
       const list = element.getAttribute('role') === 'tab' && element.closest('[role="tablist"]');
       if (!list) return;
@@ -242,7 +245,7 @@
     },
   };
 
-  /** Keeps Tab and Shift+Tab inside a window (round 29B): from its last control on to its first, and back; a keyboard left on the page comes in. */
+  /** Keeps Tab and Shift+Tab inside a window: from its last control on to its first, and back; a keyboard left on the page comes in. */
   function trapTab(container, event) {
     const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)
     const stops = Array.from(container.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')).filter(element =>

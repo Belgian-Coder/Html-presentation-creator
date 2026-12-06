@@ -1,5 +1,5 @@
 //@ Section 7: the cover title (.hero h1) shrinks to fit its room.
-//@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, backgroundVideo, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours)
+//@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, backgroundVideo, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours, 07-components-agenda-morph)
 //@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
@@ -69,7 +69,7 @@
     },
     fontsPending: null,   // the slides still to measure again for the fonts that came in (settle)
     /** The fonts came in: the slide on screen fits its cover title and draws its charts again at once, the others in free
-        moments, or when they come on or are copied first (start-up stays short, round 169). */
+        moments, or when they come on or are copied first (start-up stays short). */
     afterFonts() {
       this.fontsPending = new Set(scenes);
       this.settle(currentScene());
@@ -83,6 +83,7 @@
       fitHeroTitles(scene);
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
     },
+    /** A slide comes on: measures it for the fonts, sets its progress line and starts its effects, drawings, break timers and agenda marks. */
     enter(scene, showEndState) {
       this.settle(scene);   // (the fonts' new widths, before it shows)
       runSafely('progress line', () => progressLine.show(scene));

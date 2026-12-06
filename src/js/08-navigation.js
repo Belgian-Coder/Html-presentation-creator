@@ -5,7 +5,7 @@
      8. NAVIGATION
      =========================================================================== */
 
-  /* ---- Screen reader (round 29B): a new slide says its title and place once; a click step says the words it brings in ----
+  /* ---- Screen reader: a new slide says its title and place once; a click step says the words it brings in ----
      Both go through announce() (a polite live region), never move the focus, and do not depend on motion: with reduced
      motion the slide jumps to its end state and the same words are said. */
   const screenReader = {
@@ -130,7 +130,7 @@
     touchView.fit();                                         // (a slide pinched bigger on a phone)
     paceTracker.onSlideChange(state.currentIndex, index);   // book the time spent on the slide we leave
     presenterTimer.onSlideChange(index);
-    logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)
+    logPresenterEvent('slide', index);   // (the presenter view's event log)
     clearSlideTimeouts();
     slideWarmUp.stop(scenes[index]);   // (a slide being warmed is put back first)
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
@@ -171,7 +171,7 @@
     selfRunning.schedule();   // a slide that moves on by itself (below)
     readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
-    narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept (round 28B)
+    narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
@@ -193,7 +193,7 @@
     pausedInHiddenSlides.set(scene, paused);
   }
   /** quietHiddenSlide (endless animations only) for many slides at start-up, with ONE look at the page's animations: asking each slide
-      made the browser style the whole page again for every slide (round 30A). */
+      made the browser style the whole page again for every slide. */
   function quietHiddenSlides(sceneList) {
     const paused = new Map(sceneList.map(scene => [scene, pausedInHiddenSlides.get(scene) || []]));
     try {
@@ -213,7 +213,7 @@
     paused.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
   }
 
-  /** The next slide is drawn once, unseen, while the current one rests (round 156): its pictures decoded, its text and
+  /** The next slide is drawn once, unseen, while the current one rests: its pictures decoded, its text and
       click items painted under the live slide at 1% for two frames (css/04 .is-warming), so its first entrance and first
       click do not freeze on work the browser can do ahead. Once per slide; never in the editor or a hidden window. */
   const slideWarmUp = {
@@ -406,12 +406,12 @@
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
-    // a quiz of a narrated copy waits for its answer (round 28B); a second Next within 4 s, booth mode and data-advance pass it as "skipped"
+    // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
     const held = narratedLesson.blocksNext(automatic === true);
     if (held === true) return;
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
-    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here: round 33B)
+    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && !talkEnd.takeNext(automatic === true) && next >= 0) goToSlide(next);   // (the last slide of the talk: the closing grid, 08-talk-end)
@@ -427,7 +427,7 @@
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
       const index = state.currentIndex;
       const plainPrevious = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
-      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson: round 33B)
+      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson)
       if (previous >= 0) goToSlide(previous, true);
     }
     rehearsals.follow();
@@ -488,7 +488,7 @@
       this.timer = null;
       if (editorIsOpen() || deck.classList.contains('is-blank')) { this.schedule(); return; }   // (it waits, then tries again)
       if (typeof boothMode !== 'undefined' && boothMode.on) return;   // booth mode (section 16) leads with its own times: one of them only
-      if (narratedPlay.on) return;   // Play narrated leads with the recorded times (round 24B)
+      if (narratedPlay.on) return;   // Play narrated leads with the recorded times
       const scene = currentScene();
       const atTheEnd = state.currentIndex < mainSlideCount && nextSlideIndex(state.currentIndex) < 0 && state.step >= stepsOf(scene);
       if (atTheEnd && deck.hasAttribute('data-loop')) { goToSlide(firstSlideOfTalk()); updatePresenterView(); return; }

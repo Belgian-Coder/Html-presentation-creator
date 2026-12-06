@@ -1,0 +1,119 @@
+/*@ Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours). */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ---- Building blocks of the newer templates (break timer, QR code, video, chart, agenda) ---- */
+/* break timer: "Back at 14:30" and a large countdown */
+.break-timer { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.break-until { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; }
+.break-until .break-time { color: var(--color-accent); font-variant-numeric: tabular-nums; }
+.break-countdown { font-family: var(--font-mono); font-size: 9rem; font-weight: 700; line-height: 1; color: var(--color-text); font-variant-numeric: tabular-nums; }
+.break-timer.is-over .break-countdown { color: var(--color-teal); animation: break-over 1.2s ease-in-out infinite alternate; }
+@keyframes break-over { to { opacity: .45; } }
+/* QR code: always black on white, whatever the theme, so phones can read it */
+.qr-block { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 56px; align-items: center; }
+.qr-block .subtitle { font-size: 2.4rem; line-height: 1.35; }
+.qr-block .qr-link { display: block; margin-top: 10px; font-size: 1.15em; }   /* (the link on its own line, a little bigger) */
+.qr-code { width: 420px; aspect-ratio: 1; border-radius: calc(18px * var(--radius-scale)); overflow: hidden; background: #fff; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .5); }
+.qr-code svg { display: block; width: 100%; height: 100%; }
+.qr-too-long { margin: 0; padding: 24px; color: #a00; font-size: 1.2rem; }
+.qr-link { font-family: var(--font-mono); font-size: 1.4rem; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+/* video */
+/* a sound (the editor's Insert › Sound): a speaker and its name; hidden while presenting when chosen so */
+.sound-badge { display: inline-flex; align-items: center; gap: .5em; justify-self: start; align-self: flex-start; width: max-content; padding: .45em .9em; border-radius: 999px;
+  border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: 1.2rem; }
+.sound-badge .sound-icon { font-size: 1.3em; line-height: 1; }
+#stage .sound-badge[data-badge-hidden] { visibility: hidden; }
+.video-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); background: #000; aspect-ratio: 16 / 9; }
+.content > .video-frame { justify-self: center; align-self: center; }   /* (narrower than the column: in its middle) */
+/* no video chosen yet (data-asset=""): a 16:9 placeholder in the theme's colours, a play button and the frame's
+   data-hint ("Your video here"); the editor's Replace on the video fills it */
+.video-frame:has(> video[data-asset=""]) { position: relative; border: 2px dashed var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, var(--color-background)); }
+.video-frame > video[data-asset=""] { position: absolute; inset: 0; opacity: 0; }
+.video-frame:has(> video[data-asset=""])::before { content: ""; position: absolute; left: 50%; top: 46%; width: 128px; height: 128px; translate: -50% -50%; background: var(--color-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M50 0a50 50 0 1 0 0 100a50 50 0 1 0 0-100zM40 29v42l33-21z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M50 0a50 50 0 1 0 0 100a50 50 0 1 0 0-100zM40 29v42l33-21z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.video-frame:has(> video[data-asset=""])::after { content: attr(data-hint); position: absolute; left: 0; right: 0; top: calc(46% + 92px); text-align: center; font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; color: var(--color-text-muted); }
+.slide-video { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* chart: the table is the data (for screen readers and the Texts drawer); the script draws the picture */
+.chart { margin: 0; display: grid; gap: 14px; }
+.chart figcaption { font-size: 1.5rem; color: var(--color-text-muted); }
+.chart table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chart-drawing { width: 100%; height: auto; overflow: visible; }
+.chart-axis { stroke: var(--color-line); stroke-width: 2; }
+.chart-grid { stroke: var(--color-line); stroke-width: 1.5; stroke-dasharray: 2 9; stroke-linecap: round; }   /* dashed marks of the value axis; their numbers stand above them at the left edge */
+.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; }
+.chart-area { fill: color-mix(in srgb, var(--color-teal) 16%, transparent); }   /* the soft field under a line */
+.chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
+.chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
+.chart-legend.is-negative { fill: var(--color-rose); }   /* (a negative number in a part-to-whole chart: said, not drawn) */
+.chart-bar.is-highlight, .chart-dot.is-highlight, .chart-hbar.is-highlight { fill: var(--color-accent); }
+/* horizontal bars (data-chart="hbar"): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
+.chart-hbar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 0 50%; }
+.chart-hbar.is-negative { transform-origin: 100% 50%; }
+.chart-value.is-start { text-anchor: start; }
+.chart-value.is-end { text-anchor: end; }
+.chart-label.is-row { text-anchor: end; }
+.chart-line { fill: none; stroke: var(--color-teal); stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 1; }
+.chart-dot { fill: var(--color-teal); stroke: var(--color-background); stroke-width: 4; paint-order: stroke; }
+.chart-slice { stroke: var(--color-background); stroke-width: 4; transform-box: view-box; transform-origin: 200px 200px; }   /* a ring (data-chart="pie") */
+.chart-label.chart-legend { text-anchor: start; }
+.scene.is-visible .chart-slice { animation: rise-in .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
+.chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
+.chart-value.is-highlight { fill: var(--color-accent); }
+.chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
+.scene.is-visible .chart-bar { animation: chart-grow .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
+.scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
+.scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .7s + var(--i, 0) * 110ms); }
+.scene.is-visible .chart-line { animation: chart-draw 1.2s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s); }
+.scene.is-visible :is(.chart-grid, .chart-axis, .chart-tick) { animation: chart-fade .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + var(--i, 0) * 70ms); }
+.scene.is-visible .chart-area { animation: chart-fade .9s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .9s); }
+/* presenting: the part under the mouse stays, the others step back; a dot grows; data-tip names the part (the hover tip, js 07) */
+.chart-bar, .chart-hbar, .chart-slice { transition: opacity .2s; }
+.chart-dot { transition: r .2s var(--ease-out); }
+.deck:not(.is-editing) .chart-drawing:has([data-tip]:hover) :is(.chart-bar, .chart-hbar, .chart-slice):not(:hover) { opacity: .4; }
+.deck:not(.is-editing) .chart-dot:hover { r: 12px; }
+.chart-tip { position: fixed; z-index: 90; left: 0; top: 0; max-width: 40ch; padding: .45em .8em; border: 1px solid var(--color-line); border-radius: 10px; background: color-mix(in srgb, var(--color-surface) 88%, transparent); backdrop-filter: blur(10px);
+  color: var(--color-text); font: 600 clamp(15px, 1.15vw, 24px)/1.3 var(--font-body); box-shadow: 0 10px 28px rgb(0 0 0 / .35); pointer-events: none; opacity: 0; translate: 0 4px; transition: opacity var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
+.chart-tip.is-shown { opacity: 1; translate: 0 0; }
+/* a chart waits for the click that shows it (not in an item that is there from the start: [data-cue-early], set by cueAccess.markEarly for the effects of SHOWN_BEFORE_CLICK) */
+.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) :is(.chart-bar, .chart-hbar, .chart-line) { animation-play-state: paused; }
+@keyframes chart-grow { from { transform: scaleY(0); } }
+@keyframes chart-grow-x { from { transform: scaleX(0); } }
+@keyframes chart-fade { from { opacity: 0; } }
+@keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.still-slide .chart-line { stroke-dashoffset: 0 !important; }
+/* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
+.scene > * { --chart-1: var(--color-teal); --chart-2: var(--color-violet); --chart-3: var(--color-rose); --chart-4: var(--color-accent); --chart-5: color-mix(in srgb, var(--color-teal) 55%, var(--color-text)); --chart-6: color-mix(in srgb, var(--color-violet) 55%, var(--color-text)); --chart-7: color-mix(in srgb, var(--color-rose) 55%, var(--color-text)); --chart-8: var(--color-text-muted); --chart-hi: var(--color-accent); }
+/* several series: each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
+.chart-series .chart-bar, .chart-series .chart-hbar, .chart-series .chart-dot { fill: var(--sc); }
+.chart-series .chart-line { stroke: var(--sc); }
+.chart-series .chart-area { fill: color-mix(in srgb, var(--sc) 20%, transparent); }
+.chart-series :is(.chart-bar, .chart-hbar).is-segment { stroke: var(--color-background); stroke-width: 2; }
+.chart-series .chart-value.is-highlight, .chart-series .chart-delta.is-up { fill: var(--color-accent-text, var(--color-accent)); }
+.chart-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }   /* (a halo: a target line or a gridline behind a number never cuts it) */
+.chart-value.chart-total { fill: var(--color-text); }
+.chart-seg-label { fill: var(--on, var(--color-background)); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
+.chart-end { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }
+.chart-delta { fill: var(--color-text-muted); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
+.chart-delta.is-start { text-anchor: start; }
+.chart-delta.is-end { text-anchor: end; }
+.chart-delta.is-down { fill: var(--color-rose); }
+.chart-target { stroke: var(--color-text); stroke-width: 2.5; stroke-dasharray: 10 8; opacity: .75; }
+.chart-target-label { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 700; text-anchor: end; paint-order: stroke; stroke: var(--color-background); stroke-width: 8px; stroke-linejoin: round; }
+.chart-key { stroke: none; }
+.scene.is-visible .chart-series :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-series :is(.chart-seg-label, .chart-end, .chart-delta) { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-target-group { animation: chart-fade .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + 1s); }
+/* one series per click: the series waits, hidden and with its animation held; a still copy shows it unless it is not there yet (is-previewing) */
+.chart-series[data-series-step] { transition: opacity var(--duration-medium) var(--ease-out); }
+.chart-series[data-series-step]:not(.is-revealed) { opacity: 0; }
+.scene.is-visible .chart-series[data-series-step]:not(.is-revealed) * { animation-play-state: paused; }   /* (as specific as the rules that start the animations above, so it wins) */
+.scene.is-visible .chart-series[data-series-step] :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: var(--t, 0s); }
+.still-slide .chart-series[data-series-step]:not(.is-previewing) { opacity: 1 !important; }
+.scene.is-visible [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .chart-series * { animation-play-state: paused; }
+/* a phone: the stage is drawn at about 0.4 of its size, so a chart's numbers keep at least about 10 px on the screen (a number the chart set below 30 px shrinks less than the chart),
+   and the numbers inside thin stacked sections, which have no room for that, are left out (the hover tip and the reading view still give them) */
+@media (max-height: 500px) and (orientation: landscape), (max-width: 500px) {
+  .chart-drawing :is(.chart-value, .chart-seg-label.is-outside):is([style*="font-size:1"], [style*="font-size:2"]) { font-size: max(22px, calc(10px / var(--stage-scale, 1))) !important; }
+  .chart-drawing .chart-seg-label:not(.is-outside)[style*="font-size:1"] { display: none; }
+}

@@ -158,7 +158,7 @@
     const middleRoom = Math.max(130, Math.floor(columnStep - 26 - 8 - 24 - 24));   // (a middle label sits in a pill between its node and the next column)
     const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
-      if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs (round 30B)
+      if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs
         const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length);
         if (size.name + size.extra > middleRoom) {
           const words = node.name.split(/\s+/), rows = [];
@@ -258,7 +258,7 @@
         nodeLayer.appendChild(rect);
         const isSource = node.depth === 0, isOutcome = !node.out.length;
         const rows = room.lines.get(node.name) || [node.name];
-        // a middle node (round 30B): its words sit in a pill beside the node, so no band runs under them; the other labels stand on the page
+        // a middle node: its words sit in a pill beside the node, so no band runs under them; the other labels stand on the page
         const inPill = !isSource && !isOutcome;
         const labelX = isSource ? node.x - 14 : node.x + node.w + (inPill ? 20 : 14);
         if (inPill) {
@@ -303,7 +303,7 @@
       el.classList.toggle('is-tracing', now > 0);
       el.querySelectorAll('.trace, .amt').forEach(part => part.classList.toggle('is-on', Number(part.getAttribute('data-s')) === now));
       el.querySelectorAll('.nd').forEach(rect => rect.classList.toggle('is-hit', (rect.getAttribute('data-hit') || '').split(' ').includes(String(now))));
-      el.querySelectorAll('.pill').forEach(pill => {   // a label pill grows to hold the amount a click adds after the words (round 30B)
+      el.querySelectorAll('.pill').forEach(pill => {   // a label pill grows to hold the amount a click adds after the words
         let wide = 0;
         try { const label = pill.nextElementSibling, box = label.getBBox(), pillX = Number(pill.getAttribute('x')); wide = box.width > 0 ? box.x + box.width + 12 - pillX : 0; } catch (error) { wide = 0; }
         pill.setAttribute('width', Math.max(Number(pill.getAttribute('data-w')), Math.ceil(wide)));

@@ -327,7 +327,7 @@
           const from = 'translate(' + Math.round(startX - word.offsetLeft) + 'px, ' + Math.round(startY - word.offsetTop) + 'px) rotate(' + Math.round((random(4) - 0.5) * 160) + 'deg) scale(.3)';
           el._fx.anims.push(word.animate([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: flyMs, delay, easing: ease, fill: 'backwards' }));
         }
-        if (!info.reduced && !isCalmMotion()) {   // (the floating goes on until Settings › Calm motion is on, round 26B)
+        if (!info.reduced && !isCalmMotion()) {   // (the floating goes on until Settings › Calm motion is on)
           const reach = ((random(6) - 0.5) * 14).toFixed(1) + 'px ' + ((random(7) - 0.5) * 18).toFixed(1) + 'px';
           const start = info.showEndState ? 0 : delay + flyMs;
           el._fx.anims.push(word.animate([{ translate: '0 0' }, { translate: reach }], { duration: 3000 + random(5) * 2500, delay: start, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }));

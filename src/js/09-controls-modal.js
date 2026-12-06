@@ -8,7 +8,7 @@
   const focusReturn = {
     pressed: null,   // the control just pressed with the keyboard
     pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
-    origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button; round 29B)
+    origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button)
     /** Notes a pressed control, when the keyboard pressed it (a mouse click shows no focus ring). */
     note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; this.pressedAt = performance.now(); },
     /** The control to go back to later: the focused one (outside `inside`), else the one just noted. */
@@ -37,7 +37,7 @@
     },
   };
 
-  /* ---- One lifecycle for every window that takes the keyboard (round 37B) ----
+  /* ---- One lifecycle for every window that takes the keyboard ----
      The second-audience window, the notebook, the check windows and the editor's window all use it. `wire` once, when the
      window is made: Tab stays inside it and, with `onEscape`, the window owns the keys (Esc closes it, no slide key fires).
      `show` opens it: the rest of the page goes inert, the keyboard goes in (`focus`). `hide` gives the page and the
@@ -94,7 +94,7 @@
   };
 
   /* ---- Settings, Tech check and Connect opened from the editor are the author's tools: English while open, like the
-     editor (round 168); opened while presenting, they speak the slides' language. ---- */
+     editor; opened while presenting, they speak the slides' language. ---- */
   const authorWindow = {
     english: new Set(),   // the windows open in English now
     /** Runs `show` (the window's opening); from the editor its texts are English until close(owner). */
@@ -104,6 +104,7 @@
       const element = owner.element || owner.dialog, english = this.english.has(owner);
       if (element && element.textsEnglish !== english) { applyInterfaceTexts(element); element.textsEnglish = english; }   // (its fixed texts, made once)
     },
+    /** The window closed: its texts follow the interface language again. */
     close(owner) { if (this.english.delete(owner)) interfaceTexts.english--; },
   };
 

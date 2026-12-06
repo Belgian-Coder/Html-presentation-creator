@@ -1,4 +1,4 @@
-/*@ Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (its END mark is in effects-audience-analysis-2.css). */
+/*@ Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* ---- fx-timer: exercise countdown ring (MM:SS, rose in the last 10 s, pulse and burst at zero) ---- */
@@ -41,7 +41,7 @@
 }
 
 /* ---- fx-wheel: a coloured wheel with a pointer; each click spins it and lands on a name ---- */
-.fx-wheel { position: relative; display: grid; grid-template-columns: 500px minmax(0, 560px); gap: 48px; justify-content: center; align-items: center; }   /* (round 30B: the wheel and its result column stand as one group in the middle of the safe area) */
+.fx-wheel { position: relative; display: grid; grid-template-columns: 500px minmax(0, 560px); gap: 48px; justify-content: center; align-items: center; }   /* (the wheel and its result column stand as one group in the middle of the safe area) */
 .fx-wheel .wheel-names { grid-column: 2; grid-row: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 1.8rem; font-weight: 600; }
 .fx-wheel .wheel-names li { padding: 8px 18px; border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
 .fx-wheel .wheel-spin { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }

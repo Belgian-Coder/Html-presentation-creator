@@ -33,7 +33,7 @@
   --color-rose: #ef7d6d;                 /* watch-outs, plans that changed */
   --color-on-rose: var(--color-background);   /* text on a rose fill: the theme's background reads on its rose in every theme (white did not) */
   --color-violet: #a99cf4;               /* the developer lane */
-  --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme (round 32A) */
+  --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme */
   --color-presenter-background: #071216;
 
   /* fonts */
@@ -108,14 +108,14 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
 img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zoom (js 02: a cut-out copy where object-view-box is missing) */
-.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce()) */
 /* the Needs internet mark (internetBadge, js 03c): a small muted pill; an 'always' mark turns to the warning colour while offline */
 .net-badge { display: inline-flex; align-items: center; gap: .3em; margin-left: .5em; padding: .05em .55em; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 99px; font-size: .75em; font-weight: 500; line-height: 1.5; white-space: nowrap; vertical-align: .1em; opacity: .75; }
 .net-badge .ic { width: 1.1em; height: 1.1em; }
 .net-badge.is-compact { padding: .15em; border: 0; }
 .is-offline .net-badge[data-net="always"] { opacity: 1; color: var(--color-rose); border-color: currentColor; }
 
-/* faint grid behind everything (also behind the original in a side-by-side window, round 32A) */
+/* faint grid behind everything (also behind the original in a side-by-side window) */
 .deck::before, .split-pane.is-host::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
@@ -183,7 +183,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 .stage[data-direction="backward"] .scene.is-leaving { transform: translateX(28px); }
 .scene.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity var(--scene-in-fade, .4s) cubic-bezier(.16, 1, .3, 1) .06s, transform var(--scene-in-move, .5s) cubic-bezier(.16, 1, .3, 1) .06s, scale .35s var(--ease-out), transform-origin .12s linear; }
 /* the first slide at start-up (the stage still has .no-transitions, js/23) is there at once, its parts rise in as usual: a slide that
-   fades in from 0 is not painted for the browser's first-paint measure (LCP), which then waited for the next slide's warm-up, round 169 */
+   fades in from 0 is not painted for the browser's first-paint measure (LCP), which then waited for the next slide's warm-up */
 .stage.no-transitions .scene.is-active { transition: none; }
 /* zoom (Z key): the slide on screen is magnified around the mouse; the script sets these variables on the stage.
    (The scale and transform-origin transitions in .scene.is-active above are for this zoom.) */
@@ -330,7 +330,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    (order only moves the first empty item to its place after the heading; the elements keep their own order.)
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
 /* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its
-   children made the browser style the whole page again after every change, round 169) */
+   children made the browser style the whole page again after every change) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))) { display: flex; flex-direction: column; --lead-order: -2; }
 .scene > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: var(--lead-order, 0); }   /* (-2 in an anchored column: --lead-order above) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 120px; margin-top: -40px; }
@@ -430,7 +430,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .two-columns:has(> :is(.subtitle, .big-list):first-child + :is(.image-placeholder, .image-frame)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .two-columns > :is(.subtitle, .big-list):first-child:has(+ :is(.image-placeholder, .image-frame)) { font-size: 2.2rem; line-height: 1.4; }
 /* (the points themselves: the list hands its sizes down, the .big-list li rules take them; a :has() rule that styled the li
-   itself made the browser style the whole page again after every change, round 169) */
+   itself made the browser style the whole page again after every change) */
 .two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) { --pic-list-size: 2.2rem; --pic-list-line: 1.25; --pic-list-sub: 1.8rem; }
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
@@ -608,7 +608,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
 .chart-legend.is-negative { fill: var(--color-rose); }   /* (a negative number in a part-to-whole chart: said, not drawn) */
 .chart-bar.is-highlight, .chart-dot.is-highlight, .chart-hbar.is-highlight { fill: var(--color-accent); }
-/* horizontal bars (data-chart="hbar", round 22B): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
+/* horizontal bars (data-chart="hbar"): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
 .chart-hbar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 0 50%; }
 .chart-hbar.is-negative { transform-origin: 100% 50%; }
 .chart-value.is-start { text-anchor: start; }
@@ -645,7 +645,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
 .scene > * { --chart-1: var(--color-teal); --chart-2: var(--color-violet); --chart-3: var(--color-rose); --chart-4: var(--color-accent); --chart-5: color-mix(in srgb, var(--color-teal) 55%, var(--color-text)); --chart-6: color-mix(in srgb, var(--color-violet) 55%, var(--color-text)); --chart-7: color-mix(in srgb, var(--color-rose) 55%, var(--color-text)); --chart-8: var(--color-text-muted); --chart-hi: var(--color-accent); }
-/* several series (round 150): each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
+/* several series: each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
 .chart-series .chart-bar, .chart-series .chart-hbar, .chart-series .chart-dot { fill: var(--sc); }
 .chart-series .chart-line { stroke: var(--sc); }
 .chart-series .chart-area { fill: color-mix(in srgb, var(--sc) 20%, transparent); }
@@ -1185,7 +1185,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
 .fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) linear var(--fx-line-lead) forwards; }
-.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (round 26B: two beats, then still) */
+.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
 .fx-line-draw.fx-live.is-drawing .area { animation: fx-line-draw-fade 1.6s var(--ease-out) calc(var(--fx-line-lead) + var(--fx-line-dur) * .45) forwards; }
 .fx-line-draw.fx-live.is-drawing .pt { animation: fx-line-draw-pt .45s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur)) forwards; }
 .fx-line-draw.fx-live.is-drawing .callout span { animation: fx-line-draw-pop .6s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur) + .1s) forwards; }
@@ -1838,7 +1838,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-constellation.fx-live.fx-open .fx-line { transition-delay: var(--dl, 0s); }
 .fx-constellation.fx-live.fx-open .fx-node { transition-delay: var(--dl, 0s); opacity: 1; }
 .fx-constellation.fx-live.fx-open .fx-halo { transition-delay: var(--dl, 0s); }
-.fx-constellation.fx-live.fx-open .fx-name { transition-delay: 1.4s; animation: fx-constellation-glow 3.2s ease-in-out 2.6s 1 forwards; }   /* (round 26B: one glow, then it stays lit) */
+.fx-constellation.fx-live.fx-open .fx-name { transition-delay: 1.4s; animation: fx-constellation-glow 3.2s ease-in-out 2.6s 1 forwards; }   /* (one glow, then it stays lit) */
 @keyframes fx-constellation-twinkle { from { opacity: .15; } to { opacity: 1; } }
 @keyframes fx-constellation-glow {
   from { text-shadow: 0 0 14px color-mix(in srgb, var(--color-accent) 50%, transparent), 0 0 40px color-mix(in srgb, var(--color-accent) 25%, transparent); }
@@ -1855,7 +1855,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
 /* the slam plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-slam 460ms cubic-bezier(.2, .9, .25, 1) var(--fx-at) both; }
-/* (round 156: from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
+/* (from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
 .fx-kinetic.fx-kinetic-playing .split-part { will-change: transform, opacity; }
 /* the key word also jolts (translate and rotate add to the slam's transform) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .key .split-part {
@@ -1973,8 +1973,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-move 2600ms linear var(--fx-at) both;
 }
 @keyframes fx-fill-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-/* one animation of background-position moves both layers (round 156: custom properties in the gradients repainted slowly): the colours
-   flow for 2.6 s and rest (round 26B), the shine sweeps across in the last 1.8 s */
+/* one animation of background-position moves both layers (custom properties in the gradients repainted slowly): the colours
+   flow for 2.6 s and rest, the shine sweeps across in the last 1.8 s */
 @keyframes fx-fill-move {
   0% { background-position: 100% 0, 0% 0; }
   31% { background-position: 100% 0, 9% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
@@ -2183,8 +2183,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
 .fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin var(--duration-step) var(--ease-in-out) 1; }   /* (round 26B: one turn of the border light, then the border rests) */
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow var(--duration-step) ease-in-out 1; }   /* (round 26B: it glows up once and stays) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin var(--duration-step) var(--ease-in-out) 1; }   /* (one turn of the border light, then the border rests) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow var(--duration-step) ease-in-out 1; }   /* (it glows up once and stays) */
 @keyframes plan-spin { to { --plan-angle: 360deg; } }
 @keyframes plan-glow { from { opacity: 0; } to { opacity: 1; } }
 .fx-plans.fx-paused .plan-card, .fx-plans.fx-paused .plan-card::before, .fx-plans.fx-paused .plan-card::after { animation-play-state: paused; }
@@ -2253,7 +2253,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .fx-device.fx-live .fx-phone .fx-page { animation-duration: 12s; animation-delay: -3s; }
 @keyframes fx-device-scroll { 0%, 8% { transform: none; } 92%, 100% { transform: translateY(calc(-100% + var(--fx-h))); } }
 @keyframes fx-device-float { from { translate: 0 0; rotate: -1deg; } to { translate: 0 -14px; rotate: 1deg; } }
-/* real screens (round 163): a tall screenshot scrolls as the drawn page does; a clip fills its screen and plays with the slide */
+/* real screens: a tall screenshot scrolls as the drawn page does; a clip fills its screen and plays with the slide */
 .fx-device svg.fx-page { display: block; height: auto; padding: 0; }
 .fx-device video.fx-page { display: block; height: 100%; padding: 0; object-fit: cover; animation: none !important; transform: none !important; }
 /* stops (data-screen-stops, js: device): the screens rest at --fx-at (0 to 1 of their scroll) and glide to the next stop at each .fx-stop click */
@@ -2391,7 +2391,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-notifications .fx-note { animation: none !important; transition: none !important; } }
 
 /* ---- fx-code-diff: a code diff; each click applies one hunk (red lines fold away, green lines slide in); line numbers by CSS counters ---- */
-/* (round 27B: the rows are 26 px, so the written end state, with the red and the green lines both shown, fits the stage: 859 px before, 760 allowed) */
+/* (the rows are 26 px, so the written end state, with the red and the green lines both shown, fits the stage: 859 px before, 760 allowed) */
 .fx-code-diff { --diff-row: 26px; counter-reset: fx-old 2 fx-new 2; box-sizing: border-box; width: 1200px; margin: 0 auto; padding-bottom: 8px; overflow: hidden; font-family: var(--font-mono); font-size: 1.3rem;
   background: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(16px * var(--radius-scale)); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
 .fx-code-diff .fx-code-diff-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; margin-bottom: 4px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
@@ -2486,7 +2486,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 
 /* ---- fx-wheel: a coloured wheel with a pointer; each click spins it and lands on a name ---- */
-.fx-wheel { position: relative; display: grid; grid-template-columns: 500px minmax(0, 560px); gap: 48px; justify-content: center; align-items: center; }   /* (round 30B: the wheel and its result column stand as one group in the middle of the safe area) */
+.fx-wheel { position: relative; display: grid; grid-template-columns: 500px minmax(0, 560px); gap: 48px; justify-content: center; align-items: center; }   /* (the wheel and its result column stand as one group in the middle of the safe area) */
 .fx-wheel .wheel-names { grid-column: 2; grid-row: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 1.8rem; font-weight: 600; }
 .fx-wheel .wheel-names li { padding: 8px 18px; border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
 .fx-wheel .wheel-spin { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
@@ -2728,7 +2728,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart { position: relative; width: 1280px; }
 .fx-radar svg, .fx-slope svg, .fx-dumbbell svg, .fx-bubble-chart svg { display: block; overflow: visible; }
 :is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart).fx-drawn > :is(ul, ol, .fx-c3-caption) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components.css: on a colour slide the slide's ink at four strengths) */
+.fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components-media-charts.css: on a colour slide the slide's ink at four strengths) */
 .fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: 24px; font-weight: 600; }
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
@@ -2916,7 +2916,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-fireworks:not(.fx-live) .fx-fireworks-canvas { display: none; }
 /* live: the glow breathes */
 .fx-fireworks.fx-live .fx-fireworks-title { position: relative; }
-.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (round 26B: once, then it rests) */
+.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (once, then it rests) */
 @keyframes fx-fireworks-glow { from { opacity: .3; } to { opacity: 1; } }
 :root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title { text-shadow: none; }   /* (High contrast: sharp letters, no glow) */
 :root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title::before { content: none; }
@@ -2985,7 +2985,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-multiples > ol > li { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 20px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: background-color .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out); }
 .scene .fx-multiples > ol > li[data-reveal-step] { opacity: 1; transform: none; }   /* (the strip is the axis: always there; the click only lights one) */
 .fx-multiples > ol > li.is-now { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
-/* live: the lit period shows its value at the dot; the written numbers stay for screen readers only (round 31B) */
+/* live: the lit period shows its value at the dot; the written numbers stay for screen readers only */
 .fx-multiples.fx-live > ul > li > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* a still copy and the canvas: finished charts, no period lit */
 .fx-multiples:not(.fx-live) :is(.mband, .mdot, .mval) { display: none; }
@@ -3058,7 +3058,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* the chosen branch: lit, and its lines too; while presenting the others step back (a still copy and the editor show every branch in full) */
 .fx-decision-tree li.is-chosen > .node, .fx-decision:not(.fx-live) li[data-chosen] > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
 .fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before { border-color: var(--color-accent); }
-/* round 32A: the whole chosen path is lit and heavier: the line into the chosen alternative, the line out of the question, the lines on to its outcome, and an arrow at the outcome */
+/* the whole chosen path is lit and heavier: the line into the chosen alternative, the line out of the question, the lines on to its outcome, and an arrow at the outcome */
 .fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before,
 :is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul::before,
 :is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul > li::before,
@@ -3290,7 +3290,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .milestone.milestone-goal b { color: var(--color-accent); }
 .milestone.milestone-goal i { background: var(--color-accent); }
 .milestone.old-deadline i { background: none; border-left: 2px dashed var(--color-rose); }
-.milestone.old-deadline b { color: var(--color-text); text-decoration-line: underline; text-decoration-style: dashed; text-decoration-color: var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (round 26B: the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
+.milestone.old-deadline b { color: var(--color-text); text-decoration-line: underline; text-decoration-style: dashed; text-decoration-color: var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
 .road-car { position: absolute; top: 102px; left: 55.5%; width: 64px; translate: -50% 0; }
 .road-saved { position: absolute; left: 55.5%; width: 26%; top: 120px; height: 22px; border-radius: 4px;
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-accent) 55%, transparent) 0 8px, color-mix(in srgb, var(--color-accent) 18%, transparent) 8px 16px); }
@@ -3483,7 +3483,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .closing .subtitle { font-size: 2.4rem; }
 /* the e-mail address and a large QR code (a contact card: a phone offers to save it) beside "Thank you" */
 .thanks-contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 64px; align-items: center; min-height: 790px; }
-.thanks-contact > .thanks-qr { align-self: center; margin-right: 80px; }   /* (round 32A: centred on the text block; it was low on the right) */
+.thanks-contact > .thanks-qr { align-self: center; margin-right: 80px; }   /* (centred on the text block; it was low on the right) */
 .contact-mail { margin: 18px 0 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-accent); overflow-wrap: anywhere; }
 .thanks-qr { margin: 0; display: grid; gap: 14px; justify-items: center; }
 .thanks-qr .qr-code { width: 330px; padding: 10px; box-sizing: border-box; }   /* (the white square keeps the code's own 4-module quiet zone, drawn in the SVG, and a little more) */
@@ -3491,7 +3491,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .thanks-qr .qr-link { margin: -4px 0 0; max-width: 330px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
 
 /* ===========================================================================
-   7z. DESIGN PASS (round 29a): the shared fine-tuning of type, depth and rhythm, in one place
+   7z. DESIGN PASS: the shared fine-tuning of type, depth and rhythm, in one place
    Tokens first (--card-shadow, --card-edge), then what reads as text, then numbers, then single layouts.
    It only changes sizes, spacing, wrapping and depth: never the content, the order or an effect's motion.
    =========================================================================== */
@@ -3507,7 +3507,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 :root[data-theme="Swiss"] { --chip-shadow: none; --card-sheen: none; }   /* (and flat chips, no sheen) */
 :root[data-theme="Swiss"] :is(.qr-code, .agenda-item:hover) { box-shadow: none; }
 .card, .stat, .agenda-item, .compare-column, .process-steps li, .car-card, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
-/* round 50A: a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
+/* a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
 :root { --card-sheen: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 60%); }
 .card:not([data-reveal-effect="highlight"]), .stat, .agenda-item, .compare-column, .process-steps li, .car-card { background-image: var(--card-sheen); }   /* (not a card that lights up: its highlight colour is checked for contrast on its own) */
 .stat.key-figure { background-image: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%), var(--card-sheen); }
@@ -3527,7 +3527,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
 .stat .stat-label { font-size: 1.6rem; line-height: 1.3; }
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
-/* round 30B: the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
+/* the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
 .stat .stat-value, .sonar .stat-value, .section-number, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
 .fx-gauge .fx-gauge-value, .fx-gauge .fx-gauge-readout, .fx-plans .plan-price, .fx-ranking .rank-num, .fx-timer .timer-clock, .fx-timer .timer-readout, .fx-poll .poll-percent,
@@ -3555,10 +3555,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .fx-decision .fx-decision-path li { max-width: 560px; }
 /* the sankey's own labels: a thicker halo so the words stay clear where a band runs under them */
 .fx-sankey .lab.halo { stroke-width: 10px; }
-/* round 30B: the label of a middle node sits in a pill (no band under its words, any theme) */
+/* the label of a middle node sits in a pill (no band under its words, any theme) */
 .fx-sankey .pill { fill: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); stroke: var(--color-line); stroke-width: 1.5px; }
 
-/* round 170: hero art. A title or chapter slide marked .hero-art gets a calm shape at its right edge, drawn by the theme (the first
+/* hero art. A title or chapter slide marked .hero-art gets a calm shape at its right edge, drawn by the theme (the first
    rules serve a theme of your own). It sits under the slide's content, in the last 340 px of the slide (from 1260 of 1600), right of the
    words: the text column stops 280 px short. ::before holds the filled shapes, ::after the thin rings (SVG circles, stroke 2, as a mask
    over the ring colour: smooth at any scale); both boxes are 340 x 900, so the SVG's numbers are slide pixels */
@@ -3601,7 +3601,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
    hover), slide counter, presenter view and full screen buttons.
    It hides when the mouse is idle (.is-idle) and comes back near the bottom.
    =========================================================================== */
-/* a floating glass bar: it blurs the slide behind it, lifts and fades out when idle, and comes back with the same soft landing as the other interface (round 47B) */
+/* a floating glass bar: it blurs the slide behind it, lifts and fades out when idle, and comes back with the same soft landing as the other interface */
 .controls { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 5; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 10px;
   border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 58%, transparent); backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 12px 36px rgb(0 0 0 / .32), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
@@ -3672,7 +3672,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); max-height: min(60dvh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
   background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
-/* ==== A phone or tablet in the hand (round 50C; js 9 touchView) ==== */
+/* ==== A phone or tablet in the hand (js 9 touchView) ==== */
 .stage.is-gliding { transition: transform var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
 /* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
 .sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
@@ -19245,7 +19245,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       draftMaxMs: 3000,
       draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
-      prepareAfterMs: 4000,                           // the editor's copy of the file is made in a free moment this long after start-up, so E opens it at once (round 169)
+      prepareAfterMs: 4000,                           // the editor's copy of the file is made in a free moment this long after start-up, so E opens it at once
       listPicturesFirst: 12,                          // the slide list builds the pictures of this many lines before and after the open slide at once, the rest in free moments
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
@@ -19282,7 +19282,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
-      backgroundVideoWarnMb: 3,                       // a background clip this big or bigger: a note that it makes the file bigger (round 163)
+      backgroundVideoWarnMb: 3,                       // a background clip this big or bigger: a note that it makes the file bigger
       previewUrlMs: 60000,                            // a preview tab's blob address lives this long
     },
     captions: {                                       // optional live captions (Settings)
@@ -19305,10 +19305,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       maxPlanSeconds: 36000,                          // an imported time plan entry must be shorter than this (10 hours)
     },
     lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
-    speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
-    recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
-    phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // (round 39) Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
-    techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
+    speakers: { warnSlides: 3, openingLetters: 140 },   // the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
+    recovery: { askAgainMs: 60000 },                    // after "Not now" the time-recovery suggestion comes back when the talk is this much later
+    phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
+    techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
     audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, shareSettleMs: 400, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
     screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 }, shareMinHeight: 720 },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame; the least slide height (device pixels) for the window for screen sharing
@@ -19335,27 +19335,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       estimates: 'estimates',
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Time (data-talk-minutes of the file otherwise)
       notesScale: 'notesScale',
-      previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview (round 32A)
+      previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview
       spotlight: 'spotlight',
       slideTexts: 'slideTexts',                       // texts changed in the Texts drawer
       interfaceTexts: 'interfaceTexts',
       booth: 'booth',
       captions: 'captions',
-      language: 'language',                           // the language of the slides chosen in Settings (round 25A)
-      calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
-      letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing (round 169)
-      mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
-      readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
+      language: 'language',                           // the language of the slides chosen in Settings
+      calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still
+      letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing
+      mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not
+      readingView: 'readingView',                     // the reading view's size, colours and Pause following
       notebook: 'notebook',
-      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } } (round 66)                           // the audience notebook's notes and bookmarks (round 34A)
-      lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
+      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }                           // the audience notebook's notes and bookmarks
+      lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
-      touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown (round 50C)
-      rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
+      touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown
+      rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
-      cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
-      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (round 63; default slides false, handout true)
+      cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column
+      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default slides false, handout true)
       screens: 'screens',                             // the screen chosen for each kind of window, by screen name: { audience: 'DELL U2720Q', confidence: ... }
       shareWindow: 'shareWindow',                     // the window for screen sharing: { preset: quarter | left | full | custom, left, top, width }
     },
@@ -19691,6 +19691,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const storage = {
     memory: new Map(),   // fallback when the browser blocks storage: settings then last until the page closes
 
+    /** A saved value (parsed JSON), or null when there is none or storage is blocked. */
     read(key) {
       if (this.memory.has(key)) return JSON.parse(this.memory.get(key));   // newest value written here
       try {
@@ -19702,6 +19703,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Drops the in-memory copy, so the next read sees what another window saved. */
     forget(key) { this.memory.delete(key); },
+    /** Saves a value (null removes it); kept in memory too, so it also works when storage is blocked. */
     write(key, value) {
       if (value === null) this.memory.delete(key);
       else this.memory.set(key, JSON.stringify(value));
@@ -19849,7 +19851,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** True while the editor is open. */
   function editorIsOpen() { return hasEditor() && editor.isOpen(); }
 
-  /* ---- Everything that names a slide (round 37B) ----
+  /* ---- Everything that names a slide ----
      One list for rename, import, restoring one slide and the scoped copy (deck.py has the same list for its checks).
      A reference to a slide that is not there goes; a data-rejoin becomes empty (empty means "after the quiz").
      Talk versions (data-routes) are the editor's own. */
@@ -19961,7 +19963,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-    // menu icons (round 53B)
+    // menu icons
     cut: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
     clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
     history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
@@ -19978,14 +19980,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     diamond: '<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
     spline: '<circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 17A12 12 0 0 1 17 5"/>',
     volume: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
-    // Share and export (round 52A)
+    // Share and export
     send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
     printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
     globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
     package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 9 5.15"/>',
-    // the Element tab (round 49A): section heads, text and box alignment, order of layers, small actions
+    // the Element tab: section heads, text and box alignment, order of layers, small actions
     alignLeft: '<path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/>',
     alignCenter: '<path d="M21 5H3"/><path d="M17 12H7"/><path d="M19 19H5"/>',
     alignRight: '<path d="M21 5H3"/><path d="M21 12H9"/><path d="M21 19H7"/>',
@@ -20003,11 +20005,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     backward: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
     flipX: '<path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/>',
     flipY: '<path d="m17 3-5 5-5-5h10"/><path d="m17 21-5-5-5 5h10"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/>',
-    // comments and history (round 51E)
+    // comments and history
     comment: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>',
     reopen: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     pointer: '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
-    // warnings, and the window icons of round 55B
+    // warnings, and the window icons
     alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
     blocks: '<rect width="7" height="7" x="14" y="3" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/>',
     images: '<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>',
@@ -20090,7 +20092,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code) ? code : 'en';
   }
   /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language
-      the slides are shown in (round 31B); the editor's parts are English. Nothing when the page itself is in that language. */
+      the slides are shown in; the editor's parts are English. Nothing when the page itself is in that language. */
   function markInterface(element) {
     if (!element || element.hasAttribute('lang')) return element;
     const code = interfaceTexts.english || editorIsOpen() ? 'en' : interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
@@ -20110,6 +20112,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience) sendToPeer('hint', { text: message });
     else showToast(message, null, action);
   }
+  /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
     const toast = document.createElement('div');
@@ -20199,7 +20202,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on). */
   function playAgain(element, className) {
     element.classList.remove(className);
-    void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles, round 156)
+    void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles)
     element.classList.add(className);
   }
 
@@ -20229,6 +20232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pattern: /(^| )is-(current|selected|active|on)( |$)/,
     own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
     seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
+    /** Watches the page for controls and keeps their aria state in step with their classes. */
     start() {
       const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => { this.sync(element); this.rove(element); }); };
       new MutationObserver(records => records.forEach(record => {
@@ -20240,6 +20244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected'] });
       scan(document.body);
     },
+    /** Sets a control's aria-selected or aria-current from its is-* class. */
     sync(element) {
       if (!element.matches('button, [role="tab"]') || element.closest('.scene')) return;
       const on = this.pattern.test(element.getAttribute('class') || ''), tab = element.getAttribute('role') === 'tab';
@@ -20250,7 +20255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (on) element.setAttribute('aria-current', 'true');
       else element.removeAttribute('aria-current');
     },
-    /** Roving tabindex (round 169): in a row of tabs only the chosen tab is a Tab stop (the arrows go along the row); a row with none chosen keeps them all. */
+    /** Roving tabindex: in a row of tabs only the chosen tab is a Tab stop (the arrows go along the row); a row with none chosen keeps them all. */
     rove(element) {
       const list = element.getAttribute('role') === 'tab' && element.closest('[role="tablist"]');
       if (!list) return;
@@ -20259,7 +20264,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** Keeps Tab and Shift+Tab inside a window (round 29B): from its last control on to its first, and back; a keyboard left on the page comes in. */
+  /** Keeps Tab and Shift+Tab inside a window: from its last control on to its first, and back; a keyboard left on the page comes in. */
   function trapTab(container, event) {
     const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)
     const stops = Array.from(container.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')).filter(element =>
@@ -20391,6 +20396,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return key;
     },
+    /** True when this interface text was changed in this browser. */
     isChanged(key) { return hasOwn(this.overrides(), key); },
     /** Saves a changed text in this browser; the text of the file removes the change. */
     set(key, text) {
@@ -20399,7 +20405,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else changed[key] = text;
       this.save(changed);
     },
+    /** Removes every changed interface text. */
     resetAll() { this.save({}); },
+    /** Keeps the changed texts (key to text) and stores them in this browser. */
     save(changed) {
       this.changed = changed;
       storage.write(CONFIG.storageKeys.interfaceTexts, Object.keys(changed).length ? changed : null);
@@ -20413,7 +20421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A keyboard shortcut in brackets, such as " (Esc)", " (Ctrl+Z)" or the French " (Échap)", " (Maj+H)": dropped on a screen without keys. */
   const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Échap|Suppr|Maj|Entrée|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
-  const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse)');   // (asked once: ui() runs hundreds of times for one panel, round 169)
+  const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse)');   // (asked once: ui() runs hundreds of times for one panel)
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {
@@ -20457,7 +20465,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
   /* ===========================================================================
-     4b. LANGUAGES OF THE SLIDES (round 25A; the editor's side is editorLanguages, section 17)
+     4b. LANGUAGES OF THE SLIDES (the editor's side is editorLanguages, section 17)
      The slides are written in one language, the one of <html lang>. Another language is stored ON the element it
      translates, as data-tr-<code>="…": the translated text as HTML (for a picture its alt text, for a chart cell its callout (data-note), for a <section> its
      data-title, for the speaker notes <aside> their paragraphs as HTML). The languages of the deck are listed on #deck:
@@ -20467,7 +20475,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      into the slides once, at start-up (init), before anything reads them. A change of language reloads the page; the
      other window (presenter and audience) is told with the message 'lang' and does the same, and the snapshot of the
      presenter carries the language too. A text without a translation shows the original, quietly.
-     Narration (round 171): each narration attribute of a slide has a counterpart per language, its name plus "-<code>"
+     Narration: each narration attribute of a slide has a counterpart per language, its name plus "-<code>"
      (data-narration-nl, data-narration-length-nl, data-narration-steps-nl, data-narration-captions-nl, data-narration-tts-nl,
      data-narration-voice-nl). A slide with a narration in the language shown plays that one (init writes it into the plain
      names); a slide without one plays the original's.
@@ -20480,7 +20488,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hi: 'हिन्दी', bn: 'বাংলা', th: 'ไทย', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', ja: '日本語', ko: '한국어',
     zh: '中文', 'zh-tw': '繁體中文', af: 'Afrikaans', sw: 'Kiswahili',
   };
-  /** A narration attribute of another language (round 171): "data-narration-captions-nl" gives the plain name and the code. */
+  /** A narration attribute of another language: "data-narration-captions-nl" gives the plain name and the code. */
   const NARRATION_LANGUAGE = /^(data-narration(?:-(?:length|steps|captions|tts|voice))?)-(?!(?:length|steps|captions|tts|voice|media)(?:-|$))([a-z]{2,3}(?:-[a-z0-9]{2,8})?)$/;
   /** The narration attributes of an element in other languages: [{ name, part ("data-narration-captions"), code }]. */
   function narrationLanguagesOf(element) {
@@ -20539,7 +20547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());
     },
     /** Every element of `container` (and the container itself) that has a translation in `code` shows it.
-        mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language (round 26B). */
+        mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language. */
     showIn(container, code, mark) {
       if (!code) return;
       const attribute = 'data-tr-' + code;
@@ -20597,7 +20605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.showIn(stage, code, true);
       this.narrated = new Set(this.showNarration(stage, code));
       root.setAttribute('lang', code);
-      // mixed languages (round 26B): the slides stay in the original language, each translated part says its own (showIn),
+      // mixed languages: the slides stay in the original language, each translated part says its own (showIn),
       // and the interface is English: a screen reader speaks every part with the right voice
       stage.setAttribute('lang', this.originalCode);
       document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', interfaceLanguage()));
@@ -20605,7 +20613,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */
     choose(wanted, fromPeer) {
-      if (fromPeer && sync.kind.keepsLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
+      if (fromPeer && sync.kind.keepsLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language)
       const code = this.find(wanted);
       if (code === this.code) return false;
       storage.write(CONFIG.storageKeys.language, code || null);
@@ -20645,7 +20653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** True while the animations are forced on (?motion=1 or the M key). */
   function isMotionForced() { return root.classList.contains('force-motion'); }
-  /** True while Settings › Calm motion is on (the decorative loops made by the script stay still, round 26B). */
+  /** True while Settings › Calm motion is on (the decorative loops made by the script stay still). */
   function isCalmMotion() { return root.classList.contains('calm-motion'); }
 
   /** Forces the animations on or off, whatever the system asks. */
@@ -20654,10 +20662,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     motion.reduced = motion.osPrefersReduced && !on;
   }
 
-  /* ---- Calm motion (Settings, round 26B) ----
+  /* ---- Calm motion (Settings) ----
      Decorative endless movement (floating, drifting, glowing, flowing colours, twinkling) stops: the class "calm-motion" on <html>
      (CSS section 11). Reveals and the signals that mean something go on. Saved in this browser; the other window follows. */
   const calmMotion = {
+    /** True when Calm motion is chosen in this browser. */
     isOn() { return storage.read(CONFIG.storageKeys.calmMotion) === true; },
     /** At start-up: the saved choice. */
     init() { root.classList.toggle('calm-motion', this.isOn()); },
@@ -20701,20 +20710,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
-       hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone (round 23A)
+       hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone
        talkend                { on }  the closing grid after the last slide of the talk opened or closed (section 8, talkEnd)
-       lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b; round 25A)
-       techcheck              { token, phase }  presenter -> audience: the Tech check's cue (phase cue: show a note and answer) or tone (play it) (round 27B)
-       techcheck-ack          { token, width, height, screenWidth, screenHeight, fullscreen }  audience -> presenter: the cue arrived (round 27B)
-       confidence             { elapsed, leftMs, hasPlan, paused, speaker, message, showNotes, held, ... }  presenter -> confidence monitor, every second (round 28A)
-     Extra windows (round 28A, section 12c): a second audience window in another language (?view=second), a side-by-side window with
+       lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b)
+       techcheck              { token, phase }  presenter -> audience: the Tech check's cue (phase cue: show a note and answer) or tone (play it)
+       techcheck-ack          { token, width, height, screenWidth, screenHeight, fullscreen }  audience -> presenter: the cue arrived
+       confidence             { elapsed, leftMs, hasPlan, paused, speaker, message, showNotes, held, ... }  presenter -> confidence monitor, every second
+     Extra windows (section 12c): a second audience window in another language (?view=second), a side-by-side window with
      the original and the translation (?view=split; its translation is an iframe, ?view=frame, that gets what the window gets) and the
      confidence monitor (?view=confidence) are audience windows of the same presenter. The presenter sends them every message the
      audience window gets (also the hold screen; not the Tech check or move); hello, presence and pong carry { view } so the
      presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
-  /* The kinds of window (round 38A): ONE row each ('' is the audience window or the presenter); everything that treats windows differently reads its row.
+  /* The kinds of window: ONE row each ('' is the audience window or the presenter); everything that treats windows differently reads its row.
      audience: an output the audience sees, so it goes on hold · follows: only follows the presenter (no keys but full screen, no swipes, always quiet) ·
      keepsLanguage · single: one window of the kind at a time · code: the address parameter of what it was opened for · title: the interface text of its name ·
      key: its own keys · receive { type: fn(payload) } / reply { type: fn(item, payload) }: the messages only it takes, and what it sends back besides hello,
@@ -20784,7 +20793,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
   }
 
-  // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
+  // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation
   let sharedStageScale = 0;
   // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
   const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang'];
@@ -20810,151 +20819,167 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience) sync.lastFromPresenterAt = performance.now();   // (the presenter is there: no need to announce this window)
     if (sync.view === 'split') relayToFrames(message);   // (the translation inside the side-by-side window gets what this window gets)
     if (message.type === 'presence' && !relinked) return;   // (already linked: nothing to do)
+    if (answerProtocolMessage(message)) return;
+    if (ignoresPeerMessage(message.type)) return;
+    sync.applyingRemoteMessage = true;
+    try {
+      applyPeerMessage(message.type, message.payload || {});
+      updatePresenterView();
+      // a move made in the audience window also goes to the extra windows (sendToPeer is silent while a message is applied); what belongs to one window only stays out
+      if (!sync.isAudience && event.source === sync.audienceWindow && isForwarded(message.type)) sendToExtraWindows(message);
+    } finally {
+      sync.applyingRemoteMessage = false;
+    }
+  }
+
+  /** The link's own messages (hello, ping, pong, the side-by-side scale, the tech check): answers them; true when it was one. */
+  function answerProtocolMessage(message) {
     if (isGreeting(message.type)) {
       if (!sync.isAudience) {
         sync.helloReceived = true;
         if (hasPresenterView()) audienceConnection.onHello();   // (the checks, section 12)
         sendSnapshot();              // the new window goes to this slide and click; this window's slide is not restarted
       }
-      return;
+      return true;
     }
     if (message.type === 'ping') {   // the audience window answers where it is
       if (sync.isAudience) {
         pingFrames();   // (a side-by-side window asks its translation too, and tells what it answered)
         sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer(), prompter: sync.kind.answer ? sync.kind.answer() : null });
       }
-      return;
+      return true;
     }
     if (message.type === 'pong') {
       if (!sync.isAudience && hasPresenterView()) audienceConnection.onAnswer(message.payload || {});
-      return;
+      return true;
     }
-    if (message.type === 'stage-scale') {   // the side-by-side window says which scale both panes use (round 32A)
+    if (message.type === 'stage-scale') {   // the side-by-side window says which scale both panes use
       if (sync.view === 'frame') { sharedStageScale = Number((message.payload || {}).scale) || 0; fitStageToWindow(); }
-      return;
+      return true;
     }
-    if (message.type === 'techcheck') {   // the Tech check's cue (round 27B): the audience window shows a note and confirms, or plays the tone
+    if (message.type === 'techcheck') {   // the Tech check's cue: the audience window shows a note and confirms, or plays the tone
       if (sync.isAudience) answerTechCheck(message.payload || {});
-      return;
+      return true;
     }
     if (message.type === 'techcheck-ack') {   // its confirmation, with the audience window's size
       if (!sync.isAudience) receiveTechCheckAck(message.payload || {});
-      return;
+      return true;
     }
+    return false;
+  }
+
+  /** True when this window must not apply a message of this type now (waiting for the snapshot, held, or still loading). */
+  function ignoresPeerMessage(type) {
     // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
     // it would be applied to a slide that is about to be replaced, or twice)
-    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(message.type)) return;
+    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(type)) return true;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(message.type)) return;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
-    if (!sync.isAudience && !sync.helloReceived) return;
-    const payload = message.payload || {};
-    sync.applyingRemoteMessage = true;
-    try {
-      const scene = currentScene();
-      switch (message.type) {
-        case 'go':
-          // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
-          if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
-          // the sender never sends its own slide twice, so the same slide means "restart"
-          if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
-            runSafely('slide components', () => slideComponents.leave(currentScene()));
-            state.currentIndex = -1;
-          }
-          agenda.returnTo = payload.agendaReturn || null;   // both windows know the way back to an agenda
-          goToSlide(payload.slideIndex, payload.showEndState, payload.restore || undefined);
-          break;
-        case 'step':
-          if (scene.dataset.name === payload.slideName) {
-            state.step = payload.step;
-            revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
-            try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
-            selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
-          }
-          break;
-        case 'blank':
-          if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
-          showBlank(payload.on, payload.white);
-          break;
-        case 'hold':   // the hold screen of the audience window (round 23A)
-          if (sync.isAudience) applyAudienceHold(payload);
-          break;
-        case 'snapshot':
-          if (sync.isAudience) applySnapshot(payload);
-          break;
-        case 'fx-value':   // a number of an effect changed on the slide (section 7, adjustableValues)
-          adjustableValues.receive(payload);
-          break;
-        case 'fx-message':   // an effect's own message (section 7, effectSend)
-          receiveEffectMessage(payload);
-          break;
-        case 'motion':
-          setForceMotion(!!payload.on);
-          break;
-        case 'calm':   // Settings › Calm motion was switched in the other window (round 26B)
-          calmMotion.set(!!payload.on, true);
-          break;
-        case 'move':
-          if (sync.isAudience) moveAudienceWindow(payload);
-          break;
-        case 'share':   // the window for screen sharing (Teams, Zoom)
-          if (sync.isAudience && !sync.view) applyShareWindow(payload);
-          break;
-        case 'pointer':
-          pointerTools.apply(payload);
-          break;
-        case 'laser':   // the laser dot of a Logitech Spotlight (section 12e)
-          if (hasPresenterView()) devicePointer.apply(payload);
-          break;
-        case 'ink':   // lines drawn on a slide (section 9)
-          ink.apply(payload);
-          break;
-        case 'image':
-          imageSwaps.onPeerMessage(payload);
-          break;
-        case 'break':
-          breakTimers.apply(payload);
-          break;
-        case 'media':   // a video or sound played, paused or moved in the presenter window
-          mediaSync.apply(payload);
-          break;
-        case 'narrationmix':   // the voice of Play narrated speaks in the other window: the clips here go quiet (round 31B)
-          narrationMix.apply(payload);
-          break;
-        case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
-          mediaCaptions.setOn(!!payload.on, true);
-          break;
-        case 'route':   // a talk version chosen in the other window
-          talkRoutes.choose(payload.id || payload.name || '', true);
-          break;
-        case 'talkend':   // the closing grid after the last slide opened or closed in the other window (round 166)
-          if (!sync.kind.audience) break;
-          if (payload.on) talkEnd.open(); else talkEnd.close();
-          break;
-        case 'runskips':   // slides left out for this run by the presenter's time recovery
-          if (sync.isAudience) applyRunSkips(payload.names);
-          break;
-        case 'lang':   // the language of the slides chosen in the other window (round 25A)
-          deckLanguages.choose(payload.code || '', true);
-          break;
-        case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
-          if (!sync.isAudience) showToast(String(payload.text || ''));
-          break;
-        case 'caption':
-          liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations, round 39)
-          if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang, payload.only);   // (the broadcast overlay has its own caption line, round 34B)
-          break;
-        default: {
-          const take = sync.kind.receive && sync.kind.receive[message.type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
-          if (take) take(payload);
+    if (!sync.isAudience && !sync.helloReceived) return true;
+    return false;
+  }
+
+  /** Does in this window what a message from the other window says happened there (a slide, a click, a video, a setting). */
+  function applyPeerMessage(type, payload) {
+    const scene = currentScene();
+    switch (type) {
+      case 'go':
+        // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
+        if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
+        // the sender never sends its own slide twice, so the same slide means "restart"
+        if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
+          runSafely('slide components', () => slideComponents.leave(currentScene()));
+          state.currentIndex = -1;
         }
+        agenda.returnTo = payload.agendaReturn || null;   // both windows know the way back to an agenda
+        goToSlide(payload.slideIndex, payload.showEndState, payload.restore || undefined);
+        break;
+      case 'step':
+        if (scene.dataset.name === payload.slideName) {
+          state.step = payload.step;
+          revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
+          try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
+          selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
+        }
+        break;
+      case 'blank':
+        if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
+        showBlank(payload.on, payload.white);
+        break;
+      case 'hold':   // the hold screen of the audience window
+        if (sync.isAudience) applyAudienceHold(payload);
+        break;
+      case 'snapshot':
+        if (sync.isAudience) applySnapshot(payload);
+        break;
+      case 'fx-value':   // a number of an effect changed on the slide (section 7, adjustableValues)
+        adjustableValues.receive(payload);
+        break;
+      case 'fx-message':   // an effect's own message (section 7, effectSend)
+        receiveEffectMessage(payload);
+        break;
+      case 'motion':
+        setForceMotion(!!payload.on);
+        break;
+      case 'calm':   // Settings › Calm motion was switched in the other window
+        calmMotion.set(!!payload.on, true);
+        break;
+      case 'move':
+        if (sync.isAudience) moveAudienceWindow(payload);
+        break;
+      case 'share':   // the window for screen sharing (Teams, Zoom)
+        if (sync.isAudience && !sync.view) applyShareWindow(payload);
+        break;
+      case 'pointer':
+        pointerTools.apply(payload);
+        break;
+      case 'laser':   // the laser dot of a Logitech Spotlight (section 12e)
+        if (hasPresenterView()) devicePointer.apply(payload);
+        break;
+      case 'ink':   // lines drawn on a slide (section 9)
+        ink.apply(payload);
+        break;
+      case 'image':
+        imageSwaps.onPeerMessage(payload);
+        break;
+      case 'break':
+        breakTimers.apply(payload);
+        break;
+      case 'media':   // a video or sound played, paused or moved in the presenter window
+        mediaSync.apply(payload);
+        break;
+      case 'narrationmix':   // the voice of Play narrated speaks in the other window: the clips here go quiet
+        narrationMix.apply(payload);
+        break;
+      case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
+        mediaCaptions.setOn(!!payload.on, true);
+        break;
+      case 'route':   // a talk version chosen in the other window
+        talkRoutes.choose(payload.id || payload.name || '', true);
+        break;
+      case 'talkend':   // the closing grid after the last slide opened or closed in the other window
+        if (!sync.kind.audience) break;
+        if (payload.on) talkEnd.open(); else talkEnd.close();
+        break;
+      case 'runskips':   // slides left out for this run by the presenter's time recovery
+        if (sync.isAudience) applyRunSkips(payload.names);
+        break;
+      case 'lang':   // the language of the slides chosen in the other window
+        deckLanguages.choose(payload.code || '', true);
+        break;
+      case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
+        if (!sync.isAudience) showToast(String(payload.text || ''));
+        break;
+      case 'caption':
+        liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations)
+        if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang, payload.only);   // (the broadcast overlay has its own caption line)
+        break;
+      default: {
+        const take = sync.kind.receive && sync.kind.receive[type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
+        if (take) take(payload);
       }
-      updatePresenterView();
-      // a move made in the audience window also goes to the extra windows (sendToPeer is silent while a message is applied); what belongs to one window only stays out
-      if (!sync.isAudience && event.source === sync.audienceWindow && isForwarded(message.type)) sendToExtraWindows(message);
-    } finally {
-      sync.applyingRemoteMessage = false;
     }
   }
 
@@ -20978,10 +21003,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Audience window: the presenter's snapshot. Its slide and click show at once (no click is played again), and the
       black screen it started with stays only while the presenter's screen is black. */
   function applySnapshot(payload) {
-    if (typeof payload.lang === 'string' && deckLanguages.choose(payload.lang, true)) return;   // (the presenter's language of the slides: this window reloads in it, then asks again; round 25A)
+    if (typeof payload.lang === 'string' && deckLanguages.choose(payload.lang, true)) return;   // (the presenter's language of the slides: this window reloads in it, then asks again)
     sync.snapshotApplied = true;
     sync.waitingForSnapshot = false;
-    applyAudienceHold(payload.hold || { on: false }, true);   // (the hold screen, round 23A: up or gone as the presenter's is; a release waits for the slide)
+    applyAudienceHold(payload.hold || { on: false }, true);   // (the hold screen: up or gone as the presenter's is; a release waits for the slide)
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
     if (Array.isArray(payload.skips)) applyRunSkips(payload.skips);   // (slides the presenter left out for this run: before the route, so its order counts them)
     if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
@@ -21012,6 +21037,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
      too), keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
   const talkResume = {
+    /** The session storage key of the place in the talk. */
     key() { return SESSION_KEYS.talkPlace; },
     /** As the page goes: the slide, click, media places and running break timers. */
     save() {
@@ -21524,7 +21550,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scene.querySelectorAll('.is-focus-now').forEach(element => element.classList.remove('is-focus-now'));
   }
 
-  /* ---- One cue state (round 35A) ----
+  /* ---- One cue state ----
      Every way of showing a slide at click `step` sets what depends on the click here: the live slide (revealStepsBehaviour.showStep),
      the + Slide preview, ▶ Play on the canvas, still copies (makeStillCopy: thumbnails, print, previews), the picture export and the
      reading view. It sets the click items (is-revealed), the numbers, Dim the rest, the inert / aria-hidden marks (cueAccess) and the
@@ -21535,6 +21561,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      What is on show at that step is then ONE question, cueAccess.hidden(element): the reading view, the screen reader, the quiz choices, the agenda
      and the celebration ask it instead of looking at classes, styles or special selectors of their own. */
   const CUE_PARTS = '.gate-badge, .missed .missed-word, .chosen-stamp';   // (what a layout's own CSS shows on a click: a still copy before that click leaves them to the page's rules)
+  /** Sets everything that depends on the click step of a slide (see the comment above); returns { changed, newlyShown }. */
   function applyCueState(scene, step, options = {}) {
     const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();
     const at = step === undefined ? total : step;   // (a still copy without a step: its end)
@@ -21797,7 +21824,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
 
-  /* ---- Chart labels (round 22B) ----
+  /* ---- Chart labels ----
      A label is measured against its column (canvas text measuring, in chart units), wrapped onto at most 2 lines, and all
      labels shrink together from 24 down to a floor of 18 when that is not enough; at the floor what still does not fit ends
      with an ellipsis (the table keeps the whole word, a tooltip shows it). Horizontal bars (data-chart="hbar") give labels a column of
@@ -22319,7 +22346,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     element.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + escapeHtml(ui('components.qrLabel', { link })) +
       '" shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
   }
-  /* ---- Charts with several series (round 150) ----
+  /* ---- Charts with several series ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
      is-highlight is the series that stands out (accent colour, the others muted). Kinds (data-chart): bar = grouped bars, stacked/hstacked = stacked
      bars (07-components-charts-4), hbar = grouped horizontal bars (one row per test, a bar per product), line (one line per series, named at its end
@@ -22658,7 +22685,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     chartSeriesStep(figure, chartStepNow(figure));
   }
-  /* ---- Story charts and callouts (round 151) ----
+  /* ---- Story charts and callouts ----
      A chart with data-story and several value columns shows ONE column at a time: the first at the chart's own click, the next at each click
      after it (the same count as data-reveal-series, see chartSeriesLastStep). A click morphs every bar, point, number and the big state label
      (the column's name) to the next column; with data-sort="value" the horizontal bars also change places. chartStoryAt (called by
@@ -22920,7 +22947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     return said.join(' ');
   }
-  /* ---- Stacked bars (round 152) ----
+  /* ---- Stacked bars ----
      data-chart="stacked" (upright), "hstacked" or "hbar" with data-stack (in rows, a benchmark): one bar per row, one section per value column. A section's colour is on
      its header cell (<th data-colour="var(--color-teal)"> or a hex colour), else the theme's --chart-1 to --chart-8 (chartSeriesColours). Options on the figure:
      data-stack="percent" (each bar as shares of 100%, the axis 0 to 100%), data-stack-gap="4" (px between sections, the ends rounded), data-totals="show|none" (the sum
@@ -23160,7 +23187,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (scene.classList.contains('is-active')) startBreakTimer(timer, scene, true);   // (the presenting window's end time, also one that is over)
       });
     },
-    /** The presenter's live control (round 172): the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
+    /** The presenter's live control: the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
     shift(scene, ms) {
       const now = Math.floor(Date.now() / 1000) * 1000;
       scene.querySelectorAll('.break-timer').forEach(timer => {
@@ -23181,6 +23208,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----
      The presenter view plays it without sound: the sound comes from the audience window. */
   const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio, video.slide-bg-video';   // (the last: a slide's background clip, backgroundVideo)
+  /** The click on which a video or sound starts (0: when the slide comes on). */
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
   /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
@@ -23260,6 +23288,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
   const mediaKey = {
+    /** The videos of the current slide. */
     videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
     available() { return this.videos().some(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
     /** One playing video pauses; else the first one plays (from its start when it has ended). */
@@ -23272,7 +23301,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Background video loop (round 163): data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
+  /* ---- Background video loop: data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
      A muted clip loops behind the text. The slide's background picture (data-asset-background: the clip's first frame, made by the
      editor, or a picture of your own) is its poster: still copies, print, PDF, the picture export, less motion and a data saver show
      only that. The clip is a run-time layer (data-fx-runtime, never saved) under a veil of the theme's own background colour: --video-dim
@@ -23334,13 +23363,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- The voice of Play narrated and the clips of the audience window (round 31B) ----
+  /* ---- The voice of Play narrated and the clips of the audience window ----
      The presenter window plays the voice, the audience window (when open) plays the sound of the slide's own videos and sounds. So the
      "goes quiet while the voice speaks" policy is applied there too: the presenter says "narrationmix" with a volume (or none: back to normal). */
   const DUCK_HOLD_MS = 3000;   // a quieter clip goes back to its own volume when no new narration level came for this long
   const narrationMix = {
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
+    /** Audience window: turns the clips down while the narration speaks, and back up after. */
     apply(payload) {
       if (!sync.isAudience || sync.kind.follows) return;   // (only the audience window plays clip sound; an extra window is always quiet)
       clearTimeout(this.timer);
@@ -23361,7 +23391,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Captions of a video or sound (round 19A) ----
+  /* ---- Captions of a video or sound ----
      A video or sound can hold one <track kind="captions" data-asset="img/name.vtt"> (editor: Element tab › Captions…). The
      WebVTT file is kept in the ASSETS block like a picture, so it is saved, copied and exported with the slide and needs
      no network. The script reads the cues itself (parse) and shows them as plain text in a box of the stage, never the
@@ -23485,10 +23515,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True on a slide that has captions to show or hide. */
     available() { return !!this.scene && this.captioned(this.scene).length > 0; },
 
+    /** Switches the captions on or off. */
     toggle() { this.setOn(!this.on); },
     /** Shows or hides the captions and remembers it (fromPeer: the other window said so). */
     setOn(on, fromPeer) {
-      if (this.on !== !!on) logPresenterEvent('captions', !!on);   // (the presenter view's log, round 23A)
+      if (this.on !== !!on) logPresenterEvent('captions', !!on);   // (the presenter view's log)
       this.on = !!on;
       storage.write(CONFIG.storageKeys.mediaCaptions, this.on);
       if (!fromPeer) sendToPeer('mediacaptions', { on: this.on });
@@ -23520,7 +23551,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       this.display(words.join('\n'));
     },
-    /** Where the caption box goes, in the stage's own pixels (round 22B). `place` is the media's data-caption-place: "top" or "bottom"
+    /** Where the caption box goes, in the stage's own pixels. `place` is the media's data-caption-place: "top" or "bottom"
         of the slide, or "below" the media; none: below the media when it fits there, else the top, else the bottom of the slide, so
         the words never cover the picture while there is room. `media` is the media's box { left, top, width, height } (null: no
         picture to keep clear), `area` the slide's { width, height }, `measure(width)` the box { width, height } when it may be that wide.
@@ -23606,6 +23637,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const agenda = {
     returnTo: null,   // { agendaIndex, firstIndex, untilIndex } while a chapter opened from the agenda is shown
 
+    /** Listens for clicks on agenda items, data-goto and data-href elements, and text links. */
     setUp() {
       stage.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
@@ -23627,6 +23659,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (target !== state.currentIndex) goToSlide(target);
       });
     },
+    /** Goes to the slide an item names and remembers the way back to the agenda. */
     open(item) {
       const target = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-goto'));
       if (target < 0) { showToast(ui('components.agendaMissing', { name: item.getAttribute('data-goto') })); return; }
@@ -24061,6 +24094,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Written into each slide when the page opens (and on the editor's canvas), never into the file: a slide with
      data-no-footer has none. Still copies (print, the next-slide preview) are copies of these slides, so they have it too. */
   const slideFooter = {
+    /** Writes the footer (number, text or both) into a slide, as the deck's data-footer says. */
     apply(scene, numberText, deckElement) {
       scene.querySelectorAll(':scope > .slide-footer').forEach(old => old.remove());
       const mode = deckElement.getAttribute('data-footer') || '';
@@ -24101,6 +24135,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      opens, never written into the file. */
   const progressLine = {
     bar: null,
+    /** Makes the progress line when the deck asks for one. */
     init() {
       if (!['top', 'bottom'].includes(deck.getAttribute('data-progress-line'))) return;
       this.bar = document.createElement('div');
@@ -24108,6 +24143,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.bar.setAttribute('aria-hidden', 'true');
       stage.insertBefore(this.bar, stage.querySelector(':scope > .spotlight'));   // (under the spotlight: it dims with the slide)
     },
+    /** Sets the length of the progress line for this slide (hidden on a backup slide or one the talk version leaves out). */
     show(scene) {
       if (!this.bar) return;
       const index = scenes.indexOf(scene);
@@ -24292,6 +24328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return !fx || !(fx.raf || fx.spinning || fx.pending || fx.running);
   }
   const SLOW_DRIFT_MS = 12000;
+  /** True when the current slide has stopped moving: no running animation, count-up or effect. */
   function deckSettled() {
     const scene = currentScene();
     if (!scene) return true;
@@ -24748,6 +24785,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const mark = like ? like.mark : '.';
       return { periods, items, decimals, mark, group: like && like.group ? like.group : mark === ',' ? '.' : ',' };
     },
+    /** A text that changes when the numbers of the table change. */
     signature(el) { return JSON.stringify(this.read(el)); },
     /** A number written with the decimals of the table. */
     format(el, value) {
@@ -25814,7 +25852,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The comet circles slowly and endlessly, from this angle. */
     startLoop(el, angle) {
       const comet = el.querySelector('.cy-comet');
-      if (!comet || !el._fx || isCalmMotion()) return;   // (Settings › Calm motion: the comet stays where it is, round 26B)
+      if (!comet || !el._fx || isCalmMotion()) return;   // (Settings › Calm motion: the comet stays where it is)
       if (el._fx.anim) el._fx.anim.cancel();
       el._fx.loopStart = angle;
       el._fx.anim = comet.animate([{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + (angle + 360) + 'deg)' }], { duration: COMET_LOOP_MS, iterations: Infinity, easing: 'linear' });
@@ -26389,7 +26427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const from = 'translate(' + Math.round(startX - word.offsetLeft) + 'px, ' + Math.round(startY - word.offsetTop) + 'px) rotate(' + Math.round((random(4) - 0.5) * 160) + 'deg) scale(.3)';
           el._fx.anims.push(word.animate([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: flyMs, delay, easing: ease, fill: 'backwards' }));
         }
-        if (!info.reduced && !isCalmMotion()) {   // (the floating goes on until Settings › Calm motion is on, round 26B)
+        if (!info.reduced && !isCalmMotion()) {   // (the floating goes on until Settings › Calm motion is on)
           const reach = ((random(6) - 0.5) * 14).toFixed(1) + 'px ' + ((random(7) - 0.5) * 18).toFixed(1) + 'px';
           const start = info.showEndState ? 0 : delay + flyMs;
           el._fx.anims.push(word.animate([{ translate: '0 0' }, { translate: reach }], { duration: 3000 + random(5) * 2500, delay: start, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }));
@@ -26779,7 +26817,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
 
-  /* ---- fx-device: a laptop and a phone with real screens (round 163) ----
+  /* ---- fx-device: a laptop and a phone with real screens ----
      A screen (.fx-screen) holds the drawn app (an SVG in the theme's colours), a tall screenshot (<img class="fx-page" data-asset>) or a
      clip (<video class="fx-page slide-video" data-asset muted loop>, played with the slide). On entry the devices tilt in with a short 3D
      turn (not with less motion, nor with Back). Without data-screen-stops the CSS scrolls the screens slowly up and down; with
@@ -28804,7 +28842,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const middleRoom = Math.max(130, Math.floor(columnStep - 26 - 8 - 24 - 24));   // (a middle label sits in a pill between its node and the next column)
     const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
-      if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs (round 30B)
+      if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs
         const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length);
         if (size.name + size.extra > middleRoom) {
           const words = node.name.split(/\s+/), rows = [];
@@ -28904,7 +28942,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         nodeLayer.appendChild(rect);
         const isSource = node.depth === 0, isOutcome = !node.out.length;
         const rows = room.lines.get(node.name) || [node.name];
-        // a middle node (round 30B): its words sit in a pill beside the node, so no band runs under them; the other labels stand on the page
+        // a middle node: its words sit in a pill beside the node, so no band runs under them; the other labels stand on the page
         const inPill = !isSource && !isOutcome;
         const labelX = isSource ? node.x - 14 : node.x + node.w + (inPill ? 20 : 14);
         if (inPill) {
@@ -28949,7 +28987,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.classList.toggle('is-tracing', now > 0);
       el.querySelectorAll('.trace, .amt').forEach(part => part.classList.toggle('is-on', Number(part.getAttribute('data-s')) === now));
       el.querySelectorAll('.nd').forEach(rect => rect.classList.toggle('is-hit', (rect.getAttribute('data-hit') || '').split(' ').includes(String(now))));
-      el.querySelectorAll('.pill').forEach(pill => {   // a label pill grows to hold the amount a click adds after the words (round 30B)
+      el.querySelectorAll('.pill').forEach(pill => {   // a label pill grows to hold the amount a click adds after the words
         let wide = 0;
         try { const label = pill.nextElementSibling, box = label.getBBox(), pillX = Number(pill.getAttribute('x')); wide = box.width > 0 ? box.x + box.width + 12 - pillX : 0; } catch (error) { wide = 0; }
         pill.setAttribute('width', Math.max(Number(pill.getAttribute('data-w')), Math.ceil(wide)));
@@ -29325,7 +29363,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       labels.forEach(draw => draw());   // (the names last, so no bubble covers one)
     },
   }, chartMotion));
-  /* ---- fx-livescreen: a live window in the slide (round 40) ----
+  /* ---- fx-livescreen: a live window in the slide ----
      The HTML as written is the placeholder card (the source's name and a note): the editor, thumbnails, print and still copies show it.
      While presenting, a click on the card's Share button (or on Share in the presenter view's Live screen row) asks the browser for a
      window, tab or screen (getDisplayMedia: never by itself, the browser asks each time). The slide's title stays above it as a slim bar;
@@ -29775,7 +29813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     message: (el, data) => liveScreen.message(el, data),
     settled: () => true,
   });
-  /* ---- Layouts what-if and uncertainty chart (round 33A): a tiny safe formula reader and two chart effects ----
+  /* ---- Layouts what-if and uncertainty chart: a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
      read by formulaParse below, a small parser for numbers, names, + - × ÷ and brackets that never runs the text as code.
      Neither effect uses a timer: the motion is CSS, and the one live part, the slider, is a plain input that stops with the slide. */
@@ -31043,7 +31081,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } },
   ], 'fx.hint.decision');
 
-  /* ---- Settings of the what-if and the uncertainty chart (round 33A) ---- */
+  /* ---- Settings of the what-if and the uncertainty chart ---- */
   /** The lines of a model as the Model field shows them: one statement each (cut at ; and line breaks). */
   function whatIfStatements(text) { return String(text || '').split(/[;\n]+/).map(line => line.trim()).filter(Boolean); }
   /** Writes the baseline into the written numbers of a what-if (the slider line and each measure), keeping how each number is written (sign, unit, thousands). */
@@ -31162,7 +31200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       write(el, text) { if (text.trim()) el.setAttribute('data-reference', text.trim()); else el.removeAttribute('data-reference'); } },
     fxAttributeSetting('referenceLabel', 'fx.set.intervalRefLabel', '', 'data-reference-label'),
   ], 'fx.hint.interval');
-  /* the live screen (round 40): the webcam bubble's corner, the LIVE badge, the part of the shared window to show */
+  /* the live screen: the webcam bubble's corner, the LIVE badge, the part of the shared window to show */
   effectSettings('live-screen', [
     { key: 'camera', label: 'fx.set.lsCamera', type: 'choice',
       options: () => [['off', ui('fx.set.lsCameraOff')], ['bottom-right', ui('fx.set.lsBottomRight')], ['bottom-left', ui('fx.set.lsBottomLeft')], ['top-right', ui('fx.set.lsTopRight')], ['top-left', ui('fx.set.lsTopLeft')]],
@@ -31343,7 +31381,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     fontsPending: null,   // the slides still to measure again for the fonts that came in (settle)
     /** The fonts came in: the slide on screen fits its cover title and draws its charts again at once, the others in free
-        moments, or when they come on or are copied first (start-up stays short, round 169). */
+        moments, or when they come on or are copied first (start-up stays short). */
     afterFonts() {
       this.fontsPending = new Set(scenes);
       this.settle(currentScene());
@@ -31357,6 +31395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fitHeroTitles(scene);
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
     },
+    /** A slide comes on: measures it for the fonts, sets its progress line and starts its effects, drawings, break timers and agenda marks. */
     enter(scene, showEndState) {
       this.settle(scene);   // (the fonts' new widths, before it shows)
       runSafely('progress line', () => progressLine.show(scene));
@@ -31424,7 +31463,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      8. NAVIGATION
      =========================================================================== */
 
-  /* ---- Screen reader (round 29B): a new slide says its title and place once; a click step says the words it brings in ----
+  /* ---- Screen reader: a new slide says its title and place once; a click step says the words it brings in ----
      Both go through announce() (a polite live region), never move the focus, and do not depend on motion: with reduced
      motion the slide jumps to its end state and the same words are said. */
   const screenReader = {
@@ -31549,7 +31588,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     touchView.fit();                                         // (a slide pinched bigger on a phone)
     paceTracker.onSlideChange(state.currentIndex, index);   // book the time spent on the slide we leave
     presenterTimer.onSlideChange(index);
-    logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)
+    logPresenterEvent('slide', index);   // (the presenter view's event log)
     clearSlideTimeouts();
     slideWarmUp.stop(scenes[index]);   // (a slide being warmed is put back first)
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
@@ -31590,7 +31629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selfRunning.schedule();   // a slide that moves on by itself (below)
     readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
-    narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept (round 28B)
+    narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
@@ -31612,7 +31651,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pausedInHiddenSlides.set(scene, paused);
   }
   /** quietHiddenSlide (endless animations only) for many slides at start-up, with ONE look at the page's animations: asking each slide
-      made the browser style the whole page again for every slide (round 30A). */
+      made the browser style the whole page again for every slide. */
   function quietHiddenSlides(sceneList) {
     const paused = new Map(sceneList.map(scene => [scene, pausedInHiddenSlides.get(scene) || []]));
     try {
@@ -31632,7 +31671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     paused.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
   }
 
-  /** The next slide is drawn once, unseen, while the current one rests (round 156): its pictures decoded, its text and
+  /** The next slide is drawn once, unseen, while the current one rests: its pictures decoded, its text and
       click items painted under the live slide at 1% for two frames (css/04 .is-warming), so its first entrance and first
       click do not freeze on work the browser can do ahead. Once per slide; never in the editor or a hidden window. */
   const slideWarmUp = {
@@ -31825,12 +31864,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
-    // a quiz of a narrated copy waits for its answer (round 28B); a second Next within 4 s, booth mode and data-advance pass it as "skipped"
+    // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
     const held = narratedLesson.blocksNext(automatic === true);
     if (held === true) return;
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
-    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here: round 33B)
+    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && !talkEnd.takeNext(automatic === true) && next >= 0) goToSlide(next);   // (the last slide of the talk: the closing grid, 08-talk-end)
@@ -31846,7 +31885,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
       const index = state.currentIndex;
       const plainPrevious = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
-      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson: round 33B)
+      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson)
       if (previous >= 0) goToSlide(previous, true);
     }
     rehearsals.follow();
@@ -31907,7 +31946,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.timer = null;
       if (editorIsOpen() || deck.classList.contains('is-blank')) { this.schedule(); return; }   // (it waits, then tries again)
       if (typeof boothMode !== 'undefined' && boothMode.on) return;   // booth mode (section 16) leads with its own times: one of them only
-      if (narratedPlay.on) return;   // Play narrated leads with the recorded times (round 24B)
+      if (narratedPlay.on) return;   // Play narrated leads with the recorded times
       const scene = currentScene();
       const atTheEnd = state.currentIndex < mainSlideCount && nextSlideIndex(state.currentIndex) < 0 && state.step >= stepsOf(scene);
       if (atTheEnd && deck.hasAttribute('data-loop')) { goToSlide(firstSlideOfTalk()); updatePresenterView(); return; }
@@ -31943,7 +31982,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return index < 0 ? firstSlideOfTalk() : index;
   }
 
-  /* ---- The end of the talk (round 166, 167) ----
+  /* ---- The end of the talk (167) ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
      lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc zooms
      back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.
@@ -32133,7 +32172,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
       button.addEventListener('click', event => { if (event.detail) button.blur(); goToSlide(index); });
-      const item = document.createElement('li');   // (a list of plain buttons, the current one aria-current="step": round 169)
+      const item = document.createElement('li');   // (a list of plain buttons, the current one aria-current="step")
       item.appendChild(button);
       chapterBar.appendChild(item);
     });
@@ -32270,7 +32309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Black screen (white with `white`) on or off, in every window (and in the presenter's log). */
   function setBlank(on, white) {
-    if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
+    if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log)
     showBlank(on, white);
     sendToPeer('blank', { on: !!on, white: !!on && !!white });
   }
@@ -32453,7 +32492,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The mouse moved: follow it while it is over the slide. */
     onMouseMove(event) {
       if (!isOverSlide(event)) return;
-      this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves, round 172)
+      this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves)
       if (!(this.isOn() || this.followEnabled || this.laser || this.laserHeld)) return;
       if (this.followEnabled && !this.isPinned()) this.showFollow();   // never over a pinned spotlight or a zoom
       const box = stage.getBoundingClientRect();
@@ -32659,7 +32698,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const focusReturn = {
     pressed: null,   // the control just pressed with the keyboard
     pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
-    origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button; round 29B)
+    origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button)
     /** Notes a pressed control, when the keyboard pressed it (a mouse click shows no focus ring). */
     note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; this.pressedAt = performance.now(); },
     /** The control to go back to later: the focused one (outside `inside`), else the one just noted. */
@@ -32688,7 +32727,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- One lifecycle for every window that takes the keyboard (round 37B) ----
+  /* ---- One lifecycle for every window that takes the keyboard ----
      The second-audience window, the notebook, the check windows and the editor's window all use it. `wire` once, when the
      window is made: Tab stays inside it and, with `onEscape`, the window owns the keys (Esc closes it, no slide key fires).
      `show` opens it: the rest of the page goes inert, the keyboard goes in (`focus`). `hide` gives the page and the
@@ -32745,7 +32784,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   /* ---- Settings, Tech check and Connect opened from the editor are the author's tools: English while open, like the
-     editor (round 168); opened while presenting, they speak the slides' language. ---- */
+     editor; opened while presenting, they speak the slides' language. ---- */
   const authorWindow = {
     english: new Set(),   // the windows open in English now
     /** Runs `show` (the window's opening); from the editor its texts are English until close(owner). */
@@ -32755,6 +32794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = owner.element || owner.dialog, english = this.english.has(owner);
       if (element && element.textsEnglish !== english) { applyInterfaceTexts(element); element.textsEnglish = english; }   // (its fixed texts, made once)
     },
+    /** The window closed: its texts follow the interface language again. */
     close(owner) { if (this.english.delete(owner)) interfaceTexts.english--; },
   };
 
@@ -32878,7 +32918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     back: ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'],
     startShow: ['F5'],                  // F5 / Shift+F5 like PowerPoint: full screen
     blank: ['.', 'b', 'B'],
-    white: ['w', 'W'],                   // white screen (round 172); again: the slide
+    white: ['w', 'W'],                   // white screen; again: the slide
     presenter: ['p', 'P'],
     settings: ['s', 'S'],
     exitPresenter: ['Escape'],
@@ -32928,10 +32968,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
 
-  /* ---- Letter keys (Settings, WCAG 2.1.4, round 169): off, a key of one character without Ctrl, Alt or Meta does nothing
+  /* ---- Letter keys (Settings, WCAG 2.1.4): off, a key of one character without Ctrl, Alt or Meta does nothing
      (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */
   const letterKeys = {
+    /** True unless Letter keys is switched off in Settings. */
     isOn() { return storage.read(CONFIG.storageKeys.letterKeys) !== false; },
+    /** Switches the letter keys on or off in this browser. */
     set(on) { storage.write(CONFIG.storageKeys.letterKeys, on ? null : false); },
   };
   /** True for a key that Letter keys off ignores: one character (not Space) without Ctrl, Alt or Meta, not among `learned` (a clicker's keys). */
@@ -32940,7 +32982,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       && !learned.includes(event.key) && !learned.includes('code:' + event.code);
   }
 
-  /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
+  /* ---- Clicker set-up (Settings › Set up a clicker) ----
      A remote sends whatever keys it was made with. Here the person presses its Next, Back and Black screen buttons once
      each; the keys are kept in this browser (localStorage, one answer for every deck) and used by KEYS in both windows
      (the other window hears of a change through the storage event). A test mode shows which command a press triggers;
@@ -33099,7 +33141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- A slide number typed, then Enter (round 157): digits collect for a moment with a small "Go to 9" hint; Enter goes to that
+  /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
   /** The digit a key press types, with or without Shift ('' for none): its key, else the digit row or keypad by its code (an AZERTY
       keyboard types & é " ' ( on the digit row without Shift), unless that sign is a key of the talk (- on a French keyboard). Ctrl, Alt and Meta were sorted out before. */
@@ -33228,70 +33270,83 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'fullscreen')) toggleFullscreen();
   }
 
-  /** Every key press of the page: who takes it first, then the talk's own keys. */
-  function handleKeyDown(event) {
-    if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
-    if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
-    if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'p' && !deck.classList.contains('is-reading-view')) { event.preventDefault(); printSlides(false); return; }   // Ctrl+P while presenting: the slides, one a page (not the browser's cut-off screen)
-    if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
-    if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
-    if (sync.kind.key && sync.kind.key(event)) return;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
-    if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
+  /** Who takes a key before the talk: the open checks, the editor, Ctrl+P, a narrated copy, the hold screen, a window kind,
+      a focused button or field, a drawer, the settings panel, Ctrl+L. True when the key is taken (or must be ignored). */
+  function keyTakenFirst(event) {
+    if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return true; }   // Settings › Projector check: its keys only (section 13)
+    if (techCheckKey(event)) return true;   // the Tech check: Esc closes it, the other keys do nothing behind it
+    if (editorIsOpen()) { editor.onKeyDown(event); return true; }   // the editor has keys of its own
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'p' && !deck.classList.contains('is-reading-view')) { event.preventDefault(); printSlides(false); return true; }   // Ctrl+P while presenting: the slides, one a page (not the browser's cut-off screen)
+    if (narratedPlay.onKey(event)) return true;   // the Start screen of a narrated copy, and Space / Esc / C while it plays
+    if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return true;   // (the hold screen: this window takes no keys but full screen)
+    if (sync.kind.key && sync.kind.key(event)) return true;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
+    if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return true;   // (an extra window only follows the presenter: no keys but full screen)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin')) return true;
     // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return true;
     if (textEditor.isTyping()) {
-      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return; }
-      if (!['PageDown', 'PageUp'].includes(event.key)) return;
+      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return true; }
+      if (!['PageDown', 'PageUp'].includes(event.key)) return true;
       textEditor.leaveField();
     }
-    if (presenterFieldKey(event)) return;   // the hold message and the log's file type keep their keys (round 23A)
-    if (settingsPanelKey(event)) return;
-    if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
-    if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
-    if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return; }   // Ctrl+L: the laser dot stays on (round 172)
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
-    if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
-    if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy, round 34A)
+    if (presenterFieldKey(event)) return true;   // the hold message and the log's file type keep their keys
+    if (settingsPanelKey(event)) return true;
+    if (presenterSearchKey(event)) return true;   // presenter view: the private search and preview (Ctrl+F or /)
+    if (presenterMoreKey(event)) return true;     // presenter view: arrows inside the More list move between its items, not the slides
+    if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return true; }   // Ctrl+L: the laser dot stays on
+    if (event.ctrlKey || event.altKey || event.metaKey) return true;
+    return false;
+  }
+
+  /** The command keys: start the show, black or white screen, hold (Shift+H), presenter view, editor, settings. True when one ran. */
+  function commandKey(event) {
     if (isKey(event, 'startShow')) {
       event.preventDefault();
       if (!document.fullscreenElement) toggleFullscreen();
-      return;
+      return true;
     }
     if (isKey(event, 'blank') || isKey(event, 'white')) {   // (B on a white screen makes it black, W on a black one white)
       event.preventDefault();
       const white = isKey(event, 'white');
       setBlank(!isBlank() || isWhite() !== white, white);
       updatePresenterView();
-      return;
+      return true;
     }
-    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
+    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
       event.preventDefault();
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
-      return;
+      return true;
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
       openPresenterView();
-      return;
+      return true;
     }
     if (isKey(event, 'editor') && !sync.isAudience && !event.repeat) {
       event.preventDefault();
       if (hasEditor()) editor.open();
-      return;
+      return true;
     }
     if (isKey(event, 'settings') && !sync.isAudience) {
       event.preventDefault();
       settingsPanel.open();
-      return;
+      return true;
     }
+    return false;
+  }
+
+  /** Every key press of the page: who takes it first, then the talk's own keys. */
+  function handleKeyDown(event) {
+    if (keyTakenFirst(event)) return;
+    if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
+    if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
+    if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy)
+    if (commandKey(event)) return;
     const isNext = isKey(event, 'next');
     const isBack = isKey(event, 'back');
     if ((isNext || isBack) && isBlank()) {    // the first press after a black screen only shows the slide again

@@ -2,7 +2,7 @@
 //@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, showToast, ui, sync, sendToPeer, interfaceLanguage (from 02-state, 03-helpers, 01-config, 03c-interface, 04-texts, 05-sync)
 //@ where: shared
   /* ===========================================================================
-     4b. LANGUAGES OF THE SLIDES (round 25A; the editor's side is editorLanguages, section 17)
+     4b. LANGUAGES OF THE SLIDES (the editor's side is editorLanguages, section 17)
      The slides are written in one language, the one of <html lang>. Another language is stored ON the element it
      translates, as data-tr-<code>="…": the translated text as HTML (for a picture its alt text, for a chart cell its callout (data-note), for a <section> its
      data-title, for the speaker notes <aside> their paragraphs as HTML). The languages of the deck are listed on #deck:
@@ -12,7 +12,7 @@
      into the slides once, at start-up (init), before anything reads them. A change of language reloads the page; the
      other window (presenter and audience) is told with the message 'lang' and does the same, and the snapshot of the
      presenter carries the language too. A text without a translation shows the original, quietly.
-     Narration (round 171): each narration attribute of a slide has a counterpart per language, its name plus "-<code>"
+     Narration: each narration attribute of a slide has a counterpart per language, its name plus "-<code>"
      (data-narration-nl, data-narration-length-nl, data-narration-steps-nl, data-narration-captions-nl, data-narration-tts-nl,
      data-narration-voice-nl). A slide with a narration in the language shown plays that one (init writes it into the plain
      names); a slide without one plays the original's.
@@ -25,7 +25,7 @@
     hi: 'हिन्दी', bn: 'বাংলা', th: 'ไทย', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', ja: '日本語', ko: '한국어',
     zh: '中文', 'zh-tw': '繁體中文', af: 'Afrikaans', sw: 'Kiswahili',
   };
-  /** A narration attribute of another language (round 171): "data-narration-captions-nl" gives the plain name and the code. */
+  /** A narration attribute of another language: "data-narration-captions-nl" gives the plain name and the code. */
   const NARRATION_LANGUAGE = /^(data-narration(?:-(?:length|steps|captions|tts|voice))?)-(?!(?:length|steps|captions|tts|voice|media)(?:-|$))([a-z]{2,3}(?:-[a-z0-9]{2,8})?)$/;
   /** The narration attributes of an element in other languages: [{ name, part ("data-narration-captions"), code }]. */
   function narrationLanguagesOf(element) {
@@ -84,7 +84,7 @@
       if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());
     },
     /** Every element of `container` (and the container itself) that has a translation in `code` shows it.
-        mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language (round 26B). */
+        mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language. */
     showIn(container, code, mark) {
       if (!code) return;
       const attribute = 'data-tr-' + code;
@@ -142,7 +142,7 @@
       this.showIn(stage, code, true);
       this.narrated = new Set(this.showNarration(stage, code));
       root.setAttribute('lang', code);
-      // mixed languages (round 26B): the slides stay in the original language, each translated part says its own (showIn),
+      // mixed languages: the slides stay in the original language, each translated part says its own (showIn),
       // and the interface is English: a screen reader speaks every part with the right voice
       stage.setAttribute('lang', this.originalCode);
       document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', interfaceLanguage()));
@@ -150,7 +150,7 @@
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */
     choose(wanted, fromPeer) {
-      if (fromPeer && sync.kind.keepsLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
+      if (fromPeer && sync.kind.keepsLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language)
       const code = this.find(wanted);
       if (code === this.code) return false;
       storage.write(CONFIG.storageKeys.language, code || null);

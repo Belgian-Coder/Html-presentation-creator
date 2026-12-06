@@ -1,5 +1,5 @@
-//@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind.
-//@ uses: presenter, motion, mediaCaptions, editor, ui, escapeHtml, byId, settingsPanel, hasPresenterView, presenterView (from 10-timer, 05-sync, 07-components-media, 17-editor-core, 04-texts, 03-helpers, 02-state, 13-settings-panel, 10b-presenter-more)
+//@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js.
+//@ uses: CONFIG, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, presenterView, chapterDrawer, keysDrawer, showLastKey, textsDrawer, slidesDrawer, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */
@@ -8,7 +8,7 @@
     back: ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'],
     startShow: ['F5'],                  // F5 / Shift+F5 like PowerPoint: full screen
     blank: ['.', 'b', 'B'],
-    white: ['w', 'W'],                   // white screen (round 172); again: the slide
+    white: ['w', 'W'],                   // white screen; again: the slide
     presenter: ['p', 'P'],
     settings: ['s', 'S'],
     exitPresenter: ['Escape'],
@@ -58,10 +58,12 @@
   /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
 
-  /* ---- Letter keys (Settings, WCAG 2.1.4, round 169): off, a key of one character without Ctrl, Alt or Meta does nothing
+  /* ---- Letter keys (Settings, WCAG 2.1.4): off, a key of one character without Ctrl, Alt or Meta does nothing
      (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */
   const letterKeys = {
+    /** True unless Letter keys is switched off in Settings. */
     isOn() { return storage.read(CONFIG.storageKeys.letterKeys) !== false; },
+    /** Switches the letter keys on or off in this browser. */
     set(on) { storage.write(CONFIG.storageKeys.letterKeys, on ? null : false); },
   };
   /** True for a key that Letter keys off ignores: one character (not Space) without Ctrl, Alt or Meta, not among `learned` (a clicker's keys). */
@@ -70,7 +72,7 @@
       && !learned.includes(event.key) && !learned.includes('code:' + event.code);
   }
 
-  /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
+  /* ---- Clicker set-up (Settings › Set up a clicker) ----
      A remote sends whatever keys it was made with. Here the person presses its Next, Back and Black screen buttons once
      each; the keys are kept in this browser (localStorage, one answer for every deck) and used by KEYS in both windows
      (the other window hears of a change through the storage event). A test mode shows which command a press triggers;
@@ -229,7 +231,7 @@
     },
   };
 
-  /* ---- A slide number typed, then Enter (round 157): digits collect for a moment with a small "Go to 9" hint; Enter goes to that
+  /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
   /** The digit a key press types, with or without Shift ('' for none): its key, else the digit row or keypad by its code (an AZERTY
       keyboard types & é " ' ( on the digit row without Shift), unless that sign is a key of the talk (- on a French keyboard). Ctrl, Alt and Meta were sorted out before. */
@@ -358,70 +360,83 @@
     else if (isKey(event, 'fullscreen')) toggleFullscreen();
   }
 
-  /** Every key press of the page: who takes it first, then the talk's own keys. */
-  function handleKeyDown(event) {
-    if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
-    if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
-    if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'p' && !deck.classList.contains('is-reading-view')) { event.preventDefault(); printSlides(false); return; }   // Ctrl+P while presenting: the slides, one a page (not the browser's cut-off screen)
-    if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
-    if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
-    if (sync.kind.key && sync.kind.key(event)) return;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
-    if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
+  /** Who takes a key before the talk: the open checks, the editor, Ctrl+P, a narrated copy, the hold screen, a window kind,
+      a focused button or field, a drawer, the settings panel, Ctrl+L. True when the key is taken (or must be ignored). */
+  function keyTakenFirst(event) {
+    if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return true; }   // Settings › Projector check: its keys only (section 13)
+    if (techCheckKey(event)) return true;   // the Tech check: Esc closes it, the other keys do nothing behind it
+    if (editorIsOpen()) { editor.onKeyDown(event); return true; }   // the editor has keys of its own
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'p' && !deck.classList.contains('is-reading-view')) { event.preventDefault(); printSlides(false); return true; }   // Ctrl+P while presenting: the slides, one a page (not the browser's cut-off screen)
+    if (narratedPlay.onKey(event)) return true;   // the Start screen of a narrated copy, and Space / Esc / C while it plays
+    if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return true;   // (the hold screen: this window takes no keys but full screen)
+    if (sync.kind.key && sync.kind.key(event)) return true;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
+    if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return true;   // (an extra window only follows the presenter: no keys but full screen)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin')) return true;
     // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return true;
     if (textEditor.isTyping()) {
-      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return; }
-      if (!['PageDown', 'PageUp'].includes(event.key)) return;
+      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return true; }
+      if (!['PageDown', 'PageUp'].includes(event.key)) return true;
       textEditor.leaveField();
     }
-    if (presenterFieldKey(event)) return;   // the hold message and the log's file type keep their keys (round 23A)
-    if (settingsPanelKey(event)) return;
-    if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
-    if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
-    if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return; }   // Ctrl+L: the laser dot stays on (round 172)
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
-    if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
-    if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy, round 34A)
+    if (presenterFieldKey(event)) return true;   // the hold message and the log's file type keep their keys
+    if (settingsPanelKey(event)) return true;
+    if (presenterSearchKey(event)) return true;   // presenter view: the private search and preview (Ctrl+F or /)
+    if (presenterMoreKey(event)) return true;     // presenter view: arrows inside the More list move between its items, not the slides
+    if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return true; }   // Ctrl+L: the laser dot stays on
+    if (event.ctrlKey || event.altKey || event.metaKey) return true;
+    return false;
+  }
+
+  /** The command keys: start the show, black or white screen, hold (Shift+H), presenter view, editor, settings. True when one ran. */
+  function commandKey(event) {
     if (isKey(event, 'startShow')) {
       event.preventDefault();
       if (!document.fullscreenElement) toggleFullscreen();
-      return;
+      return true;
     }
     if (isKey(event, 'blank') || isKey(event, 'white')) {   // (B on a white screen makes it black, W on a black one white)
       event.preventDefault();
       const white = isKey(event, 'white');
       setBlank(!isBlank() || isWhite() !== white, white);
       updatePresenterView();
-      return;
+      return true;
     }
-    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
+    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
       event.preventDefault();
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
-      return;
+      return true;
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
       openPresenterView();
-      return;
+      return true;
     }
     if (isKey(event, 'editor') && !sync.isAudience && !event.repeat) {
       event.preventDefault();
       if (hasEditor()) editor.open();
-      return;
+      return true;
     }
     if (isKey(event, 'settings') && !sync.isAudience) {
       event.preventDefault();
       settingsPanel.open();
-      return;
+      return true;
     }
+    return false;
+  }
+
+  /** Every key press of the page: who takes it first, then the talk's own keys. */
+  function handleKeyDown(event) {
+    if (keyTakenFirst(event)) return;
+    if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
+    if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
+    if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy)
+    if (commandKey(event)) return;
     const isNext = isKey(event, 'next');
     const isBack = isKey(event, 'back');
     if ((isNext || isBack) && isBlank()) {    // the first press after a black screen only shows the slide again
@@ -439,140 +454,3 @@
     else toolKey(event);
   }
 
-  /* ---- Touch: a finger on the slide (a phone or tablet) ----
-     One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
-     goes back or on, a tap in the middle shows or hides the controls. Two fingers pinch the slide bigger; then one finger moves it
-     and a double tap fits it again. */
-  const touchView = {
-    zoom: 1, x: 0, y: 0,   // the pinched slide: its size (1 = fitted) and how far it sits from the middle, in px
-    gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
-    lastTap: 0,
-    maxZoom: 4,
-    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel',   // (things a finger drags or scrolls: they keep it)
-    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
-
-    /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
-    busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
-    /** True when a touch is on the audience slide (not on the presenter view's own). */
-    onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
-
-    /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
-    start(event) {
-      const touches = event.touches;
-      if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
-      if (slideJump.isOpen()) { slideJump.close(); this.gesture = null; return; }   // (a touch outside the slide list closes it and does nothing else)
-      if (this.busy()) { this.gesture = null; return; }
-      const onSlide = this.onSlide(event.target);
-      if (touches.length === 2 && onSlide) this.beginPinch(touches);
-      else if (touches.length === 1 && !event.target.closest(this.own)) {
-        this.gesture = { kind: 'tap', onSlide, press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
-        if (onSlide) this.hintTurn();
-      }
-      else this.gesture = null;
-    },
-    /** A finger moves: the slide follows a swipe, moves when pinched bigger, or grows with a pinch. */
-    move(event) {
-      const g = this.gesture, touches = event.touches;
-      if (!g) return;
-      if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
-      if (touches.length !== 1) return;
-      const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
-      if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap)
-      if (g.kind === 'pan') this.place(this.zoom, this.x + touches[0].clientX - g.lastX, this.y + touches[0].clientY - g.lastY);
-      else if (g.kind === 'swipe' && g.onSlide) this.paint(clamp(dx * .35, -70, 70), 0, 1);   // (the slide follows a little)
-      g.lastX = touches[0].clientX;
-      g.lastY = touches[0].clientY;
-    },
-    /** A finger lifts: a swipe or tap does its job, a pinch goes on as a move with the other finger. */
-    end(event) {
-      const g = this.gesture;
-      if (!g) return;
-      if (event.touches.length) {   // (one finger of a pinch lifted: the other one moves the slide)
-        this.gesture = g.kind === 'pinch' ? { kind: 'pan', onSlide: true, lastX: event.touches[0].clientX, lastY: event.touches[0].clientY } : g;
-        return;
-      }
-      this.gesture = null;
-      const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
-      if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
-      else if (g.kind === 'swipe') {
-        this.glide(() => this.paint(0, 0, 1));
-        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
-      }
-      else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
-    },
-    /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
-        True when it went to another slide or step. */
-    tapped(x, y, time) {
-      if (this.zoom > 1) {
-        if (time - this.lastTap < 320) this.fit();
-        this.lastTap = time;
-      }
-      else if (isBlank()) setBlank(false);
-      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) showControlsBriefly();   // (the bar's own place: it comes back)
-      else if (x < innerWidth / 3) { goBack(); return true; }
-      else if (x > innerWidth * 2 / 3) { goNext(); return true; }
-      else toggleControls();
-      return false;
-    },
-
-    /** Two fingers: the slide grows and shrinks with them, and the point between them stays between them. */
-    beginPinch(touches) {
-      const [a, b] = touches;
-      this.gesture = { kind: 'pinch', onSlide: true, size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2] };
-      this.paint(this.x, this.y, this.zoom);   // (a swipe's shift ends)
-      if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
-    },
-    /** Two fingers: the slide grows or shrinks around the point between them. */
-    pinch(touches) {
-      const g = this.gesture, [a, b] = touches;
-      const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
-      const middle = [(a.clientX + b.clientX) / 2 - innerWidth / 2, (a.clientY + b.clientY) / 2 - innerHeight / 2];
-      const start = [(g.centre[0] - innerWidth / 2 - g.x) / g.zoom, (g.centre[1] - innerHeight / 2 - g.y) / g.zoom];   // (the slide point that was between the fingers)
-      this.place(zoom, middle[0] - zoom * start[0], middle[1] - zoom * start[1]);
-    },
-    /** Sets the zoom and the place; the slide never leaves the screen (a slide smaller than the screen stays in the middle). */
-    place(zoom, x, y) {
-      const fitted = Number(stage.style.getPropertyValue('--stage-scale')) || 1;
-      const room = (size, view) => Math.max(0, (size * fitted * zoom - view) / 2);
-      this.zoom = zoom;
-      this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, innerWidth), room(CONFIG.stage.width, innerWidth)) : 0;
-      this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, innerHeight), room(CONFIG.stage.height, innerHeight)) : 0;
-      this.paint(this.x, this.y, zoom);
-    },
-    /** Writes the place and size into the stage's own transform (css .stage), so the slide zooms around the middle of the screen. */
-    paint(x, y, zoom) {
-      stage.style.setProperty('--touch-x', x ? x + 'px' : '');
-      stage.style.setProperty('--touch-y', y ? y + 'px' : '');
-      stage.style.setProperty('--touch-zoom', zoom > 1 ? zoom : '');
-    },
-    /** The slide fits the screen again (a new slide does this too). */
-    fit() { if (this.zoom > 1) this.glide(() => this.place(1, 0, 0)); },
-    /** Runs `change` with a short glide (css .is-gliding). */
-    glide(change) {
-      stage.classList.add('is-gliding');
-      change();
-      clearTimeout(this.glideTimer);
-      this.glideTimer = setTimeout(() => stage.classList.remove('is-gliding'), 260);
-    },
-    /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
-    hintTurn(tries = 0) {
-      if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
-      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden])')).some(open => open.getClientRects().length);
-      if (covered) {   // (a dialog or panel is open: the tip waits, so it never covers its buttons)
-        clearTimeout(this.turnTimer);
-        if (tries < 40) this.turnTimer = setTimeout(() => this.hintTurn(tries + 1), 1500);
-        return;
-      }
-      storage.write(CONFIG.storageKeys.touchHint, 'yes');
-      showToast(ui('touch.turnHint'), 'phone');
-    },
-  };
-
-  /** Listens to the touches of the page (in the capture phase). */
-  function setUpTouch() {
-    // (the capture phase: touchView sees every touch first, and what it does not take, the slide's own parts get as usual)
-    document.addEventListener('touchstart', event => touchView.start(event), { passive: true, capture: true });
-    document.addEventListener('touchmove', event => touchView.move(event), { passive: true, capture: true });
-    document.addEventListener('touchend', event => touchView.end(event), { capture: true });
-    document.addEventListener('touchcancel', event => touchView.end(event), { capture: true });
-  }

@@ -118,7 +118,7 @@
 .milestone.milestone-goal b { color: var(--color-accent); }
 .milestone.milestone-goal i { background: var(--color-accent); }
 .milestone.old-deadline i { background: none; border-left: 2px dashed var(--color-rose); }
-.milestone.old-deadline b { color: var(--color-text); text-decoration-line: underline; text-decoration-style: dashed; text-decoration-color: var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (round 26B: the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
+.milestone.old-deadline b { color: var(--color-text); text-decoration-line: underline; text-decoration-style: dashed; text-decoration-color: var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
 .road-car { position: absolute; top: 102px; left: 55.5%; width: 64px; translate: -50% 0; }
 .road-saved { position: absolute; left: 55.5%; width: 26%; top: 120px; height: 22px; border-radius: 4px;
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-accent) 55%, transparent) 0 8px, color-mix(in srgb, var(--color-accent) 18%, transparent) 8px 16px); }
@@ -311,7 +311,7 @@
 .closing .subtitle { font-size: 2.4rem; }
 /* the e-mail address and a large QR code (a contact card: a phone offers to save it) beside "Thank you" */
 .thanks-contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 64px; align-items: center; min-height: 790px; }
-.thanks-contact > .thanks-qr { align-self: center; margin-right: 80px; }   /* (round 32A: centred on the text block; it was low on the right) */
+.thanks-contact > .thanks-qr { align-self: center; margin-right: 80px; }   /* (centred on the text block; it was low on the right) */
 .contact-mail { margin: 18px 0 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-accent); overflow-wrap: anywhere; }
 .thanks-qr { margin: 0; display: grid; gap: 14px; justify-items: center; }
 .thanks-qr .qr-code { width: 330px; padding: 10px; box-sizing: border-box; }   /* (the white square keeps the code's own 4-module quiet zone, drawn in the SVG, and a little more) */

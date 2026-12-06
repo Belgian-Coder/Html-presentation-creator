@@ -2,6 +2,7 @@ shell/head.html
 css/base.css
 css/transitions.css
 css/components.css
+css/components-media-charts.css
 css/components-2.css
 css/components-3.css
 css/effects-charts.css
@@ -13,6 +14,7 @@ css/effects-audience-analysis.css
 css/effects-compare-charts.css
 css/effects-live-screen.css
 css/effects-audience-analysis-2.css
+css/effects-sankey-whatif.css
 css/slides.css
 css/slides-design-pass.css
 css/controls.css
@@ -81,6 +83,7 @@ js/07-components-charts-2.js
 js/07-components-charts-3.js
 js/07-components-charts-4.js
 js/07-components-media.js
+js/07-components-agenda-morph.js
 js/07-components-motion.js
 js/07-effects-registry.js
 js/07-fx-charts.js
@@ -89,6 +92,7 @@ js/07-fx-diagrams.js
 js/07-fx-text.js
 js/07-fx-compare-media.js
 js/07-fx-audience.js
+js/07-fx-audience-poll.js
 js/07-fx-special.js
 js/07-fx-analysis.js
 js/07-fx-sankey-decision.js
@@ -104,6 +108,7 @@ js/08-talk-end.js
 js/09-controls-bar.js
 js/09-controls-modal.js
 js/09-controls-input.js
+js/09-controls-touch.js
 js/10-timer.js
 js/10-rehearsals.js
 js/10-timer-rehearsal-audio.js

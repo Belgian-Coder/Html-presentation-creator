@@ -25,7 +25,7 @@
       tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
       button.addEventListener('click', event => { if (event.detail) button.blur(); goToSlide(index); });
-      const item = document.createElement('li');   // (a list of plain buttons, the current one aria-current="step": round 169)
+      const item = document.createElement('li');   // (a list of plain buttons, the current one aria-current="step")
       item.appendChild(button);
       chapterBar.appendChild(item);
     });
@@ -162,7 +162,7 @@
 
   /** Black screen (white with `white`) on or off, in every window (and in the presenter's log). */
   function setBlank(on, white) {
-    if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
+    if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log)
     showBlank(on, white);
     sendToPeer('blank', { on: !!on, white: !!on && !!white });
   }
@@ -345,7 +345,7 @@
     /** The mouse moved: follow it while it is over the slide. */
     onMouseMove(event) {
       if (!isOverSlide(event)) return;
-      this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves, round 172)
+      this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves)
       if (!(this.isOn() || this.followEnabled || this.laser || this.laserHeld)) return;
       if (this.followEnabled && !this.isPinned()) this.showFollow();   // never over a pinned spotlight or a zoom
       const box = stage.getBoundingClientRect();

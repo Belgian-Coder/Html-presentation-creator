@@ -1,5 +1,5 @@
-//@ Section 7: break timer, video and sound (sync, narration mix, captions), agenda, morph between slides.
-//@ uses: motion, wcagContrast, sync, sendToPeer, formatClockTime, formatDuration, slideTimeout, scenes, ui, presenter, peerWindow, showToast, stopWhenOffline, runSafely, currentScene, storage, CONFIG, assetUrl, logPresenterEvent, byId, cueAccess, goToSlide, talkPosition, nextSlideIndex, animateCountUps (from 05-sync, 03-helpers, 02-state, 04-texts, 10-timer, 03c-interface, 01-config, 10-presenter-bridges, 06-behaviours, 08-navigation, 10-talk-routes, 05c-count-ups)
+//@ Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js.
+//@ uses: CONFIG, byId, assetUrl, stage, scenes, runSafely, slideTimeout, currentScene, formatDuration, formatClockTime, storage, showToast, ui, motion, sync, peerWindow, sendToPeer, presenter, logPresenterEvent, wcagContrast, playsByItself (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 10-timer, 10-presenter-bridges, 13-themes, 16-booth-captions)
 //@ where: shared
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
@@ -56,7 +56,7 @@
         if (scene.classList.contains('is-active')) startBreakTimer(timer, scene, true);   // (the presenting window's end time, also one that is over)
       });
     },
-    /** The presenter's live control (round 172): the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
+    /** The presenter's live control: the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
     shift(scene, ms) {
       const now = Math.floor(Date.now() / 1000) * 1000;
       scene.querySelectorAll('.break-timer').forEach(timer => {
@@ -77,6 +77,7 @@
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----
      The presenter view plays it without sound: the sound comes from the audience window. */
   const MEDIA_PLAYED = 'video.slide-video, audio.slide-audio, video.slide-bg-video';   // (the last: a slide's background clip, backgroundVideo)
+  /** The click on which a video or sound starts (0: when the slide comes on). */
   function playStepOf(element) { return Math.max(0, parseInt(element.getAttribute('data-play-step'), 10) || 0); }
 
   /** Plays the videos and sounds of a slide whose click has come, stops the others, and follows the slide with the captions. */
@@ -156,6 +157,7 @@
 
   /* ---- K: pauses or plays the video of the slide on screen (either window; the presenter's copy tells the audience's, mediaSync) ---- */
   const mediaKey = {
+    /** The videos of the current slide. */
     videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
     available() { return this.videos().some(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
     /** One playing video pauses; else the first one plays (from its start when it has ended). */
@@ -168,7 +170,7 @@
     },
   };
 
-  /* ---- Background video loop (round 163): data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
+  /* ---- Background video loop: data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
      A muted clip loops behind the text. The slide's background picture (data-asset-background: the clip's first frame, made by the
      editor, or a picture of your own) is its poster: still copies, print, PDF, the picture export, less motion and a data saver show
      only that. The clip is a run-time layer (data-fx-runtime, never saved) under a veil of the theme's own background colour: --video-dim
@@ -230,13 +232,14 @@
     },
   };
 
-  /* ---- The voice of Play narrated and the clips of the audience window (round 31B) ----
+  /* ---- The voice of Play narrated and the clips of the audience window ----
      The presenter window plays the voice, the audience window (when open) plays the sound of the slide's own videos and sounds. So the
      "goes quiet while the voice speaks" policy is applied there too: the presenter says "narrationmix" with a volume (or none: back to normal). */
   const DUCK_HOLD_MS = 3000;   // a quieter clip goes back to its own volume when no new narration level came for this long
   const narrationMix = {
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
+    /** Audience window: turns the clips down while the narration speaks, and back up after. */
     apply(payload) {
       if (!sync.isAudience || sync.kind.follows) return;   // (only the audience window plays clip sound; an extra window is always quiet)
       clearTimeout(this.timer);
@@ -257,7 +260,7 @@
     },
   };
 
-  /* ---- Captions of a video or sound (round 19A) ----
+  /* ---- Captions of a video or sound ----
      A video or sound can hold one <track kind="captions" data-asset="img/name.vtt"> (editor: Element tab › Captions…). The
      WebVTT file is kept in the ASSETS block like a picture, so it is saved, copied and exported with the slide and needs
      no network. The script reads the cues itself (parse) and shows them as plain text in a box of the stage, never the
@@ -381,10 +384,11 @@
     /** True on a slide that has captions to show or hide. */
     available() { return !!this.scene && this.captioned(this.scene).length > 0; },
 
+    /** Switches the captions on or off. */
     toggle() { this.setOn(!this.on); },
     /** Shows or hides the captions and remembers it (fromPeer: the other window said so). */
     setOn(on, fromPeer) {
-      if (this.on !== !!on) logPresenterEvent('captions', !!on);   // (the presenter view's log, round 23A)
+      if (this.on !== !!on) logPresenterEvent('captions', !!on);   // (the presenter view's log)
       this.on = !!on;
       storage.write(CONFIG.storageKeys.mediaCaptions, this.on);
       if (!fromPeer) sendToPeer('mediacaptions', { on: this.on });
@@ -416,7 +420,7 @@
       });
       this.display(words.join('\n'));
     },
-    /** Where the caption box goes, in the stage's own pixels (round 22B). `place` is the media's data-caption-place: "top" or "bottom"
+    /** Where the caption box goes, in the stage's own pixels. `place` is the media's data-caption-place: "top" or "bottom"
         of the slide, or "below" the media; none: below the media when it fits there, else the top, else the bottom of the slide, so
         the words never cover the picture while there is room. `media` is the media's box { left, top, width, height } (null: no
         picture to keep clear), `area` the slide's { width, height }, `measure(width)` the box { width, height } when it may be that wide.
@@ -492,188 +496,4 @@
       if (text) runSafely('caption place', () => this.place());
     },
   };
-
-  /* ---- Agenda: buttons that jump to a chapter; Next at its end comes back to the agenda ----
-     <button class="agenda-item" data-goto="slide name" data-until="last slide of the chapter">.
-     data-until is optional (default: the chapter is one slide). A visited chapter is marked.
-     Any element with data-href="https://…" (or mailto:) opens that address in a new tab on a click.
-     Any other element with data-goto="slide name" goes there on a click too (a link); with data-goto-back, Next on that
-     slide comes back (like a chapter of the agenda). */
-  const agenda = {
-    returnTo: null,   // { agendaIndex, firstIndex, untilIndex } while a chapter opened from the agenda is shown
-
-    setUp() {
-      stage.addEventListener('click', event => {
-        const link = event.target.closest('a[href]');
-        if (link) { if (/^https?:/i.test(link.getAttribute('href')) && stopWhenOffline()) event.preventDefault(); return; }   // (a text link goes where it says; offline, a web link says why it cannot open)
-        const item = event.target.closest('.agenda-item, [data-goto], [data-href]');
-        if (!item || !stage.contains(item)) return;
-        if (cueAccess.hidden(item)) return;   // (not while it waits for its click, nor once a click took it away: it is invisible there)
-        event.stopPropagation();
-        item.blur();
-        if (!item.hasAttribute('data-goto') && !item.matches('.agenda-item')) {   // a web address: in a new tab (only web and mail)
-          const href = (item.getAttribute('data-href') || '').trim();
-          if (/^https?:/i.test(href) && stopWhenOffline()) return;   // (offline: a toast says why, no dead tab)
-          if (/^(https?:|mailto:)/i.test(href)) window.open(href, '_blank', 'noopener');
-          return;
-        }
-        if (item.matches('.agenda-item') || item.hasAttribute('data-goto-back')) { this.open(item); return; }
-        const target = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-goto'));
-        if (target < 0) showToast(ui('components.agendaMissing', { name: item.getAttribute('data-goto') }));
-        else if (target !== state.currentIndex) goToSlide(target);
-      });
-    },
-    open(item) {
-      const target = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-goto'));
-      if (target < 0) { showToast(ui('components.agendaMissing', { name: item.getAttribute('data-goto') })); return; }
-      if (target === state.currentIndex) return;   // (already there: no way back to keep)
-      const until = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-until'));
-      // the chapter runs from its first slide to its last in the talk being presented (a version's own order: talkPosition); an end before the start is a chapter of one slide
-      // a way back inside another one (a link in a chapter): the outer one is kept, for after this one
-      this.returnTo = { agendaIndex: state.currentIndex, firstIndex: target, untilIndex: until >= 0 && talkPosition(until) >= talkPosition(target) ? until : target, outer: this.returnTo };
-      goToSlide(target);
-    },
-    /** A slide outside the chapter (Back, Home, the chapter list ...) forgets the way back. */
-    followSlide(index) {
-      if (this.returnTo && !this.inChapter(index)) this.returnTo = null;
-    },
-    /** Next on the last slide of a chapter opened from the agenda: back to the agenda (true when it did). */
-    takeNext() {
-      if (!this.atChapterEnd()) return false;
-      const agendaIndex = this.returnTo.agendaIndex, outer = this.returnTo.outer || null;
-      this.returnTo = null;
-      goToSlide(agendaIndex, true);
-      this.returnTo = outer;   // (after goToSlide: it would forget a way back that does not hold this slide)
-      return true;
-    },
-    /** Back on the first slide of such a chapter: back to the agenda (true when it did). */
-    takeBack() {
-      if (!this.returnTo || state.currentIndex !== this.returnTo.firstIndex || state.step > 0) return false;
-      const agendaIndex = this.returnTo.agendaIndex, outer = this.returnTo.outer || null;
-      this.returnTo = null;
-      goToSlide(agendaIndex, true);
-      this.returnTo = outer;
-      return true;
-    },
-    /** Where Next goes from the end of such a chapter (for the presenter view's preview), or -1. */
-    nextIndex() {
-      return this.atChapterEnd() ? this.returnTo.agendaIndex : -1;
-    },
-    /** Whether slide `index` lies in the chapter, from its first slide to its last in the order of the talk being presented (the chosen version's, else the file's). */
-    inChapter(index) {
-      const { firstIndex, untilIndex } = this.returnTo;
-      return index === firstIndex || index === untilIndex || (talkPosition(index) >= talkPosition(firstIndex) && talkPosition(index) <= talkPosition(untilIndex));
-    },
-    /** On the last slide of such a chapter, or on the last one Next reaches in it (its later slides skipped). */
-    atChapterEnd() {
-      if (!this.returnTo) return false;
-      const index = state.currentIndex, { untilIndex } = this.returnTo;
-      if (index === untilIndex) return true;
-      if (!this.inChapter(index)) return false;
-      const next = nextSlideIndex(index);
-      return next < 0 || !this.inChapter(next);
-    },
-    /** The presenter view's cue on the last slide of such a chapter. */
-    cue() {
-      return this.atChapterEnd() ? ui('cue.backToAgenda') : null;
-    },
-    /** Marks the agenda items whose chapter is on screen now (both windows do this themselves). */
-    markVisited(scene) {
-      stage.querySelectorAll('.agenda-item[data-goto="' + CSS.escape(scene.dataset.name) + '"]').forEach(item => item.classList.add('is-visited'));
-    },
-  };
-
-  /* ---- Morph: parts of the old and the new slide that belong together glide from their old place to their new one ----
-     Pairs (pairMorphItems, section 8): the same data-morph name always; with the Morph transition (data-transition="morph", or picked
-     by the deck) also the same picture, the same text, the same heading level or role. The pairs are found from the markup, the old
-     places measured once (offsetLeft/offsetTop: the layout without the slide's own animations, the same in every window and size);
-     each pair glides (transform only, FLIP) while the two slides cross-fade, and the old part glides along as it fades. */
-  const slideMorph = {
-    durationMs: 700,
-    /** What an automatic morph may pair: named parts, pictures, headings and lines of text. */
-    PARTS: '[data-morph], img[data-asset], h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, .eyebrow',
-    /** The parts of a slide that may glide, and what pairMorphItems compares for each (auto: also pictures, texts and roles). */
-    itemsOf(scene, auto, live) {
-      const elements = [], items = [];
-      for (const element of scene.querySelectorAll(auto ? this.PARTS : '[data-morph]')) {
-        if (elements.length >= 80) break;
-        if (element.closest('.speaker-notes, [data-fx-runtime], [hidden], svg, .scene-opening') || (auto && !element.hasAttribute('data-morph') && element.closest('[class*="fx-"]'))) continue;   // (an effect moves its own parts)
-        if (live && element.closest('[data-reveal-step]:not(.is-revealed)')) continue;   // (the old slide: only what is on show)
-        const text = auto && element.tagName !== 'IMG' ? element.textContent.replace(/\s+/g, ' ').trim() : '';
-        const tag = element.tagName.toLowerCase();
-        items.push({
-          name: element.getAttribute('data-morph') || '',
-          asset: auto ? element.getAttribute('data-asset') || '' : '',
-          text: text.length > 1 && text.length <= 200 ? text : '',
-          role: !auto ? '' : /^h[1-6]$/.test(tag) ? tag : element.classList.contains('eyebrow') ? 'eyebrow' : '',
-          within: elements.reduce((list, other, index) => (other.contains(element) ? list.concat(index) : list), []),
-        });
-        elements.push(element);
-      }
-      return { elements, items };
-    },
-    /** The pairs of the slide we leave and the one that comes (no layout read). auto: pictures, texts and roles too. */
-    plan(fromScene, toScene, auto) {
-      if (!fromScene || !toScene || fromScene === toScene || motion.reduced) return null;
-      const from = this.itemsOf(fromScene, auto, true), to = this.itemsOf(toScene, auto, false);
-      return { from: from.elements, to: to.elements, pairs: pairMorphItems(from.items, to.items) };
-    },
-    /** Where the old part of every pair that will glide is, in stage pixels (named pairs always, the others only with the Morph transition). */
-    capture(plan, morphing) {
-      if (!plan) return [];
-      return plan.pairs.filter(([, , rule]) => rule === 'name' || morphing)
-        .map(([i, j]) => ({ source: plan.from[i], target: plan.to[j], box: stageBoxOf(plan.from[i]) }))
-        .filter(pair => pair.box.width && pair.box.height);
-    },
-    /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along.
-        `on`: the stage that holds both slides (the editor's transition preview has its own). */
-    play(scene, places, on = stage) {
-      scene.querySelectorAll('.is-morphed').forEach(element => element.classList.remove('is-morphed'));   // from an earlier visit
-      if (!places || !places.length) return;
-      // (a target inside a part still waiting for its entrance, or a click item not shown yet: no glide into nothing)
-      const pairs = places.filter(({ target }) => target.isConnected && !target.parentElement.closest('.reveal:not(.is-morphed)') && !target.closest('[data-reveal-step]:not(.is-revealed)'));
-      if (!pairs.length) return;
-      const boxes = pairs.map(({ target }) => stageBoxOf(target));   // (all reads first, then the writes)
-      on.classList.add('is-morphing');
-      const easing = 'cubic-bezier(.45,0,.2,1)';
-      pairs.forEach(({ source, target, box: from }, index) => {
-        const to = boxes[index];
-        if (!to.width || !to.height) return;
-        source.classList.add('is-morph-source');
-        target.classList.add('is-morph-target');
-        let scaleX = from.width / to.width, scaleY = from.height / to.height;
-        // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed
-        if (Math.abs(scaleX - scaleY) > .25) scaleX = scaleY;
-        const dx = from.left - to.left, dy = from.top - to.top;
-        const animation = target.animate([
-          { transformOrigin: '0 0', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scaleX + ',' + scaleY + ')' },
-          { transformOrigin: '0 0', transform: 'none' },
-        ], { duration: this.durationMs, easing });
-        source.animate([   // the old part goes the same way while its slide fades: one part seems to move
-          { transformOrigin: '0 0', transform: 'none' },
-          { transformOrigin: '0 0', transform: 'translate(' + (-dx) + 'px,' + (-dy) + 'px) scale(' + (1 / scaleX) + ',' + (1 / scaleY) + ')' },
-        ], { duration: this.durationMs, easing, fill: 'forwards' }).finished.then(animationDone => animationDone.cancel(), () => {});
-        target.classList.add('is-morphed');   // stays until the next visit: its own entrance animation never plays afterwards
-        runSafely('count-up', () => animateCountUps(target, true));   // its numbers glide as they were: their end, not counted again
-        const done = () => {
-          target.classList.remove('is-morph-target');
-          source.classList.remove('is-morph-source');
-          if (!on.querySelector('.is-morph-target')) on.classList.remove('is-morphing');
-        };
-        animation.onfinish = done;
-        animation.oncancel = done;
-      });
-    },
-  };
-
-  /** The box of an element in stage pixels, from the layout (not the animations). */
-  function stageBoxOf(element) {
-    let left = 0, top = 0, current = element;
-    while (current && current !== stage) {
-      left += current.offsetLeft;
-      top += current.offsetTop;
-      current = current.offsetParent;
-    }
-    return { left, top, width: element.offsetWidth, height: element.offsetHeight };
-  }
 
