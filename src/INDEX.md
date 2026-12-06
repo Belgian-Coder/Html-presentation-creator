@@ -44,12 +44,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/slides-design-pass.css, 70 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 156 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/review-narrated.css, 142 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
-- css/presenter.css [presenter], 252 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
+- css/presenter.css [presenter], 251 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-phone-qa.css [presenter], 114 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
-- css/presenter-2.css [presenter], 341 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
+- css/presenter-2.css [presenter], 352 lines: Section 9: presenter view, second half: cue sheet, hold screen, extra windows, teleprompter, speakers, production cues. Whole file is PRESENTER-ONLY (the START mark is in presenter.css, the END mark at the end of this file)
 - css/hid-devices.css [presenter], 23 lines: Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID) and the laser dot of a Spotlight. Whole file is PRESENTER-ONLY
 - css/reading.css, 107 lines: Reading view and audience notebook styles
-- css/settings.css, 164 lines: Sections 9b-10: still copies, settings panel, clicker
+- css/settings.css, 165 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 149 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
@@ -78,9 +78,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/starters.html [editor], 1104 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
-- markup/settings.html [mixed], 262 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
+- markup/settings.html [mixed], 269 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5096 lines, 306 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 5113 lines, 307 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/ui-texts-lang.html, 2754 lines, 173 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -134,29 +134,30 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-talk-routes.js, 225 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 161 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 146 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
-- js/10-presenter-bridges.js, 53 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
+- js/10-presenter-bridges.js, 55 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 459 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
-- js/10b-presenter-view-2.js [presenter], 341 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
-- js/10b-presenter-more.js [presenter], 355 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
+- js/10b-presenter-view-2.js [presenter], 318 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
+- js/10b-presenter-more.js [presenter], 356 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/11-presenter-drawers.js [presenter], 151 lines: Section 11: the four drawers of the presenter view
 - js/11b-private-preview.js [presenter], 315 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 530 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
 - js/12b-hold-log.js [presenter], 244 lines: Section 12b: hold screen and event log
-- js/12c-extra-windows.js [presenter], 432 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
+- js/12c-extra-windows.js [presenter], 427 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 387 lines: Section 12c: confidence monitor and teleprompter windows
-- js/12c-operator-desk.js [presenter], 328 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
-- js/12c-screens.js [presenter], 371 lines: Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers
-- js/12c-broadcast-overlay.js [presenter], 228 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
+- js/12c-operator-desk.js [presenter], 320 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
+- js/12c-screens.js [presenter], 373 lines: Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers
+- js/12c-broadcast-overlay.js [presenter], 227 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
 - js/12d-phone-remote-codec.js, 162 lines: Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked
 - js/12d-phone-remote.js, 358 lines: Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel)
 - js/12d-phone-remote-pad.js, 253 lines: Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init
 - js/12e-stream-deck.js [presenter], 367 lines: Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices)
 - js/12e-spotlight.js [presenter], 335 lines: Section 12e: the Logitech Spotlight and Spotlight 2 over WebHID (HID++ 2.0): messages, feature discovery, gestures, motion, the laser dot (devicePointer) and timed vibrations (spotlightRemote)
+- js/12e-connect-hub.js [presenter], 91 lines: Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step
 - js/12e-hid-devices.js [presenter], 291 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Devices, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
 - js/13-themes.js, 351 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 200 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 197 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
-- js/13-settings-panel.js, 465 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
+- js/13-settings-panel.js, 466 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel)
 - js/13-projector-check.js, 200 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 88 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
 - js/14-texts.js, 502 lines: Section 14: the Texts drawer, change wording without touching the HTML
@@ -238,12 +239,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20b-editor-motion.js [editor], 585 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, timeline
 - js/20b-motion-path.js [editor], 437 lines: Section 20b: editorMotion methods for Record, the easing window, motion path
 - js/20b-motion-path-2.js [editor], 353 lines: Section 20b: editorMotion methods for drawing a path and morph pairing, second half of 20b-motion-path
-- js/20c-editor-commands.js [editor], 285 lines: Section 20c: COMMANDS table, MENUS, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
+- js/20c-editor-commands.js [editor], 287 lines: Section 20c: COMMANDS table, MENUS, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
 - js/20c-editor-commands-2.js [editor], 319 lines: Section 20c: COMMAND_ICONS, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
 - js/20c-commands-menus.js [editor], 585 lines: Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 311 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
 - js/20c-commands-bar.js [editor], 321 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
-- js/20c-commands-ai.js [editor], 25 lines: Section 20c: the on-device AI commands: Edit › On-device AI in the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
+- js/20c-commands-ai.js [editor], 29 lines: Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
 - js/20d-editor-timeline.js [editor], 437 lines: Section 20d: editorTimeline, the animation panel along the bottom. (first half; the rest is in 20d-editor-timeline-2)
 - js/20d-editor-timeline-2.js [editor], 497 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
 - js/20e-editor-code.js [editor], 434 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)

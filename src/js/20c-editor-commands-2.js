@@ -5,7 +5,7 @@
   const COMMAND_ICONS = {
     'share-export': 'send', save: 'save', 'save-as': 'download', new: 'plus', versions: 'history', 'review-copy': 'users', 'export-clean': 'send', 'export-no-presenter': 'package', 'export-slides-only': 'slide', 'show-pack': 'package', 'narrated-copy': 'mic', 'save-one-language': 'globe',
     'export-pdf': 'printer', 'print-handout': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'export-video': 'video', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
-    settings: 'settings', 'tech-check': 'check', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
+    settings: 'settings', 'tech-check': 'check', connect: 'panel', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
     undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
     find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',
     'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond',
@@ -21,14 +21,14 @@
   };
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
-    'menu.subCopy': 'copy', 'menu.subPrint': 'printer', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
+    'menu.subCopy': 'copy', 'menu.subExport': 'download', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
     'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subReusable': 'package',
     'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
   };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
-    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], help: ['info', 'menu.help'],
+    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], ai: ['star', 'menu.ai'], help: ['info', 'menu.help'],
     go: ['chevron', 'cmd.groupGo'], find: ['search', 'editor.find'], settings: ['settings', 'cmd.groupSettings'],
   };
   /** How well `query` fits a command (0: not at all). `name` counts most, `extra` (everyday words, a setting's place) less. The tiers, best first:

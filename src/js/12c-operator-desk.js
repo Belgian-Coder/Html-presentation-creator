@@ -156,14 +156,6 @@
       const label = light.querySelector('span');
       if (label.textContent !== text) label.textContent = text;
     },
-    /** The mark on the More item while an operator window is open. */
-    renderRow() {
-      const panel = presenter.panel;
-      const button = panel && panel.querySelector('.presenter-operator');
-      if (!button) return;
-      const open = extraWindows.of('operator').length > 0;
-      if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
-    },
     /** More › Operator window…: opens it, or brings the open one forward. */
 
     /* ---- The operator window (view 'operator') ---- */

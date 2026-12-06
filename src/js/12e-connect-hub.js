@@ -55,7 +55,7 @@
           '<p class="second-note" data-ui="connect.note"></p>' +
           this.groups().map(([heading, items]) => '<section class="connect-group"><h3 data-ui="' + heading + '"></h3><ul class="second-open-list">' + items.map(row).join('') + '</ul></section>').join('') +
           '<section class="connect-group connect-mic"><h3 data-ui="mic.label"></h3></section>' +
-          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b data-ui="tech.heading"></b><small data-ui="tech.tooltip"></small></span>' +
+          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b data-ui="tech.button"></b><small data-ui="tech.tooltip"></small></span>' +
             '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
         '</div>';
       element.querySelector('.connect-mic').appendChild(microphone.picker(false));   // the choice, its level meter and its test (16-microphone)

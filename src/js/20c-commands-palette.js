@@ -27,7 +27,7 @@
     },
     /** What the selection allows: why a command cannot run now, or '' when it can. */
     /** True for a command this copy cannot do at all: no menu row, no entry in "find an action" (the cue sheet needs the presenter view). */
-    isLeftOut(id) { return (id === 'print-cues' && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do: round 60A)
+    isLeftOut(id) { return ((id === 'print-cues' || id === 'connect') && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do: round 60A)
     blockedReason(needs) {
       const element = editorCanvas.selected;
       if (!needs) return '';

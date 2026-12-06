@@ -1,18 +1,22 @@
-//@ Section 20c: the on-device AI commands: Edit › On-device AI in the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS.
+//@ Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS.
 //@ uses: COMMANDS, MENUS, MENU_OF, COMMAND_WORDS, COMMAND_ICONS, SUBMENU_ICONS, aiWriting, onDeviceAI, aiAssistant (from 20c-editor-commands, 20c-editor-commands-2, 17-editor-ai-writing, 17-editor-ai, 17-editor-ai-assistant)
 //@ where: editor-only
   /* ---- On-device AI in the menus and in Find an action (round 60A) ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in Edit › On-device AI. */
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API):
+     the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
     const tool = aiWriting.TOOLS[id];
     COMMANDS.push([id, tool.label, '', () => aiWriting.start(id), { text: 'text', image: 'image' }[tool.needs]]);
   });
   COMMANDS.push(['ai-assistant', 'ai.cmdAssistant', '', () => aiAssistant.open()], ['ai-status', 'ai.cmdStatus', '', () => onDeviceAI.openStatus()]);
-  MENUS.find(menu => menu[0] === 'edit')[2].push(['menu.subAI', AI_COMMAND_IDS.slice(0, -1).concat(['ai-notes', 'ai-translate', '-', 'ai-status'])]);   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
-  AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = 'edit'; COMMAND_ICONS[id] = 'star'; });
-  SUBMENU_ICONS['menu.subAI'] = 'star';
+  const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
+    { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
+    { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status']];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
+  const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
+  if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
+  AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
   Object.assign(COMMAND_WORDS, {
     'ai-shorter': 'ai artificial intelligence rewrite shorten shorter fewer words concise trim', 'ai-clearer': 'ai rewrite clearer simpler plain language easier readable',
     'ai-formal': 'ai rewrite formal professional tone polite business', 'ai-energetic': 'ai rewrite energetic engaging lively punchy exciting tone',

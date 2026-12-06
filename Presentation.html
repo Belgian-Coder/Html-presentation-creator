@@ -3880,7 +3880,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); box-shadow: 0 0 0 2px var(--color-presenter-background); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
-.deck.is-presenter .presenter-more-panel.is-solo :is(.presenter-second, .presenter-confidence, .presenter-prompter, .presenter-reading, .presenter-operator, .presenter-overlay) { display: none; }   /* (on its own screen there is no second window to send them to) */
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .presenter-tools button:hover { border-color: var(--color-accent); }
 .presenter-tools button:active { scale: .96; }
@@ -4339,6 +4338,17 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 :is(.second-window, .tech-check) :is(.second-open, .tech-check-start) { border-color: var(--color-accent); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 700; }
 :is(.second-window, .tech-check) :is(.second-open, .tech-check-start):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); border-color: var(--color-accent); }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
+/* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
+.connect-hub .second-card { --card-width: 640px; }
+.connect-group { display: grid; gap: 6px; }
+.connect-group h3 { margin: 0; font-size: 1rem; }
+.connect-hub li[hidden] { display: none; }
+.connect-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.connect-text small { font-size: .82rem; color: var(--color-text-muted); }
+.connect-on { flex: none; font-size: .8rem; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); }
+.connect-on[hidden] { display: none; }
+.connect-hub li.is-on { border-color: var(--color-accent); }
+.connect-mic .mic-picker { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
 /* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
 .presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
@@ -4702,7 +4712,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .settings-actions > button[hidden] { display: none; }
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
-.speech-row .settings-note { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
+.speech-row .settings-note, .speech-row h4 { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
+.speech-row h4 { margin-top: 10px; }   /* (Read aloud and voice, in the Speech card) */
 .settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
@@ -11380,7 +11391,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="narrated.note"></p>
         <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
       </section>
-      <section data-group="present">
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="devices">
+        <h3 data-ui="connect.title"></h3>
+        <p class="settings-note" data-ui="connect.settingsNote"></p>
+        <div class="settings-actions"><button id="btnConnect" data-ui="connect.button"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <section data-group="devices">
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
         <div class="clicker-keys" id="clickerKeys"></div>
@@ -11395,13 +11413,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
-      <section data-group="present">
+      <section data-group="devices">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
         <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section id="devicesSection" data-group="present">
+      <section id="devicesSection" data-group="devices">
         <h3 data-ui="devices.heading"></h3>
         <p class="settings-note" data-ui="devices.note"></p>
         <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
@@ -11415,6 +11433,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <pre class="device-log" id="deviceLogText" tabindex="0"></pre>
           <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
         </div>
+      </section>
+      <section data-group="devices">
+        <h3 data-ui="tech.heading"></h3>
+        <p class="settings-note" data-ui="tech.settingsNote"></p>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
       <section data-group="files">
@@ -11476,13 +11499,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
-        <div class="settings-actions speech-row" id="speechRow" hidden>
-          <button id="btnReadAloud" data-ui="speech.readSlide"></button>
-          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
-          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
-          <button id="btnSpeechTest" data-ui="speech.test"></button>
-          <p class="settings-note" id="speechVoicesNote"></p>
-        </div>
       </section>
       <section id="languageSection" data-group="access" hidden>
         <h3 data-ui="lang.heading"></h3>
@@ -11498,7 +11514,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       <section data-group="access">
-        <h3 data-ui="settings.captionsHeading"></h3>
+        <h3 data-ui="settings.speechHeading"></h3>
+        <h4 data-ui="settings.captionsHeading"></h4>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <div class="settings-actions">
           <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
@@ -11512,19 +11529,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
+        <div class="settings-actions speech-row" id="speechRow" hidden>
+          <h4 data-ui="settings.readAloudHeading"></h4>
+          <button id="btnReadAloud" data-ui="speech.readSlide"></button>
+          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
+          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
+          <button id="btnSpeechTest" data-ui="speech.test"></button>
+          <p class="settings-note" id="speechVoicesNote"></p>
+        </div>
       </section>
       <section data-group="checks">
         <h3 data-ui="settings.projectorHeading"></h3>
         <p class="settings-note" data-ui="settings.projectorNote"></p>
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="checks">
-        <h3 data-ui="tech.heading"></h3>
-        <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
         </div>
       </div>
       <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">
@@ -12024,6 +12042,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.navPresent": "Presenting",
   "settings.navAccess": "Reading and access",
   "settings.navChecks": "Checks",
+  "settings.navDevices": "Devices and screens",
+  "settings.speechHeading": "Speech",
+  "settings.readAloudHeading": "Read aloud and voice",
   "settings.navFiles": "Files and print",
   "settings.colSlide": "Slide",
   "settings.colPlan": "Planned",
@@ -12546,7 +12567,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "remote.ownCode": "That is the laptop's own code: the phone must read it.",
   "remote.otherCode": "That code belongs to another pairing. Press New code on the laptop and start again.",
   "remote.phoneTitle": "Phone remote",
-  "remote.phoneHow": "On the laptop, open Settings › Phone as remote › Pair a phone (or More › Phone as remote in the presenter view). Then scan its code here.",
+  "remote.phoneHow": "On the laptop, open Settings › Devices and screens › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view). Then scan its code here.",
   "remote.scanLaptop": "Scan the laptop's code",
   "remote.phoneNoScanner": "This browser cannot read QR codes in the page. Scan the code with the camera app, copy its text and paste it below.",
   "remote.pasteLabel": "Or paste the laptop's code",
@@ -12699,7 +12720,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.pickHint": "Tab or the arrow keys move between the parts of the slide. Enter pins the comment to the one in focus. Esc stops.",
   "review.pickEmpty": "This slide has no part to pin to. The comment is for the whole slide.",
   "presenter.moreButton": "More",
-  "presenter.moreTooltip": "Setup and checks: Reset, Rehearse, Log, Chapters, Projector, Settings, Exit",
+  "presenter.moreTooltip": "Reset, Rehearse, Chapters, Log, Connect, Settings",
+  "connect.button": "Connect…",
+  "connect.tooltip": "Screens, screen sharing, audience and extra windows, phone as remote, devices, microphone and the Tech check",
+  "connect.title": "Connect",
+  "connect.note": "Everything that links your talk to the room, in one place. Finish with the Tech check.",
+  "connect.settingsNote": "Screens, the window for screen sharing, the audience and extra windows, phone as remote, devices and the microphone in one window, with the Tech check as the last step.",
+  "connect.screensHeading": "Screens",
+  "connect.windowsHeading": "Audience and extra windows",
+  "connect.devicesHeading": "Remote and devices",
+  "connect.checkHeading": "Last step: test it all",
+  "connect.go": "Open",
+  "connect.isOn": "On",
   "settings.calmHeading": "Calm motion",
   "settings.calmNote": "Stops the decorative movement that never ends (floating, drifting, glowing, flowing colours). Things still appear one after the other.",
   "settings.calmOn": "Calm motion",
@@ -12777,7 +12809,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "narrated.none": "No slide has a narration.",
   "media.shrink": "Make smaller… ({count})",
   "media.shrinkTooltip": "Save large PNG, JPEG and WebP pictures at a smaller size",
-  "menu.subAI": "On-device AI",
+  "menu.ai": "AI",
+  "menu.secRewrite": "Rewrite",
+  "menu.secWrite": "Write",
+  "menu.secDeckAI": "Deck",
   "ai.cmdStatus": "On-device AI…",
   "ai.toolShorter": "Make shorter",
   "ai.toolClearer": "Make clearer",
@@ -12791,7 +12826,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "ai.toolNotes": "Draft speaker notes",
   "ai.toolSummarySlide": "Summary slide of the deck",
   "ai.toolHandout": "Handout summary…",
-  "ai.toolMissing": "This browser's on-device AI cannot do this (see Edit › On-device AI › On-device AI…).",
+  "ai.toolMissing": "This browser's on-device AI cannot do this (see AI › On-device AI…).",
   "ai.needText": "Select a text, or the words in it, first.",
   "ai.needImage": "Select a picture first.",
   "ai.needInstruction": "Type what it should write first.",
@@ -13787,7 +13822,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.colleague.text": "A copy that opens in the editor, so they can keep working on it.",
   "share.colleague.full": "Full copy",
   "share.colleague.noPresenter": "Without presenter view",
-  "menu.subPrint": "Print and export",
+  "menu.subExport": "Export",
   "menu.subImport": "Import",
   "menu.subWindows": "Windows",
   "menu.secText": "Text",
@@ -35000,6 +35035,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }
   /** Settings › Screens and screen sharing (the presenter view's Screens dialog). */
   function openScreens() { if (hasPresenterView()) presenterView.openScreens(); }
+  /** Settings and the editor: the Connect window (screens, windows, phone, devices, microphone, Tech check; section 12e). */
+  function openConnect() { if (hasPresenterView()) presenterView.openConnect(); }
   function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }
   /** While the Tech check is open it takes the keys: true when the key was handled. */
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
@@ -35482,7 +35519,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const panel = presenter.panel = document.createElement('div');
     panel.className = 'presenter-view';
     panel.innerHTML = presenterPanelHtml();
-    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
     deck.insertBefore(panel, deck.querySelector('.controls'));
     panel.querySelector('.presenter-main').appendChild(stage);
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
@@ -35539,23 +35575,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
             '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal (round 33B)
             (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
-            '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
-            '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
-            '<button class="presenter-phone-remote" data-ui="remote.button" data-ui-title="remote.tooltip"></button>' +   // Phone as remote (round 39, js 12d)
-            '<button class="presenter-devices" data-ui="devices.button" data-ui-title="devices.tooltip"></button>' +   // Stream Deck and Spotlight (section 12e)
-            '<button class="presenter-open-audience" data-ui="presenter.openAudienceButton" data-ui-title="presenter.openAudienceTooltip"></button>' +   // opens the audience window even where the view is solo
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
-            '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
-            '<button class="presenter-confidence" data-ui="conf.button" data-ui-title="conf.tooltip"></button>' +   // the confidence monitor for the stage (round 28A)
-            '<button class="presenter-prompter" data-ui="prompter.button" data-ui-title="prompter.tooltip"></button>' +   // the teleprompter (round 32B)
-            '<button class="presenter-reading" data-ui="readview.button" data-ui-title="readview.tooltip"></button>' +   // the reading view: the slide as large text (round 34A)
-            '<button class="presenter-operator" data-ui="operator.button" data-ui-title="operator.tooltip"></button>' +   // the operator window for the production cues (round 34B)
-            '<button class="presenter-overlay" data-ui="overlay.button" data-ui-title="overlay.tooltip"></button>' +   // the broadcast overlay (round 34B)
-            '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' +   // the Screens dialog (section 12c)
-            '<button class="presenter-share" data-ui="share.button" data-ui-title="share.tooltip"></button>' +   // the window for screen sharing (Teams, Zoom)
+            '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
+            '<button class="presenter-connect" data-ui="connect.button" data-ui-title="connect.tooltip"></button>' +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
-            '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
           '</div>' +
+          '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +   // (its own button: leaving is never hidden in a list)
         '</div>' +
         '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" hidden data-ui="hold.note"></span></div>' +   // (round 23A)
@@ -35681,23 +35706,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());   // (round 32A)
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
-    onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
-    onToolClick('.presenter-phone-remote', () => phoneRemoteHost.open());   // Phone as remote (round 39)
-    onToolClick('.presenter-devices', () => hidDevices.openPanel());   // Settings › Devices (section 12e)
-    onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
+    onToolClick('.presenter-connect', () => connectHub.open());   // the Connect window (section 12e)
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
     audienceHold.setUp(panel);
     extraWindows.setUpPanel(panel);   // the message to the speaker (round 28A)
-    onToolClick('.presenter-second', () => extraWindows.openDialog());   // the second audience window (round 28A)
-    onToolClick('.presenter-confidence', () => extraWindows.openSingle('confidence'));   // the confidence monitor (round 28A)
-    onToolClick('.presenter-prompter', () => extraWindows.openSingle('prompter'));   // the teleprompter (round 32B)
-    onToolClick('.presenter-reading', () => extraWindows.openSingle('reading'));   // the reading view (round 34A)
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
     captionControls.setUpPanel(panel);   // the live captions' row (round 39)
-    onToolClick('.presenter-operator', () => extraWindows.openSingle('operator'));   // the operator window (round 34B)
-    onToolClick('.presenter-overlay', () => broadcastOverlay.open());   // the broadcast overlay (round 34B)
     presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
@@ -35715,8 +35731,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (close) close.closest('.presenter-drawer').classList.remove('is-open');
     });
     presenterMore.setUp(panel);
-    onToolClick('.presenter-move', () => screenPlacement.openDialog(false));
-    onToolClick('.presenter-share', () => screenPlacement.openDialog(true));
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
   }
 
@@ -36160,6 +36174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     saveCueOptions: options => cueSheet.save(options),
     openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
     openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
+    openConnect: () => connectHub.open(),   // Settings and the editor: the Connect window (section 12e)
     techCheckIsOpen: () => techCheck.isOpen(),
     techCheckKey: event => techCheck.onKey(event),
     techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue
@@ -37590,15 +37605,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!item) return;
       postToWindow(item.win, 'prompter', { command: 'toggle' });   // (the window answers with its real state, 'prompter-ack'; the label changes then)
     },
-    /** Presenter window: the teleprompter row (its pause button) and the mark on the More item. */
+    /** Presenter window: the teleprompter row (its pause button). */
     renderPrompterRow() {
       const panel = presenter.panel;
       if (!panel) return;
       const item = this.of('prompter')[0];
-      const row = panel.querySelector('.presenter-prompter-row'), button = panel.querySelector('.presenter-prompter');
-      if (!row || !button) return;
+      const row = panel.querySelector('.presenter-prompter-row');
+      if (!row) return;
       row.hidden = !item;
-      if (button.classList.contains('is-on') !== !!item) { button.classList.toggle('is-on', !!item); presenterMore.markBusy(); }
       if (!item) return;
       const label = ui(item.prompterPaused ? 'prompter.resumeButton' : 'prompter.pauseButton');
       const pause = panel.querySelector('.presenter-prompter-pause');
@@ -37636,19 +37650,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderRow() {
       const panel = presenter.panel;
       if (!panel) return;
+      connectHub.render();   // (the open marks of the Connect window, section 12e)
       this.renderPrompterRow();
       broadcastOverlay.renderRow();   // (round 34B)
-      operatorDesk.renderRow();
       const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
       const reading = this.of('reading').length > 0;
       const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');
       if (key === this.rowKey) return;
       this.rowKey = key;
       panel.querySelector('.presenter-stage-row').hidden = !confidence;
-      panel.querySelector('.presenter-confidence').classList.toggle('is-on', confidence);
-      panel.querySelector('.presenter-second').classList.toggle('is-on', second);
-      panel.querySelector('.presenter-reading').classList.toggle('is-on', reading);
-      presenterMore.markBusy();
       if (this.dialog && !this.dialog.hidden) this.renderDialog();
     },
 
@@ -38361,14 +38371,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const label = light.querySelector('span');
       if (label.textContent !== text) label.textContent = text;
     },
-    /** The mark on the More item while an operator window is open. */
-    renderRow() {
-      const panel = presenter.panel;
-      const button = panel && panel.querySelector('.presenter-operator');
-      if (!button) return;
-      const open = extraWindows.of('operator').length > 0;
-      if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
-    },
     /** More › Operator window…: opens it, or brings the open one forward. */
 
     /* ---- The operator window (view 'operator') ---- */
@@ -38875,7 +38877,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ready = !!this.details;
       const state = !this.supported() ? 'screens.unsupported' : this.status === 'denied' ? 'screens.denied' : ready ? 'screens.note' : 'screens.askNote';
       element.querySelector('.screen-state').textContent = ui(state);
-      element.querySelector('.screen-ask').hidden = ready || !this.supported() || this.status === 'denied';
+      const asking = !ready && this.supported() && this.status !== 'denied';
+      element.querySelector('.screen-ask').hidden = !asking;
+      element.querySelector('.screen-share-open').classList.toggle('second-open', !asking);   // (one primary button: Allow while it is asked, else Open the window for sharing)
       element.querySelector('.screen-identify-row').hidden = !ready;
       const current = this.currentIndex();
       const screens = ready ? this.details.screens : [];
@@ -38984,10 +38988,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const panel = presenter.panel;
       if (!panel) return;
       const open = this.windows().length > 0;
-      const row = panel.querySelector('.presenter-overlay-row'), button = panel.querySelector('.presenter-overlay');
-      if (!row || !button) return;
+      const row = panel.querySelector('.presenter-overlay-row');
+      if (!row) return;
       row.hidden = !open;
-      if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
       if (!open) { this.shown = false; return; }
       const label = ui(this.shown ? 'overlay.hide' : 'overlay.show'), show = panel.querySelector('.presenter-overlay-show');
       if (show.textContent !== label) show.textContent = label;
@@ -40585,6 +40588,94 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
   };
+  /* ---- Connect (presenter More › Connect…, Settings › Devices and screens, the editor's File › Windows › Connect…) ----
+     One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Second
+     audience window, Phone as remote, Devices, Tech check) or opens the window itself; the microphone choice sits in the window. The
+     rows of extra windows are left out on a phone or small tablet (soloScreen: no second screen to send them to). */
+  const connectHub = {
+    dialog: null,
+    lastKey: '',
+    /** The groups of rows: [heading key, rows]; a row is { id, label, note, run, on (open or connected now), extra (left out when solo) }. */
+    groups() {
+      const extra = view => extraWindows.of(view).length > 0;
+      return [
+        ['connect.screensHeading', [
+          { id: 'screens', label: 'presenter.projectorButton', note: 'presenter.projectorTooltip', run: () => screenPlacement.openDialog(false) },
+          { id: 'share', label: 'share.button', note: 'share.tooltip', run: () => screenPlacement.openDialog(true) },
+        ]],
+        ['connect.windowsHeading', [
+          { id: 'audience', label: 'presenter.openAudienceButton', note: 'presenter.openAudienceTooltip', run: () => showPresenterView(true), on: () => audienceConnection.status() === 'connected' },
+          { id: 'second', label: 'second.button', note: 'second.tooltip', run: () => extraWindows.openDialog(), on: () => extraWindows.alive().some(item => item.view === 'second' || item.view === 'split'), extra: true },
+          { id: 'confidence', label: 'conf.button', note: 'conf.tooltip', run: () => extraWindows.openSingle('confidence'), on: () => extra('confidence'), extra: true },
+          { id: 'prompter', label: 'prompter.button', note: 'prompter.tooltip', run: () => extraWindows.openSingle('prompter'), on: () => extra('prompter'), extra: true },
+          { id: 'reading', label: 'readview.button', note: 'readview.tooltip', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
+          { id: 'operator', label: 'operator.button', note: 'operator.tooltip', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
+          { id: 'overlay', label: 'overlay.button', note: 'overlay.tooltip', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
+        ]],
+        ['connect.devicesHeading', [
+          { id: 'phone', label: 'remote.button', note: 'remote.tooltip', run: () => phoneRemoteHost.open(), on: () => phoneRemoteHost.isConnected() },
+          { id: 'devices', label: 'devices.button', note: 'devices.tooltip', run: () => hidDevices.openPanel() },
+        ]],
+      ];
+    },
+    isOpen() { return !!this.dialog && !this.dialog.hidden; },
+    /** Opens the window (the keyboard goes to its first row). */
+    open() {
+      if (!this.dialog) this.build();
+      this.lastKey = '';
+      this.render();
+      modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
+    },
+    close() { if (this.isOpen()) modalWindow.hide(this.dialog); },
+    /** Builds the window: a group per heading, the microphone, the Tech check last. */
+    build() {
+      const element = this.dialog = document.createElement('div');
+      element.className = 'second-window connect-hub';
+      element.hidden = true;
+      element.setAttribute('aria-labelledby', 'connectHubTitle');
+      modalWindow.wire(element, () => this.close());
+      const row = item => '<li data-connect="' + item.id + '"><span class="connect-text"><b data-ui="' + item.label + '"></b><small data-ui="' + item.note + '"></small></span>' +
+        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" data-connect-run="' + item.id + '" data-ui="connect.go"></button></li>';
+      element.innerHTML =
+        '<div class="second-card" tabindex="-1">' +
+          '<div class="second-bar"><h2 id="connectHubTitle" data-ui="connect.title"></h2><button type="button" class="second-close" data-ui="dialog.close"></button></div>' +
+          '<p class="second-note" data-ui="connect.note"></p>' +
+          this.groups().map(([heading, items]) => '<section class="connect-group"><h3 data-ui="' + heading + '"></h3><ul class="second-open-list">' + items.map(row).join('') + '</ul></section>').join('') +
+          '<section class="connect-group connect-mic"><h3 data-ui="mic.label"></h3></section>' +
+          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b data-ui="tech.button"></b><small data-ui="tech.tooltip"></small></span>' +
+            '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
+        '</div>';
+      element.querySelector('.connect-mic').appendChild(microphone.picker(false));   // the choice, its level meter and its test (16-microphone)
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      element.querySelector('.second-close').addEventListener('click', () => this.close());
+      element.addEventListener('click', event => {
+        if (event.target === element) { this.close(); return; }
+        const button = event.target.closest('[data-connect-run]');
+        if (!button) return;
+        const id = button.dataset.connectRun;
+        const item = id === 'tech' ? { run: () => techCheck.open() } : this.groups().flatMap(group => group[1]).find(each => each.id === id);
+        this.close();   // (the dialog of the row opens on its own)
+        if (item) item.run();
+        updatePresenterView();
+      });
+    },
+    /** Marks the rows that are open or connected now and hides the extra windows on a phone (only touches the page when something changed). */
+    render() {
+      if (!this.dialog || (!this.isOpen() && this.lastKey)) return;
+      const solo = soloScreen();
+      const states = this.groups().flatMap(group => group[1]).map(item => [item, !!(item.on && item.on()), solo && !!item.extra]);
+      const key = states.map(([item, on, hidden]) => item.id + (on ? '+' : '') + (hidden ? '-' : '')).join(' ');
+      if (key === this.lastKey) return;
+      this.lastKey = key;
+      states.forEach(([item, on, hidden]) => {
+        const li = this.dialog.querySelector('[data-connect="' + item.id + '"]');
+        li.hidden = hidden;
+        li.classList.toggle('is-on', on);
+        li.querySelector('.connect-on').hidden = !on;
+      });
+    },
+  };
   /* ---- Devices: Stream Deck and Logitech Spotlight over WebHID (section 12e) ----
      Only in the presenting window of Chrome or Edge on a computer. Connect asks the browser's permission per device
      (navigator.hid.requestDevice); a device allowed before opens again by itself at start (getDevices) and when it is plugged in.
@@ -41614,12 +41705,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The settings panel ---- */
   /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
-  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'],
+  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'], ['devices', 'panel', 'settings.navDevices'],
     ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks']];   // (Files and print right after presenting: printing and saving a copy are used often)
   /** The picture of each card's heading, by the heading's interface text key. */
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
     'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
-    'settings.captionsHeading': 'text', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file' };
+    'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file' };
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -41674,6 +41765,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
+      if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect(); });   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
@@ -71142,6 +71234,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
+    ['connect', 'connect.button', '', () => openConnect()],   // File › Windows › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
     ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],   // All slides › Translations… (round 25A)
     ['language-add', 'cmd.languageAdd', '', () => editorLanguages.openWindow(true)],   // Add a language… (round 25A)
     ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
@@ -71229,9 +71322,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subPrint', ['export-pdf', 'print-handout', 'print-cues', 'reading-version', 'save-pictures', 'export-video']],
+      ['menu.subExport', ['export-pdf', 'print-handout', 'save-pictures', 'export-video', 'reading-version']], 'print-cues',
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
-      'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
+      'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
     ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
@@ -71279,6 +71372,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /** Everyday words for actions (as SEARCH_WORDS for settings): "new slide" finds Add a slide, "picture" Insert an image. */
   const COMMAND_WORDS = {
+    connect: 'connect screens projector second screen share teams zoom audience window confidence monitor teleprompter reading operator overlay phone remote stream deck spotlight devices clicker microphone mic tech check',
     'share-export': 'share export send copy save print pdf email review feedback images audience colleague present elsewhere',
     // (from a findability test of 25 features: the words a beginner tried that found nothing)
     'insert-break': 'break pause coffee countdown timer clock', 'guide-x': 'guide ruler line alignment helper vertical', 'guide-y': 'guide ruler line alignment helper horizontal',
@@ -71327,7 +71421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const COMMAND_ICONS = {
     'share-export': 'send', save: 'save', 'save-as': 'download', new: 'plus', versions: 'history', 'review-copy': 'users', 'export-clean': 'send', 'export-no-presenter': 'package', 'export-slides-only': 'slide', 'show-pack': 'package', 'narrated-copy': 'mic', 'save-one-language': 'globe',
     'export-pdf': 'printer', 'print-handout': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'export-video': 'video', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
-    settings: 'settings', 'tech-check': 'check', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
+    settings: 'settings', 'tech-check': 'check', connect: 'panel', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
     undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
     find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',
     'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond',
@@ -71343,14 +71437,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
-    'menu.subCopy': 'copy', 'menu.subPrint': 'printer', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
+    'menu.subCopy': 'copy', 'menu.subExport': 'download', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
     'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subReusable': 'package',
     'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
   };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
-    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], help: ['info', 'menu.help'],
+    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], ai: ['star', 'menu.ai'], help: ['info', 'menu.help'],
     go: ['chevron', 'cmd.groupGo'], find: ['search', 'editor.find'], settings: ['settings', 'cmd.groupSettings'],
   };
   /** How well `query` fits a command (0: not at all). `name` counts most, `extra` (everyday words, a setting's place) less. The tiers, best first:
@@ -72246,7 +72340,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** What the selection allows: why a command cannot run now, or '' when it can. */
     /** True for a command this copy cannot do at all: no menu row, no entry in "find an action" (the cue sheet needs the presenter view). */
-    isLeftOut(id) { return (id === 'print-cues' && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do: round 60A)
+    isLeftOut(id) { return ((id === 'print-cues' || id === 'connect') && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do: round 60A)
     blockedReason(needs) {
       const element = editorCanvas.selected;
       if (!needs) return '';
@@ -72847,16 +72941,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /* ---- On-device AI in the menus and in Find an action (round 60A) ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in Edit › On-device AI. */
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API):
+     the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
     const tool = aiWriting.TOOLS[id];
     COMMANDS.push([id, tool.label, '', () => aiWriting.start(id), { text: 'text', image: 'image' }[tool.needs]]);
   });
   COMMANDS.push(['ai-assistant', 'ai.cmdAssistant', '', () => aiAssistant.open()], ['ai-status', 'ai.cmdStatus', '', () => onDeviceAI.openStatus()]);
-  MENUS.find(menu => menu[0] === 'edit')[2].push(['menu.subAI', AI_COMMAND_IDS.slice(0, -1).concat(['ai-notes', 'ai-translate', '-', 'ai-status'])]);   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
-  AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = 'edit'; COMMAND_ICONS[id] = 'star'; });
-  SUBMENU_ICONS['menu.subAI'] = 'star';
+  const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
+    { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
+    { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status']];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
+  const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
+  if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
+  AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
   Object.assign(COMMAND_WORDS, {
     'ai-shorter': 'ai artificial intelligence rewrite shorten shorter fewer words concise trim', 'ai-clearer': 'ai rewrite clearer simpler plain language easier readable',
     'ai-formal': 'ai rewrite formal professional tone polite business', 'ai-energetic': 'ai rewrite energetic engaging lively punchy exciting tone',

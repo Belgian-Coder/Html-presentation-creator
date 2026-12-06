@@ -102,6 +102,7 @@
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
+    ['connect', 'connect.button', '', () => openConnect()],   // File › Windows › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
     ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],   // All slides › Translations… (round 25A)
     ['language-add', 'cmd.languageAdd', '', () => editorLanguages.openWindow(true)],   // Add a language… (round 25A)
     ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
@@ -189,9 +190,9 @@
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subPrint', ['export-pdf', 'print-handout', 'print-cues', 'reading-version', 'save-pictures', 'export-video']],
+      ['menu.subExport', ['export-pdf', 'print-handout', 'save-pictures', 'export-video', 'reading-version']], 'print-cues',
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
-      'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
+      'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
     ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
@@ -239,6 +240,7 @@
   };
   /** Everyday words for actions (as SEARCH_WORDS for settings): "new slide" finds Add a slide, "picture" Insert an image. */
   const COMMAND_WORDS = {
+    connect: 'connect screens projector second screen share teams zoom audience window confidence monitor teleprompter reading operator overlay phone remote stream deck spotlight devices clicker microphone mic tech check',
     'share-export': 'share export send copy save print pdf email review feedback images audience colleague present elsewhere',
     // (from a findability test of 25 features: the words a beginner tried that found nothing)
     'insert-break': 'break pause coffee countdown timer clock', 'guide-x': 'guide ruler line alignment helper vertical', 'guide-y': 'guide ruler line alignment helper horizontal',

@@ -102,7 +102,14 @@
         <p class="settings-note" data-ui="narrated.note"></p>
         <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
       </section>
-      <section data-group="present">
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="devices">
+        <h3 data-ui="connect.title"></h3>
+        <p class="settings-note" data-ui="connect.settingsNote"></p>
+        <div class="settings-actions"><button id="btnConnect" data-ui="connect.button"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <section data-group="devices">
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
         <div class="clicker-keys" id="clickerKeys"></div>
@@ -117,13 +124,13 @@
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
-      <section data-group="present">
+      <section data-group="devices">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
         <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section id="devicesSection" data-group="present">
+      <section id="devicesSection" data-group="devices">
         <h3 data-ui="devices.heading"></h3>
         <p class="settings-note" data-ui="devices.note"></p>
         <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
@@ -137,6 +144,11 @@
           <pre class="device-log" id="deviceLogText" tabindex="0"></pre>
           <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
         </div>
+      </section>
+      <section data-group="devices">
+        <h3 data-ui="tech.heading"></h3>
+        <p class="settings-note" data-ui="tech.settingsNote"></p>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
       <section data-group="files">
@@ -198,13 +210,6 @@
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
-        <div class="settings-actions speech-row" id="speechRow" hidden>
-          <button id="btnReadAloud" data-ui="speech.readSlide"></button>
-          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
-          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
-          <button id="btnSpeechTest" data-ui="speech.test"></button>
-          <p class="settings-note" id="speechVoicesNote"></p>
-        </div>
       </section>
       <section id="languageSection" data-group="access" hidden>
         <h3 data-ui="lang.heading"></h3>
@@ -220,7 +225,8 @@
         </div>
       </section>
       <section data-group="access">
-        <h3 data-ui="settings.captionsHeading"></h3>
+        <h3 data-ui="settings.speechHeading"></h3>
+        <h4 data-ui="settings.captionsHeading"></h4>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <div class="settings-actions">
           <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
@@ -234,19 +240,20 @@
         </div>
         <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
+        <div class="settings-actions speech-row" id="speechRow" hidden>
+          <h4 data-ui="settings.readAloudHeading"></h4>
+          <button id="btnReadAloud" data-ui="speech.readSlide"></button>
+          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
+          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
+          <button id="btnSpeechTest" data-ui="speech.test"></button>
+          <p class="settings-note" id="speechVoicesNote"></p>
+        </div>
       </section>
       <section data-group="checks">
         <h3 data-ui="settings.projectorHeading"></h3>
         <p class="settings-note" data-ui="settings.projectorNote"></p>
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="checks">
-        <h3 data-ui="tech.heading"></h3>
-        <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
         </div>
       </div>
       <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">

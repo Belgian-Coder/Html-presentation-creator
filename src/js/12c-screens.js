@@ -345,7 +345,9 @@
       const ready = !!this.details;
       const state = !this.supported() ? 'screens.unsupported' : this.status === 'denied' ? 'screens.denied' : ready ? 'screens.note' : 'screens.askNote';
       element.querySelector('.screen-state').textContent = ui(state);
-      element.querySelector('.screen-ask').hidden = ready || !this.supported() || this.status === 'denied';
+      const asking = !ready && this.supported() && this.status !== 'denied';
+      element.querySelector('.screen-ask').hidden = !asking;
+      element.querySelector('.screen-share-open').classList.toggle('second-open', !asking);   // (one primary button: Allow while it is asked, else Open the window for sharing)
       element.querySelector('.screen-identify-row').hidden = !ready;
       const current = this.currentIndex();
       const screens = ready ? this.details.screens : [];

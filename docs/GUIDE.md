@@ -104,22 +104,28 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Notes | Your speaker notes. **A−** and **A+** change the size |
 | Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
 
-What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom** and **Find**. Setup and checks sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
+What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom**, **Find** and **Exit**. Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
 
 ![The More list](presenter-more.png)
 
 | In More | What it does |
 |---|---|
 | Reset, Rehearse, Voice | Reset the timer. Record a run. Record your voice in the run |
-| Log | The event log of the talk |
-| Tech check | A pass or fail test before the talk |
-| Open audience window, Screens… | Open the audience window. Choose the screen of each window |
-| Window for screen sharing… | A window with only the slide, for Teams or Zoom |
-| Chapters | The chapter list |
-| Second audience window… | Another language for a second screen |
-| Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay… | The extra windows below |
 | Play narrated | Plays the narration (shown only when slides have one) |
-| Settings, Exit | Open settings. Leave the presenter view |
+| Chapters, Log | The chapter list. The event log of the talk |
+| Connect… | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check |
+| Settings | Open settings |
+
+**Connect…** is one window for everything that links the talk to the room. It is also in *Settings › Devices and screens* and in the editor's *File › Windows › Connect…*. From top to bottom:
+
+| In Connect | What it does |
+|---|---|
+| Screens…, Window for screen sharing… | Choose the screen of each window. A window with only the slide, for Teams or Zoom |
+| Open audience window, Second audience window… | Open the audience window. Another language for a second screen |
+| Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay… | The extra windows below (left out on a phone or small tablet). **On** marks the open ones |
+| Phone as remote…, Devices… | Pair a phone. Stream Deck and Logitech Spotlight |
+| Microphone | The microphone for captions and recordings, with a test |
+| Tech check | The last step: a pass or fail test before the talk |
 
 The row of small dots under the next cue checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
 
@@ -156,7 +162,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 **Event log.** *More › Log* lists what happened: each slide you reached, the hold, the black screen, timer pauses and captions on or off, with clock time and time elapsed. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
-**Tech check.** *More › Tech check…* (or in Settings) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet, with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
+**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Devices and screens*) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet, with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
 
 **Time recovery.** When the talk runs late and chapters ahead are marked *can be left out*, a box under the next cue says how far behind you are and which chapters would win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
 
@@ -168,13 +174,13 @@ In Chrome or Edge on a computer, the presenter view puts the slides on the proje
 2. The first time, a message offers **Show slides there**. The browser then asks once to manage windows on your screens. Allow it.
 3. The audience window opens on the projector. Press **Full screen** in the message: your click makes it full screen there.
 
-The choice is kept per screen name, so the same projector next time gets the slides at once. *More › Screens…* (also in the Tech check and *Settings › Screens and screen sharing…*) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows; they open there next time too.
+The choice is kept per screen name, so the same projector next time gets the slides at once. *More › Connect… › Screens…* (also in the Tech check and *Settings › Devices and screens › Screens and screen sharing…*) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows; they open there next time too.
 
 **Unplugged during the talk.** A calm note says the projector is gone; the slides window stays open. Plug it back in and the slides go back there. Press **Full screen** in the note.
 
 **Limits.** Only Chrome and Edge on a computer (not Firefox, Safari or phones). The browser asks once; if you said no, allow *Window management* in the site settings (the icon left of the address). Full screen always needs one click. It works from a file on your disk too: the browser treats a local file as a safe page and asks the same question. Without it, the presenter view works as before: drag the slides window to the projector and press **F11** there.
 
-**Share in Teams or Zoom.** *More › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px). The inside of the window is exactly 16:9, so the slide fills it with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*. Your choice is kept.
+**Share in Teams or Zoom.** *More › Connect… › Window for screen sharing…* (or in Settings) opens the slides as a separate window on *this* screen: Top-left quarter, Left half, Full screen or Custom (left, top and width in px). The inside of the window is exactly 16:9, so the slide fills it with no black bars. It has no controls, the pointer hides when you stop moving it, and its title is *Slides – share this window*. Your choice is kept.
 
 1. Open the window, then keep the presenter view (and the meeting) beside it.
 2. In Teams or Zoom choose **Share › Window** and pick *Slides – share this window*. Share the window, not the whole screen: people then never see your notes.
@@ -183,7 +189,7 @@ The choice is kept per screen name, so the same projector next time gets the sli
 Limits: a browser popup keeps a thin address bar at the top; it is not part of the slide, but some meeting apps show it. Moving or resizing the window by hand undoes the exact 16:9. Open the dialog again to put it right.
 ### Stream Deck and Logitech Spotlight
 
-Connect them in *Settings › Devices* (or *More › Devices…* in the presenter view). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
+Connect them in *Settings › Devices and screens* (or *More › Connect… › Devices…* in the presenter view). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
 
 - **Stream Deck** (Mini, Original v2, MK.2, XL, +). The keys show the slides of the talk as small pictures; the slide on screen has an orange frame. With more slides than keys, two keys turn the pages; the page follows the talk. The last keys are fixed actions you choose: Next, Back, Black screen, Timer (the countdown of the time plan, red when over time; a press pauses it), Highlight, Magnifier, Laser dot and Next click (a picture of what comes next). Brightness is a slider. The 2017 Stream Deck is not supported.
 - **Logitech Spotlight and Spotlight 2.** Next and Back always work as plain keys, with no set-up. Connect adds gestures: hold Next for a highlight that follows the remote's motion, hold Back for a magnifier, double-press Back for a black screen (all can be changed; a Laser dot is also possible). The highlight, magnifier and dot also show in the audience window. With gestures on, this page reads Next and Back itself; untick *Hold and double-press gestures* to give them back to the keyboard.
@@ -197,27 +203,27 @@ Limits: Chrome or Edge on a computer only (WebHID); Safari and Firefox cannot. T
 
 Every extra window follows the presenter, answers it every second and keeps its own settings in this browser. A window that stops answering, or shows another slide, is named in the check row with a **Resync** button. The presenter also sends the slide again by itself.
 
-**Second audience window.** *More › Second audience window…*. Pick another language of the talk to open an extra window that follows the same slide, clicks, black screen and hold screen in that language. Your notes stay in yours. **Side by side** makes one window with the original and the translation together for one projector. The dialog lists open windows with a Close button. Tip: keys and swipes do nothing in these windows.
+**Second audience window.** *More › Connect… › Second audience window…*. Pick another language of the talk to open an extra window that follows the same slide, clicks, black screen and hold screen in that language. Your notes stay in yours. **Side by side** makes one window with the original and the translation together for one projector. The dialog lists open windows with a Close button. Tip: keys and swipes do nothing in these windows.
 
-**Confidence monitor.** *More › Confidence monitor…* or `?view=confidence`. A stage screen in large type: the slide title, the next cue with a picture of the next slide, time left and elapsed, the speaker of the chapter and a **message to the speaker** you type in the field in your presenter view. It shows your notes only if you tick **Show notes on the confidence monitor**. It says so when the audience is on hold. It shows **Connection lost** when it hears nothing for a few seconds.
+**Confidence monitor.** *More › Connect… › Confidence monitor…* or `?view=confidence`. A stage screen in large type: the slide title, the next cue with a picture of the next slide, time left and elapsed, the speaker of the chapter and a **message to the speaker** you type in the field in your presenter view. It shows your notes only if you tick **Show notes on the confidence monitor**. It says so when the audience is on hold. It shows **Connection lost** when it hears nothing for a few seconds.
 
 ![The confidence monitor](confidence-monitor.png)
 
-**Teleprompter.** *More › Teleprompter…* or `?view=prompter`. Very large white type on black: only what you say now. That is the speaker notes of the current slide, or only the lines of the current click (`data-note-step`). It scrolls by itself so the last line is read when the time for that passage is nearly used (rehearsed time, else planned time, else a normal pace). Keys in that window: **Space**, **Enter** or **PageDown** pause or resume (a click or tap also pauses). **Up** and **Down** move the text. **+** and **−** change the size. **[** and **]** set the side margins. **M** mirrors the text for glass. **A** switches between rehearsed pace and manual speed (**,** and **.** change it). **Home** starts the passage again.
+**Teleprompter.** *More › Connect… › Teleprompter…* or `?view=prompter`. Very large white type on black: only what you say now. That is the speaker notes of the current slide, or only the lines of the current click (`data-note-step`). It scrolls by itself so the last line is read when the time for that passage is nearly used (rehearsed time, else planned time, else a normal pace). Keys in that window: **Space**, **Enter** or **PageDown** pause or resume (a click or tap also pauses). **Up** and **Down** move the text. **+** and **−** change the size. **[** and **]** set the side margins. **M** mirrors the text for glass. **A** switches between rehearsed pace and manual speed (**,** and **.** change it). **Home** starts the passage again.
 
 ![The teleprompter](teleprompter.png)
 
-**Reading view.** *More › Reading view…*, *Settings › Open the reading view*, or `?view=reading` (works in any copy). The current slide as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk. **Pause following** keeps a viewer on one slide (**Back to live** returns; **P** does the same). Text size (**+**, **−**), colours (**T**: light, dark, high contrast) and the pause are the viewer's own.
+**Reading view.** *More › Connect… › Reading view…*, *Settings › Open the reading view*, or `?view=reading` (works in any copy). The current slide as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk. **Pause following** keeps a viewer on one slide (**Back to live** returns; **P** does the same). Text size (**+**, **−**), colours (**T**: light, dark, high contrast) and the pause are the viewer's own.
 
 ![The reading view](reading-view.png)
 
 **My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › My notes…*). The list jumps back to a slide and downloads the notes as Markdown or a web page with links (`#slide-name`). Notes stay in this browser (localStorage), never in the file.
 
-**Production cues and the operator window.** For whoever runs sound, lights or a demo. In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`, then `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before. *More › Operator window…* (or `?view=operator`) opens a dark window that follows you. A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done** (Space, Enter or A answer the most urgent). It lists what comes next and a **History** with the time of every stand by, go and answer (**Copy the log** for the show report). Your presenter view shows a small light for the cue that needs an answer. Cues are private like notes: copies for the audience, for review, narrated copies and the show pack's audience file leave them out. The cue sheet lists them.
+**Production cues and the operator window.** For whoever runs sound, lights or a demo. In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`, then `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before. *More › Connect… › Operator window…* (or `?view=operator`) opens a dark window that follows you. A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done** (Space, Enter or A answer the most urgent). It lists what comes next and a **History** with the time of every stand by, go and answer (**Copy the log** for the show report). Your presenter view shows a small light for the cue that needs an answer. Cues are private like notes: copies for the audience, for review, narrated copies and the show pack's audience file leave them out. The cue sheet lists them.
 
 ![The operator window](operator-window.png)
 
-**Broadcast overlay.** *More › Broadcast overlay…* or `?view=overlay`. A window to capture for a stream or recording (OBS and others): only lower thirds, inside the safe area, in the deck's own fonts and colours. A lower third shows the speaker, the role and the chapter label. It comes up at each chapter, at each slide or only when you press **Show lower third** in your presenter view (your choice, plus how many seconds it stays). A cue `Lower third: Name / Role | at click 1` shows its own words. Give a speaker a role in the Slide tab's **Role of this speaker**. In the overlay window **B** changes the background (transparent, green, blue or magenta key colour), **G** shows the safe areas and **A** moves the lower third. Tick **Live captions** in the overlay row to add captions under it.
+**Broadcast overlay.** *More › Connect… › Broadcast overlay…* or `?view=overlay`. A window to capture for a stream or recording (OBS and others): only lower thirds, inside the safe area, in the deck's own fonts and colours. A lower third shows the speaker, the role and the chapter label. It comes up at each chapter, at each slide or only when you press **Show lower third** in your presenter view (your choice, plus how many seconds it stays). A cue `Lower third: Name / Role | at click 1` shows its own words. Give a speaker a role in the Slide tab's **Role of this speaker**. In the overlay window **B** changes the background (transparent, green, blue or magenta key colour), **G** shows the safe areas and **A** moves the lower third. Tick **Live captions** in the overlay row to add captions under it.
 
 ![The broadcast overlay](broadcast-overlay.png)
 
@@ -227,9 +233,9 @@ Every extra window follows the presenter, answers it every second and keeps its 
 
 Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
 
-**Pair.** On the laptop: *Settings › Phone as remote › Pair a phone…* or *More › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+**Pair.** On the laptop: *Settings › Devices and screens › Phone as remote › Pair a phone…* or *More › Connect… › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
 
-1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. The laptop's *The code as text* can also be sent to the phone.
+1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Devices and screens › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. The laptop's *The code as text* can also be sent to the phone.
 2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
 
 The laptop says *The phone is connected*. A lost connection (a reload, a locked phone, the Wi-Fi) needs a new pairing: **New code** on the laptop.
@@ -560,7 +566,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 ![The Translations window](translations-window.png)
 
-**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A screen reader speaks each part in its own language: translated parts say their language and the rest says the original. The reading version, the PDF and the pictures use the language shown in the editor. For a second screen in another language, use *More › Second audience window…*. Narration captions come from one file per narration, so a translated deck keeps the original captions: add a captions file in the other language only in a copy for that language.
+**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A screen reader speaks each part in its own language: translated parts say their language and the rest says the original. The reading version, the PDF and the pictures use the language shown in the editor. For a second screen in another language, use *More › Connect… › Second audience window…*. Narration captions come from one file per narration, so a translated deck keeps the original captions: add a captions file in the other language only in a copy for that language.
 
 **Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too: the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The editor and the presenter view stay in English. Any other language shows these texts in English.
 
@@ -593,7 +599,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Cue sheet.** *Settings › Print a cue sheet…* or *File › Print a cue sheet…*. A compact printout without slide pictures, several slides a page. Per slide: its number and title, what each click does, the notes, the planned time and when it should be done (the clock time when you fill in a *Start time*, else time since the start). *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
 
-**The File menu** holds saving, every copy and export, printing and the extra windows. A row with an arrow (**Save a copy**, **Print and export**, **Import**, **Windows**) opens its choices under it; the long Insert, Slide and Arrange menus work the same way.
+**The File menu** holds saving, every copy and export, printing and the extra windows. A row with an arrow (**Save a copy**, **Export**, **Import**, **Windows**) opens its choices under it; **Export** holds the PDF, the handout, pictures, video and the reading version, and **Windows** starts with **Connect…**; the long Insert, Slide and Arrange menus work the same way.
 
 ![File menu](editor-file-menu.png)
 
@@ -674,9 +680,9 @@ A later option: drawing the frames with WebCodecs, faster than real time. It is 
 
 **Captions and transcripts.** Videos and sounds without captions get a quiet row in Check my slides (**Add captions…** opens the file chooser). The reading version adds a *Transcript* under a video or sound.
 
-**Reading view.** Shows the slide as large, reflowed text for low vision (*More › Reading view…*).
+**Reading view.** Shows the slide as large, reflowed text for low vision (*More › Connect… › Reading view…*).
 
-**Read aloud.** *Settings › Reading view › Read this slide aloud* reads the words the audience can see on the current slide, using the browser's own voice; each sentence shows as a caption. In the reading view, **Read aloud** (or **A**) reads the page and marks the sentence being read. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**. Limits:
+**Read aloud.** *Settings › Reading and access › Speech › Read this slide aloud* reads the words the audience can see on the current slide, using the browser's own voice; each sentence shows as a caption. In the reading view, **Read aloud** (or **A**) reads the page and marks the sentence being read. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**. Limits:
 - Voices differ per browser and operating system. Add voices in your system's speech settings (Windows: *Settings › Time & language › Speech*).
 - A voice marked *on this device* works offline. A voice marked *online* (such as Edge's natural voices) needs the internet and sends the words to the browser maker. The automatic choice prefers a voice on this device.
 - The sentence mark needs a recent browser (Chrome, Edge, Safari 17.2, Firefox 140); older ones mark the whole paragraph.
@@ -794,7 +800,7 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 
 ### Live captions offline and translated
 
-**Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Live captions* shows the state for the language you speak:
+**Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Reading and access › Speech* shows the state for the language you speak:
 
 | State | Meaning |
 |---|---|
@@ -812,7 +818,7 @@ While you present, the presenter view shows a **Live captions** row: *Works offl
 
 ### Microphone
 
-**Pick the microphone once.** *Settings › Live captions › Microphone* lists your audio inputs. The same choice is used by live captions, the rehearsal voice, narration recording and the **Tech check**. The presenter view's captions row and the narration window have the same list. The browser remembers the choice by name, so a receiver in another USB port is still found. Press **Test: say something**: the bar moves with your voice and your words appear under it.
+**Pick the microphone once.** *Settings › Reading and access › Speech › Microphone* (or *Connect… › Microphone*) lists your audio inputs. The same choice is used by live captions, the rehearsal voice, narration recording and the **Tech check**. The presenter view's captions row and the narration window have the same list. The browser remembers the choice by name, so a receiver in another USB port is still found. Press **Test: say something**: the bar moves with your voice and your words appear under it.
 
 **Recommended setups.**
 
@@ -857,11 +863,11 @@ Where captions follow the system's default input, make your microphone the defau
 
 ## 17. On-device AI (Chrome and Edge)
 
-Chrome and Edge have a small AI model built in. The editor uses it for writing help. It runs on your computer: your texts and pictures never leave it, and after a one-time download it works offline. A tool hides when your browser cannot do it. *Edit › On-device AI › On-device AI…* shows what works here.
+Chrome and Edge have a small AI model built in. The editor uses it for writing help. It runs on your computer: your texts and pictures never leave it, and after a one-time download it works offline. A tool hides when your browser cannot do it. *AI › On-device AI…* shows what works here and downloads the model. The **AI** menu has the assistant at the top, then **Rewrite**, **Write** and **Deck**; it is left out when the browser has no on-device AI at all.
 
 ### Writing tools
 
-Select a text on the slide, or only some words in it. Then use the **On-device AI** buttons in the Element tab, the right-click menu, *Edit › On-device AI*, or **Ctrl+K** (type *shorter*, *proofread*, *alt*…).
+Select a text on the slide, or only some words in it. Then use the **On-device AI** buttons in the Element tab, the right-click menu, the **AI** menu, or **Ctrl+K** (type *shorter*, *proofread*, *alt*…).
 
 - **Make shorter, clearer, more formal, more energetic.** Rewrites the selected words. Formatting outside them stays.
 - **Write a draft…** Type a short instruction (*three reasons to start now*). The draft replaces the selected text, or comes as a new text box.
@@ -876,7 +882,7 @@ Every result shows first in a window. Change it if you like, then **Accept** (on
 
 ### AI assistant
 
-*Edit › On-device AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck** (then only the slide titles are sent to the model, to fit its memory).
+*AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck** (then only the slide titles are sent to the model, to fit its memory).
 
 - **It knows the app.** Its instructions are made from this file: the layouts with what they are for, the themes, the rules (short texts, one idea a slide, quotes and spaces in English, Dutch and French) and an example. The list of layouts is cut to what fits the model's memory.
 - **It proposes changes, not chat.** New slide (in a layout), new words for a text, speaker notes, move a slide, split a slide, a chart slide, translate the deck. The editor checks each one; impossible ones are left out with the reason.

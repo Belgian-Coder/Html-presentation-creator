@@ -198,15 +198,14 @@
       if (!item) return;
       postToWindow(item.win, 'prompter', { command: 'toggle' });   // (the window answers with its real state, 'prompter-ack'; the label changes then)
     },
-    /** Presenter window: the teleprompter row (its pause button) and the mark on the More item. */
+    /** Presenter window: the teleprompter row (its pause button). */
     renderPrompterRow() {
       const panel = presenter.panel;
       if (!panel) return;
       const item = this.of('prompter')[0];
-      const row = panel.querySelector('.presenter-prompter-row'), button = panel.querySelector('.presenter-prompter');
-      if (!row || !button) return;
+      const row = panel.querySelector('.presenter-prompter-row');
+      if (!row) return;
       row.hidden = !item;
-      if (button.classList.contains('is-on') !== !!item) { button.classList.toggle('is-on', !!item); presenterMore.markBusy(); }
       if (!item) return;
       const label = ui(item.prompterPaused ? 'prompter.resumeButton' : 'prompter.pauseButton');
       const pause = panel.querySelector('.presenter-prompter-pause');
@@ -244,19 +243,15 @@
     renderRow() {
       const panel = presenter.panel;
       if (!panel) return;
+      connectHub.render();   // (the open marks of the Connect window, section 12e)
       this.renderPrompterRow();
       broadcastOverlay.renderRow();   // (round 34B)
-      operatorDesk.renderRow();
       const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
       const reading = this.of('reading').length > 0;
       const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');
       if (key === this.rowKey) return;
       this.rowKey = key;
       panel.querySelector('.presenter-stage-row').hidden = !confidence;
-      panel.querySelector('.presenter-confidence').classList.toggle('is-on', confidence);
-      panel.querySelector('.presenter-second').classList.toggle('is-on', second);
-      panel.querySelector('.presenter-reading').classList.toggle('is-on', reading);
-      presenterMore.markBusy();
       if (this.dialog && !this.dialog.hidden) this.renderDialog();
     },
 

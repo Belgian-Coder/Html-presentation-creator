@@ -86,10 +86,9 @@
       const panel = presenter.panel;
       if (!panel) return;
       const open = this.windows().length > 0;
-      const row = panel.querySelector('.presenter-overlay-row'), button = panel.querySelector('.presenter-overlay');
-      if (!row || !button) return;
+      const row = panel.querySelector('.presenter-overlay-row');
+      if (!row) return;
       row.hidden = !open;
-      if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
       if (!open) { this.shown = false; return; }
       const label = ui(this.shown ? 'overlay.hide' : 'overlay.show'), show = panel.querySelector('.presenter-overlay-show');
       if (show.textContent !== label) show.textContent = label;
