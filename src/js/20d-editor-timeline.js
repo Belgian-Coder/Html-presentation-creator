@@ -368,9 +368,7 @@
     easeCss(frame, definition) {
       const own = segmentEasing(frame.ease);
       if (own) return own;
-      const css = EASINGS[definition.easing] || EASINGS['ease-out'];
-      const token = css.match(/^var\((--[\w-]+)\)$/);
-      return token ? getComputedStyle(root).getPropertyValue(token[1]).trim() || 'ease-out' : css;
+      return animationEasing(definition.easing);
     },
     /** What dragging this row's bar and its ends changes. */
     whatDragDoes(row) {

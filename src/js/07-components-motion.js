@@ -14,7 +14,12 @@
      (without it: the middle); only the animation turns there, the element's own rotation keeps its middle.
      An element uses one with data-animation="pulse". The script turns the block into CSS @keyframes
      when the page opens (a <style id="deckAnimationStyles">), so the animations are plain CSS. */
-  const EASINGS = { linear: 'linear', ease: 'ease', 'ease-in': 'ease-in', 'ease-out': 'var(--ease-out)', 'ease-in-out': 'ease-in-out', elastic: 'var(--ease-elastic)' };
+  const EASINGS = { linear: 'linear', ease: 'ease', 'ease-in': 'var(--ease-in)', 'ease-out': 'var(--ease-out)', 'ease-in-out': 'var(--ease-in-out)', elastic: 'var(--ease-elastic)' };   // (the deck's own curves, css/base)
+  /** The easing of an animation (its name in EASINGS) as a value element.animate takes (no var()). */
+  function animationEasing(name) {
+    const css = EASINGS[name] || EASINGS['ease-out'], token = css.match(/^var\((--[\w-]+)\)$/);
+    return token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() || 'ease-out' : css;
+  }
   const KEYFRAME_DEFAULTS = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, blur: 0, scaleX: 1, scaleY: 1, skew: 0, brightness: 1, hue: 0 };   // brightness: × (1 = as it is), hue: a colour shift in degrees   // scaleX / scaleY: stretched (× the scale), skew: slanted (degrees)
   /** Easing of one segment (a keyframe's "ease"): named curves; springs (by how much they bounce); hold (jumps at the end). */
   const SEGMENT_EASINGS = { smooth: 'cubic-bezier(.4, 0, .2, 1)', 'ease-out': 'cubic-bezier(0, 0, .2, 1)', 'ease-in': 'cubic-bezier(.4, 0, 1, 1)', linear: 'linear',

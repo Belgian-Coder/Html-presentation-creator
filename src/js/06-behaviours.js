@@ -301,6 +301,7 @@
       if (!Number.isFinite(target)) return;
       const waiting = target !== from && cueAccess.hidden(element);
       stopCountUp(element);
+      if (!waiting) holdCountUpRoom(element, '');   // (a count stopped half-way gives its room back)
       element.textContent = countUpText(element, waiting ? from : target);
     });
   }
