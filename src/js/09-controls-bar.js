@@ -382,13 +382,13 @@
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      if (this.mode) showToast(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
+      if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
       else this.offToast();
     },
     /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
     offToast() {
       const lines = (this.strokes.get(state.currentIndex) || []).length;
-      showToast(ui('toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      presenterHint(ui('toast.inkOff'), lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -405,7 +405,7 @@
       this.strokes.delete(state.currentIndex);
       this.render();
       this.send();
-      showToast(ui('toast.inkWiped'));
+      presenterHint(ui('toast.inkWiped'));
     },
     /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {

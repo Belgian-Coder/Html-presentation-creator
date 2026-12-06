@@ -31,7 +31,6 @@
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.presenter-hold-row[hidden] { display: none; }   /* (only while Hold is on: js 12b audienceHold.render) */
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }

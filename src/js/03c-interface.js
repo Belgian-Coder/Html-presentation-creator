@@ -88,6 +88,11 @@
     return english.replace(/\{(\w+)\}/g, (whole, name) => (name === 'message' ? message : name === 'label' ? label : whole));
   }
   /** Shows a short message at the top of the window. */
+  /** A note for the presenter about a key they pressed: here, or in the presenter window when this is the audience window (the projector shows none). */
+  function presenterHint(message, action) {
+    if (sync.isAudience) sendToPeer('hint', { text: message });
+    else showToast(message, null, action);
+  }
   function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
     const toast = document.createElement('div');

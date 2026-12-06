@@ -202,13 +202,13 @@
       const show = preview.querySelector('.qa-show');
       (show.disabled ? preview.querySelector('.qa-results-again') : show).focus();
     },
-    /** "Private preview · only you see this · the audience sees 5" above the picture. */
+    /** "Private preview · only you see this · the audience sees 5" (or the hold screen, or black) above the picture. */
     renderPreviewLabel() {
       const preview = this.element('.qa-preview');
       if (!preview || preview.hidden || this.previewIndex < 0) return;
-      const index = this.previewIndex;
+      const index = this.previewIndex, note = audienceHold.on ? 'qa.previewNoteHold' : isBlank() ? 'qa.previewNoteBlank' : 'qa.previewNote';
       preview.querySelector('.qa-preview-label').innerHTML = '<b>' + escapeHtml(ui('qa.previewTitle')) + '</b>' +
-        escapeHtml(ui('qa.previewNote', { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
+        escapeHtml(ui(note, { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
       preview.querySelector('.qa-show').disabled = index === state.currentIndex;   // (already on screen)
       const showEnd = preview.querySelector('.qa-show-end');
       showEnd.disabled = index === state.currentIndex;

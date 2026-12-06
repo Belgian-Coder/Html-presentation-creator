@@ -80,7 +80,7 @@
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
           '</div>' +
         '</div>' +
-        '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
+        '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" data-ui="hold.note"></span></div>' +   // (round 23A)
         '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
@@ -310,6 +310,7 @@
     if (!presenter.panel) return;
     presenterLog.add('view', 'close');   // (round 23A)
     if (audienceHold.on) audienceHold.set(false);   // (the audience is never left on a hold screen the presenter can no longer see)
+    if (isBlank()) setBlank(false);   // (nor on a black screen)
     if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
     clearInterval(presenter.refreshTimer);
     presenter.refreshTimer = null;

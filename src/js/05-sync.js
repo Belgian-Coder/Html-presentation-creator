@@ -69,6 +69,7 @@
        image                  { key, dataUrl? }  an image was swapped (section 15): read it from the browser
                               database, or use dataUrl when the browser could not save it
        caption                { text }  live captions (section 16)
+       hint                   { text }  audience -> presenter: a note about a key pressed in the audience window (pen on, a slide number typed; presenterHint)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
@@ -308,6 +309,9 @@
           break;
         case 'lang':   // the language of the slides chosen in the other window (round 25A)
           deckLanguages.choose(payload.code || '', true);
+          break;
+        case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
+          if (!sync.isAudience) showToast(String(payload.text || ''));
           break;
         case 'caption':
           liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations, round 39)

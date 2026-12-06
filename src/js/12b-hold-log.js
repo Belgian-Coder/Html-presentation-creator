@@ -44,16 +44,12 @@
       this.on = !!(hold && hold.on);
       this.message = this.clean(hold && hold.message);
     },
-    /** Presenter window: the message was typed (a hold screen that is up shows the new words at once). */
-    setMessage(value) {
-      this.message = this.clean(value);
-      if (this.on) sendToPeer('hold', this.payload());
-    },
-    /** Presenter window: the message field and the button. */
+    /** Presenter window: the message field (it can be typed before Hold; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
     setUp(panel) {
       const input = panel.querySelector('.presenter-hold-message');
       input.value = this.message;
-      input.addEventListener('input', () => this.setMessage(input.value));
+      input.addEventListener('input', () => { this.message = this.clean(input.value); });
+      input.addEventListener('change', () => { if (this.on) sendToPeer('hold', this.payload()); });
       this.render();
     },
     /** Presenter window: the button and the note show whether the audience is held. */
@@ -65,7 +61,7 @@
       button.setAttribute('aria-pressed', String(this.on));
       button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       button.textContent = ui(button.dataset.ui);
-      panel.querySelector('.presenter-hold-row').hidden = !this.on;   // (the message field and its note show only while Hold is on)
+      panel.querySelector('.presenter-hold-note').hidden = !this.on;   // (the note shows only while Hold is on; the field always, to type the message first)
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */

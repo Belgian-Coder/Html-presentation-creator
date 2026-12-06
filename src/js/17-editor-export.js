@@ -201,7 +201,7 @@
       const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
       const rows = cueRowsOf(talk, {
-        number: (scene, at) => at + 1, title: slideTitle, seconds: scene => parseInt(scene.getAttribute('data-estimate'), 10) || 0, by: formatMinutesSeconds,
+        number: (scene, at) => at + 1, title: slideTitle, seconds: plannedSeconds, by: formatMinutesSeconds,
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
         notes: scene => Array.from((scene.querySelector('.speaker-notes') || { children: [] }).children).map(part => {

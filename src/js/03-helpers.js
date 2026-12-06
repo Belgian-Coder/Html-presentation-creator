@@ -85,6 +85,11 @@
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
+  /** The planned seconds of a slide: a break slide's minutes (its timer), else its data-estimate. */
+  function plannedSeconds(scene) {
+    const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]');
+    return breakTime ? Math.round((parseFloat(breakTime.getAttribute('data-minutes')) || 0) * 60) : parseInt(scene.getAttribute('data-estimate'), 10) || 0;
+  }
 
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }

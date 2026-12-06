@@ -4313,7 +4313,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.presenter-hold-row[hidden] { display: none; }   /* (only while Hold is on: js 12b audienceHold.render) */
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
@@ -10956,6 +10955,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.mouseWheel": "mouse wheel",
   "key.space": "Space",
   "key.esc": "Esc",
+  "key.shift": "Shift",
+  "key.ctrl": "Ctrl",
   "key.pageDown": "PgDn",
   "key.pageUp": "PgUp",
   "key.enter": "Enter",
@@ -13488,6 +13489,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hold.messageLabel": "Message shown on the audience's hold screen",
   "hold.note": "The audience sees the hold screen. Shift+H shows them the current slide.",
   "hold.needsPresenter": "Open the presenter view (P) first.",
+  "hold.escHint": "The audience is on hold, so Esc does not close the view. Shift+H shows them the current slide; then Esc closes it.",
   "hold.noAudience": "No audience window is open. The hold screen shows when one opens.",
   "keys.hold": "Hold screen for the audience; again: back to the slide",
   "log.button": "Log",
@@ -13674,6 +13676,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "qa.nowShowing": "On screen now",
   "qa.previewTitle": "Private preview",
   "qa.previewNote": "{slide} · only you see this (all clicks done); the audience still sees slide {live}",
+  "qa.previewNoteHold": "{slide} · only you see this (all clicks done); the audience sees the hold screen",
+  "qa.previewNoteBlank": "{slide} · only you see this (all clicks done); the audience sees a black screen",
   "qa.show": "Show to audience",
   "qa.showTooltip": "Both windows go to this slide as it starts, before its first click (a quiz keeps its answer); Back to where I was returns to the slide and click you left",
   "qa.showEnd": "Show it finished",
@@ -16677,6 +16681,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.openSent": "Opmerkingen ({count}, verstuurd)",
 "key.space": "Spatie",
 "key.esc": "Esc",
+"key.shift": "Shift",
+"key.ctrl": "Ctrl",
 "key.pageDown": "PgDn",
 "key.pageUp": "PgUp",
 "key.enter": "Enter",
@@ -16807,6 +16813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.buttonOn": "Vrijgeven",
 "hold.messageLabel": "Bericht op het wachtscherm van het publiek",
 "hold.needsPresenter": "Open eerst de presentatorweergave (P).",
+"hold.escHint": "Het publiek wacht, dus Esc sluit de weergave niet. Shift+H toont hun de huidige dia; daarna sluit Esc de weergave.",
 "hold.noAudience": "Er is geen publieksvenster open. Het wachtscherm verschijnt zodra er een opengaat.",
 "hold.note": "Het publiek ziet het wachtscherm. Shift+H toont hun de huidige dia.",
 "hold.placeholder": "Bericht voor het wachtscherm (optioneel)",
@@ -16975,6 +16982,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "qa.noMatches": "Geen enkele dia heeft deze woorden.",
 "qa.nowShowing": "Nu op het scherm",
 "qa.previewNote": "{slide} · alleen jij ziet dit (alle klikken gedaan); het publiek ziet nog dia {live}",
+"qa.previewNoteHold": "{slide} · alleen jij ziet dit (alle klikken gedaan); het publiek ziet het wachtscherm",
+"qa.previewNoteBlank": "{slide} · alleen jij ziet dit (alle klikken gedaan); het publiek ziet een zwart scherm",
 "qa.previewTitle": "Privévoorvertoning",
 "qa.searchNote": "Alleen jij ziet dit. Kies een dia om hem privé te bekijken; het publiek houdt de huidige dia.",
 "qa.searchPlaceholder": "Woorden uit een titel, een tekst of de notities",
@@ -17737,7 +17746,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.slide": "Diapositive {number} : {title}",
 "transcript.otherLanguage": "(commentaire original : {language})",
 "review.pick": "Choisir un élément",
-"review.pickHint": "Tab ou les flèches passent d’une partie de la diapositive à l’autre. Entrée attache le commentaire à la partie active. Esc arrête.",
+"review.pickHint": "Tab ou les flèches passent d’une partie de la diapositive à l’autre. Entrée attache le commentaire à la partie active. Échap arrête.",
 "review.pickEmpty": "Cette diapositive n’a pas de partie où l’attacher. Le commentaire vaut pour toute la diapositive.",
 "settings.calmHeading": "Mouvement calme",
 "settings.calmNote": "Arrête les mouvements décoratifs sans fin (flotter, dériver, briller, couleurs qui coulent). Les éléments apparaissent toujours l’un après l’autre.",
@@ -17751,10 +17760,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.button": "Lecture commentée",
 "narrated.tooltip": "Lire le commentaire de chaque diapositive ; les clics et changements de diapositive suivent l’enregistrement",
 "narrated.heading": "Présentation commentée",
-"narrated.note": "Lit le commentaire de chaque diapositive, montre ses étapes aux moments enregistrés et continue à la fin du commentaire. Espace ou ⏸ met en pause ; Esc ou cet interrupteur l’arrête.",
+"narrated.note": "Lit le commentaire de chaque diapositive, montre ses étapes aux moments enregistrés et continue à la fin du commentaire. Espace ou ⏸ met en pause ; Échap ou cet interrupteur l’arrête.",
 "narrated.start": "Démarrer",
 "narrated.startNote": "Cette présentation se déroule toute seule, avec un commentaire. Activez le son, puis appuyez sur Démarrer.",
-"narrated.playing": "Lecture commentée. Espace met en pause, Esc arrête.",
+"narrated.playing": "Lecture commentée. Espace met en pause, Échap arrête.",
 "narrated.playingTouch": "Lecture commentée. Touchez ⏸ pour mettre en pause ; Réglages › Lecture commentée l’arrête.",
 "narrated.paused": "En pause. Appuyez sur Espace pour continuer.",
 "narrated.pausedTouch": "En pause. Touchez ▶ pour continuer.",
@@ -17915,20 +17924,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.projectorCheck": "Ouvrir le test du projecteur",
 "toast.safeMode": "Mode sans échec : les scripts propres à cette présentation sont désactivés (?safe=1).",
 "toast.popupBlockedTab": "Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour ce fichier, puis réessayez.",
-"controls.pen": "Dessiner sur la diapositive (D ; H : surligneur, X : effacer, Esc : arrêter)",
+"controls.pen": "Dessiner sur la diapositive (D ; H : surligneur, X : effacer, Échap : arrêter)",
 "keys.pen": "Stylo : dessiner sur la diapositive (à nouveau : arrêter)",
 "keys.highlighter": "Surligneur",
 "keys.wipeInk": "Effacer le dessin de cette diapositive",
-"toast.penOn": "Stylo : dessinez sur la diapositive (Esc arrête, X efface)",
+"toast.penOn": "Stylo : dessinez sur la diapositive (Échap arrête, X efface)",
 "toast.inkWipeAction": "Effacer",
-"toast.highlighterOn": "Surligneur : soulignez l’essentiel (Esc arrête, X efface)",
+"toast.highlighterOn": "Surligneur : soulignez l’essentiel (Échap arrête, X efface)",
 "toast.inkOff": "Dessin désactivé",
 "toast.inkWiped": "Le dessin de cette diapositive est effacé",
 "toast.soundBlocked": "Le navigateur a retenu le son : cliquez une fois dans cette fenêtre, puis affichez à nouveau la diapositive.",
 "controls.captions": "Sous-titres de la vidéo ou du son (C)",
 "controls.narrated": "Lire ou mettre en pause le commentaire (Espace)",
 "keys.mediaPlay": "Mettre en pause ou lire la vidéo de la diapositive (sur une diapositive avec vidéo ; là, K n’ouvre pas cette liste : utilisez ?)",
-"keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (sur une diapositive qui en a ; là, C n’ouvre pas les chapitres : utilisez Shift+C)",
+"keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (sur une diapositive qui en a ; là, C n’ouvre pas les chapitres : utilisez Maj+C)",
 "keys.chaptersShift": "Chapitres, aussi sur une diapositive où C donne les sous-titres",
 "reading.transcript": "Transcription",
 "settings.printCues": "Imprimer une conduite…",
@@ -18103,6 +18112,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.openSent": "Commentaires ({count}, envoyés)",
 "key.space": "Espace",
 "key.esc": "Échap",
+"key.shift": "Maj",
+"key.ctrl": "Ctrl",
 "key.pageDown": "Pg suiv",
 "key.pageUp": "Pg préc",
 "key.enter": "Entrée",
@@ -18233,6 +18244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.buttonOn": "Reprendre",
 "hold.messageLabel": "Message affiché sur l’écran d’attente du public",
 "hold.needsPresenter": "Ouvrez d’abord le mode présentateur (P).",
+"hold.escHint": "Le public est en attente, donc Échap ne ferme pas la vue. Maj+H lui montre la diapositive actuelle ; ensuite, Échap ferme la vue.",
 "hold.noAudience": "Aucune fenêtre du public n’est ouverte. L’écran d’attente s’affichera dès qu’elle s’ouvrira.",
 "hold.note": "Le public voit l’écran d’attente. Maj+H lui montre la diapositive actuelle.",
 "hold.placeholder": "Message pour l’écran d’attente (facultatif)",
@@ -18401,6 +18413,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "qa.noMatches": "Aucune diapositive ne contient ces mots.",
 "qa.nowShowing": "À l’écran maintenant",
 "qa.previewNote": "{slide} · vous seul voyez ceci (tous les clics faits) ; le public voit toujours la diapositive {live}",
+"qa.previewNoteHold": "{slide} · vous seul voyez ceci (tous les clics faits) ; le public voit l’écran d’attente",
+"qa.previewNoteBlank": "{slide} · vous seul voyez ceci (tous les clics faits) ; le public voit un écran noir",
 "qa.previewTitle": "Aperçu privé",
 "qa.searchNote": "Vous seul voyez ceci. Choisissez une diapositive pour la regarder en privé ; le public garde la diapositive actuelle.",
 "qa.searchPlaceholder": "Des mots d’un titre, d’un texte ou des notes",
@@ -19389,6 +19403,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
+  /** The planned seconds of a slide: a break slide's minutes (its timer), else its data-estimate. */
+  function plannedSeconds(scene) {
+    const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]');
+    return breakTime ? Math.round((parseFloat(breakTime.getAttribute('data-minutes')) || 0) * 60) : parseInt(scene.getAttribute('data-estimate'), 10) || 0;
+  }
 
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }
@@ -19893,6 +19912,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return english.replace(/\{(\w+)\}/g, (whole, name) => (name === 'message' ? message : name === 'label' ? label : whole));
   }
   /** Shows a short message at the top of the window. */
+  /** A note for the presenter about a key they pressed: here, or in the presenter window when this is the audience window (the projector shows none). */
+  function presenterHint(message, action) {
+    if (sync.isAudience) sendToPeer('hint', { text: message });
+    else showToast(message, null, action);
+  }
   function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
     const toast = document.createElement('div');
@@ -20480,6 +20504,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        image                  { key, dataUrl? }  an image was swapped (section 15): read it from the browser
                               database, or use dataUrl when the browser could not save it
        caption                { text }  live captions (section 16)
+       hint                   { text }  audience -> presenter: a note about a key pressed in the audience window (pen on, a slide number typed; presenterHint)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
@@ -20719,6 +20744,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'lang':   // the language of the slides chosen in the other window (round 25A)
           deckLanguages.choose(payload.code || '', true);
+          break;
+        case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
+          if (!sync.isAudience) showToast(String(payload.text || ''));
           break;
         case 'caption':
           liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations, round 39)
@@ -32260,13 +32288,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      if (this.mode) showToast(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
+      if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
       else this.offToast();
     },
     /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
     offToast() {
       const lines = (this.strokes.get(state.currentIndex) || []).length;
-      showToast(ui('toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      presenterHint(ui('toast.inkOff'), lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -32283,7 +32311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.strokes.delete(state.currentIndex);
       this.render();
       this.send();
-      showToast(ui('toast.inkWiped'));
+      presenterHint(ui('toast.inkWiped'));
     },
     /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
@@ -32645,11 +32673,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     goToNumber: ['0–9', 'Enter'],         // type a slide number, then Enter: that slide (PowerPoint's habit; checked by hand in slideNumberEntry, not by isKey)
   };
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
-  const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
-  /** The name of a key on a keycap: an arrow or sign, a word in the interface language (Space, Enter, Home), or the key itself. */
+  const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', Shift: 'key.shift', Control: 'key.ctrl', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
+  /** The name of a key on a keycap: an arrow or sign, a word in the interface language (Space, Enter, Home, Shift: "Maj" in French), or the key itself; "Shift+H" part by part. */
   function keyLabel(key) {
     if (KEY_NAMES[key]) return KEY_NAMES[key];
     if (KEY_WORDS[key]) return ui(KEY_WORDS[key]);
+    if (/^(Shift|Control)\+./.test(key)) return key.split('+').map(keyLabel).join('+');
     if (key.startsWith('code:')) return key.slice(5);
     return key.length === 1 ? key.toUpperCase() : key;
   }
@@ -32835,15 +32864,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- A slide number typed, then Enter (round 157): digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
+  /** The digit a key press types, with or without Shift ('' for none): its key, else the digit row or keypad by its code (an AZERTY
+      keyboard types & é " ' ( on the digit row without Shift), unless that sign is a key of the talk (- on a French keyboard). Ctrl, Alt and Meta were sorted out before. */
+  function typedDigit(event) {
+    if (/^[0-9]$/.test(event.key)) return event.key;
+    const code = /^(?:Digit|Numpad)([0-9])$/.exec(event.code || '');
+    const isTalkKey = Object.values(KEYS).some(keys => keys.includes(event.key));
+    return code && event.key.length === 1 && !isTalkKey ? code[1] : '';   // (a keypad without Num Lock sends End, ArrowDown...: those keep their job)
+  }
   const slideNumberEntry = {
     digits: '',
     timer: 0,
     hint: null,
     /** True when the key belonged to the number being typed (a digit, or Enter, Backspace or Esc while one is typed). */
     onKey(event) {
-      if (/^[0-9]$/.test(event.key) && !event.shiftKey) {
+      const digit = typedDigit(event);
+      if (digit) {
         event.preventDefault();
-        if (this.digits.length < 4) this.digits += event.key;
+        if (this.digits.length < 4) this.digits += digit;
         this.show();
         return true;
       }
@@ -32859,18 +32897,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!(number >= 1 && number <= talkLength())) return -1;
       return talkRoutes.sequence ? talkRoutes.sequence[number - 1] : number - 1;
     },
-    /** Shows the number being typed (and whether the talk has such a slide); it is dropped after a pause. */
+    /** Shows the number being typed (and whether the talk has such a slide; typed in the audience window, the presenter window shows it); it is dropped after a pause. */
     show() {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
+      const known = this.indexOf(Number(this.digits)) >= 0, text = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
+      if (sync.isAudience) { presenterHint(text); return; }
       if (!this.hint) {
         this.hint = document.createElement('div');
         this.hint.className = 'slide-number-hint';
         this.hint.setAttribute('role', 'status');
         deck.appendChild(this.hint);
       }
-      const known = this.indexOf(Number(this.digits)) >= 0;
-      this.hint.textContent = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
+      this.hint.textContent = text;
       this.hint.classList.toggle('is-unknown', !known);
       this.hint.hidden = false;
     },
@@ -32916,13 +32955,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
-      closes the presenter view, or closes a Present from here tab; the first that applies. */
+      turns the black screen off, keeps a held audience held (a hint says how to end it), closes the presenter view, or closes a Present from here tab; the first that applies. */
   function escapeKey() {
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
+    else if (presenter.panel && isBlank()) { setBlank(false); updatePresenterView(); }   // (the view never closes onto two black screens)
+    else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
     else if (presenter.panel) closePresenterView();
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
   }
@@ -33247,7 +33288,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Time plan: the estimated seconds per slide (data-estimate, or changed in the settings) ---- */
   const timePlan = {
-    defaultSeconds: scenes.map(scene => parseInt(scene.dataset.estimate || '0', 10) || 0),
+    defaultSeconds: scenes.map(plannedSeconds),
     seconds: [],
 
     /** Reads saved estimates; they are stored by slide name, so moving a slide keeps its time. */
@@ -33538,7 +33579,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')), names = speakers.namesOf(talk);
         return talk.map((scene, index) => ({
           name: scene.getAttribute('data-name') || '', number: index + 1, speaker: names[index],
-          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: parseInt(scene.getAttribute('data-estimate'), 10) || 0 }));
+          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: plannedSeconds(scene) }));
       }
       return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },
@@ -34568,12 +34609,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return first.length > CONFIG.speakers.openingLetters ? first.slice(0, CONFIG.speakers.openingLetters - 1).trimEnd() + '…' : first;
     },
     /** Per speaker, in the order they first speak: [{ name, seconds }] of the planned time of the slides given (slide elements of the talk in file order; a skipped one has no time).
-        `secondsOf(scene)`: the seconds of a slide (default: its data-estimate). */
+        `secondsOf(scene)`: the seconds of a slide (default: plannedSeconds). */
     planOf(list, secondsOf) {
       const names = this.namesOf(list), totals = new Map();
       list.forEach((scene, at) => {
         if (!names[at] || scene.hasAttribute('data-skip')) return;
-        totals.set(names[at], (totals.get(names[at]) || 0) + (secondsOf ? secondsOf(scene) : parseInt(scene.getAttribute('data-estimate'), 10) || 0));
+        totals.set(names[at], (totals.get(names[at]) || 0) + (secondsOf || plannedSeconds)(scene));
       });
       return Array.from(totals, ([name, seconds]) => ({ name, seconds }));
     },
@@ -34849,6 +34890,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function restoreAudienceHold(hold) { if (hasPresenterView()) audienceHold.restore(hold); }
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
   /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
+  /** Esc in the presenter view while the audience is held: a hint how to end the hold instead of closing (closing would show them the slide). True when held. */
+  function escapeKeepsHold() { if (!hasPresenterView() || !audienceHold.on) return false; showToast(ui('hold.escHint')); return true; }
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
   /** The Tech check (round 27B, Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
   function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }
@@ -35418,7 +35461,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
           '</div>' +
         '</div>' +
-        '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
+        '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" data-ui="hold.note"></span></div>' +   // (round 23A)
         '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
@@ -35648,6 +35691,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!presenter.panel) return;
     presenterLog.add('view', 'close');   // (round 23A)
     if (audienceHold.on) audienceHold.set(false);   // (the audience is never left on a hold screen the presenter can no longer see)
+    if (isBlank()) setBlank(false);   // (nor on a black screen)
     if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
     clearInterval(presenter.refreshTimer);
     presenter.refreshTimer = null;
@@ -36368,13 +36412,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const show = preview.querySelector('.qa-show');
       (show.disabled ? preview.querySelector('.qa-results-again') : show).focus();
     },
-    /** "Private preview · only you see this · the audience sees 5" above the picture. */
+    /** "Private preview · only you see this · the audience sees 5" (or the hold screen, or black) above the picture. */
     renderPreviewLabel() {
       const preview = this.element('.qa-preview');
       if (!preview || preview.hidden || this.previewIndex < 0) return;
-      const index = this.previewIndex;
+      const index = this.previewIndex, note = audienceHold.on ? 'qa.previewNoteHold' : isBlank() ? 'qa.previewNoteBlank' : 'qa.previewNote';
       preview.querySelector('.qa-preview-label').innerHTML = '<b>' + escapeHtml(ui('qa.previewTitle')) + '</b>' +
-        escapeHtml(ui('qa.previewNote', { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
+        escapeHtml(ui(note, { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
       preview.querySelector('.qa-show').disabled = index === state.currentIndex;   // (already on screen)
       const showEnd = preview.querySelector('.qa-show-end');
       showEnd.disabled = index === state.currentIndex;
@@ -37055,16 +37099,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.on = !!(hold && hold.on);
       this.message = this.clean(hold && hold.message);
     },
-    /** Presenter window: the message was typed (a hold screen that is up shows the new words at once). */
-    setMessage(value) {
-      this.message = this.clean(value);
-      if (this.on) sendToPeer('hold', this.payload());
-    },
-    /** Presenter window: the message field and the button. */
+    /** Presenter window: the message field (it can be typed before Hold; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
     setUp(panel) {
       const input = panel.querySelector('.presenter-hold-message');
       input.value = this.message;
-      input.addEventListener('input', () => this.setMessage(input.value));
+      input.addEventListener('input', () => { this.message = this.clean(input.value); });
+      input.addEventListener('change', () => { if (this.on) sendToPeer('hold', this.payload()); });
       this.render();
     },
     /** Presenter window: the button and the note show whether the audience is held. */
@@ -37076,7 +37116,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('aria-pressed', String(this.on));
       button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       button.textContent = ui(button.dataset.ui);
-      panel.querySelector('.presenter-hold-row').hidden = !this.on;   // (the message field and its note show only while Hold is on)
+      panel.querySelector('.presenter-hold-note').hidden = !this.on;   // (the note shows only while Hold is on; the field always, to type the message first)
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */
@@ -47444,7 +47484,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A version's slides that are played (a slide marked Skip is in the list but not presented). */
     playedOf(route) { return this.scenesOf(route).filter(scene => !scene.hasAttribute('data-skip')); },
-    secondsOf(scene) { return parseInt(scene.getAttribute('data-estimate'), 10) || 0; },
+    secondsOf(scene) { return plannedSeconds(scene); },
     /** "9:30 of 10:00 · 0:30 to spare" (or "too long"), and whether it is over. */
     timeText(seconds, minutes) {
       if (!minutes) return { text: formatMinutesSeconds(seconds), over: false };
@@ -52454,7 +52494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
       const rows = cueRowsOf(talk, {
-        number: (scene, at) => at + 1, title: slideTitle, seconds: scene => parseInt(scene.getAttribute('data-estimate'), 10) || 0, by: formatMinutesSeconds,
+        number: (scene, at) => at + 1, title: slideTitle, seconds: plannedSeconds, by: formatMinutesSeconds,
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
         notes: scene => Array.from((scene.querySelector('.speaker-notes') || { children: [] }).children).map(part => {
@@ -65583,7 +65623,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const measured = this.measureScenes(scenes);
       // the talk length (minutes, in the check): the planned times of the slides that are presented
       const deckElement = editor.model.getElementById('deck'), target = parseFloat(deckElement && deckElement.getAttribute('data-talk-minutes')) || 0;
-      const planned = scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')).reduce((sum, scene) => sum + (parseInt(scene.getAttribute('data-estimate'), 10) || 0), 0);
+      const planned = scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')).reduce((sum, scene) => sum + plannedSeconds(scene), 0);
       if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60) }), [], 'time']);
       editorRoutes.problems().forEach(entry => findings.push([null, null, entry.empty ? ui('editor.checkRouteEmpty', { name: entry.route.name }) : ui('editor.checkRoute', { name: entry.route.name, slides: entry.missing.join(', ') }), [], 'route', this.routeLine(entry)]));   // (talk versions with slides that are not there)
       scenes.forEach(scene => {

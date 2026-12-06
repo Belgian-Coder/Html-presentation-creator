@@ -83,7 +83,7 @@
 
   /* ---- Time plan: the estimated seconds per slide (data-estimate, or changed in the settings) ---- */
   const timePlan = {
-    defaultSeconds: scenes.map(scene => parseInt(scene.dataset.estimate || '0', 10) || 0),
+    defaultSeconds: scenes.map(plannedSeconds),
     seconds: [],
 
     /** Reads saved estimates; they are stored by slide name, so moving a slide keeps its time. */

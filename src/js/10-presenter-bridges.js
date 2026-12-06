@@ -27,6 +27,8 @@
   function restoreAudienceHold(hold) { if (hasPresenterView()) audienceHold.restore(hold); }
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
   /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
+  /** Esc in the presenter view while the audience is held: a hint how to end the hold instead of closing (closing would show them the slide). True when held. */
+  function escapeKeepsHold() { if (!hasPresenterView() || !audienceHold.on) return false; showToast(ui('hold.escHint')); return true; }
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
   /** The Tech check (round 27B, Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
   function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }

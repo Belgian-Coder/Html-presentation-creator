@@ -154,7 +154,7 @@
     },
     /** A version's slides that are played (a slide marked Skip is in the list but not presented). */
     playedOf(route) { return this.scenesOf(route).filter(scene => !scene.hasAttribute('data-skip')); },
-    secondsOf(scene) { return parseInt(scene.getAttribute('data-estimate'), 10) || 0; },
+    secondsOf(scene) { return plannedSeconds(scene); },
     /** "9:30 of 10:00 · 0:30 to spare" (or "too long"), and whether it is over. */
     timeText(seconds, minutes) {
       if (!minutes) return { text: formatMinutesSeconds(seconds), over: false };
