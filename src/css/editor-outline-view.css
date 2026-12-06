@@ -1,0 +1,52 @@
+/*@ Section 13: the Outline view (js 17-editor-outline-view editorOutline): every slide's title and points as one text, in the place of the slide. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== Outline view (js 17-editor-outline-view editorOutline): a calm, centred column of rows; a title per slide with its
+   number, its points a level deeper, chips for the parts the outline leaves alone ==== */
+.editor .editor-oview { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  background: var(--color-presenter-background); user-select: text; -webkit-user-select: text; }
+.editor .editor-oview[hidden] { display: none; }
+.editor.is-outline-view .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
+.editor.is-outline-view :is(.editor-quickbar, .editor-textbar, .editor-timeline, .editor-typing-done) { display: none !important; }
+.editor.is-outline-view .editor-statusbar :is(.editor-zoom, .editor-pan-button) { display: none; }
+.oview-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; box-sizing: border-box;
+  padding: 12px max(20px, calc((100% - 820px) / 2)) 10px; background: color-mix(in srgb, var(--color-presenter-background) 92%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-line); }
+.oview-title { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }
+.oview-title svg { width: 18px; height: 18px; }
+.oview-count, .oview-keys { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.oview-keys { flex: 1 1 280px; }
+.editor .oview-back { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.editor .oview-back svg { width: 15px; height: 15px; flex: none; }
+.oview-lang { max-width: 820px; margin: 10px auto 0; }
+.oview-doc { position: relative; max-width: 820px; margin: 0 auto; padding: 8px 20px 45vh; box-sizing: border-box; }
+.oview-doc.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
+/* a row: grip · number or bullet · the words */
+.oview-row { position: relative; display: grid; grid-template-columns: 14px 30px minmax(0, 1fr); align-items: start; border-radius: var(--r-sm); }
+.oview-row[data-level="0"] { margin-top: 18px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
+.oview-row[data-level="0"]:first-child { margin-top: 4px; border-top: 0; }
+.oview-row[data-level="1"] { padding-left: 30px; }
+.oview-row[data-level="2"] { padding-left: 60px; }
+.oview-row.is-current[data-level="0"] { box-shadow: inset 3px 0 0 var(--color-accent); }
+.oview-row.is-lifted { opacity: .35; }
+.oview-grip { align-self: center; width: 8px; height: 14px; margin-left: 2px; cursor: grab; touch-action: none; opacity: 0; color: var(--color-text-muted);
+  background-image: radial-gradient(currentColor 1.1px, transparent 1.4px); background-size: 4px 4px; transition: opacity var(--motion-quick) var(--ease-out); }
+.oview-row:hover .oview-grip, .oview-row:focus-within .oview-grip { opacity: .75; }
+.oview-mark { padding: 5px 8px 0 0; text-align: right; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--color-text-muted); user-select: none; -webkit-user-select: none; }
+.oview-row[data-level="1"] .oview-mark::before { content: '•'; }
+.oview-row[data-level="2"] .oview-mark::before { content: '◦'; }
+.oview-text { min-width: 0; min-height: 1.45em; padding: 3px 8px; border-radius: var(--r-sm); outline: none; line-height: 1.45; color: var(--color-text);
+  overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; transition: background-color var(--motion-quick) var(--ease-out); }
+.oview-text:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.oview-text:focus { background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.oview-row[data-level="0"] .oview-text { font-size: 1.12rem; font-weight: 650; }
+.oview-row[data-kind="name"] .oview-text { font-style: italic; font-weight: 500; color: var(--color-text-muted); }
+.oview-text:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); opacity: .6; pointer-events: none; }
+/* the parts the outline leaves alone */
+.oview-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 0 2px 52px; }
+.editor .oview-chip { max-width: 30ch; min-height: 0; padding: 2px 9px; overflow: hidden; font-size: var(--fs-xs); line-height: 1.5; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--color-text-muted); background: color-mix(in srgb, var(--color-surface) 60%, transparent); border: 1px solid var(--color-line); border-radius: var(--r-pill); cursor: pointer; }
+.editor .oview-chip:hover { color: var(--color-text); border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-line)); }
+.oview-chip b { font-weight: 600; color: var(--color-text); }
+.oview-chip.is-more { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .oview-doc.is-entering { animation: none; } }

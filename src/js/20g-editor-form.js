@@ -107,6 +107,7 @@
     /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
     setView(form, chosen = true) {
       if (chosen) this.chosen = true;
+      if (form && editorOutline.on) editorOutline.setView(false);   // (one view in the place of the slide at a time)
       if (!editor.element || form === this.on) { this.drawSwitch(); return; }
       const active = document.activeElement;
       if (active && this.element.contains(active)) active.blur();   // (its words go in first)

@@ -44,6 +44,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/editor-touch.css: Tablets and phones, Sheets, Tablets and phones, Upright tablet, Tablets and phones, Tablets and phones
 - css/editor-video-export.css: Export as video
 - css/editor-take.css: Record a take
+- css/editor-outline-view.css: Outline view
 - css/editor-form.css: Form view, Accessibility, Form view polish, Phone and tablet polish
 - data/custom.html: deckCustomJs
 - data/starters.html: deckStarters, deckSampleWords
@@ -167,6 +168,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-design-ideas.js: DESIGN_IDEAS, DESIGN_HINT_WORDS, designNumberOf, designShapeOf, rankDesignIdeas, designIdeas
 - js/17-editor-outline-pictures.js: outlineSlides. Methods: outlineSlides.open, outlineSlides.onKey, outlineSlides.write, outlineSlides.changeLevel, outlineSlides.continueLine, outlineSlides.moveSlide, outlineSlides.onDrag, outlineSlides.findLines, outlineSlides.clean, outlineSlides.numberOf, outlineSlides.parse, outlineSlides.decide, outlineSlides.fitLayout, outlineSlides.titleOf, outlineSlides.drawPreview, outlineSlides.contentOf, outlineSlides.setText, outlineSlides.build, outlineSlides.fillStat, outlineSlides.fillCard, outlineSlides.finishBuilt, outlineSlides.insert
 - js/17-editor-outline-pictures-2.js: slidePictures. Methods: slidePictures.open, slidePictures.save, slidePictures.baseName, slidePictures.openZipFile, slidePictures.draw, slidePictures.pictureBox, slidePictures.cueState, slidePictures.freezeMedia, slidePictures.fontsUsedBy, slidePictures.pageCss, slidePictures.fontFacesFor, slidePictures.svgOf, slidePictures.rasterize, slidePictures.zipStart, slidePictures.crcOfBlob, slidePictures.zipAdd, slidePictures.zipWrite, slidePictures.zipTail, slidePictures.zipFinish, slidePictures.zipFinishInto
+- js/17-editor-outline-view.js: OUTLINE_SKIP, outlinePlan, editorOutline. Methods: editorOutline.setUp, editorOutline.toggle, editorOutline.setView, editorOutline.skipped, editorOutline.headingOf, editorOutline.nestedOf, editorOutline.pointOf, editorOutline.isPointList, editorOutline.pointHtml, editorOutline.partsOf, editorOutline.chipsOf, editorOutline.wordsOf, editorOutline.kindOf, editorOutline.rowHtml, editorOutline.chipsHtml, editorOutline.render, editorOutline.rows, editorOutline.readRows, editorOutline.renumber, editorOutline.normalize, editorOutline.follow, editorOutline.markCurrent, editorOutline.focusSlide, editorOutline.followCaret, editorOutline.sceneOf, editorOutline.later, editorOutline.commit, editorOutline.apply, editorOutline.cleanHtml, editorOutline.plain, +27 more
 - js/17-editor-pptx.js: PPTX_SMALLER, pptxExport, pptxParts
 - js/17-editor-carousel.js: CAROUSEL_SHAPES, carouselExport, carouselLayout, carouselPdf
 - js/17-editor-export.js: exportScope, editorShowPack
