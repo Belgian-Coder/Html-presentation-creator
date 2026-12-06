@@ -4674,6 +4674,42 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   html:not(.is-printing) .rv-page > * { animation: none !important; }
   html:not(.is-printing) .rv-slide { break-inside: avoid; }
 }
+/* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
+   large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
+.phone-text { display: none; }
+@media screen {
+  .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; }
+  .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding: 20px max(20px, env(safe-area-inset-right, 0px)) 28px max(20px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
+    color: var(--color-text); font-family: var(--font-body); font-size: 1.15rem; line-height: 1.6; user-select: text; -webkit-user-select: text; }
+  .phone-text > * { animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
+  .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
+  .phone-text h3 { margin: 1.2em 0 .3em; font-size: 1.15rem; line-height: 1.3; }
+  .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
+  .phone-text ul, .phone-text ol { padding-left: 1.3em; }
+  .phone-text li::marker { color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
+  .phone-text figure { margin: .8em 0; }
+  .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
+  .phone-text .phone-more { font-style: italic; }
+  .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
+  .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
+  .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .5em; text-align: left; vertical-align: top; }
+  .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
+  .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
+  .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
+  .deck.is-phone-view:not(.is-editing) > .toast { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) + 12px); }   /* (a message under the slide, never over it) */
+  /* the slim bar: back, the dots, next */
+  .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
+  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; }
+  .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
+  .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) ease; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current::before { width: min(18px, 100%); box-shadow: none; }
+}
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
    A still copy of a slide in its end state: the presenter's next-slide
@@ -13414,6 +13450,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "controls.slideList": "All slides: pick one to go there",
   "touch.turnHint": "Tip: turn your phone sideways for a bigger slide",
   "touch.zoomHint": "Double-tap to fit the slide again",
+  "phone.words": "The words of this slide",
   "audience.waiting": "Waiting for the presenter window… (B shows the slides here)",
   "cmd.rehearsals": "Rehearsals…",
   "rehearse.button": "Rehearse",
@@ -16254,6 +16291,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "controls.slideList": "Alle dia's: kies er een om erheen te gaan",
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
 "touch.zoomHint": "Dubbeltik om de dia weer passend te maken",
+"phone.words": "De woorden van deze dia",
 "audience.waiting": "Wachten op het venster van de presentator… (B toont hier de dia's)",
 "keys.search": "Een dia zoeken zonder dat het publiek het ziet (ook Ctrl+F)",
 "settings.projectorHeading": "Projectortest",
@@ -17658,6 +17696,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
 "touch.zoomHint": "Touchez deux fois pour réajuster la diapositive",
+"phone.words": "Les mots de cette diapositive",
 "audience.waiting": "En attente de la fenêtre du présentateur… (B affiche les diapositives ici)",
 "keys.search": "Chercher une diapositive sans que le public la voie (aussi Ctrl+F)",
 "settings.projectorHeading": "Test du projecteur",
@@ -34103,7 +34142,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
-  function updatePresenterView() { readingView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too, round 34A)
+  function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too, round 34A)
   function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
@@ -45657,6 +45696,63 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ==== Phone view (round 166) ====
+     A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
+     slide's words below it in large text (readingText, the reading view's text: what the clicks so far show), with a slim bar of
+     back, a dot per slide and next. Lying down, the phone keeps the full-screen slide. Not in the editor, the presenter view,
+     an extra or audience window, a narrated or review copy (they have their own screens), nor in print (css/phone-view.css). */
+
+  /** True when the phone view applies: a finger, at most 600 px wide, upright, and a plain viewing window. */
+  function phoneViewApplies(view) {
+    return !!view.coarse && view.width <= 600 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
+  }
+
+  const phoneView = {
+    box: null,        // the words under the slide (div.phone-text), made the first time
+    on: false,
+    drawnKey: '',
+
+    /** Turns the phone view on or off for this window's size (fitStageToWindow calls it), and keeps the slide's height for the css. */
+    check() {
+      const on = phoneViewApplies({ coarse: matchMedia('(pointer: coarse)').matches, width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
+        presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
+      deck.classList.toggle('is-phone-view', on);
+      deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
+      if (on === this.on) return;
+      this.on = on;
+      if (!on) return;
+      this.drawnKey = '';
+      this.update();
+      setTimeout(() => touchView.hintTurn(), 1500);   // (once: "turn your phone for a bigger slide")
+    },
+    /** The slide or click changed: draws the words again, a moment later so the slide's own marks are in place. */
+    update() {
+      if (!this.on || state.currentIndex < 0) return;
+      const key = state.currentIndex + ':' + state.step;
+      if (key === this.drawnKey) return;
+      this.drawnKey = key;
+      clearTimeout(this.drawTimer);
+      this.drawTimer = setTimeout(() => this.draw(), 30);
+    },
+    /** The words of the live slide: its title, then its text (charts and polls as tables); a note when a click brings more. */
+    draw() {
+      const scene = currentScene();
+      if (!this.on || !scene) return;
+      if (!this.box) {
+        this.box = document.createElement('div');
+        this.box.className = 'phone-text';
+        this.box.setAttribute('role', 'region');
+        this.box.setAttribute('aria-label', ui('phone.words'));
+        deck.appendChild(this.box);
+      }
+      const reading = readingText.read(scene, true);
+      const more = !!scene.querySelector('[data-cue-hidden]');
+      this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
+        (more ? '<p class="phone-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+      if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
+      this.box.dataset.slide = scene.dataset.name;
+    },
+  };
 /* EDITOR-ONLY-START: "Export without editor" leaves the editor (sections 17-20c) out */
   /* ===========================================================================
      17. EDITOR (press E, or the pencil button): make and change the presentation
@@ -76598,6 +76694,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Scales the 1600 x 900 stage to fit its container (the window, or the presenter's main area). */
   function fitStageToWindow() {
+    phoneView.check();   // (a phone held upright: the slide at the top, its words below, round 166)
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room, round 32A)
     const room = container === deck && deck.classList.contains('has-review-room') ? parseFloat(deck.style.getPropertyValue('--review-room')) || 0 : 0;   // (a review copy's comment window beside the slide)

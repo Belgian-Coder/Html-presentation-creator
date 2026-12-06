@@ -22,6 +22,7 @@ css/presenter-phone-qa.css
 css/presenter-2.css
 css/hid-devices.css
 css/reading.css
+css/phone-view.css
 css/settings.css
 css/settings-rehearsals.css
 css/settings-theme-editor.css
@@ -147,6 +148,7 @@ js/16c-reading-text.js
 js/16c-reading-view.js
 js/16c-read-aloud.js
 js/16c-notebook.js
+js/16c-phone-view.js
 js/17-editor-storage.js
 js/17-editor-save-transaction.js
 js/17-editor-versions.js

@@ -22,6 +22,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-phone-qa.css: Presenter view on a phone or a portr, Private Q&A preview
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter, Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
+- css/phone-view.css: Phone view
 - css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL, Clicker set-up
 - css/settings-rehearsals.css: Rehearsals, Rehearsal voice, Projector check, Microphone picker
 - css/settings-theme-editor.css: Theme editor
@@ -133,6 +134,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/16c-reading-view.js: readingView
 - js/16c-read-aloud.js: speechSentences, pickSpeechVoice, speechScript, narrationFromNotes, speech, readAloud
 - js/16c-notebook.js: NOTEBOOK_PAGE_CSS, audienceNotebook
+- js/16c-phone-view.js: phoneViewApplies, phoneView
 - js/17-editor-storage.js: editorStorage, editorStore, editorDrafts, editorFiles, EDITOR_PAGE, draftKey, livePages, draftText, isDraft, readDrafts, askAboutDraft, pruneDrafts
 - js/17-editor-save-transaction.js: saves, waitOrCancel, overOrGiveUp, saveTransaction, offerEarlierDrafts, restoreEditorPlace, savedPill, finishSaveAfterReload
 - js/17-editor-versions.js: editorVersions. Methods: editorVersions.openDatabase, editorVersions.pack, editorVersions.unpack, editorVersions.hashOf, editorVersions.changeText, editorVersions.dropOldest, editorVersions.keepSaved, editorVersions.lineOf, editorVersions.ofThisFile, editorVersions.otherCopyPins, editorVersions.keepWhenOpened, editorVersions.timeLabel, editorVersions.downloadName, editorVersions.load, editorVersions.open, editorVersions.labelOf, editorVersions.dressPin, editorVersions.askPin, editorVersions.setPin, editorVersions.fillThumbnails, editorVersions.download, editorVersions.separateCopy, editorVersions.themeOf, editorVersions.themeTokens, editorVersions.cssRootValue, editorVersions.paintTheme, editorVersions.restore

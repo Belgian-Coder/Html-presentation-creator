@@ -1,5 +1,5 @@
 //@ Section 21: the audience window (?audience=1).
-//@ uses: deck, root, CONFIG, sync, stage, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui (from 02-state, 01-config, 05-sync, 10-timer, 04-texts)
+//@ uses: deck, root, CONFIG, sync, stage, phoneView, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui (from 02-state, 01-config, 05-sync, 10-timer, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)
@@ -144,6 +144,7 @@
 
   /** Scales the 1600 x 900 stage to fit its container (the window, or the presenter's main area). */
   function fitStageToWindow() {
+    phoneView.check();   // (a phone held upright: the slide at the top, its words below, round 166)
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room, round 32A)
     const room = container === deck && deck.classList.contains('has-review-room') ? parseFloat(deck.style.getPropertyValue('--review-room')) || 0 : 0;   // (a review copy's comment window beside the slide)
