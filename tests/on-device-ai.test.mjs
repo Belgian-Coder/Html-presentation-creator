@@ -65,3 +65,53 @@ test('aiChunks: pieces cut between lines, never longer than the maximum', () => 
   assert.equal(long.join(' ').split(' ').length, 50);
   assert.deepEqual(plain(ai.aiChunks('', 10)), []);
 });
+
+const w = load(['aiCleanResult', 'aiBulletsOf', 'aiPromptFor', 'aiProofItems', 'aiChangesToCorrections', 'aiApplyCorrections', 'aiSplitCorrections']);
+
+test('aiCleanResult: openings, quotes and markdown go; a line stays one line', () => {
+  assert.equal(w.aiCleanResult('Here is a shorter version:\n"Fewer words, more impact."'), 'Fewer words, more impact.');
+  assert.equal(w.aiCleanResult('Title: **Growth in 2026**.\nMore text', 'line'), 'Growth in 2026');
+  assert.equal(w.aiCleanResult('« Bonjour »', 'line'), 'Bonjour');
+  assert.equal(w.aiCleanResult('- A point', 'line'), 'A point');
+  assert.equal(w.aiCleanResult('One.\n\n\n\nTwo.', 'notes'), 'One.\n\nTwo.');
+  assert.equal(w.aiCleanResult(''), '');
+});
+
+test('aiBulletsOf: list marks and markdown dropped, headings ending in a colon left out', () => {
+  assert.deepEqual(plain(w.aiBulletsOf('Key points:\n- **Fast** start\n* Low cost\n2. Happy users\n\n')), ['Fast start', 'Low cost', 'Happy users']);
+});
+
+test('aiPromptFor: the language and the task are in the instructions; the text is the request', () => {
+  const rewrite = w.aiPromptFor('rewrite', { how: 'shorter', language: 'Dutch', text: 'Een lange zin' });
+  assert.match(rewrite.system, /Dutch/);
+  assert.match(rewrite.system, /shorter/);
+  assert.equal(rewrite.user, 'Een lange zin');
+  assert.match(w.aiPromptFor('notes', { slide: 'Growth', title: 'Q3' }).user, /^Title: Q3\nGrowth/);
+  assert.match(w.aiPromptFor('alt', { language: 'French' }).system, /125 characters/);
+  assert.match(w.aiPromptFor('summary', { how: 'points', text: 'x' }).system, /key points/);
+});
+
+test('aiProofItems: corrections that fit the text, in order, without overlaps', () => {
+  const text = 'Teh cat sat on teh mat';
+  const items = w.aiProofItems(text, { correctedInput: 'The cat sat on the mat', corrections: [
+    { startIndex: 15, endIndex: 18, correction: 'the', types: ['spelling'], explanation: 'Typo' },
+    { startIndex: 0, endIndex: 3, correction: 'The' },
+    { startIndex: 1, endIndex: 2, correction: 'x' },   // (overlaps the first)
+    { startIndex: 50, endIndex: 60, correction: 'out of range' },
+  ] });
+  assert.deepEqual(plain(items.map(item => [item.start, item.from, item.to, item.type])), [[0, 'Teh', 'The', ''], [15, 'teh', 'the', 'spelling']]);
+  assert.equal(w.aiApplyCorrections(text, items), 'The cat sat on the mat');
+  assert.deepEqual(plain(w.aiProofItems(text, null)), []);
+});
+
+test('aiChangesToCorrections: the Prompt API changes found where they are written', () => {
+  const text = 'their is a problem with there plan';
+  const items = w.aiChangesToCorrections(text, [{ wrong: 'their', right: 'there', why: 'place' }, { wrong: 'there', right: 'their' }, { wrong: 'missing', right: 'x' }, { wrong: 'a', right: 'a' }]);
+  assert.deepEqual(plain(items.map(item => [item.start, item.to])), [[0, 'there'], [24, 'their']]);
+  assert.equal(w.aiApplyCorrections(text, items), 'there is a problem with their plan');
+});
+
+test('aiSplitCorrections: corrections of joined texts go back to their own text', () => {
+  const split = w.aiSplitCorrections([3, 5], [{ start: 0, end: 1, to: 'A' }, { start: 4, end: 6, to: 'B' }, { start: 2, end: 5, to: 'across' }]);
+  assert.deepEqual(plain(split), [[{ start: 0, end: 1, to: 'A' }], [{ start: 0, end: 2, to: 'B' }]]);
+});
