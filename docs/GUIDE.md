@@ -635,6 +635,8 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 
 **Slides as pictures.** *File › Save slides as pictures (PNG)…* saves PNG pictures of the selected slide, the whole talk or one version, without controls, at 1920 × 1080 or 3840 × 2160 (4K). Choose the finished state (after the last click) or the start (before the first click), and one zip or separate files. Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
 
+**PowerPoint.** *File › Export › PowerPoint (.pptx)…* saves the selected slide, the whole talk or one version as a PowerPoint file, made offline. Each slide is one 1920 × 1080 picture of its finished state, with its title (PowerPoint's outline and slide list show it) and its speaker notes as PowerPoint notes, in the language the editor shows. Limits: the slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
+
 ### Export as a video
 
 *File › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.

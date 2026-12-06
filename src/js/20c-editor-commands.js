@@ -166,6 +166,7 @@
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
     ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],
+    ['export-pptx', 'cmd.exportPptx', '', () => pptxExport.open()],
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],
     ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],
     ['reset-layout', 'cmd.resetLayout', '', () => editorCanvas.resetLayout()],
@@ -247,7 +248,7 @@
     // (from a findability test of 25 features: the words a beginner tried that found nothing)
     'insert-break': 'break pause coffee countdown timer clock', 'guide-x': 'guide ruler line alignment helper vertical', 'guide-y': 'guide ruler line alignment helper horizontal',
     tips: 'help hints explanations explain text hide show', 'check-deck': 'check errors problems proofread review before presenting mistakes', 'tab-code': 'css javascript js script code html custom developer',
-    'export-clean': 'share send email give copy publish read only final', narration: 'voice voiceover record microphone speak audio talk narrate', 'play-narrated': 'narration voiceover video self running auto play', 'narrated-copy': 'narration voiceover video self running auto share send', 'export-video': 'video movie film mp4 webm record youtube screen recording',  'insert-qr': 'barcode scan phone link', 'insert-agenda': 'contents toc chapters menu navigation',
+    'export-clean': 'share send email give copy publish read only final', narration: 'voice voiceover record microphone speak audio talk narrate', 'play-narrated': 'narration voiceover video self running auto play', 'narrated-copy': 'narration voiceover video self running auto share send', 'export-video': 'video movie film mp4 webm record youtube screen recording', 'export-pptx': 'powerpoint pptx microsoft office keynote google slides export',  'insert-qr': 'barcode scan phone link', 'insert-agenda': 'contents toc chapters menu navigation',
     'morph-pair': 'morph glide smooth move between slides magic move', 'duplicate-glide': 'glide smooth move between slides magic move',
     'draw-path': 'move along line curve route travel fly path',
     'ai-notes': 'ai notes text paste generate write slides automatic outline gemini copilot', 'ai-translate': 'ai translate translation language dutch french english whole deck automatic',
