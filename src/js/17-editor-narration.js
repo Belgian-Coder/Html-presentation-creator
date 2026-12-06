@@ -229,7 +229,7 @@
         speech.fillSelect(select, lang, scene.getAttribute('data-narration-voice') || '');
       }
       const can = speech.supported(), has = scene.hasAttribute('data-narration-tts'), testing = speech.speaking(this.ttsTest);
-      const notes = [speech.supported() ? speech.summary(lang) : ui('speech.unsupported')];
+      const notes = [speech.supported() ? speech.summary(lang) : editorUi('speech.unsupported')];
       if (has && scene.hasAttribute('data-narration')) notes.push(ui('editor.ttsRecordedWins'));
       box.querySelector('.narr-tts-state').textContent = notes.join(' ');
       const test = box.querySelector('[data-narr="tts-test"]');
@@ -245,7 +245,7 @@
       const box = this.box, words = speechScript(box.querySelector('.narr-tts-text').value, 0).map(sentence => sentence.text);
       if (!words.length) { showToast(ui('editor.ttsEmpty')); return; }
       this.stopPlayer();
-      this.ttsTest = speech.say(words, { lang: this.spokenLang(), voice: box.querySelector('[data-narr-voice]').value, onEnd: error => { if (error && error !== 'interrupted' && error !== 'canceled') showToast(ui('speech.failed')); this.draw(); } });
+      this.ttsTest = speech.say(words, { lang: this.spokenLang(), voice: box.querySelector('[data-narr-voice]').value, onEnd: error => { if (error && error !== 'interrupted' && error !== 'canceled') showToast(editorUi('speech.failed')); this.draw(); } });
       this.draw();
     },
     /** Keeps the words (and the chosen voice) on the slide; empty words remove the spoken narration. One undo step. */
@@ -280,7 +280,7 @@
     spokenForAll() {
       const voice = this.box.querySelector('[data-narr-voice]').value;
       editor.whenModelFree().then(free => {
-        if (!free) { showToast(ui('editor.narrationBusy')); return; }
+        if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
         const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-tts') && narrationFromNotes(this.notesOf(scene)));
         if (!slides.length) { showToast(ui('editor.ttsAllNone')); return; }
         editor.nextLabel = ui('editor.ttsHistoryAll');
@@ -445,7 +445,7 @@
       editor.whenModelFree().then(free => {
         const scene = this.sceneNow();
         if (!scene) return;
-        if (!free) { showToast(ui('editor.narrationBusy')); return; }
+        if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
         const before = [scene.getAttribute('data-narration'), scene.getAttribute('data-narration-captions')];
         editor.nextLabel = ui(labelKey);
         try {

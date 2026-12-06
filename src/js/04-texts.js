@@ -23,6 +23,7 @@
     warnedKeys: new Set(),  // keys missing from the table, warned once each
     adapt: null,            // null, or a function (key -> text) that words the texts for this device (set by the editor on a touch screen)
     fromLanguages: null,    // the translated audience texts in the file: language -> key -> text
+    english: 0,             // above 0 while inEnglish runs: the editor's texts, English whatever language the slides are in
 
     /** The table in the file; a broken table gives a message instead of failing silently. */
     file() {
@@ -37,6 +38,7 @@
     },
     /** The translated texts of the language the slides are shown in (base code of <html lang>: nl, fr), or null. */
     translated() {
+      if (this.english) return null;
       if (!this.fromLanguages) {
         const block = byId('deckUiTextsLang'), all = parseJsonOr(block && block.textContent, null);
         this.fromLanguages = all && typeof all === 'object' ? all : {};
@@ -98,6 +100,16 @@
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
+
+  /** Runs `fn` with the English interface texts (the editor is English by design, also in a Dutch or French deck) and gives its result. */
+  function inEnglish(fn) {
+    interfaceTexts.english++;
+    try { return fn(); } finally { interfaceTexts.english--; }
+  }
+  /** ui(key, values) in English: for the editor's panels and dialogs that read a text the audience also sees (chart kinds, theme names). */
+  function editorUi(key, values) { return inEnglish(() => ui(key, values)); }
+  /** applyInterfaceTexts in English, for a part of the editor. */
+  function applyEditorTexts(container) { inEnglish(() => applyInterfaceTexts(container)); }
 
   /** The presentation's title on a viewer's screen: the page title, or "Presentation" in the slides' language when the page has none of its own. */
   function shownTitle() {

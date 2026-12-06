@@ -338,7 +338,9 @@
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
-    renderPanel() {
+    renderPanel() { inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
+    /** Draws the open tab of the panel (renderPanel calls it in English). */
+    drawPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       this.panelStale = false;
       const body = this.element.querySelector('.editor-panel-body');
@@ -359,7 +361,7 @@
       else if (this.panelTab === 'comments') body.innerHTML = editorComments.panelHtml();   // section 20
       else body.innerHTML = (editorCanvas.selected ? '' : '<p class="editor-note is-tip" data-ui="cmd.panelStartHint"></p>') + this.slidePanelHtml();   // (nothing selected: first how to start)
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
-      applyInterfaceTexts(body);
+      applyEditorTexts(body);
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)
@@ -420,7 +422,7 @@
         toggle.append(...Array.from(head.childNodes).filter(node => !(node.nodeType === 1 && node.matches('.ic'))));
         head.append(toggle);
         head.dataset.section = key;
-        this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));
+        this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : head.hasAttribute('data-fold-first') || !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));   // (data-fold-first: Text and AI of a chart, a number…)
       });
     },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',

@@ -43,7 +43,7 @@
         '<div class="shortcuts-cols">' + groups.map(([title, rows]) => '<section class="shortcuts-group"><h4>' + escapeHtml(ui(title)) + '</h4><div class="keys-drawer-list">' + rows + '</div></section>').join('') + '</div>' +
         '<p class="shortcuts-none" role="status" hidden>' + escapeHtml(ui('editor.keysNone')) + '</p>' +
         '<p class="shortcuts-foot">' + escapeHtml(ui('editor.keysPaletteTip', { keys: '@' })).replace('@', keycapsHtml('Ctrl+K')) + '</p></div>';
-      applyInterfaceTexts(grid);
+      applyEditorTexts(grid);
       const find = grid.querySelector('input'), none = grid.querySelector('.shortcuts-none');
       find.addEventListener('input', () => {   // words ("copy slide"): only the keys whose name or text has them all
         const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);

@@ -5388,7 +5388,8 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
 @media (max-width: 1399px) { .editor { --left-width: 184px; } .editor.left-unpinned .editor-slides { width: 184px; } }   /* (a narrower slide list on a smaller screen) */
-@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label, .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 1760px) { .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (the language as its chip only: a long name wrapped the bar) */
+@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
 
@@ -5884,7 +5885,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .layout-tile:is(:hover, :focus-within) .editor-thumb { scale: 1.03; box-shadow: var(--shadow-pop); }
 .layout-tile[hidden] { display: none; }
 .layout-tile.is-suggested > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 70%, transparent); }   /* (+ Slide: the layout most likely next, 17 layoutFinder.suggestion) */
-.layout-suggested-tag { position: absolute; top: 14px; left: 14px; z-index: 1; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-background); background: var(--color-text); pointer-events: none; }
+.layout-suggested-tag { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-background); background: var(--color-text); pointer-events: none; }
 .layout-suggested-tag[hidden] { display: none; }
 /* a mouse sees the + Add / Preview / star row only on the tile it is on (a filled star stays); a finger always sees it */
 @media (hover: hover) { .layout-tile :is(.layout-add-pill, .layout-preview-pill, .layout-fav:not(.is-on)) { opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
@@ -6950,6 +6951,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .code-card > summary::after { content: ""; width: 7px; height: 7px; margin-left: 2px; border: solid var(--color-text-muted); border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate var(--motion-base) var(--ease-out); }
 .code-card[open] > summary::after { rotate: -135deg; }
 .code-card > :is(header, summary) > svg { width: 16px; height: 16px; flex: none; color: var(--color-accent-text, var(--color-accent)); }
+.editor .editor-panel-body .code-card h4 { margin: 0; padding: 0; border: 0; font-size: var(--fs-xs); }   /* (not the panel's section head: editor-element.css) */
 .code-card h4 { margin: 0; letter-spacing: .07em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); }
 .code-lang { font: 600 var(--fs-xs)/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: var(--r-sm); color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .code-card .editor-empty { padding-block: 14px; }
@@ -7015,6 +7017,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
    there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
 .editor-check-summary { scroll-margin-top: 52px; margin: 10px 0 8px; font-size: var(--fs-md); font-weight: 600; }
+.editor .editor-check-summary:focus { outline: none; box-shadow: none; }   /* (a place the keyboard is put after a check, never tabbed to: no focus box) */
 .editor-check-heading { margin: 8px 0 0; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-check-list { display: grid; gap: 6px; }
 .editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 5%, transparent); }
@@ -12900,6 +12903,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.needsElement": "select an element first",
   "cmd.needsUndo": "nothing to undo yet",
   "cmd.overflowNow": "The slide is too full now: something runs off its bottom edge (⚠ in the status bar selects it). Make something smaller, remove something, or Ctrl+Z.",
+  "cmd.overflowNewSlide": "Put it on a new slide",
   "cmd.needsClipboard": "copy or cut something first",
   "cmd.needsClipboardLong": "Nothing to paste yet: copy (Ctrl+C) or cut (Ctrl+X) an element first.",
   "cmd.alreadySo": "It is already like that.",
@@ -19874,6 +19878,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     warnedKeys: new Set(),  // keys missing from the table, warned once each
     adapt: null,            // null, or a function (key -> text) that words the texts for this device (set by the editor on a touch screen)
     fromLanguages: null,    // the translated audience texts in the file: language -> key -> text
+    english: 0,             // above 0 while inEnglish runs: the editor's texts, English whatever language the slides are in
 
     /** The table in the file; a broken table gives a message instead of failing silently. */
     file() {
@@ -19888,6 +19893,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The translated texts of the language the slides are shown in (base code of <html lang>: nl, fr), or null. */
     translated() {
+      if (this.english) return null;
       if (!this.fromLanguages) {
         const block = byId('deckUiTextsLang'), all = parseJsonOr(block && block.textContent, null);
         this.fromLanguages = all && typeof all === 'object' ? all : {};
@@ -19949,6 +19955,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
+
+  /** Runs `fn` with the English interface texts (the editor is English by design, also in a Dutch or French deck) and gives its result. */
+  function inEnglish(fn) {
+    interfaceTexts.english++;
+    try { return fn(); } finally { interfaceTexts.english--; }
+  }
+  /** ui(key, values) in English: for the editor's panels and dialogs that read a text the audience also sees (chart kinds, theme names). */
+  function editorUi(key, values) { return inEnglish(() => ui(key, values)); }
+  /** applyInterfaceTexts in English, for a part of the editor. */
+  function applyEditorTexts(container) { inEnglish(() => applyInterfaceTexts(container)); }
 
   /** The presentation's title on a viewer's screen: the page title, or "Presentation" in the slides' language when the page has none of its own. */
   function shownTitle() {
@@ -46746,7 +46762,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     timeText(seconds, minutes) {
       if (!minutes) return { text: formatMinutesSeconds(seconds), over: false };
       const left = minutes * 60 - seconds;
-      return { text: formatMinutesSeconds(seconds) + ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(minutes * 60) }) + ' · ' +
+      return { text: formatMinutesSeconds(seconds) + ' ' + editorUi('route.ofPlanned', { time: formatMinutesSeconds(minutes * 60) }) + ' · ' +
         ui(left >= 0 ? 'route.spare' : 'route.over', { time: formatMinutesSeconds(Math.abs(left)) }), over: left < 0 };
     },
     /** Where a slide goes in a version with its own order: after the version's slides that come before it in the file. */
@@ -46999,7 +47015,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const routes = this.routes();
       if (this.compare.a && !routes.some(route => route.id === this.compare.a)) this.compare.a = '';
       if (this.compare.b && !routes.some(route => route.id === this.compare.b)) this.compare.b = routes.length ? routes[0].id : '';
-      const label = id => (id ? (routes.find(route => route.id === id) || { name: '' }).name : ui('route.fullTalk'));
+      const label = id => (id ? (routes.find(route => route.id === id) || { name: '' }).name : editorUi('route.fullTalk'));
       const options = chosen => [''].concat(routes.map(route => route.id)).map(id => '<option value="' + escapeHtml(id) + '"' + (id === chosen ? ' selected' : '') + '>' + escapeHtml(label(id)) + '</option>').join('');
       const listA = this.compareScenes(this.compare.a), listB = this.compareScenes(this.compare.b);
       const secondsA = this.compareSeconds(listA), secondsB = this.compareSeconds(listB), gap = secondsB - secondsA;
@@ -47074,7 +47090,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
       let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
-        tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
+        tab('', editorUi('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
         routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
         '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +
         (routes.length ? '<button type="button" data-route-act="compare" title="' + escapeHtml(ui('route.compareTooltip')) + '">' + escapeHtml(ui('route.compare')) + '</button>' : '') + '</div>';
@@ -47099,7 +47115,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
           '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
-          (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
+          (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
       html += this.compareHtml();   // Compare… (round 23B)
       html += this.fitHtml(route);   // Fit to a time slot (round 17B)
@@ -48799,7 +48815,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '</span><span class="editor-bar-group">' +
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
             '<button class="editor-find-button" data-action="command-palette" data-ui-title="editor.findButtonTooltip">' + uiIcon('search') + '<span class="bar-label" data-ui="editor.findButton"></span></button>' +
-          '</span><span class="editor-bar-group editor-lang-group"><button class="editor-lang-button" data-action="language-menu" aria-haspopup="menu" data-ui-title="editor.langSwitchTooltip"><i class="lang-chip" aria-hidden="true"></i><span class="lang-name"></span></button></span>' +   // the language of the slides (round 25A)
+          '</span><span class="editor-bar-group editor-lang-group"><button class="editor-lang-button" data-action="language-menu" aria-haspopup="menu"><i class="lang-chip" aria-hidden="true"></i><span class="lang-name"></span></button></span>' +   // the language of the slides (round 25A)
           '<span class="editor-bar-spacer"></span>' +
           '<span class="editor-bar-group">' +
             '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
@@ -48882,7 +48898,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.appendChild(element);
       // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
       new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-      applyInterfaceTexts(element);
+      applyEditorTexts(element);
       modalWindow.wire(element.querySelector('.editor-dialog'));
       element.addEventListener('click', event => {
         const button = event.target.closest('button[data-action]');
@@ -49170,7 +49186,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       items.forEach((item, position) => { if (list.children[position] !== item) list.insertBefore(item, list.children[position] || null); });
       while (list.children.length > items.length) list.lastElementChild.remove();
       this.listPictures.forEach((picture, pictureKey) => { if (!livePictures.has(pictureKey)) this.listPictures.delete(pictureKey); });
-      applyInterfaceTexts(list);
+      applyEditorTexts(list);
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
     },
@@ -49612,7 +49628,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
-    renderPanel() {
+    renderPanel() { inEnglish(() => this.drawPanel()); },   // (the editor is English, also in a Dutch or French deck)
+    /** Draws the open tab of the panel (renderPanel calls it in English). */
+    drawPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       this.panelStale = false;
       const body = this.element.querySelector('.editor-panel-body');
@@ -49633,7 +49651,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (this.panelTab === 'comments') body.innerHTML = editorComments.panelHtml();   // section 20
       else body.innerHTML = (editorCanvas.selected ? '' : '<p class="editor-note is-tip" data-ui="cmd.panelStartHint"></p>') + this.slidePanelHtml();   // (nothing selected: first how to start)
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
-      applyInterfaceTexts(body);
+      applyEditorTexts(body);
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)
@@ -49694,7 +49712,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         toggle.append(...Array.from(head.childNodes).filter(node => !(node.nodeType === 1 && node.matches('.ic'))));
         head.append(toggle);
         head.dataset.section = key;
-        this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));
+        this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : head.hasAttribute('data-fold-first') || !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));   // (data-fold-first: Text and AI of a chart, a number…)
       });
     },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
@@ -49830,7 +49848,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
-      return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
+      return inEnglish(() => editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join('')));
     },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
     openThemeStep() {
@@ -52737,8 +52755,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.target && !list.some(entry => entry.code === this.target)) this.target = '';
       const name = this.code() ? this.nameOf(this.code()) : ui('editor.langOriginal', { name: this.originalName() });
       bar.querySelector('.lang-chip').textContent = this.chipOf(this.code());
-      bar.querySelector('.lang-name').textContent = name;
+      bar.querySelector('.lang-name').textContent = this.code() ? name : this.originalName();   // (short in the bar: "(original)" is in the tooltip)
       bar.setAttribute('aria-label', ui('editor.langSwitchLabel') + ': ' + name);
+      bar.title = name + ' · ' + ui('editor.langSwitchTooltip');
       const canvas = editor.element.querySelector('.editor-canvas');
       let note = editor.element.querySelector('.editor-lang-note');
       if (!note) { note = document.createElement('p'); note.className = 'editor-lang-note'; note.setAttribute('role', 'status'); }
@@ -53982,7 +54001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         speech.fillSelect(select, lang, scene.getAttribute('data-narration-voice') || '');
       }
       const can = speech.supported(), has = scene.hasAttribute('data-narration-tts'), testing = speech.speaking(this.ttsTest);
-      const notes = [speech.supported() ? speech.summary(lang) : ui('speech.unsupported')];
+      const notes = [speech.supported() ? speech.summary(lang) : editorUi('speech.unsupported')];
       if (has && scene.hasAttribute('data-narration')) notes.push(ui('editor.ttsRecordedWins'));
       box.querySelector('.narr-tts-state').textContent = notes.join(' ');
       const test = box.querySelector('[data-narr="tts-test"]');
@@ -53998,7 +54017,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = this.box, words = speechScript(box.querySelector('.narr-tts-text').value, 0).map(sentence => sentence.text);
       if (!words.length) { showToast(ui('editor.ttsEmpty')); return; }
       this.stopPlayer();
-      this.ttsTest = speech.say(words, { lang: this.spokenLang(), voice: box.querySelector('[data-narr-voice]').value, onEnd: error => { if (error && error !== 'interrupted' && error !== 'canceled') showToast(ui('speech.failed')); this.draw(); } });
+      this.ttsTest = speech.say(words, { lang: this.spokenLang(), voice: box.querySelector('[data-narr-voice]').value, onEnd: error => { if (error && error !== 'interrupted' && error !== 'canceled') showToast(editorUi('speech.failed')); this.draw(); } });
       this.draw();
     },
     /** Keeps the words (and the chosen voice) on the slide; empty words remove the spoken narration. One undo step. */
@@ -54033,7 +54052,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     spokenForAll() {
       const voice = this.box.querySelector('[data-narr-voice]').value;
       editor.whenModelFree().then(free => {
-        if (!free) { showToast(ui('editor.narrationBusy')); return; }
+        if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
         const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-tts') && narrationFromNotes(this.notesOf(scene)));
         if (!slides.length) { showToast(ui('editor.ttsAllNone')); return; }
         editor.nextLabel = ui('editor.ttsHistoryAll');
@@ -54198,7 +54217,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.whenModelFree().then(free => {
         const scene = this.sceneNow();
         if (!scene) return;
-        if (!free) { showToast(ui('editor.narrationBusy')); return; }
+        if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
         const before = [scene.getAttribute('data-narration'), scene.getAttribute('data-narration-captions')];
         editor.nextLabel = ui(labelKey);
         try {
@@ -56756,7 +56775,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
         '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
         '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
-      applyInterfaceTexts(overlay);
+      applyEditorTexts(overlay);
       stageElement.appendChild(overlay);
       this.drawUserGuides(overlay);
       if (this.selectedPath) {
@@ -58253,14 +58272,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
       const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text; also while the slide plays, contenteditable false)
-      if (isText) html += textSection;
+      // the element's own section first (Chart, Number, Table, an effect…), then Text and On-device AI, folded at first when the element is not a text itself
+      const own = this.kindSectionHtml(element) + this.lessonSectionHtml(element) + editorEffects.sectionHtml(element) +
+        editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element) + this.tableSectionHtml(element);   // (Data table and Reusable block: round 19B)
+      html += own;
+      const foldFirst = section => (own && !element.hasAttribute('contenteditable') ? section.replace(/<h4 /g, '<h4 data-fold-first ') : section);
+      if (isText) html += foldFirst(textSection);
       if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
-      html += aiWriting.sectionHtml(element);   // On-device AI: rewrite, proofread, alt text (round 60A; nothing when the browser has none)
-      html += this.kindSectionHtml(element);
-      html += this.lessonSectionHtml(element);
-      html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
-      html += editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // Data table and Reusable block (round 19B)
-      html += this.tableSectionHtml(element);
+      html += foldFirst(aiWriting.sectionHtml(element));   // On-device AI: rewrite, proofread, alt text (round 60A; nothing when the browser has none)
       const linkHtml = this.linkSectionHtml(element);   // (made here, shown at the end)
       const perRowHtml = this.perRowFieldHtml(element);
       html += this.listSectionHtml(element);
@@ -59739,7 +59758,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (kind !== 'image' && (hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
-      this.lastInsert = kind;
+      this.lastInsert = this.selected;   // (made the slide too full: the message offers Put it on a new slide, js 20c checkOverflow)
       if (editorForm.on) { runSafely('form view', () => editorForm.focusInserted(this.selected)); return; }   // (the form shows, not the slide: its new field gets the keyboard)
       const text = FREE_TEXTS.includes(kind) && this.selected;
       if (text && text.isContentEditable) {   // type at once: the first key replaces "New text"
@@ -64350,6 +64369,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.renderAll();
       showToast(ui('editor.splitDone'));
     },
+    /** Put it on a new slide: a block that made the slide too full goes to a copy of the slide right after it, which keeps
+        only the heading and that block; the new slide opens. One undo step. */
+    moveToNewSlide(block) {
+      const part = block.closest('.content > *');
+      if (!part) return;
+      editorCanvas.finishTyping();
+      editor.nextLabel = ui('cmd.overflowNewSlide');
+      let second = null;
+      try {
+        editor.edit(() => {
+          part.setAttribute('data-move-block', '');   // (found again in the model and in the copy, then taken away)
+          editorCanvas.writeBack();
+          part.removeAttribute('data-move-block');
+          const first = editor.selected;
+          second = editor.insertSlide(first, first);
+          first.querySelectorAll('[data-move-block]').forEach(moved => moved.remove());
+          second.querySelectorAll(':scope > .content > *').forEach(child => { if (!child.matches('[data-move-block], h1, h2') && !child.querySelector('h1, h2')) child.remove(); });
+          second.querySelectorAll('[data-move-block]').forEach(moved => moved.removeAttribute('data-move-block'));
+          second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
+          [first, second].forEach(scene => { this.closeClickGaps(scene); editor.changed(scene); });
+        }, { render: false });
+      } finally { editor.nextLabel = null; }
+      editor.select(second);
+    },
     /** A CSS colour as [r, g, b, alpha] (any form the browser knows: hex, rgb(), color(srgb …), oklch …), or null. */
     rgbaOf(css) {
       if (!css) return null;
@@ -64976,7 +65019,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button>' +
         '<button class="is-icon" data-crop="cancel" data-ui-title="editor.cropCancel" data-ui-aria-label="editor.cropCancel">' + uiIcon('close') + '</button>' +
         '<button class="is-icon is-primary" data-crop="apply" data-ui-title="editor.cropApply" data-ui-aria-label="editor.cropApply">' + uiIcon('check') + '</button>';
-      applyInterfaceTexts(bar);
+      applyEditorTexts(bar);
       const draw = () => {
         const set = (element, x, y, w, h) => Object.assign(element.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
         set(picElement, pic.x, pic.y, pic.w, pic.h);
@@ -68996,7 +69039,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<input type="text" class="editor-find-input" data-find-field="replace" data-ui-placeholder="editor.replaceWith" data-ui-aria-label="editor.replaceWith" autocomplete="off" spellcheck="false">' +
         '<button type="button" data-find="replace" data-ui="editor.findReplace"></button><button type="button" data-find="replace-all" data-ui="editor.replaceAll"></button>' +
         '</div></div>';
-      applyInterfaceTexts(element);
+      applyEditorTexts(element);
       editor.element.append(element);
       element.addEventListener('click', event => { const target = event.target.closest('[data-find]'); if (target && !target.disabled) this.onButton(target.dataset.find); });
       element.addEventListener('input', event => {
@@ -71682,7 +71725,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         bar.className = 'editor-spellbar';
         bar.setAttribute('role', 'toolbar');
         bar.innerHTML = '<b data-ui="editor.spellTitle"></b><span class="spell-where"></span><button data-spell="-1" data-ui="editor.spellPrevious"></button><button data-spell="1" data-ui="editor.spellNext"></button><button data-spell="done" data-ui="editor.spellStop"></button><small data-ui="editor.spellHow"></small>';
-        applyInterfaceTexts(bar);
+        applyEditorTexts(bar);
         bar.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });   // (the text keeps the keyboard)
         bar.addEventListener('click', event => {
           const button = event.target.closest('[data-spell]');
@@ -71840,7 +71883,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       tabs.forEach(([tab, panelHtml]) => runSafely('editor: find settings', () => {
         const box = document.createElement('div');
         box.innerHTML = panelHtml();
-        applyInterfaceTexts(box);
+        applyEditorTexts(box);
         const tabButton = editor.element.querySelector('.editor-tabs button[data-tab="' + tab + '"]');
         const tabName = tabButton ? tabButton.textContent.trim() : tab;
         // why a control is greyed: its own tooltip, a locked element (Layers tab), else "not now"
@@ -72367,7 +72410,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = editorCanvas.scene;
       const over = editorCanvas.contentOverflows();   // (a block of the slide's content below its bottom edge)
       const name = scene ? scene.dataset.name : '';
-      if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') showToast(ui('cmd.overflowNow'));   // (this change made it too full)
+      const inserted = editorCanvas.lastInsert;
+      editorCanvas.lastInsert = null;
+      if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') {   // (this change made it too full; a block just inserted can go to a slide of its own)
+        const path = inserted && scene.contains(inserted) && inserted.closest('.content > *') ? editorCanvas.pathOf(inserted) : null;   // (found again at the click: the canvas may be drawn anew by then)
+        const move = () => { const block = editorCanvas.scene && editorCanvas.scene.dataset.name === name && editorCanvas.elementAtPath(path); if (block) editorTools.moveToNewSlide(block); };
+        showToast(ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : null);
+      }
       this.overflowSeen = name + (over ? ':over' : ':ok');
       flag.hidden = !over;
       flag.textContent = over ? ui('cmd.overflow') : '';
@@ -73626,7 +73675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // one titled card per code area: its picture, name and language, the field with its line numbers, the count and snippets
       // (fold: the HTML and JavaScript cards open and close, the key remembers it while the editor is open; filled: a script starts open)
       const card = (icon, lang, title, body, fold, filled) => {
-        const head = uiIcon(icon) + '<h4 id="code-card-' + this.cardNumber++ + '">' + title + '</h4><span class="code-lang">' + lang + '</span>';
+        const head = uiIcon(icon) + '<h4 id="code-card-' + this.cardNumber++ + '" title="' + title + '">' + title + '</h4><span class="code-lang">' + lang + '</span>';
         if (!fold) return '<section class="code-card"><header>' + head + '</header>' + body + '</section>';
         const open = this.htmlOpen[fold] === undefined ? !!filled : this.htmlOpen[fold];
         return '<details class="code-card" data-html-open="' + fold + '"' + (open ? ' open' : '') + '><summary>' + head + '</summary>' + body + '</details>';
@@ -74147,7 +74196,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="shortcuts-cols">' + groups.map(([title, rows]) => '<section class="shortcuts-group"><h4>' + escapeHtml(ui(title)) + '</h4><div class="keys-drawer-list">' + rows + '</div></section>').join('') + '</div>' +
         '<p class="shortcuts-none" role="status" hidden>' + escapeHtml(ui('editor.keysNone')) + '</p>' +
         '<p class="shortcuts-foot">' + escapeHtml(ui('editor.keysPaletteTip', { keys: '@' })).replace('@', keycapsHtml('Ctrl+K')) + '</p></div>';
-      applyInterfaceTexts(grid);
+      applyEditorTexts(grid);
       const find = grid.querySelector('input'), none = grid.querySelector('.shortcuts-none');
       find.addEventListener('input', () => {   // words ("copy slide"): only the keys whose name or text has them all
         const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -75707,7 +75756,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       pan.setAttribute('aria-pressed', 'false');
       const zoom = element.querySelector('.editor-statusbar .editor-zoom');
       if (zoom) zoom.prepend(pan);
-      [done, pan].forEach(button => { if (button.parentElement) applyInterfaceTexts(button.parentElement); });
+      [done, pan].forEach(button => { if (button.parentElement) applyEditorTexts(button.parentElement); });
       // pan mode: a finger on the slide only scrolls it (no selecting, no box drawn)
       canvas.addEventListener('pointerdown', event => { if (this.panning && event.pointerType === 'touch') event.stopImmediatePropagation(); }, true);
       // typing: the cursor stays in view while it moves (typing, arrow keys, the browser's selection handles)
@@ -75789,7 +75838,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const download = this.downloads();
       button.querySelector('.bar-label').dataset.ui = download ? 'editor.touchDownload' : 'editor.save';
       button.dataset.uiTitle = download ? 'editor.touchDownloadRow' : 'editor.saveTooltip';
-      applyInterfaceTexts(button.parentElement);
+      applyEditorTexts(button.parentElement);
       if (download) button.title = ui('editor.touchDownloadTooltip', { file: currentFileName() });
     },
     /** The head of the ⋯ menu: the file being edited and, apart from it, where the changes are (draft or downloaded). */

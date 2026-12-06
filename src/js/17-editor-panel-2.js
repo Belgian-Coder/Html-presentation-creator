@@ -123,7 +123,7 @@
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
-      return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
+      return inEnglish(() => editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join('')));
     },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
     openThemeStep() {

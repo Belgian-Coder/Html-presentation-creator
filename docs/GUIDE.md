@@ -407,7 +407,7 @@ Tips for single layouts:
 
 **Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. Select words to get a small bar with bold, colour and link. **F2** types in the selected text. Format menu: styles (Title, Heading, Body, Caption, Label, Quote, Plain), bold, accent, alignment, lists, border, copy and paste style.
 
-**Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When text does not fit, the Element tab says so. **Shrink to fit** makes it smaller. For a list, **Split slide** moves the second half of the points to a new slide after it.
+**Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When text does not fit, the Element tab says so. **Shrink to fit** makes it smaller. For a list, **Split slide** moves the second half of the points to a new slide after it. When something you insert makes the slide too full, the message offers **Put it on a new slide**: the new block moves to a copy of the slide right after it, with only the title (one Ctrl+Z puts it back).
 
 **Find and replace.** **Ctrl+H** (or **Ctrl+F**) opens a small bar over the slide: it counts the matches ("3 of 12"), lights them on the slide, **Enter** and **Shift+Enter** go to the next and previous one, and **Replace** or **Replace all** change them (one Undo step). **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
 

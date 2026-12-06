@@ -260,7 +260,7 @@
       // one titled card per code area: its picture, name and language, the field with its line numbers, the count and snippets
       // (fold: the HTML and JavaScript cards open and close, the key remembers it while the editor is open; filled: a script starts open)
       const card = (icon, lang, title, body, fold, filled) => {
-        const head = uiIcon(icon) + '<h4 id="code-card-' + this.cardNumber++ + '">' + title + '</h4><span class="code-lang">' + lang + '</span>';
+        const head = uiIcon(icon) + '<h4 id="code-card-' + this.cardNumber++ + '" title="' + title + '">' + title + '</h4><span class="code-lang">' + lang + '</span>';
         if (!fold) return '<section class="code-card"><header>' + head + '</header>' + body + '</section>';
         const open = this.htmlOpen[fold] === undefined ? !!filled : this.htmlOpen[fold];
         return '<details class="code-card" data-html-open="' + fold + '"' + (open ? ' open' : '') + '><summary>' + head + '</summary>' + body + '</details>';

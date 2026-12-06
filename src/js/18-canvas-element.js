@@ -176,14 +176,14 @@
       const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
       const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text; also while the slide plays, contenteditable false)
-      if (isText) html += textSection;
+      // the element's own section first (Chart, Number, Table, an effect…), then Text and On-device AI, folded at first when the element is not a text itself
+      const own = this.kindSectionHtml(element) + this.lessonSectionHtml(element) + editorEffects.sectionHtml(element) +
+        editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element) + this.tableSectionHtml(element);   // (Data table and Reusable block: round 19B)
+      html += own;
+      const foldFirst = section => (own && !element.hasAttribute('contenteditable') ? section.replace(/<h4 /g, '<h4 data-fold-first ') : section);
+      if (isText) html += foldFirst(textSection);
       if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
-      html += aiWriting.sectionHtml(element);   // On-device AI: rewrite, proofread, alt text (round 60A; nothing when the browser has none)
-      html += this.kindSectionHtml(element);
-      html += this.lessonSectionHtml(element);
-      html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
-      html += editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // Data table and Reusable block (round 19B)
-      html += this.tableSectionHtml(element);
+      html += foldFirst(aiWriting.sectionHtml(element));   // On-device AI: rewrite, proofread, alt text (round 60A; nothing when the browser has none)
       const linkHtml = this.linkSectionHtml(element);   // (made here, shown at the end)
       const perRowHtml = this.perRowFieldHtml(element);
       html += this.listSectionHtml(element);

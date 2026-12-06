@@ -279,7 +279,13 @@
       const scene = editorCanvas.scene;
       const over = editorCanvas.contentOverflows();   // (a block of the slide's content below its bottom edge)
       const name = scene ? scene.dataset.name : '';
-      if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') showToast(ui('cmd.overflowNow'));   // (this change made it too full)
+      const inserted = editorCanvas.lastInsert;
+      editorCanvas.lastInsert = null;
+      if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') {   // (this change made it too full; a block just inserted can go to a slide of its own)
+        const path = inserted && scene.contains(inserted) && inserted.closest('.content > *') ? editorCanvas.pathOf(inserted) : null;   // (found again at the click: the canvas may be drawn anew by then)
+        const move = () => { const block = editorCanvas.scene && editorCanvas.scene.dataset.name === name && editorCanvas.elementAtPath(path); if (block) editorTools.moveToNewSlide(block); };
+        showToast(ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : null);
+      }
       this.overflowSeen = name + (over ? ':over' : ':ok');
       flag.hidden = !over;
       flag.textContent = over ? ui('cmd.overflow') : '';

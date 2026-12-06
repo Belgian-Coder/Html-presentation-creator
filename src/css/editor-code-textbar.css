@@ -12,6 +12,7 @@
 .code-card > summary::after { content: ""; width: 7px; height: 7px; margin-left: 2px; border: solid var(--color-text-muted); border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate var(--motion-base) var(--ease-out); }
 .code-card[open] > summary::after { rotate: -135deg; }
 .code-card > :is(header, summary) > svg { width: 16px; height: 16px; flex: none; color: var(--color-accent-text, var(--color-accent)); }
+.editor .editor-panel-body .code-card h4 { margin: 0; padding: 0; border: 0; font-size: var(--fs-xs); }   /* (not the panel's section head: editor-element.css) */
 .code-card h4 { margin: 0; letter-spacing: .07em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); }
 .code-lang { font: 600 var(--fs-xs)/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: var(--r-sm); color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .code-card .editor-empty { padding-block: 14px; }
@@ -77,6 +78,7 @@
 /* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
    there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
 .editor-check-summary { scroll-margin-top: 52px; margin: 10px 0 8px; font-size: var(--fs-md); font-weight: 600; }
+.editor .editor-check-summary:focus { outline: none; box-shadow: none; }   /* (a place the keyboard is put after a check, never tabbed to: no focus box) */
 .editor-check-heading { margin: 8px 0 0; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-check-list { display: grid; gap: 6px; }
 .editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 5%, transparent); }

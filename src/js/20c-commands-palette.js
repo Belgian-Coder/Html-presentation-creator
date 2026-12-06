@@ -59,7 +59,7 @@
       tabs.forEach(([tab, panelHtml]) => runSafely('editor: find settings', () => {
         const box = document.createElement('div');
         box.innerHTML = panelHtml();
-        applyInterfaceTexts(box);
+        applyEditorTexts(box);
         const tabButton = editor.element.querySelector('.editor-tabs button[data-tab="' + tab + '"]');
         const tabName = tabButton ? tabButton.textContent.trim() : tab;
         // why a control is greyed: its own tooltip, a locked element (Layers tab), else "not now"

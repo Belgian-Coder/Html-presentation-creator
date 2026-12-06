@@ -279,7 +279,7 @@
       pan.setAttribute('aria-pressed', 'false');
       const zoom = element.querySelector('.editor-statusbar .editor-zoom');
       if (zoom) zoom.prepend(pan);
-      [done, pan].forEach(button => { if (button.parentElement) applyInterfaceTexts(button.parentElement); });
+      [done, pan].forEach(button => { if (button.parentElement) applyEditorTexts(button.parentElement); });
       // pan mode: a finger on the slide only scrolls it (no selecting, no box drawn)
       canvas.addEventListener('pointerdown', event => { if (this.panning && event.pointerType === 'touch') event.stopImmediatePropagation(); }, true);
       // typing: the cursor stays in view while it moves (typing, arrow keys, the browser's selection handles)
@@ -361,7 +361,7 @@
       const download = this.downloads();
       button.querySelector('.bar-label').dataset.ui = download ? 'editor.touchDownload' : 'editor.save';
       button.dataset.uiTitle = download ? 'editor.touchDownloadRow' : 'editor.saveTooltip';
-      applyInterfaceTexts(button.parentElement);
+      applyEditorTexts(button.parentElement);
       if (download) button.title = ui('editor.touchDownloadTooltip', { file: currentFileName() });
     },
     /** The head of the ⋯ menu: the file being edited and, apart from it, where the changes are (draft or downloaded). */

@@ -159,7 +159,7 @@
     timeText(seconds, minutes) {
       if (!minutes) return { text: formatMinutesSeconds(seconds), over: false };
       const left = minutes * 60 - seconds;
-      return { text: formatMinutesSeconds(seconds) + ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(minutes * 60) }) + ' · ' +
+      return { text: formatMinutesSeconds(seconds) + ' ' + editorUi('route.ofPlanned', { time: formatMinutesSeconds(minutes * 60) }) + ' · ' +
         ui(left >= 0 ? 'route.spare' : 'route.over', { time: formatMinutesSeconds(Math.abs(left)) }), over: left < 0 };
     },
     /** Where a slide goes in a version with its own order: after the version's slides that come before it in the file. */
