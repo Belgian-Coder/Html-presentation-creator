@@ -145,7 +145,8 @@
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
 @media (max-width: 1399px) { .editor { --left-width: 184px; } .editor.left-unpinned .editor-slides { width: 184px; } }   /* (a narrower slide list on a smaller screen) */
-@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label, .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 1760px) { .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (the language as its chip only: a long name wrapped the bar) */
+@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
 

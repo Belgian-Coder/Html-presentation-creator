@@ -320,7 +320,7 @@
       overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
         '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
         '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
-      applyInterfaceTexts(overlay);
+      applyEditorTexts(overlay);
       stageElement.appendChild(overlay);
       this.drawUserGuides(overlay);
       if (this.selectedPath) {

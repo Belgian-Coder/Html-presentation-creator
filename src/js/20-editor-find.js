@@ -55,7 +55,7 @@
         '<input type="text" class="editor-find-input" data-find-field="replace" data-ui-placeholder="editor.replaceWith" data-ui-aria-label="editor.replaceWith" autocomplete="off" spellcheck="false">' +
         '<button type="button" data-find="replace" data-ui="editor.findReplace"></button><button type="button" data-find="replace-all" data-ui="editor.replaceAll"></button>' +
         '</div></div>';
-      applyInterfaceTexts(element);
+      applyEditorTexts(element);
       editor.element.append(element);
       element.addEventListener('click', event => { const target = event.target.closest('[data-find]'); if (target && !target.disabled) this.onButton(target.dataset.find); });
       element.addEventListener('input', event => {

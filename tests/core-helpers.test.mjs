@@ -41,7 +41,7 @@ test('deckLanguages.find: exact, any case, a region of a listed language; never 
 /** ui() with a file table, a translation, this browser's changes, and a touch screen or not. */
 function texts({ touch = false, file = {}, translated = null, changed = {} } = {}) {
   const blocks = { deckUiTexts: JSON.stringify(file), deckUiTextsLang: JSON.stringify(translated ? { nl: translated } : {}) };
-  return load(['hasOwn', 'parseJsonOr', 'interfaceTexts', 'SHORTCUT_HINT', 'ui'], {
+  return load(['hasOwn', 'parseJsonOr', 'interfaceTexts', 'SHORTCUT_HINT', 'ui', 'inEnglish', 'editorUi'], {
     byId: id => ({ textContent: blocks[id] }),
     root: { getAttribute: () => (translated ? 'nl' : 'en') },
     storage: { read: () => changed },
@@ -82,6 +82,14 @@ test('interfaceTexts.template: this browser, then the translation, then the file
   assert.equal(interfaceTexts.template('b'), 'nl b');
   assert.equal(interfaceTexts.template('c'), 'file c');
   assert.equal(interfaceTexts.template('missing'), 'missing');
+});
+
+test('editorUi: the English text in a Dutch deck, also for a text the audience sees; ui afterwards Dutch again', () => {
+  const { ui, editorUi } = texts({ file: { kind: 'Bars', hi: 'Hi {name}' }, translated: { kind: 'Staven', hi: 'Dag {name}' } });
+  assert.equal(ui('kind'), 'Staven');
+  assert.equal(editorUi('kind'), 'Bars');
+  assert.equal(editorUi('hi', { name: 'Ann' }), 'Hi Ann');
+  assert.equal(ui('kind'), 'Staven');
 });
 
 /** countUpText for an element with these data- values. */

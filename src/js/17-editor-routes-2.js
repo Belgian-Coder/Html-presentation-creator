@@ -39,7 +39,7 @@
       const routes = this.routes();
       if (this.compare.a && !routes.some(route => route.id === this.compare.a)) this.compare.a = '';
       if (this.compare.b && !routes.some(route => route.id === this.compare.b)) this.compare.b = routes.length ? routes[0].id : '';
-      const label = id => (id ? (routes.find(route => route.id === id) || { name: '' }).name : ui('route.fullTalk'));
+      const label = id => (id ? (routes.find(route => route.id === id) || { name: '' }).name : editorUi('route.fullTalk'));
       const options = chosen => [''].concat(routes.map(route => route.id)).map(id => '<option value="' + escapeHtml(id) + '"' + (id === chosen ? ' selected' : '') + '>' + escapeHtml(label(id)) + '</option>').join('');
       const listA = this.compareScenes(this.compare.a), listB = this.compareScenes(this.compare.b);
       const secondsA = this.compareSeconds(listA), secondsB = this.compareSeconds(listB), gap = secondsB - secondsA;
@@ -114,7 +114,7 @@
           escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
       let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
-        tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
+        tab('', editorUi('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
         routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
         '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +
         (routes.length ? '<button type="button" data-route-act="compare" title="' + escapeHtml(ui('route.compareTooltip')) + '">' + escapeHtml(ui('route.compare')) + '</button>' : '') + '</div>';
@@ -139,7 +139,7 @@
           '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
           '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
-          (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
+          (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
       html += this.compareHtml();   // Compare… (round 23B)
       html += this.fitHtml(route);   // Fit to a time slot (round 17B)

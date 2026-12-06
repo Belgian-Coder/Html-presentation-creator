@@ -50,7 +50,7 @@
         '<button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button>' +
         '<button class="is-icon" data-crop="cancel" data-ui-title="editor.cropCancel" data-ui-aria-label="editor.cropCancel">' + uiIcon('close') + '</button>' +
         '<button class="is-icon is-primary" data-crop="apply" data-ui-title="editor.cropApply" data-ui-aria-label="editor.cropApply">' + uiIcon('check') + '</button>';
-      applyInterfaceTexts(bar);
+      applyEditorTexts(bar);
       const draw = () => {
         const set = (element, x, y, w, h) => Object.assign(element.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
         set(picElement, pic.x, pic.y, pic.w, pic.h);
