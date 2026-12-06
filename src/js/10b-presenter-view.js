@@ -201,6 +201,14 @@
     },
   };
 
+  /** The talk's total time `ms` against the plan: ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
+  function talkTimeText(ms) {
+    const plan = paceTracker.plannedTotalMs(), time = formatMinutesSeconds(ms / 1000);
+    if (!plan) return [ui('presenter.talkTime', { time })];
+    const off = ms - plan, status = paceTracker.status(off);
+    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('pace.onSchedule') : ui(off > 0 ? 'pace.behind' : 'pace.ahead', { amount: formatMinutesSeconds(Math.abs(off) / 1000) })];
+  }
+
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
   const nextPreviewCache = new Map();
 
@@ -209,12 +217,11 @@
     const box = presenter.panel.querySelector('.presenter-preview');
     box.innerHTML = '';
     const label = presenter.panel.querySelector('.presenter-next-text .presenter-label > span[data-ui]');
-    const labelKey = step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so
+    const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
-      const text = isBackupSlide(state.currentIndex) ? ui('presenter.lastBackupSlide') : ui(talkEnd.element ? 'presenter.endOfTalk' : 'presenter.endOfPresentation');
-      const time = talkEnd.element ? '<span>' + escapeHtml(ui('presenter.talkTime', { time: formatDuration(talkEnd.talkMs) })) + '</span>' : '';   // (the closing grid is up: the talk's total time)
-      box.innerHTML = '<div class="presenter-preview-end"><b>' + escapeHtml(text) + '</b>' + time + '</div>';
+      const text = talkEnd.element ? talkTimeText(talkEnd.talkMs) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
+      box.innerHTML = '<div class="presenter-preview-end"><b>' + text.map(escapeHtml).join('</b><span>') + (text.length > 1 ? '</span>' : '</b>') + '</div>';
       return;
     }
     const key = index + ':' + (step || 0);
@@ -332,7 +339,7 @@
     clicksBadge.title = isLastSlide ? ui('presenter.clicksLast', { clicks: shownClicks }) : clicks === 1 ? ui('presenter.clicksOne') : ui('presenter.clicksMany', { clicks });
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)

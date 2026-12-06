@@ -65,7 +65,7 @@
       button.setAttribute('aria-pressed', String(this.on));
       button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       button.textContent = ui(button.dataset.ui);
-      panel.querySelector('.presenter-hold-note').hidden = !this.on;
+      panel.querySelector('.presenter-hold-row').hidden = !this.on;   // (the message field and its note show only while Hold is on)
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */
@@ -79,7 +79,6 @@
       const active = document.activeElement;
       if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message')) return false;
       if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
-      if (event.key === 'Enter' && active.matches('.presenter-hold-message') && !audienceHold.on && active.value.trim()) audienceHold.set(true);   // (Enter with words typed and Hold off: holds with that message)
       if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) { event.preventDefault(); active.blur(); }
       return true;
     },

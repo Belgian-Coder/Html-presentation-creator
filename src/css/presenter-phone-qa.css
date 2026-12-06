@@ -15,7 +15,8 @@
   .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
   .deck.is-presenter .presenter-tools { gap: 8px; }
   .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom,
-  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
+  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
+  .deck.is-presenter .presenter-nav .presenter-exit { min-height: 44px; padding: 0 14px; font-size: 1rem; }
   .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
   /* More (round 32A): a sheet over the screen from the bottom (the notes keep their room), with its own Close */

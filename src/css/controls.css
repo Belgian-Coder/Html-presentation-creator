@@ -103,16 +103,28 @@
 /* black screen (B or .) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
 
-/* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out, or a fade with calm motion */
+/* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out (the tiles light up one by one
+   in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */
+.deck.is-talk-end .controls { display: none; }
 .talk-end { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--color-background); }
 .talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
-.talk-end-tile { position: absolute; overflow: hidden; transition: opacity 1.2s 1.6s, box-shadow 1.2s 1.6s; }
-.talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .3; }
-.talk-end.is-open .talk-end-tile.is-current { box-shadow: 0 0 0 3px var(--color-accent); }
+.talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer;
+  transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 1.6s, scale 1.2s 1.6s; }
+.talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .45; }
+.talk-end.is-open .talk-end-tile:not(.is-current):is(:hover, :focus-visible) { opacity: 1; transition-delay: 0s; }
+.talk-end.is-open .talk-end-tile.is-current { scale: 1.06; box-shadow: 0 0 0 1px var(--color-accent), 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.talk-end-tile:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
 .talk-end-slide { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.talk-end.is-zooming:not(.is-open) .talk-end-tile:not(.is-current) { opacity: 0; }   /* (they light up as the grid opens, and go as it closes) */
 .talk-end.is-zooming.is-open .talk-end-grid { transition: transform 2.4s var(--ease-in-out); }
-.talk-end.is-fading { opacity: 0; }
-.talk-end.is-fading.is-open { opacity: 1; transition: opacity 1.2s; }
+.talk-end.is-fading { background-color: transparent; }
+.talk-end.is-fading .talk-end-grid { opacity: 0; }
+.talk-end.is-fading.is-open { background-color: var(--color-background); transition: background-color .5s; }
+.talk-end.is-fading.is-open .talk-end-grid { opacity: 1; transition: opacity .8s .5s; }
+.talk-end.is-fading .talk-end-tile:not(.is-current) { opacity: .45; transition: none; }
+.talk-end.is-closing .talk-end-tile { transition: opacity .4s, box-shadow .4s, scale .4s; }
+.talk-end.is-zooming.is-closing .talk-end-grid { transition: transform .9s var(--ease-in-out); }
+.talk-end.is-fading.is-closing { opacity: 0; transition: opacity .25s; }
 
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
 /* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark */

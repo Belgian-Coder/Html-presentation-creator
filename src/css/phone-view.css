@@ -11,6 +11,7 @@
     border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
     color: var(--color-text); font-family: var(--font-body); font-size: 1.15rem; line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
+  .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: 1.15rem; line-height: 1.3; }
   .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
@@ -31,7 +32,7 @@
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }
-  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; pointer-events: none; }   /* (the dots show the way through the talk: too small to aim at with a finger) */
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
   .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) ease; }

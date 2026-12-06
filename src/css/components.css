@@ -79,6 +79,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ---- Generic building blocks, used by the slide templates (open the file with ?templates=1) ---- */
 .template-title { font-size: calc(8rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .95; }   /* (the theme's title spacing: big heavy letters never touch) */
 .section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
+.count-up { display: inline-block; font-variant-numeric: tabular-nums; text-align: right; }   /* (while it counts, js 5c holds the end number's width: the digits never jiggle) */
 .content:has(> .eyebrow:first-child + .section-number) { text-align: center; }   /* (one big number: the column in the middle of the slide, not only its left half) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */

@@ -57,7 +57,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/04b-languages.js: LANGUAGE_NAMES, deckLanguages
 - js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, +11 more
 - js/05b-numbers.js: documentDecimalMark, writtenDecimalSign, numberLanguage, percentText, parseWrittenNumber, formatWrittenNumber
-- js/05c-count-ups.js: countUpText, countUpRange, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
+- js/05c-count-ups.js: countUpText, countUpRange, holdCountUpRoom, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, countOnClick, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, +5 more
 - js/07-chart-helpers.js: chartText, chartSvg, chartPart, chartScopedStyle, chartNiceMax, formatChartNumber, chartCompact, chartInstant, CHART_SCALE, parseChartNumber, effectNumber, pollVotes, pollFigures, chartShown, +14 more
 - js/07-components-charts.js: CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartRowsText, chartSeriesLastStep, CHART_LABEL, chartMeasureContext, chartBodyFonts, svgTextMeters, chartTextWidth, chartEllipsis, chartWrapLabel, chartWrapEqually, +14 more
@@ -85,7 +85,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fitHeroTitleNow, heroTitleTooBig, fitHeroTitles, slideComponents
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, picksTransition, pickTransition, goToSlide, pausedInHiddenSlides, quietHiddenSlide, quietHiddenSlides, wakeHiddenSlide, slideWarmUp, +19 more
-- js/08-talk-end.js: endsTheTalk, endGridLayout, talkEnd
+- js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, talkEnd
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, toggleControls, showCursorBriefly, setUpAutoHide, +13 more
 - js/09-controls-modal.js: focusReturn, modalWindow, setUpButtons, phoneWidth, pullSheet, slideJump
 - js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, clicker, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, handleKeyDown, touchView, setUpTouch
@@ -96,7 +96,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
 - js/10-stills-print.js: slideNumberText, stillDeckBox, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides
 - js/10-presenter-bridges.js: updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, holdAudience, applyAudienceHold, audienceIsHeld, holdForSnapshot, heldForResume, +20 more
-- js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet, nextPreviewCache, renderNextSlidePreview, notesView, plannedTimeLeftMs, countdownText, +11 more
+- js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet, talkTimeText, nextPreviewCache, renderNextSlidePreview, notesView, plannedTimeLeftMs, +12 more
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, chapterDrawer, keysDrawer, KEY_HELP, showLastKey, keyListHtml, textsDrawer, slidesDrawer
@@ -131,7 +131,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/16-live-captions.js: paintCaption, liveCaptions
 - js/16-caption-translation.js: captionTranslation, captionControls
 - js/16b-custom-code.js: customCode
-- js/16c-reading-text.js: readingText. Methods: readingText.isSign, readingText.context, readingText.render, readingText.within, readingText.read, readingText.skipped, readingText.text, readingText.nodeHtml, readingText.childrenHtml, readingText.hasBlocks, readingText.linesOnScreen, readingText.backgroundHtml, readingText.elementHtml, readingText.elementBody, readingText.blockHtml, readingText.inlineHtml, readingText.linkHtml, readingText.pictureHtml, readingText.figureHtml, readingText.svgWords, readingText.svgHtml, readingText.transcriptHtml, readingText.tableHtml, readingText.dataTableHtml, readingText.minusText, readingText.numbersEffectHtml, readingText.waterfallHtml, readingText.donutHtml, readingText.funnelHtml, readingText.shareText, +3 more
+- js/16c-reading-text.js: readingText. Methods: readingText.isSign, readingText.context, readingText.render, readingText.within, readingText.read, readingText.skipped, readingText.text, readingText.nodeHtml, readingText.childrenHtml, readingText.hasBlocks, readingText.linesOnScreen, readingText.backgroundHtml, readingText.elementHtml, readingText.elementBody, readingText.blockHtml, readingText.pairHtml, readingText.inlineHtml, readingText.linkHtml, readingText.pictureHtml, readingText.figureHtml, readingText.svgWords, readingText.svgHtml, readingText.transcriptHtml, readingText.tableHtml, readingText.dataTableHtml, readingText.minusText, readingText.numbersEffectHtml, readingText.waterfallHtml, readingText.donutHtml, readingText.funnelHtml, +4 more
 - js/16c-reading-view.js: readingView
 - js/16c-read-aloud.js: speechSentences, pickSpeechVoice, speechScript, narrationFromNotes, speech, readAloud
 - js/16c-notebook.js: NOTEBOOK_PAGE_CSS, audienceNotebook
