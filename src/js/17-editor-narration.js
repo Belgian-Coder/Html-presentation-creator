@@ -1,5 +1,5 @@
 //@ Section 17: editorNarration, editorLesson (narration and branching lessons).
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, soundPeaks, uiIcon, titleOf, releaseMicrophone, speech, speechScript, narrationFromNotes, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 04b-languages, 17-editor-languages, 17-editor-ai, 17-editor-ai-writing)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, soundPeaks, uiIcon, titleOf, releaseMicrophone, speech, speechScript, narrationFromNotes, narratedPlay, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 16-booth-captions, 04b-languages, 17-editor-languages, 17-editor-ai, 17-editor-ai-writing)
 //@ where: editor-only
   /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
@@ -618,27 +618,34 @@
       this.player = null;
     },
 
-    /** A narrated copy (no notes): a slide that has a narration but no captions keeps its speaker notes as data-transcript, one line each
-        ("@2 " in front: the line belongs to click step 2), so the Transcript panel has words for it (round 28B). */
+    /** True when a slide has a recorded narration without captions in some language: its notes are its transcript. */
+    needsTranscript(scene) { return ['', ...editorLanguages.list().map(entry => entry.code)].some(code => scene.hasAttribute(deckLanguages.narrationName('data-narration', code)) && !scene.hasAttribute(deckLanguages.narrationName('data-narration-captions', code))); },
+    /** A narrated copy (no notes): such a slide keeps its speaker notes as data-transcript, one line each ("@2 " in front: the line
+        belongs to click step 2), so the Transcript panel has words for it (round 28B); translated notes as data-transcript-<code> (round 171). */
     bakeTranscripts(copy) {
-      copy.querySelectorAll('section.scene[data-narration]:not([data-narration-captions])').forEach(scene => {
-        const lines = Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => {
-          const text = item.textContent.replace(/\s+/g, ' ').trim(), step = parseInt(item.getAttribute('data-note-step'), 10) || 0;
-          return text && step ? '@' + step + ' ' + text : text;
-        }).filter(Boolean);
-        if (lines.length) scene.setAttribute('data-transcript', lines.join('\n'));
+      copy.querySelectorAll('section.scene').forEach(scene => {
+        if (!this.needsTranscript(scene)) return;
+        const aside = scene.querySelector('aside.speaker-notes');
+        ['', ...editorLanguages.list().map(entry => entry.code)].forEach(code => {
+          if (code && (!aside || deckLanguages.translationOf(aside, code) === null)) return;
+          const lines = this.notesOf(scene, code).map(item => {
+            const text = item.text.replace(/\s+/g, ' ').trim();
+            return text && item.step ? '@' + item.step + ' ' + text : text;
+          }).filter(Boolean);
+          if (lines.length) scene.setAttribute(code ? 'data-transcript-' + code : 'data-transcript', lines.join('\n'));
+        });
       });
     },
     /* ---- The narrated copy and Play narrated from the editor ---- */
-    /** True when some slide has a narration (the model: also what is not saved yet). */
-    hasAny() { return editor.modelScenes().some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide has a narration (the model: also what is not saved yet), played in language `code` ('' = the original). */
+    hasAny(code = '') { return narratedPlay.hasAny(editor.modelScenes(), code); },
     /** File › Save a narrated copy…: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
       const name = currentFileName().replace(/\.html?$/i, '') + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
-      const noteSlides = editor.modelScenes().filter(scene => scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-captions') && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
+      const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
       let notesTranscript = false;
       if (noteSlides) {
         notesTranscript = await this.askNotes(noteSlides);
@@ -661,7 +668,7 @@
     /** File › Play narrated: the work as it is now in a new tab, from the slide on screen; the tab asks for a Start click first. */
     playInTab() {
       editorCanvas.finishTyping();
-      if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
+      if (!this.hasAny(editorLanguages.code())) { showToast(ui('editor.narrationNoneAnywhere')); return; }   // (the copy plays the language shown here: editor.serialize bakes it)
       const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
       showToast(editorUi(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
     },

@@ -1,5 +1,5 @@
 //@ Section 20e: videoExport, File › Export as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file.
-//@ uses: editor, editorCanvas, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface)
+//@ uses: editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages)
 //@ where: editor-only
   /* ---- Export as video (round 53A) ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
@@ -69,14 +69,15 @@
     return { slides: list, total: start };
   }
 
-  /** What the plan needs to know of one slide (a live slide or one of the editor's model). */
-  function videoSlideInfo(scene) {
+  /** What the plan needs to know of one slide (a live slide or one of the editor's model; `code`: the narration it plays in that language). */
+  function videoSlideInfo(scene, code = '') {
+    const at = name => deckLanguages.narrationName(name, deckLanguages.narrationSource(scene, code) || '');
     return {
       name: scene.getAttribute('data-name') || '',
       steps: stepsOf(scene),
       estimate: parseFloat(scene.getAttribute('data-estimate')) || 0,
-      narrationLength: scene.hasAttribute('data-narration') ? parseFloat(scene.getAttribute('data-narration-length')) || 0 : 0,
-      narrationSteps: String(scene.getAttribute('data-narration-steps') || '').split(',').map(text => parseFloat(text)),
+      narrationLength: scene.hasAttribute(at('data-narration')) ? parseFloat(scene.getAttribute(at('data-narration-length'))) || 0 : 0,
+      narrationSteps: String(scene.getAttribute(at('data-narration-steps')) || '').split(',').map(text => parseFloat(text)),
     };
   }
   /** The pace of a recording: `seconds` a slide (0: planned), narrated or not. */
@@ -93,7 +94,7 @@
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('video.title'), { icon: 'video' });
       const grid = dialog.querySelector('.editor-template-grid');
-      const narrated = narratedPlay.hasAny(editor.modelScenes());
+      const code = editorLanguages.code(), narrated = narratedPlay.hasAny(editor.modelScenes(), code);   // (the narration of the language shown here, else the original's)
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
@@ -103,7 +104,8 @@
         '<div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), pace = box.querySelector('.vid-pace');
       const go = box.querySelector('.vid-go'), estimate = box.querySelector('.vid-estimate');
-      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes()) ? ' ' + ui('video.spokenNotRecorded') : '');
+      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes(), code) ? ' ' + ui('video.spokenNotRecorded') : '') +
+        (narrated && editorLanguages.list().length ? ' ' + ui('video.narrationLanguage', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() }) : '');
       box.querySelector('.vid-size-label').textContent = ui('video.size');
       box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.vid-limits').textContent = ui('video.limits');
@@ -122,7 +124,7 @@
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(videoSlideInfo);
+        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total;
         estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
       };

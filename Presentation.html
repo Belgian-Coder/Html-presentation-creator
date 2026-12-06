@@ -6174,7 +6174,8 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-tts h4, .narr-tts p { margin: 0; }
 .narr-tts-text { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; font: inherit; }
 .narr-tts-voice, .narr-lang { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.narr-tts-voice select, .narr-lang select { max-width: 100%; }
+.narr-tts-voice select { max-width: 100%; }
+.narr-lang select { width: auto; max-width: 14em; }   /* (a short list of languages: compact, like the other small pickers) */
 /* the slide switcher: previous and next slide around "Slide 7 of 38" and its title */
 .narr-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .narr .narr-nav button { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
@@ -15249,6 +15250,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "video.intro": "The talk plays by itself in a new tab and is recorded there: each slide shows its clicks spread over its planned time (or the pace below). It is a real recording, so it takes as long as the talk.",
   "video.spokenNotRecorded": "Spoken (computer) narration is not in the video: the browser's voice is not part of the tab's sound. Record a narration to have a voice.",
   "video.introNarrated": "The talk plays with your narration in a new tab and is recorded there, voice included: the clicks come at their narration times. It is a real recording, so it takes as long as the talk.",
+  "video.narrationLanguage": "Narration: {language} (the language shown here); a slide without one in it plays the original ({original}).",
   "video.size": "Size",
   "video.sizeOption": "{height}p (about {mb} MB a minute)",
   "video.format": "File type",
@@ -20287,7 +20289,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The languages of this page besides the original: [{ code, name }]. */
     list() { return this.parse(deck).filter(entry => entry.code !== this.originalCode); },
     /** The name of the original language ("English"). */
-    originalName() { return LANGUAGE_NAMES[this.originalCode] || this.originalCode; },
+    originalName() { return this.nameOf(this.originalCode); },
     /** The code of a language of the deck for `wanted` ("nl", "NL", "nl-BE" when only nl is there); '' for the original or an unknown one. */
     find(wanted, among) {
       const text = String(wanted || '').trim().toLowerCase().replace(/_/g, '-');
@@ -20337,19 +20339,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     narrationName(name, code) { return code ? name + '-' + code : name; },
     /** True when a slide has a narration (recorded or spoken) in language `code` ('' = the original). */
     hasNarration(scene, code) { return scene.hasAttribute(this.narrationName('data-narration', code)) || scene.hasAttribute(this.narrationName('data-narration-tts', code)); },
-    /** Each slide of `container` with a narration in `code` gets it in the plain names (in place of the original's); returns those slides. */
-    showNarration(container, code) {
-      const found = Array.from(container.querySelectorAll('section.scene')).filter(scene => this.hasNarration(scene, code));
-      found.forEach(scene => this.NARRATION.forEach(name => {
-        const value = scene.getAttribute(name + '-' + code);
-        if (value === null) scene.removeAttribute(name); else scene.setAttribute(name, value);
-      }));
+    /** The ONE fallback rule: the narration a slide plays in language `code` is that language's (code) when it has one, else the original's (''); null: none. */
+    narrationSource(scene, code) { return code && this.hasNarration(scene, code) ? code : this.hasNarration(scene, '') ? '' : null; },
+    /** Each slide of `container` with a narration in `code` gets it in the plain names (in place of the original's); returns those slides.
+        `mark` (the original's code, for a copy in one language): a slide that keeps the original's narration says so in data-narration-lang. */
+    showNarration(container, code, mark) {
+      const found = [];
+      container.querySelectorAll('section.scene').forEach(scene => {
+        const source = this.narrationSource(scene, code);
+        if (source === '' && mark) scene.setAttribute('data-narration-lang', mark);
+        if (source !== code) return;
+        found.push(scene);
+        this.NARRATION.forEach(name => {
+          const value = scene.getAttribute(name + '-' + code);
+          if (value === null) scene.removeAttribute(name); else scene.setAttribute(name, value);
+        });
+      });
       return found;
     },
-    /** The language a slide's narration speaks on this page. */
-    narrationCode(scene) { return this.narrated.has(scene) ? this.code : this.originalCode; },
-    /** True when the page shows another language but this slide's narration is the original's. */
-    narrationFallback(scene) { return !!this.code && !this.narrated.has(scene) && this.hasNarration(scene, ''); },
+    /** The language a slide's narration speaks on this page (a copy in one language marks the original's: data-narration-lang). */
+    narrationCode(scene) { return scene.getAttribute('data-narration-lang') || (this.narrated.has(scene) ? this.code : this.originalCode); },
+    /** True when this slide's narration is in another language than the slides shown (the original's plays). */
+    narrationFallback(scene) { return this.hasNarration(scene, '') && this.narrationCode(scene) !== (this.code || this.originalCode); },
+    /** The name of a language ("Nederlands"), its code when unknown. */
+    nameOf(code) { return LANGUAGE_NAMES[code] || code; },
     /** What the address and Settings ask for: a text, or '' when neither says. The address wins. */
     asked() {
       const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);
@@ -43345,10 +43358,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ttsToken: 0,
     ttsDone: false,
 
-    /** True when some slide (of `list`: the editor's model, else the shown deck) has a narration, recorded or spoken. */
-    hasAny(list) { return (list || scenes).some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
-    /** True when some slide has only a spoken (computer) narration: a video records no sound of it. */
-    hasSpoken(list) { return (list || scenes).some(scene => !scene.hasAttribute('data-narration') && scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide (of `list`: the editor's model, else the shown deck) has a narration, recorded or spoken (`code`: played in that language). */
+    hasAny(list, code = '') { return (list || scenes).some(scene => deckLanguages.narrationSource(scene, code) !== null); },
+    /** True when some slide plays only a spoken (computer) narration (in language `code`): a video records no sound of it. */
+    hasSpoken(list, code = '') { return (list || scenes).some(scene => { const source = deckLanguages.narrationSource(scene, code); return source !== null && !scene.hasAttribute(deckLanguages.narrationName('data-narration', source)); }); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -43404,7 +43417,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.originalName() }));   // (no narration in the language shown: the original's plays, round 171)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays, round 171)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -44207,7 +44220,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
       const spoken = scene.hasAttribute('data-narration') ? null : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines; a recording wins over it)
-      const baked = scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
+      const translated = deckLanguages.code ? scene.getAttribute('data-transcript-' + deckLanguages.code) : null;   // (the notes in the language shown: round 171)
+      const baked = translated !== null ? translated : scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
         : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
@@ -44231,7 +44245,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.originalName() });   // (its narration is the original's: round 171)
+        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's: round 171)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
@@ -53486,8 +53500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
-        const narrated = new Set(deckLanguages.showNarration(copy.getElementById('stage'), code));   // (only this language's narration stays: round 171)
-        copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => { if (!narrated.has(scene)) deckLanguages.NARRATION.forEach(name => scene.removeAttribute(name)); });
+        deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked: round 171)
       }
       const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
@@ -55210,27 +55223,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.player = null;
     },
 
-    /** A narrated copy (no notes): a slide that has a narration but no captions keeps its speaker notes as data-transcript, one line each
-        ("@2 " in front: the line belongs to click step 2), so the Transcript panel has words for it (round 28B). */
+    /** True when a slide has a recorded narration without captions in some language: its notes are its transcript. */
+    needsTranscript(scene) { return ['', ...editorLanguages.list().map(entry => entry.code)].some(code => scene.hasAttribute(deckLanguages.narrationName('data-narration', code)) && !scene.hasAttribute(deckLanguages.narrationName('data-narration-captions', code))); },
+    /** A narrated copy (no notes): such a slide keeps its speaker notes as data-transcript, one line each ("@2 " in front: the line
+        belongs to click step 2), so the Transcript panel has words for it (round 28B); translated notes as data-transcript-<code> (round 171). */
     bakeTranscripts(copy) {
-      copy.querySelectorAll('section.scene[data-narration]:not([data-narration-captions])').forEach(scene => {
-        const lines = Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => {
-          const text = item.textContent.replace(/\s+/g, ' ').trim(), step = parseInt(item.getAttribute('data-note-step'), 10) || 0;
-          return text && step ? '@' + step + ' ' + text : text;
-        }).filter(Boolean);
-        if (lines.length) scene.setAttribute('data-transcript', lines.join('\n'));
+      copy.querySelectorAll('section.scene').forEach(scene => {
+        if (!this.needsTranscript(scene)) return;
+        const aside = scene.querySelector('aside.speaker-notes');
+        ['', ...editorLanguages.list().map(entry => entry.code)].forEach(code => {
+          if (code && (!aside || deckLanguages.translationOf(aside, code) === null)) return;
+          const lines = this.notesOf(scene, code).map(item => {
+            const text = item.text.replace(/\s+/g, ' ').trim();
+            return text && item.step ? '@' + item.step + ' ' + text : text;
+          }).filter(Boolean);
+          if (lines.length) scene.setAttribute(code ? 'data-transcript-' + code : 'data-transcript', lines.join('\n'));
+        });
       });
     },
     /* ---- The narrated copy and Play narrated from the editor ---- */
-    /** True when some slide has a narration (the model: also what is not saved yet). */
-    hasAny() { return editor.modelScenes().some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide has a narration (the model: also what is not saved yet), played in language `code` ('' = the original). */
+    hasAny(code = '') { return narratedPlay.hasAny(editor.modelScenes(), code); },
     /** File › Save a narrated copy…: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
       const name = currentFileName().replace(/\.html?$/i, '') + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
-      const noteSlides = editor.modelScenes().filter(scene => scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-captions') && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
+      const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
       let notesTranscript = false;
       if (noteSlides) {
         notesTranscript = await this.askNotes(noteSlides);
@@ -55253,7 +55273,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** File › Play narrated: the work as it is now in a new tab, from the slide on screen; the tab asks for a Start click first. */
     playInTab() {
       editorCanvas.finishTyping();
-      if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
+      if (!this.hasAny(editorLanguages.code())) { showToast(ui('editor.narrationNoneAnywhere')); return; }   // (the copy plays the language shown here: editor.serialize bakes it)
       const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
       showToast(editorUi(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
     },
@@ -75583,14 +75603,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { slides: list, total: start };
   }
 
-  /** What the plan needs to know of one slide (a live slide or one of the editor's model). */
-  function videoSlideInfo(scene) {
+  /** What the plan needs to know of one slide (a live slide or one of the editor's model; `code`: the narration it plays in that language). */
+  function videoSlideInfo(scene, code = '') {
+    const at = name => deckLanguages.narrationName(name, deckLanguages.narrationSource(scene, code) || '');
     return {
       name: scene.getAttribute('data-name') || '',
       steps: stepsOf(scene),
       estimate: parseFloat(scene.getAttribute('data-estimate')) || 0,
-      narrationLength: scene.hasAttribute('data-narration') ? parseFloat(scene.getAttribute('data-narration-length')) || 0 : 0,
-      narrationSteps: String(scene.getAttribute('data-narration-steps') || '').split(',').map(text => parseFloat(text)),
+      narrationLength: scene.hasAttribute(at('data-narration')) ? parseFloat(scene.getAttribute(at('data-narration-length'))) || 0 : 0,
+      narrationSteps: String(scene.getAttribute(at('data-narration-steps')) || '').split(',').map(text => parseFloat(text)),
     };
   }
   /** The pace of a recording: `seconds` a slide (0: planned), narrated or not. */
@@ -75607,7 +75628,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('video.title'), { icon: 'video' });
       const grid = dialog.querySelector('.editor-template-grid');
-      const narrated = narratedPlay.hasAny(editor.modelScenes());
+      const code = editorLanguages.code(), narrated = narratedPlay.hasAny(editor.modelScenes(), code);   // (the narration of the language shown here, else the original's)
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
@@ -75617,7 +75638,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), pace = box.querySelector('.vid-pace');
       const go = box.querySelector('.vid-go'), estimate = box.querySelector('.vid-estimate');
-      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes()) ? ' ' + ui('video.spokenNotRecorded') : '');
+      box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes(), code) ? ' ' + ui('video.spokenNotRecorded') : '') +
+        (narrated && editorLanguages.list().length ? ' ' + ui('video.narrationLanguage', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() }) : '');
       box.querySelector('.vid-size-label').textContent = ui('video.size');
       box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.vid-limits').textContent = ui('video.limits');
@@ -75636,7 +75658,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(videoSlideInfo);
+        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total;
         estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
       };

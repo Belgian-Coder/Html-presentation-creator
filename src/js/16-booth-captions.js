@@ -150,10 +150,10 @@
     ttsToken: 0,
     ttsDone: false,
 
-    /** True when some slide (of `list`: the editor's model, else the shown deck) has a narration, recorded or spoken. */
-    hasAny(list) { return (list || scenes).some(scene => scene.hasAttribute('data-narration') || scene.hasAttribute('data-narration-tts')); },
-    /** True when some slide has only a spoken (computer) narration: a video records no sound of it. */
-    hasSpoken(list) { return (list || scenes).some(scene => !scene.hasAttribute('data-narration') && scene.hasAttribute('data-narration-tts')); },
+    /** True when some slide (of `list`: the editor's model, else the shown deck) has a narration, recorded or spoken (`code`: played in that language). */
+    hasAny(list, code = '') { return (list || scenes).some(scene => deckLanguages.narrationSource(scene, code) !== null); },
+    /** True when some slide plays only a spoken (computer) narration (in language `code`): a video records no sound of it. */
+    hasSpoken(list, code = '') { return (list || scenes).some(scene => { const source = deckLanguages.narrationSource(scene, code); return source !== null && !scene.hasAttribute(deckLanguages.narrationName('data-narration', source)); }); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -209,7 +209,7 @@
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.originalName() }));   // (no narration in the language shown: the original's plays, round 171)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays, round 171)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {

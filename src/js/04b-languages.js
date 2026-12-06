@@ -51,7 +51,7 @@
     /** The languages of this page besides the original: [{ code, name }]. */
     list() { return this.parse(deck).filter(entry => entry.code !== this.originalCode); },
     /** The name of the original language ("English"). */
-    originalName() { return LANGUAGE_NAMES[this.originalCode] || this.originalCode; },
+    originalName() { return this.nameOf(this.originalCode); },
     /** The code of a language of the deck for `wanted` ("nl", "NL", "nl-BE" when only nl is there); '' for the original or an unknown one. */
     find(wanted, among) {
       const text = String(wanted || '').trim().toLowerCase().replace(/_/g, '-');
@@ -101,19 +101,30 @@
     narrationName(name, code) { return code ? name + '-' + code : name; },
     /** True when a slide has a narration (recorded or spoken) in language `code` ('' = the original). */
     hasNarration(scene, code) { return scene.hasAttribute(this.narrationName('data-narration', code)) || scene.hasAttribute(this.narrationName('data-narration-tts', code)); },
-    /** Each slide of `container` with a narration in `code` gets it in the plain names (in place of the original's); returns those slides. */
-    showNarration(container, code) {
-      const found = Array.from(container.querySelectorAll('section.scene')).filter(scene => this.hasNarration(scene, code));
-      found.forEach(scene => this.NARRATION.forEach(name => {
-        const value = scene.getAttribute(name + '-' + code);
-        if (value === null) scene.removeAttribute(name); else scene.setAttribute(name, value);
-      }));
+    /** The ONE fallback rule: the narration a slide plays in language `code` is that language's (code) when it has one, else the original's (''); null: none. */
+    narrationSource(scene, code) { return code && this.hasNarration(scene, code) ? code : this.hasNarration(scene, '') ? '' : null; },
+    /** Each slide of `container` with a narration in `code` gets it in the plain names (in place of the original's); returns those slides.
+        `mark` (the original's code, for a copy in one language): a slide that keeps the original's narration says so in data-narration-lang. */
+    showNarration(container, code, mark) {
+      const found = [];
+      container.querySelectorAll('section.scene').forEach(scene => {
+        const source = this.narrationSource(scene, code);
+        if (source === '' && mark) scene.setAttribute('data-narration-lang', mark);
+        if (source !== code) return;
+        found.push(scene);
+        this.NARRATION.forEach(name => {
+          const value = scene.getAttribute(name + '-' + code);
+          if (value === null) scene.removeAttribute(name); else scene.setAttribute(name, value);
+        });
+      });
       return found;
     },
-    /** The language a slide's narration speaks on this page. */
-    narrationCode(scene) { return this.narrated.has(scene) ? this.code : this.originalCode; },
-    /** True when the page shows another language but this slide's narration is the original's. */
-    narrationFallback(scene) { return !!this.code && !this.narrated.has(scene) && this.hasNarration(scene, ''); },
+    /** The language a slide's narration speaks on this page (a copy in one language marks the original's: data-narration-lang). */
+    narrationCode(scene) { return scene.getAttribute('data-narration-lang') || (this.narrated.has(scene) ? this.code : this.originalCode); },
+    /** True when this slide's narration is in another language than the slides shown (the original's plays). */
+    narrationFallback(scene) { return this.hasNarration(scene, '') && this.narrationCode(scene) !== (this.code || this.originalCode); },
+    /** The name of a language ("Nederlands"), its code when unknown. */
+    nameOf(code) { return LANGUAGE_NAMES[code] || code; },
     /** What the address and Settings ask for: a text, or '' when neither says. The address wins. */
     asked() {
       const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);

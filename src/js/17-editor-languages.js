@@ -281,8 +281,7 @@
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
-        const narrated = new Set(deckLanguages.showNarration(copy.getElementById('stage'), code));   // (only this language's narration stays: round 171)
-        copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => { if (!narrated.has(scene)) deckLanguages.NARRATION.forEach(name => scene.removeAttribute(name)); });
+        deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked: round 171)
       }
       const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);

@@ -142,3 +142,24 @@ test('toastPlace: raised in an open window it shows over it; a window opened lat
   assert.equal(toastPlace(false, true), 'wait');
   assert.equal(toastPlace(false, false), 'show');
 });
+
+test('narration fallback: the language shown when the slide has one, else the original (marked in a copy in one language)', async () => {
+  const { parseDocument } = await import('./minidom.mjs');
+  const langs = languages('en');
+  const doc = parseDocument('<div><section class="scene" data-narration="a.webm" data-narration-nl="b.webm" data-narration-length-nl="4"></section>' +
+    '<section class="scene" data-narration-tts="words"></section><section class="scene" data-narration-tts-nl="woorden"></section><section class="scene"></section></div>');
+  const [both, original, dutch, none] = doc.querySelectorAll('section.scene');
+  assert.deepEqual([both, original, dutch, none].map(scene => langs.narrationSource(scene, 'nl')), ['nl', '', 'nl', null]);
+  assert.deepEqual([both, original, dutch, none].map(scene => langs.narrationSource(scene, '')), ['', '', null, null]);
+  const shown = langs.showNarration(doc, 'nl', 'en');   // (Save one language, a preview or a video in Dutch)
+  assert.equal(shown.length, 2);
+  assert.equal(both.getAttribute('data-narration'), 'b.webm');
+  assert.equal(both.getAttribute('data-narration-length'), '4');
+  assert.equal(original.getAttribute('data-narration-tts'), 'words');   // (kept: the original's plays)
+  assert.equal(original.getAttribute('data-narration-lang'), 'en');
+  assert.equal(both.getAttribute('data-narration-lang'), null);
+  const copy = languages('nl');   // (the copy's slides are Dutch now)
+  assert.equal(copy.narrationFallback(original), true);
+  assert.equal(copy.narrationCode(original), 'en');
+  assert.equal(copy.narrationFallback(both), false);
+});
