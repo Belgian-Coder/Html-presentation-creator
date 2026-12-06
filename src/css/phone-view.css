@@ -1,0 +1,39 @@
+/*@ Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
+   large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
+.phone-text { display: none; }
+@media screen {
+  .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; }
+  .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding: 20px max(20px, env(safe-area-inset-right, 0px)) 28px max(20px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
+    color: var(--color-text); font-family: var(--font-body); font-size: 1.15rem; line-height: 1.6; user-select: text; -webkit-user-select: text; }
+  .phone-text > * { animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
+  .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
+  .phone-text h3 { margin: 1.2em 0 .3em; font-size: 1.15rem; line-height: 1.3; }
+  .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
+  .phone-text ul, .phone-text ol { padding-left: 1.3em; }
+  .phone-text li::marker { color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
+  .phone-text figure { margin: .8em 0; }
+  .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
+  .phone-text .phone-more { font-style: italic; }
+  .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
+  .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
+  .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .5em; text-align: left; vertical-align: top; }
+  .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
+  .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
+  .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
+  .deck.is-phone-view:not(.is-editing) > .toast { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) + 12px); }   /* (a message under the slide, never over it) */
+  /* the slim bar: back, the dots, next */
+  .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
+  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, .chapter-bar) { display: none; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; }
+  .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
+  .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) ease; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current::before { width: min(18px, 100%); box-shadow: none; }
+}
