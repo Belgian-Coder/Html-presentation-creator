@@ -443,7 +443,7 @@
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
         item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
         (dataHost ? item('edit-data', 'editor.menuEditData') : '') + item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
-        (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
+        (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '') + aiWriting.contextRowsHtml();
       editor.element.appendChild(menu);
       menu.hidden = false;
       placeMenuAt(menu, event.clientX, event.clientY);

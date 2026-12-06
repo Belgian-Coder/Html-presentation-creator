@@ -146,35 +146,16 @@
   };
 
   /* ---- The browser's own AI, behind one object (round 53B) ----
-     The shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the status panel) is used when it is there;
-     until then this small adapter talks to the browser's APIs itself with the same two methods. api: 'prompt' (LanguageModel),
-     'translator' (Translator), 'detector' (LanguageDetector). options.onProgress(fraction) follows a model download. */
+     Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the
+     On-device AI window), so there is one way to find and start the AI. api: 'prompt' (LanguageModel), 'translator'
+     (Translator), 'detector' (LanguageDetector). options.onProgress(share) follows a model download. */
   const aiDeckEngine = {
-    API: { prompt: 'LanguageModel', translator: 'Translator', detector: 'LanguageDetector' },
-    /** The shared module when it has been built in, else null. */
-    shared() {
-      try { return typeof onDeviceAI !== 'undefined' && onDeviceAI && typeof onDeviceAI.create === 'function' ? onDeviceAI : null; } catch (error) { return null; }
-    },
+    /** True when the browser has the API at all. */
+    has(api) { return onDeviceAI.has(api); },
     /** 'available', 'downloadable', 'downloading' or 'unavailable' (also when the browser has no such API). */
-    async available(api, options) {
-      const shared = this.shared();
-      if (shared) return shared.available(api, options);
-      const host = window[this.API[api]];
-      if (!host || typeof host.availability !== 'function') return 'unavailable';
-      const { onProgress, signal, ...asked } = options || {};
-      try { return await host.availability(asked); } catch (error) { return 'unavailable'; }
-    },
+    available(api, options) { return onDeviceAI.available(api, options); },
     /** A session, translator or detector (a download first when needed; it needs the click that started it). */
-    async create(api, options) {
-      const shared = this.shared();
-      if (shared) return shared.create(api, options);
-      const host = window[this.API[api]];
-      if (!host || typeof host.create !== 'function') throw new Error('unavailable');
-      const { onProgress, ...asked } = options || {};
-      return host.create(Object.assign(asked, {
-        monitor(monitor) { monitor.addEventListener('downloadprogress', event => { if (onProgress) onProgress(event.total > 1 ? event.loaded / event.total : event.loaded); }); },
-      }));
-    },
+    create(api, options) { return onDeviceAI.create(api, options); },
   };
 
   /* ---- Slides from my notes, Translate the whole deck, the language check (round 53B) ----
@@ -360,7 +341,7 @@
     },
     /** Before a window works: the state of an API; a note when it cannot run, a word when it downloads first. False when it cannot. */
     async ready(api, options, view) {
-      if (!window[aiDeckEngine.API[api]] && !aiDeckEngine.shared()) { view.say(ui('editor.aiNoApi')); return false; }
+      if (!aiDeckEngine.has(api)) { view.say(ui('editor.aiNoApi')); return false; }
       const state = await aiDeckEngine.available(api, options);
       if (state === 'unavailable') return false;
       if (state !== 'available') view.say(ui('editor.aiDownload'));
@@ -476,7 +457,7 @@
         if (code !== original) { from.value = code; fillTargets(); }
         this.showLanguage(box.querySelector('.ai-deck-lang'), code, 'editor.aiDeckDiffers');
       });
-      if (!window.Translator && !aiDeckEngine.shared()) { view.say(ui('editor.aiNoApi')); box.querySelector('.ai-deck-go').disabled = true; }
+      if (!aiDeckEngine.has('translator')) { view.say(ui('editor.aiNoApi')); box.querySelector('.ai-deck-go').disabled = true; }
     },
     /** The translation of one part, as the model stores it (escaped text, clean HTML, notes as paragraphs), or '' when there is none. */
     async translatePart(row, translate) {

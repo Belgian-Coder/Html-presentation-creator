@@ -1,0 +1,40 @@
+/*@ Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides. */
+/*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== On-device AI (round 60A) ==== */
+.ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
+.ai-box p { margin: 0; }
+.ai-browser { font-weight: 600; }
+.ai-language { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-language select { width: auto; }
+.ai-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.ai-table th, .ai-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-line); text-align: start; vertical-align: top; }
+.ai-table tbody th small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: var(--fs-xs); }
+.ai-table td button { margin-inline-start: 8px; padding: 2px 10px; }
+.ai-table progress { display: block; width: 100%; max-width: 160px; margin-top: 4px; }
+.ai-state.is-available { color: var(--color-teal); font-weight: 600; }
+.ai-state.is-unavailable, .ai-state.is-missing { color: var(--color-text-muted); }
+.ai-original { padding: 8px 12px; border-radius: var(--r-md, 8px); background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.ai-original p { white-space: pre-wrap; color: var(--color-text-muted); max-height: 9em; overflow: auto; }
+.ai-instruction, .ai-result { display: grid; gap: 4px; }
+.ai-instruction textarea, .ai-result textarea { width: 100%; resize: vertical; font: inherit; }
+.ai-progress { min-height: 1.4em; color: var(--color-text-muted); font-size: var(--fs-sm); }
+.ai-details:empty { display: none; }
+.ai-details ul { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.ai-details del { color: var(--color-rose); }
+.ai-details ins { color: var(--color-teal); text-decoration: none; font-weight: 600; }
+.ai-warn { font-size: var(--fs-sm); }
+/* the Element tab's AI buttons and the proofreading rows of Check my slides */
+.ai-tools button { white-space: normal; }
+.ai-check { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-line); }
+.ai-check-item { display: grid; gap: 4px; font-size: var(--fs-sm); }
+.ai-check-item del { color: var(--color-rose); }
+.ai-check-item ins { color: var(--color-teal); text-decoration: none; font-weight: 600; }
+/* the AI assistant: what it works on, the rounds of its self-check, the actions to tick */
+.ai-scope { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; }
+.ai-scope legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-log:empty { display: none; }
+.ai-actions:empty { display: none; }
+.ai-action-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ai-action-list label { display: flex; gap: 8px; align-items: flex-start; }

@@ -41,7 +41,7 @@
         'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
-      else if (!editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
+      else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     /** `opened`: the slide that was open until now, when only another slide was opened (the slide list then moves two marks, nothing more). */
     renderAll(opened) {

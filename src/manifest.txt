@@ -30,6 +30,7 @@ css/editor-core.css
 css/editor-core-2.css
 css/editor-dialogs.css
 css/editor-dialogs-2.css
+css/editor-ai.css
 css/editor-panels.css
 css/editor-gallery-tour.css
 css/editor-panels-2.css
@@ -163,10 +164,13 @@ js/17-editor-reading-version-2.js
 js/17-editor-captions.js
 js/17-editor-languages.js
 js/17-editor-languages-2.js
-js/17-editor-ai-deck.js
 js/17-editor-links-media.js
 js/17-editor-narration.js
 js/17-editor-shrink.js
+js/17-editor-ai.js
+js/17-editor-ai-writing.js
+js/17-editor-ai-deck.js
+js/17-editor-ai-assistant.js
 js/18-editor-canvas.js
 js/18-editor-canvas-2.js
 js/18-canvas-select.js
@@ -209,6 +213,7 @@ js/20c-editor-commands-2.js
 js/20c-commands-menus.js
 js/20c-commands-palette.js
 js/20c-commands-bar.js
+js/20c-commands-ai.js
 js/20d-editor-timeline.js
 js/20d-editor-timeline-2.js
 js/20e-editor-code.js
