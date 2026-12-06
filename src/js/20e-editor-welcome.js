@@ -84,6 +84,8 @@
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
       Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
+      bubble.style.width = dock && dock.contains(target) ? Math.min(290, dock.getBoundingClientRect().width - 16) + 'px' : '';
       if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
         bubble.style.left = clamp(box.right - area.left + gap, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
         bubble.style.top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12)) + 'px';

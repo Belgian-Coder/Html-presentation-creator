@@ -5479,7 +5479,9 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-fx-hint > span { position: absolute; left: 0; bottom: 100%; margin-bottom: calc(3px / var(--editor-scale, 1)); padding: calc(2px / var(--editor-scale, 1)) calc(7px / var(--editor-scale, 1)); border-radius: calc(5px / var(--editor-scale, 1)); white-space: nowrap;
   font: 600 calc(11px / var(--editor-scale, 1)) / 1.3 var(--font-body); color: var(--color-text); background: color-mix(in srgb, var(--color-violet) 22%, var(--color-background)); opacity: .85; }
 .editor-fx-hint.is-low > span { bottom: auto; top: 0; margin: calc(3px / var(--editor-scale, 1)); }   /* (at the top of the slide: the label inside) */
-.editor-stage.is-playing-preview .editor-fx-hint { display: none; }
+.editor-stage.is-playing-preview :is(.editor-fx-hint, .editor-step-tag) { display: none; }
+/* the Animations tab: an element's click number at its top left corner (js/18 drawStepTags) */
+.editor-step-tag { position: absolute; z-index: 1; translate: -50% -50%; min-width: calc(20px / var(--editor-scale, 1)); padding: 0 calc(5px / var(--editor-scale, 1)); box-sizing: border-box; border-radius: var(--r-pill); background: var(--color-violet); color: #fff; font: 700 calc(12px / var(--editor-scale, 1)) / calc(20px / var(--editor-scale, 1)) var(--font-body); text-align: center; pointer-events: none; }
 .editor-selection { position: absolute; box-sizing: border-box; outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: var(--r-sm); }
 .editor-selection[hidden] { display: none; }
 /* selection handles (section 18): 8 to resize, a round one above to turn, a grip below to move; the same size on screen
@@ -5507,6 +5509,11 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-move { height: calc(var(--handle) * 1.25); display: none; place-items: center; }
 .editor-move::after { content: "⠿"; color: var(--color-background); font-size: calc(var(--handle) * 1.1); line-height: 1; pointer-events: none; }
 .editor-selection.is-free:not(.is-locked) .editor-move, .editor-selection.can-reorder:not(.is-locked) .editor-move { display: grid; }
+/* a block in the layout: the grip stands outside its left edge, never over the next line (inside the edge at the slide's left side) */
+@media not (pointer: coarse) {
+  .editor-selection.can-reorder .editor-move { left: calc(-6px - var(--handle) * 1.25); top: 50%; width: calc(var(--handle) * 1.25); height: calc(var(--handle) * 3); margin: calc(var(--handle) * -1.5) 0 0; }
+  .editor-selection.can-reorder.is-near-left .editor-move { left: calc(var(--off-left, 0px) + 4px); }
+}
 /* near an edge of the slide (which cuts off what lies outside) the handles move inside */
 .editor-selection.is-near-top .editor-rotate { top: calc(var(--off-top, 0px) + var(--handle) * .6); }
 .editor-selection.is-near-top .editor-rotate::before { display: none; }
@@ -6750,7 +6757,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: var(--shadow-pop); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-coach.is-above { --ui-shift: -8px; }
 .editor-coach p { margin: 0 0 10px; line-height: 1.45; }
-.editor-coach > div { display: flex; align-items: center; gap: 8px; }
+.editor-coach > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: var(--fs-sm); }
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-coach .coach-next { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); border-color: var(--color-accent); }
@@ -12895,6 +12902,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "menu.secLook": "Look",
   "menu.subAlignText": "Align text",
   "menu.subLists": "Lists",
+  "menu.subAI": "On-device AI",
   "menu.secZoom": "Zoom",
   "menu.subMoreView": "More views",
   "menu.secCanvas": "On the canvas",
@@ -14462,6 +14470,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.layerBack": "One layer back (under the next one)",
   "editor.layerFrontAlready": "It is already the frontmost here (To the front: above everything).",
   "editor.layerBackAlready": "It is already the backmost here (To the back: behind the slide's own texts and images).",
+  "editor.layerAboveText": "Now in front of the slide's own texts and images.",
+  "editor.layerBelowText": "Now behind the slide's own texts and images.",
   "cmd.zoomSelection": "Zoom in on the selection",
   "editor.key_zoomSelection": "Shift+2 / Shift+1",
   "editor.key_zoomSelectionText": "Zoom in on the selection / the whole slide again",
@@ -15846,6 +15856,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.autoHeightTooltip": "As high as its text again (no height of its own)",
   "editor.historyBigger": "Text bigger",
   "editor.historySmaller": "Text smaller",
+  "editor.historyBold": "Bold",
+  "editor.historyBoldOff": "Not bold",
+  "editor.historyItalic": "Italic",
+  "editor.historyUnderline": "Underline",
+  "editor.historyStrike": "Strike through",
   "editor.historyEmpty": "No changes yet",
   "editor.historyEmptyNext": "Each change you make shows up here, so you can go back to any step.",
   "editor.historyNow": "Now",
@@ -49968,6 +49983,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.shownTab !== this.panelTab) body.scrollTop = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;   // (another tab starts at its top)
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
+      if (this.shownTab !== this.panelTab) runSafely('step tags', () => editorCanvas.drawStepTags());   // the click numbers on the slide come and go with the Animations tab
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       editorComments.markTab(this.element);   // the open comments counted on their tab
       if (this.panelTab === 'comments') editorComments.afterRender(body);
@@ -57614,6 +57630,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
       if (block !== this.selected) this.selectElement(block);
+      if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
+        event.preventDefault();
+        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+      }
       // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
@@ -57926,6 +57946,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const box = this.boxInStage(element);
         Object.assign(hint.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
         hint.classList.toggle('is-low', box.top < 28 / this.scale);
+      });
+      this.drawStepTags();
+    },
+    /** While the Animations tab is open: a small tag with its click number ("1", "2") at the corner of every element that appears on a click (overlay, never saved). */
+    drawStepTags() {
+      const overlay = this.stageElement && this.stageElement.querySelector('.editor-overlay');
+      if (!overlay) return;
+      const found = editor.panelTab === 'animations' && this.scene ? Array.from(this.scene.querySelectorAll('[data-reveal-step]')).filter(element => revealStepOf(element) > 0 && element.getClientRects().length) : [];
+      const tags = Array.from(overlay.querySelectorAll(':scope > .editor-step-tag'));
+      while (tags.length > found.length) tags.pop().remove();
+      found.forEach((element, index) => {
+        const tag = tags[index] || overlay.appendChild(Object.assign(document.createElement('span'), { className: 'editor-step-tag' }));
+        tag.setAttribute('aria-hidden', 'true');
+        tag.textContent = revealStepOf(element);
+        const box = this.boxInStage(element);
+        Object.assign(tag.style, { left: box.left + 'px', top: box.top + 'px' });
       });
     },
     /** An element's box in stage pixels (the canvas is scaled). */
@@ -58614,21 +58650,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
       const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text; also while the slide plays, contenteditable false)
-      // the element's own section first (Chart, Number, Table, an effect…), then Text and On-device AI, folded at first when the element is not a text itself
+      // the element's own section first (Chart, Number, Table, an effect…; a plain text: Text), then Layout and Style, then Reusable block, Data table and On-device AI (folded at first when the element is no text itself)
       const own = this.kindSectionHtml(element) + this.lessonSectionHtml(element) + editorEffects.sectionHtml(element) + this.tableSectionHtml(element);
-      const shared = editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // (Data table and Reusable block, round 19B: never a plain text's own section)
-      html += own + (isText && !own ? '' : shared);
       const foldFirst = section => (own && !element.hasAttribute('contenteditable') ? section.replace(/<h4 /g, '<h4 data-fold-first ') : section);
-      if (isText) html += foldFirst(textSection) + (own ? '' : shared);
-      if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
-      html += foldFirst(aiWriting.sectionHtml(element));   // On-device AI: rewrite, proofread, alt text (round 60A; nothing when the browser has none)
+      const foldUnlessText = section => (isText ? foldFirst(section) : section.replace(/<h4 /g, '<h4 data-fold-first '));
+      html += own;
+      if (isText) html += foldFirst(textSection) + editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
       const linkHtml = this.linkSectionHtml(element);   // (made here, shown at the end)
       const perRowHtml = this.perRowFieldHtml(element);
       html += this.listSectionHtml(element);
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
       const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
-      html += editorTools.styleSectionHtml(element);
       html += this.layoutSectionHtml(element, placeDisabled);
+      html += editorTools.styleSectionHtml(element);
+      html += foldUnlessText(editorBlocks.sectionHtml(element) + editorTables.sectionHtml(element) + aiWriting.sectionHtml(element));   // (Data table and Reusable block, round 19B; On-device AI, round 60A: nothing when the browser has none)
       html += editorTools.arrangeHtml(element) + perRowHtml;
       html += this.appearSectionHtml(element, appear);
       html += this.appearDetailsHtml(element, appear, isText);
@@ -59427,11 +59462,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             if (editorLayers.refuses([element])) return;
             const heavy = (parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650;
             if (heavy && !element.style.fontWeight) { showToast(ui('editor.boldByDesign')); return; }   // (a heading: bold already)
+            editor.nextLabel = ui(heavy ? 'editor.historyBoldOff' : 'editor.historyBold');
             this.change(() => {
               if (!heavy) element.style.fontWeight = '700';
               else { element.style.removeProperty('font-weight'); if ((parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650) element.style.fontWeight = '400'; }
               if (!element.getAttribute('style')) element.removeAttribute('style');
             });
+            editor.nextLabel = null;
             showToast(ui(heavy ? 'editor.boldWholeOff' : 'editor.boldWhole'));
             return;
           }
@@ -59536,8 +59573,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const host = (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest('[contenteditable="true"]');
       if (!host || !this.scene.contains(host)) { showToast(ui('editor.selectWordsFirst')); return; }
       if (!this.typingRecorded) {
-        const named = kind === 'size' && !editor.nextLabel;   // (the step says "Text bigger", not "Change")
-        if (named) editor.nextLabel = ui(value > 1 ? 'editor.historyBigger' : 'editor.historySmaller');
+        const label = kind === 'size' ? (value > 1 ? 'editor.historyBigger' : 'editor.historySmaller') : { b: 'editor.historyBold', i: 'editor.historyItalic', u: 'editor.historyUnderline', s: 'editor.historyStrike' }[kind];
+        const named = label && !editor.nextLabel;   // (the step says "Text bigger" or "Bold", not "Change")
+        if (named) editor.nextLabel = ui(label);
         editor.record();
         if (named) editor.nextLabel = null;
         this.typingRecorded = true;
@@ -66048,7 +66086,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One layer forward (+1) or back (-1) among the freely placed elements next to it (in the same box): it swaps places with
         the next one. They keep the layer numbers they had, handed out again in the new order (made different where two were
         equal), so nothing moves past elements outside that box (a group's members compete with the slide's other elements).
-        It stays on its side of the slide's content: To the front / To the back cross it. */
+        The one nearest to the slide's own content on its side crosses it with one more step (To the front / To the back cross it too). */
     layerStep(direction) {
       const element = editorCanvas.selected;
       if (!element) return;
@@ -66063,6 +66101,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       for (let i = direction > 0 ? order.length - 2 : 1; i >= 0 && i < order.length; i -= direction) {   // the chosen ones each pass the next other one (the front-most first when going forward)
         const to = i + direction;
         if (targets.includes(order[i]) && to >= 0 && to < order.length && !targets.includes(order[to])) { [order[i], order[to]] = [order[to], order[i]]; moved = true; }
+      }
+      if (!moved && behind === direction > 0) {   // the nearest one to the slide's texts on its side: one more step crosses them (0: just above the texts, -1: just under them)
+        editor.nextLabel = ui(direction > 0 ? 'cmd.layerForward' : 'cmd.layerBack');
+        editorCanvas.change(() => targets.forEach(item => { item.style.zIndex = behind ? 0 : -1; }));
+        editor.nextLabel = null;
+        showToast(ui(behind ? 'editor.layerAboveText' : 'editor.layerBelowText'));
+        return;
       }
       if (!moved) { showToast(ui(direction > 0 ? 'editor.layerFrontAlready' : 'editor.layerBackAlready')); return; }
       if (behind) { for (let i = values.length - 2; i >= 0; i--) if (values[i] >= values[i + 1]) values[i] = values[i + 1] - 1; }   // all different, staying under 0
@@ -66131,7 +66176,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return '--x:' + x + 'px; --y:' + y + 'px; --w:' + width + 'px' + (height ? '; --h:' + height + 'px' : '');
       };
       const centred = (width, height) => at ? place(width, height, at.x - width / 2, at.y - height / 2) : place(width, height, CONFIG.stage.width / 2 - width / 2, CONFIG.stage.height / 2 - height / 2);
-      // (no point given: the spot nearest the middle that touches no visible content block, tried on a grid; none: the middle)
+      // (no point given: the spot nearest the middle that touches no visible content block, tried on a grid, below the first block (the heading) when there is room; none: the middle)
       const freeSpot = (width, height) => {
         const scene = editorCanvas.scene, box = scene && scene.getBoundingClientRect();
         if (!box || !box.width) return null;
@@ -66140,7 +66185,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const middle = { x: CONFIG.stage.width / 2 - width / 2, y: CONFIG.stage.height / 2 - height / 2 };
         const spots = [];
         for (let y = 40; y <= CONFIG.stage.height - height - 40; y += 40) for (let x = 40; x <= CONFIG.stage.width - width - 40; x += 40) spots.push({ x, y });
-        spots.sort((a, b) => Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y));
+        const headingEnd = blocks.length ? (blocks[0].bottom - box.top) / scale : 0;
+        const above = spot => (spot.y < headingEnd ? 1 : 0);
+        spots.sort((a, b) => above(a) - above(b) || Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y));
         return spots.find(spot => !blocks.some(rect => spot.x * scale < rect.left - box.left + rect.width && spot.x * scale + width * scale > rect.left - box.left && spot.y * scale < rect.top - box.top + rect.height && spot.y * scale + height * scale > rect.top - box.top)) || null;
       };
       const spot = kind === 'textbox' && !at ? freeSpot(560, 160) : null;
@@ -72552,7 +72599,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // above it (clear of the turn handle) or below it (clear of the move grip): the first that fits in the canvas and
       // covers no other element; neither: at the top of the canvas
       const free = editorCanvas.isFree(element), handle = CONFIG.editor.handlePx;
-      const grip = free || outline.classList.contains('can-reorder') || !!members;   // a layout block's move grip sits below it
+      const grip = free || !!members;   // a free element's move grip sits below it (a layout block's: left of it)
       const width = bar.offsetWidth, height = bar.offsetHeight;
       const left = clamp(box.left + box.width / 2 - width / 2, area.left + 4, area.right - width - 4);
       const coversOthers = top => [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].some(([x, y]) => document.elementsFromPoint(left + width * x, top + height * y).some(node =>
@@ -74752,6 +74799,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
       Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
+      bubble.style.width = dock && dock.contains(target) ? Math.min(290, dock.getBoundingClientRect().width - 16) + 'px' : '';
       if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
         bubble.style.left = clamp(box.right - area.left + gap, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
         bubble.style.top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12)) + 'px';

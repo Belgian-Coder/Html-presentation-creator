@@ -118,6 +118,10 @@
       }
       this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
       if (block !== this.selected) this.selectElement(block);
+      if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
+        event.preventDefault();
+        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+      }
       // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
@@ -430,6 +434,22 @@
         const box = this.boxInStage(element);
         Object.assign(hint.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
         hint.classList.toggle('is-low', box.top < 28 / this.scale);
+      });
+      this.drawStepTags();
+    },
+    /** While the Animations tab is open: a small tag with its click number ("1", "2") at the corner of every element that appears on a click (overlay, never saved). */
+    drawStepTags() {
+      const overlay = this.stageElement && this.stageElement.querySelector('.editor-overlay');
+      if (!overlay) return;
+      const found = editor.panelTab === 'animations' && this.scene ? Array.from(this.scene.querySelectorAll('[data-reveal-step]')).filter(element => revealStepOf(element) > 0 && element.getClientRects().length) : [];
+      const tags = Array.from(overlay.querySelectorAll(':scope > .editor-step-tag'));
+      while (tags.length > found.length) tags.pop().remove();
+      found.forEach((element, index) => {
+        const tag = tags[index] || overlay.appendChild(Object.assign(document.createElement('span'), { className: 'editor-step-tag' }));
+        tag.setAttribute('aria-hidden', 'true');
+        tag.textContent = revealStepOf(element);
+        const box = this.boxInStage(element);
+        Object.assign(tag.style, { left: box.left + 'px', top: box.top + 'px' });
       });
     },
     /** An element's box in stage pixels (the canvas is scaled). */

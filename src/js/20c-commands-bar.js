@@ -60,7 +60,7 @@
       // above it (clear of the turn handle) or below it (clear of the move grip): the first that fits in the canvas and
       // covers no other element; neither: at the top of the canvas
       const free = editorCanvas.isFree(element), handle = CONFIG.editor.handlePx;
-      const grip = free || outline.classList.contains('can-reorder') || !!members;   // a layout block's move grip sits below it
+      const grip = free || !!members;   // a free element's move grip sits below it (a layout block's: left of it)
       const width = bar.offsetWidth, height = bar.offsetHeight;
       const left = clamp(box.left + box.width / 2 - width / 2, area.left + 4, area.right - width - 4);
       const coversOthers = top => [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].some(([x, y]) => document.elementsFromPoint(left + width * x, top + height * y).some(node =>

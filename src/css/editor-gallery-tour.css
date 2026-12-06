@@ -170,7 +170,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: var(--shadow-pop); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-coach.is-above { --ui-shift: -8px; }
 .editor-coach p { margin: 0 0 10px; line-height: 1.45; }
-.editor-coach > div { display: flex; align-items: center; gap: 8px; }
+.editor-coach > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: var(--fs-sm); }
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-coach .coach-next { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); border-color: var(--color-accent); }
