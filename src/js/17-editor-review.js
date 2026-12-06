@@ -10,11 +10,11 @@
   const editorReview = {
     /** Save a copy for review…: asks where to put the file, like the other copies to share. The review ids must reach this file on
         disk too (a comment finds its element by them): when this file has unsaved changes, the message asks to save it, with a button. */
-    async exportCopy() {
+    async exportCopy(withInk) {
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      if (!(await editor.writeNewFile(name, editor.serialize({ review: true }), true))) return;
+      if (!(await editor.writeNewFile(name, editor.serialize({ review: true, withInk: !!withInk }), true))) return;
       if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
       else showToast(ui('editor.reviewCopyNext'));
     },

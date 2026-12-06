@@ -1,5 +1,5 @@
 //@ Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command.
-//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, hasPresenterView, runSafely, COPY_POLICY, copyDestinations, videoCanRecord (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 13-copy-policy, 20e-editor-video-export)
+//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, editorReview, editorInk, hasPresenterView, runSafely, COPY_POLICY, copyDestinations, videoCanRecord (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 17-editor-review, 17-editor-ink, 13-copy-policy, 20e-editor-video-export)
 //@ where: editor-only
   /* ---- File › Share and export… ----
      One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and
@@ -12,7 +12,9 @@
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
-    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [['one', '', 'review-copy', { review: true }]] },
+    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [
+      ['one', 'share.feedback.plain', 'review-copy', { review: true }],
+      ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
     { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
@@ -32,7 +34,7 @@
       ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
   ];
   /** The private things COPY_POLICY can name, by the first word of a row's "what": the interface text that names it for people (other rows are plumbing). */
-  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes' };
+  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
 
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open

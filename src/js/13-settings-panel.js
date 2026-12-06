@@ -233,6 +233,8 @@
       // presentation file
       const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
       onClick('btnPrintSlides', () => printFrom(false));
+      onClick('btnPrintInk', () => ink.printPdf());   // the slides with the lines drawn in this talk (section 9)
+      onClick('btnClearInk', () => { ink.clearAll(); this.render(); });
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
       if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
       if (hasPresenterView()) {   // the cue sheet: its start time and picture column are kept in this browser

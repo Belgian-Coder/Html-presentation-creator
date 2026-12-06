@@ -1,5 +1,5 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf (from 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry)
+//@ uses: printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml (from 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 09-controls-bar)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
@@ -81,13 +81,14 @@
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
      The browser's print window can also save as PDF ("Save as PDF" as the printer). onWhite: light colours on a white page
-     (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides). */
-  function printSlides(withNotes, onWhite) {
+     (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides).
+     withInk: each slide with the lines drawn on it in this talk (More › Save drawings as a PDF). */
+  function printSlides(withNotes, onWhite, withInk) {
     if (window.top !== window) {   // inside a web page (e.g. the published artifact) printing is usually blocked
       showToast(ui('toast.printNeedsFile'));
       return;
     }
-    const cleanUp = buildPrintPages(withNotes, onWhite);
+    const cleanUp = buildPrintPages(withNotes, onWhite, withInk);
     settingsPanel.close();
     setTimeout(() => {   // a moment for the copies to lay out
       try {
@@ -98,8 +99,8 @@
       }
     }, 150);
   }
-  /** Builds the print pages (every slide as a still copy, with notes for the handout) and the page size; returns the clean-up, also run after printing. */
-  function buildPrintPages(withNotes, onWhite) {
+  /** Builds the print pages (every slide as a still copy, with notes for the handout, with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
+  function buildPrintPages(withNotes, onWhite, withInk) {
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
     const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
@@ -128,6 +129,7 @@
       if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      if (withInk && ink.strokes.has(index)) copy.insertAdjacentHTML('beforeend', inkSvgHtml(ink.strokes.get(index), 'class="ink-kept"'));   // (all its lines: the end state)
       backdrop.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);

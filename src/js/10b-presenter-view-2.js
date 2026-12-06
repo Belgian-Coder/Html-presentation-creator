@@ -83,6 +83,8 @@
           '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
         '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
+          '<button class="presenter-ink-pdf" data-ui="presenter.inkPdf"></button>' +   // the slides with the lines drawn in this talk, as a PDF (section 9)
+          '<button class="presenter-ink-clear" data-ui="presenter.inkClear"></button>' +   // the lines drawn on every slide go
           '<button class="presenter-hold-type" data-ui="hold.messageButton"></button>' +   // shows the hold message field, to type it before Hold
           '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
           '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
@@ -240,6 +242,8 @@
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
     onToolClick('.presenter-hold-type', () => audienceHold.reveal());
     onToolClick('.presenter-pen', () => ink.toggle('pen'));
+    onToolClick('.presenter-ink-pdf', () => ink.printPdf());
+    onToolClick('.presenter-ink-clear', () => ink.clearAll());
     onToolClick('.notes-smaller', () => notesView.changeSize(-1));
     onToolClick('.notes-bigger', () => notesView.changeSize(1));
     notesView.applySize();

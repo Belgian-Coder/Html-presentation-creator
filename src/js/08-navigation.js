@@ -169,8 +169,8 @@
 
     state.currentIndex = index;
     talkEnd.prepare();   // (the last slide of the talk: the closing grid's pictures are made ahead, in idle moments)
-    ink.render();   // the lines drawn on this slide earlier in the talk (section 9)
     state.step = 0;
+    ink.render();   // the lines drawn on this slide earlier in the talk (section 9; its click shows them again: showRevealSteps)
     const scene = currentScene();
     cancelPendingReset(scene);
     wakeHiddenSlide(scene);   // (its endless animations go on)
@@ -388,6 +388,7 @@
   /** Shows step `step` of a slide: its data-reveal-step elements, and the components that follow steps (videos). */
   function showRevealSteps(scene, step) {
     revealStepsBehaviour.showStep(scene, step);
+    ink.render();   // the lines drawn up to this click (section 9)
     slideComponents.step(scene, step);
     customCode.step(scene, step);
   }

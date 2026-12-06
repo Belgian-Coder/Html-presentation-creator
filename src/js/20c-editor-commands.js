@@ -113,6 +113,8 @@
     ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],
     ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],
+    ['keep-ink', 'cmd.keepInk', '', () => editorInk.keep(), '', 'cmd.keepInkHint'],   // the lines drawn in the talk into the slides (17-editor-ink)
+    ['remove-kept-ink', 'cmd.removeKeptInk', '', () => editorInk.remove()],
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
