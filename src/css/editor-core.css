@@ -212,7 +212,9 @@
 .editor-fx-hint > span { position: absolute; left: 0; bottom: 100%; margin-bottom: calc(3px / var(--editor-scale, 1)); padding: calc(2px / var(--editor-scale, 1)) calc(7px / var(--editor-scale, 1)); border-radius: calc(5px / var(--editor-scale, 1)); white-space: nowrap;
   font: 600 calc(11px / var(--editor-scale, 1)) / 1.3 var(--font-body); color: var(--color-text); background: color-mix(in srgb, var(--color-violet) 22%, var(--color-background)); opacity: .85; }
 .editor-fx-hint.is-low > span { bottom: auto; top: 0; margin: calc(3px / var(--editor-scale, 1)); }   /* (at the top of the slide: the label inside) */
-.editor-stage.is-playing-preview .editor-fx-hint { display: none; }
+.editor-stage.is-playing-preview :is(.editor-fx-hint, .editor-step-tag) { display: none; }
+/* the Animations tab: an element's click number at its top left corner (js/18 drawStepTags) */
+.editor-step-tag { position: absolute; z-index: 1; translate: -50% -50%; min-width: calc(20px / var(--editor-scale, 1)); padding: 0 calc(5px / var(--editor-scale, 1)); box-sizing: border-box; border-radius: var(--r-pill); background: var(--color-violet); color: #fff; font: 700 calc(12px / var(--editor-scale, 1)) / calc(20px / var(--editor-scale, 1)) var(--font-body); text-align: center; pointer-events: none; }
 .editor-selection { position: absolute; box-sizing: border-box; outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: var(--r-sm); }
 .editor-selection[hidden] { display: none; }
 /* selection handles (section 18): 8 to resize, a round one above to turn, a grip below to move; the same size on screen
@@ -240,6 +242,11 @@
 .editor-move { height: calc(var(--handle) * 1.25); display: none; place-items: center; }
 .editor-move::after { content: "⠿"; color: var(--color-background); font-size: calc(var(--handle) * 1.1); line-height: 1; pointer-events: none; }
 .editor-selection.is-free:not(.is-locked) .editor-move, .editor-selection.can-reorder:not(.is-locked) .editor-move { display: grid; }
+/* a block in the layout: the grip stands outside its left edge, never over the next line (inside the edge at the slide's left side) */
+@media not (pointer: coarse) {
+  .editor-selection.can-reorder .editor-move { left: calc(-6px - var(--handle) * 1.25); top: 50%; width: calc(var(--handle) * 1.25); height: calc(var(--handle) * 3); margin: calc(var(--handle) * -1.5) 0 0; }
+  .editor-selection.can-reorder.is-near-left .editor-move { left: calc(var(--off-left, 0px) + 4px); }
+}
 /* near an edge of the slide (which cuts off what lies outside) the handles move inside */
 .editor-selection.is-near-top .editor-rotate { top: calc(var(--off-top, 0px) + var(--handle) * .6); }
 .editor-selection.is-near-top .editor-rotate::before { display: none; }

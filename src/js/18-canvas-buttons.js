@@ -87,11 +87,13 @@
             if (editorLayers.refuses([element])) return;
             const heavy = (parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650;
             if (heavy && !element.style.fontWeight) { showToast(ui('editor.boldByDesign')); return; }   // (a heading: bold already)
+            editor.nextLabel = ui(heavy ? 'editor.historyBoldOff' : 'editor.historyBold');
             this.change(() => {
               if (!heavy) element.style.fontWeight = '700';
               else { element.style.removeProperty('font-weight'); if ((parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650) element.style.fontWeight = '400'; }
               if (!element.getAttribute('style')) element.removeAttribute('style');
             });
+            editor.nextLabel = null;
             showToast(ui(heavy ? 'editor.boldWholeOff' : 'editor.boldWhole'));
             return;
           }
@@ -196,8 +198,9 @@
       const host = (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest('[contenteditable="true"]');
       if (!host || !this.scene.contains(host)) { showToast(ui('editor.selectWordsFirst')); return; }
       if (!this.typingRecorded) {
-        const named = kind === 'size' && !editor.nextLabel;   // (the step says "Text bigger", not "Change")
-        if (named) editor.nextLabel = ui(value > 1 ? 'editor.historyBigger' : 'editor.historySmaller');
+        const label = kind === 'size' ? (value > 1 ? 'editor.historyBigger' : 'editor.historySmaller') : { b: 'editor.historyBold', i: 'editor.historyItalic', u: 'editor.historyUnderline', s: 'editor.historyStrike' }[kind];
+        const named = label && !editor.nextLabel;   // (the step says "Text bigger" or "Bold", not "Change")
+        if (named) editor.nextLabel = ui(label);
         editor.record();
         if (named) editor.nextLabel = null;
         this.typingRecorded = true;

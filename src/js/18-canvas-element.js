@@ -176,21 +176,20 @@
       const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
       const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text; also while the slide plays, contenteditable false)
-      // the element's own section first (Chart, Number, Table, an effect…), then Text and On-device AI, folded at first when the element is not a text itself
+      // the element's own section first (Chart, Number, Table, an effect…; a plain text: Text), then Layout and Style, then Reusable block, Data table and On-device AI (folded at first when the element is no text itself)
       const own = this.kindSectionHtml(element) + this.lessonSectionHtml(element) + editorEffects.sectionHtml(element) + this.tableSectionHtml(element);
-      const shared = editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // (Data table and Reusable block, round 19B: never a plain text's own section)
-      html += own + (isText && !own ? '' : shared);
       const foldFirst = section => (own && !element.hasAttribute('contenteditable') ? section.replace(/<h4 /g, '<h4 data-fold-first ') : section);
-      if (isText) html += foldFirst(textSection) + (own ? '' : shared);
-      if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
-      html += foldFirst(aiWriting.sectionHtml(element));   // On-device AI: rewrite, proofread, alt text (round 60A; nothing when the browser has none)
+      const foldUnlessText = section => (isText ? foldFirst(section) : section.replace(/<h4 /g, '<h4 data-fold-first '));
+      html += own;
+      if (isText) html += foldFirst(textSection) + editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
       const linkHtml = this.linkSectionHtml(element);   // (made here, shown at the end)
       const perRowHtml = this.perRowFieldHtml(element);
       html += this.listSectionHtml(element);
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
       const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
-      html += editorTools.styleSectionHtml(element);
       html += this.layoutSectionHtml(element, placeDisabled);
+      html += editorTools.styleSectionHtml(element);
+      html += foldUnlessText(editorBlocks.sectionHtml(element) + editorTables.sectionHtml(element) + aiWriting.sectionHtml(element));   // (Data table and Reusable block, round 19B; On-device AI, round 60A: nothing when the browser has none)
       html += editorTools.arrangeHtml(element) + perRowHtml;
       html += this.appearSectionHtml(element, appear);
       html += this.appearDetailsHtml(element, appear, isText);

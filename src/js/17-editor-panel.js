@@ -376,6 +376,7 @@
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.shownTab !== this.panelTab) body.scrollTop = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;   // (another tab starts at its top)
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
+      if (this.shownTab !== this.panelTab) runSafely('step tags', () => editorCanvas.drawStepTags());   // the click numbers on the slide come and go with the Animations tab
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       editorComments.markTab(this.element);   // the open comments counted on their tab
       if (this.panelTab === 'comments') editorComments.afterRender(body);

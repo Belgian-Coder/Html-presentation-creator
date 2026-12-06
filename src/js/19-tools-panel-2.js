@@ -445,7 +445,7 @@
     /** One layer forward (+1) or back (-1) among the freely placed elements next to it (in the same box): it swaps places with
         the next one. They keep the layer numbers they had, handed out again in the new order (made different where two were
         equal), so nothing moves past elements outside that box (a group's members compete with the slide's other elements).
-        It stays on its side of the slide's content: To the front / To the back cross it. */
+        The one nearest to the slide's own content on its side crosses it with one more step (To the front / To the back cross it too). */
     layerStep(direction) {
       const element = editorCanvas.selected;
       if (!element) return;
@@ -460,6 +460,13 @@
       for (let i = direction > 0 ? order.length - 2 : 1; i >= 0 && i < order.length; i -= direction) {   // the chosen ones each pass the next other one (the front-most first when going forward)
         const to = i + direction;
         if (targets.includes(order[i]) && to >= 0 && to < order.length && !targets.includes(order[to])) { [order[i], order[to]] = [order[to], order[i]]; moved = true; }
+      }
+      if (!moved && behind === direction > 0) {   // the nearest one to the slide's texts on its side: one more step crosses them (0: just above the texts, -1: just under them)
+        editor.nextLabel = ui(direction > 0 ? 'cmd.layerForward' : 'cmd.layerBack');
+        editorCanvas.change(() => targets.forEach(item => { item.style.zIndex = behind ? 0 : -1; }));
+        editor.nextLabel = null;
+        showToast(ui(behind ? 'editor.layerAboveText' : 'editor.layerBelowText'));
+        return;
       }
       if (!moved) { showToast(ui(direction > 0 ? 'editor.layerFrontAlready' : 'editor.layerBackAlready')); return; }
       if (behind) { for (let i = values.length - 2; i >= 0; i--) if (values[i] >= values[i + 1]) values[i] = values[i + 1] - 1; }   // all different, staying under 0
@@ -528,7 +535,7 @@
         return '--x:' + x + 'px; --y:' + y + 'px; --w:' + width + 'px' + (height ? '; --h:' + height + 'px' : '');
       };
       const centred = (width, height) => at ? place(width, height, at.x - width / 2, at.y - height / 2) : place(width, height, CONFIG.stage.width / 2 - width / 2, CONFIG.stage.height / 2 - height / 2);
-      // (no point given: the spot nearest the middle that touches no visible content block, tried on a grid; none: the middle)
+      // (no point given: the spot nearest the middle that touches no visible content block, tried on a grid, below the first block (the heading) when there is room; none: the middle)
       const freeSpot = (width, height) => {
         const scene = editorCanvas.scene, box = scene && scene.getBoundingClientRect();
         if (!box || !box.width) return null;
@@ -537,7 +544,9 @@
         const middle = { x: CONFIG.stage.width / 2 - width / 2, y: CONFIG.stage.height / 2 - height / 2 };
         const spots = [];
         for (let y = 40; y <= CONFIG.stage.height - height - 40; y += 40) for (let x = 40; x <= CONFIG.stage.width - width - 40; x += 40) spots.push({ x, y });
-        spots.sort((a, b) => Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y));
+        const headingEnd = blocks.length ? (blocks[0].bottom - box.top) / scale : 0;
+        const above = spot => (spot.y < headingEnd ? 1 : 0);
+        spots.sort((a, b) => above(a) - above(b) || Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y));
         return spots.find(spot => !blocks.some(rect => spot.x * scale < rect.left - box.left + rect.width && spot.x * scale + width * scale > rect.left - box.left && spot.y * scale < rect.top - box.top + rect.height && spot.y * scale + height * scale > rect.top - box.top)) || null;
       };
       const spot = kind === 'textbox' && !at ? freeSpot(560, 160) : null;
