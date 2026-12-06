@@ -18,6 +18,8 @@ Nothing breaks. A feature the browser cannot do hides itself, or shows a one-lin
 
 ## The matrix
 
+**Internet.** Rows that go online carry the globe mark in the app: live captions through the internet, the first download of a caption or translation language and of the AI model, online voices, and the online icon search. Everything else works offline. The list is in the user guide, *What needs internet*.
+
 | Feature | Chrome | Edge | Safari | Firefox | Android Chrome | iPhone Safari |
 |---|---|---|---|---|---|---|
 | **Basics** | | | | | | |

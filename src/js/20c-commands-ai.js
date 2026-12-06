@@ -1,5 +1,5 @@
 //@ Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS.
-//@ uses: COMMANDS, MENUS, MENU_OF, COMMAND_WORDS, COMMAND_ICONS, SUBMENU_ICONS, aiWriting, onDeviceAI, aiAssistant (from 20c-editor-commands, 20c-editor-commands-2, 17-editor-ai-writing, 17-editor-ai, 17-editor-ai-assistant)
+//@ uses: COMMANDS, MENUS, MENU_OF, COMMAND_WORDS, COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, aiWriting, onDeviceAI, aiAssistant (from 20c-editor-commands, 20c-editor-commands-2, 17-editor-ai-writing, 17-editor-ai, 17-editor-ai-assistant)
 //@ where: editor-only
   /* ---- On-device AI in the menus and in Find an action (round 60A) ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
@@ -23,6 +23,7 @@
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
+  AI_COMMAND_IDS.concat(['ai-notes', 'ai-translate']).forEach(id => { COMMAND_INTERNET[id] = 'first'; });   // (the browser downloads its model once)
   Object.assign(COMMAND_WORDS, {
     'ai-shorter': 'ai artificial intelligence rewrite shorten shorter fewer words concise trim', 'ai-clearer': 'ai rewrite clearer simpler plain language easier readable',
     'ai-formal': 'ai rewrite formal professional tone polite business', 'ai-energetic': 'ai rewrite energetic engaging lively punchy exciting tone',

@@ -1,5 +1,5 @@
 //@ Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar.
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, internetBadge, COMMAND_INTERNET (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface)
 //@ where: editor-only
   /** The rows of a menu as HTML (`htmlOf` draws one, '' when it is left out); a heading with no rows under it, and a line with none before or after it, are left out. */
   function menuRowsHtml(rows, htmlOf) {
@@ -257,7 +257,7 @@
       const reason = this.blockedReason(needs);
       const state = this.checked(row);
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(COMMAND_INTERNET[row], true) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {

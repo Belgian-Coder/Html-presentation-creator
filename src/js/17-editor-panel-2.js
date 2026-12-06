@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel.
 //@ inside: const editor = { ... } (from 17-editor-panel; the object ends here)
-//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
+//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
@@ -17,13 +17,14 @@
       const section = control && control.closest('.editor-section');
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
     },
-    /** A named field: its label, the control and an optional note that describes it. */
-    field(label, inputHtml, note) {
+    /** A named field: its label, the control, an optional note that describes it and an optional Needs internet mark ('always' or 'first'). */
+    field(label, inputHtml, note, internet) {
       const number = inputHtml.match(/<input type="number"[^>]*>/), scrubs = number && !/disabled|data-step-by/.test(number[0]);   // (a number's name can be dragged; a stepper's cannot)
-      if (!note) return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + '</label>';
+      const name = '<span>' + escapeHtml(ui(label)) + internetBadge(internet) + '</span>';
+      if (!note) return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '">' + name + inputHtml + '</label>';
       const id = 'fieldNote' + (this.noteCount = (this.noteCount || 0) + 1);   // the note describes the field (aria-describedby); it is left out of the field's name
       const described = /aria-describedby/.test(inputHtml) ? inputHtml : inputHtml.replace(/<(input|select|textarea)\b/, match => match + ' aria-describedby="' + id + '"');
-      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"><span>' + escapeHtml(ui(label)) + '</span>' + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
+      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '">' + name + described + '<small id="' + id + '" aria-hidden="true">' + escapeHtml(note) + '</small></label>';
     },
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */

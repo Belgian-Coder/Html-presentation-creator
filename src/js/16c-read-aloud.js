@@ -1,5 +1,5 @@
 //@ Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers.
-//@ uses: CONFIG, byId, storage, ui, showToast, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16-caption-helpers, 16c-reading-text)
+//@ uses: CONFIG, byId, storage, ui, showToast, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES, isOffline (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16-caption-helpers, 16c-reading-text)
 //@ where: shared
   /* ---- Speech (the browser's voices: speechSynthesis) ----
      Read aloud (Settings › Reading view, and the reading view's own button, key A) reads the words of the slide on screen, one
@@ -33,10 +33,11 @@
     return pieces;
   }
   /** The voice for `lang` among [{ name, lang, localService, default }]: the one named `wanted` when it speaks that language; else a voice on
-      this device first, then one of the same region (nl-BE), then the browser's default; null when no voice speaks the language. */
-  function pickSpeechVoice(voices, lang, wanted) {
+      this device first, then one of the same region (nl-BE), then the browser's default; null when no voice speaks the language.
+      `offline`: only voices on this device (an online voice cannot speak without the internet). */
+  function pickSpeechVoice(voices, lang, wanted, offline) {
     const base = captionBase(lang), full = String(lang || '').toLowerCase().replace('_', '-');
-    const fits = (voices || []).filter(voice => voice && captionBase(voice.lang) === base);
+    const fits = (voices || []).filter(voice => voice && captionBase(voice.lang) === base && (voice.localService || !offline));
     const named = wanted ? fits.find(voice => voice.name === wanted) : null;
     if (named) return named;
     const score = voice => (voice.localService ? 4 : 0) + (full.includes('-') && String(voice.lang).toLowerCase().replace('_', '-') === full ? 2 : 0) + (voice.default ? 1 : 0);
@@ -85,9 +86,9 @@
     /** The voice this viewer chose for a language ('' = automatic). */
     chosen(lang) { const voices = this.prefs().voices || {}; return typeof voices[captionBase(lang)] === 'string' ? voices[captionBase(lang)] : ''; },
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
-    voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang)); },
-    /** "Name · on this device" or "Name · online". */
-    label(voice) { return voice.name + ' · ' + ui(voice.localService ? 'speech.onDevice' : 'speech.online'); },
+    voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
+    /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */
+    label(voice) { return voice.name + ' · ' + ui(voice.localService ? 'speech.onDevice' : 'net.always'); },
     /** The voices of a language, on this device first. */
     voicesOf(lang) { return this.voices().filter(voice => captionBase(voice.lang) === captionBase(lang)).sort((first, second) => Number(second.localService) - Number(first.localService)); },
     /** A select of the voices of `lang`: Automatic first, then each voice (on this device or online); `value` is chosen when it is there. */

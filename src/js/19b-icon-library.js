@@ -1,5 +1,5 @@
 //@ Section 19b: icon library window (Insert > Icon from the library).
-//@ uses: packedJsonNow, editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
+//@ uses: packedJsonNow, editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp, internetBadge, isOffline (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
 //@ where: editor-only
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)
@@ -76,7 +76,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="icon-picker">' +
         '<div class="icon-picker-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.iconTabsLabel')) + '"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
-        '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + '</button></div>' +
+        '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + internetBadge('always') + '</button></div>' +
         '<div class="icon-pane" data-icon-pane="builtin"><div class="icon-picker-bar"><input type="search" data-icon-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
         '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
         '<div class="icon-pane" data-icon-pane="online" hidden><p class="editor-note is-tip icon-online-intro">' + escapeHtml(ui('editor.iconOnlineIntro')) + '</p>' +
@@ -253,7 +253,7 @@
         one request per icon set for the drawings of its icons (never one per icon). */
     async searchOnline(query) {
       const number = ++this.searchCount;
-      if (navigator.onLine === false) return { list: null };
+      if (isOffline()) return { list: null };
       const asked = async path => {
         const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
         try { return await fetch(this.API + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(timer); }

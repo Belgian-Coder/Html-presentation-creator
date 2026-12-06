@@ -97,3 +97,14 @@ test('cueTableHtml: one table for the printout and the show pack, a speaker colu
   assert.match(full, /<td class="cue-thumb-cell"><\/td>/);
   assert.equal((full.match(/<col /g) || []).length, 7);
 });
+
+test('the Needs internet mark: words and tooltip per kind, the globe only when compact, nothing for another kind', () => {
+  const texts = { 'net.always': 'Needs internet', 'net.alwaysTip': 'Online only.', 'net.first': 'Internet once', 'net.firstTip': 'Download once.' };
+  const n = load(['escapeHtml', 'internetBadge'], { ui: key => texts[key], uiIcon: name => '<svg ' + name + '>' });
+  const always = n.internetBadge('always');
+  assert.match(always, /data-net="always" title="Online only\."/);
+  assert.match(always, /<svg globe><span>Needs internet<\/span>/);
+  assert.match(n.internetBadge('first', true), /is-compact.*<span class="sr-only">Internet once<\/span>/);
+  assert.equal(n.internetBadge(''), '');
+  assert.equal(n.internetBadge(undefined), '');
+});

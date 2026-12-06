@@ -1,4 +1,4 @@
-//@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys).
+//@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys, the Needs internet mark).
 //@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons)
 //@ where: shared
   /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
@@ -261,3 +261,33 @@
       if (fresh) fresh.focus();
     }, 60);
   }, true);
+
+  /* ---- Needs internet: ONE small mark for every option that goes online ('always': each use; 'first': only the first download).
+     Put data-internet="always|first" next to a data-ui on an element (applyInterfaceTexts adds the mark), or call internetBadge(kind).
+     While the browser is offline the page root has the class is-offline: 'always' marks turn to the warning colour (css/base.css). */
+  /** True when the browser says it has no connection now. */
+  function isOffline() { return navigator.onLine === false; }
+  /** The mark as HTML: a globe and "Needs internet" (or "Internet for the first download"), its explanation as tooltip; `compact`: the globe only. */
+  function internetBadge(kind, compact) {
+    if (kind !== 'always' && kind !== 'first') return '';
+    const words = ui('net.' + kind), tip = ui('net.' + kind + 'Tip');
+    return '<span class="net-badge' + (compact ? ' is-compact' : '') + '" data-net="' + kind + '" title="' + escapeHtml(tip) + '">' + uiIcon('globe') +
+      '<span' + (compact ? ' class="sr-only"' : '') + '>' + escapeHtml(words) + '</span><span class="sr-only">: ' + escapeHtml(tip) + '</span></span>';
+  }
+  /** Puts the mark of `kind` at the end of `element` (or takes it away when `kind` is empty). */
+  function setInternetBadge(element, kind) {
+    const old = element.querySelector(':scope > .net-badge');
+    if (old && old.dataset.net === kind) return;
+    if (old) old.remove();
+    if (kind) element.insertAdjacentHTML('beforeend', internetBadge(kind));
+  }
+  /** Before an action that needs the internet: while offline it says why it cannot run (a toast) and returns true. */
+  function stopWhenOffline() {
+    if (!isOffline()) return false;
+    showToast(ui('net.offlineToast'));
+    return true;
+  }
+  const markOffline = () => document.documentElement.classList.toggle('is-offline', isOffline());
+  window.addEventListener('online', markOffline);
+  window.addEventListener('offline', markOffline);
+  markOffline();

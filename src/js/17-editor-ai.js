@@ -1,5 +1,5 @@
 //@ Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel).
-//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages)
+//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages)
 //@ where: editor-only
   /* ---- On-device AI (Chrome and Edge built-in AI, round 60A) ----
      The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,
@@ -153,6 +153,7 @@
       const global = this.globalOf(api);
       if (!global) throw new Error(ui('ai.missing'));
       const { onProgress, ...asked } = options;
+      if (isOffline() && (await this.available(api, asked)) !== 'available') throw new Error(ui('net.offlineToast'));   // (a first download needs the internet: say so)
       asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
         const share = event.total > 1 ? event.loaded / event.total : event.loaded;
         this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
@@ -229,7 +230,7 @@
         available: ui('ai.stateReady'), downloadable: ui('ai.stateDownload'), downloading: ui('ai.stateDownloading'), missing: ui('ai.stateMissing'),
         unavailable: ui('ai.stateUnavailable', { language: LANGUAGE_NAMES[language] || language }),
       }[state] || ui('ai.stateAsking');
-      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + '</span>' +
+      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + (state === 'downloadable' ? internetBadge('first') : '') + '</span>' +
         (state === 'downloadable' || state === 'downloading' ? '<button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui(state === 'downloading' ? 'ai.follow' : 'ai.download')) + '</button>' : '');
     },
     /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */

@@ -1,5 +1,5 @@
 //@ Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block.
-//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, markInterface (from 03-helpers, 01-config, 02-state, 03c-interface)
+//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, markInterface, setInternetBadge (from 03-helpers, 01-config, 02-state, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      4. INTERFACE TEXTS
@@ -110,6 +110,7 @@
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };
     container.querySelectorAll('[data-ui], [data-ui-title], [data-ui-aria-label], [data-ui-placeholder]').forEach(element => {
       if (element.dataset.ui) element.textContent = ui(element.dataset.ui);
+      if (element.dataset.internet) setInternetBadge(element, element.dataset.internet);   // the Needs internet mark (03c-interface)
       if (!element.closest('#stage, .scene')) markInterface(element);   // (the interface is English whatever language the slides show)
       Object.keys(attributes).forEach(name => {
         if (element.dataset[name]) element.setAttribute(attributes[name], ui(element.dataset[name]));

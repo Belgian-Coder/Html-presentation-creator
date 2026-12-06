@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionMode', 'captionStatusKey']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionMode', 'captionStatusKey', 'captionNetKind']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -63,6 +63,14 @@ test('browser without support: today\'s behaviour (server online), status says i
   assert.equal(h.captionStatusKey({ ...OFF }), 'captions.state.needsInternet');
   assert.equal(h.captionStatusKey({ ...OFF, mode: 'on-device', online: false }), 'captions.state.offline');
   assert.equal(h.captionStatusKey({ ...OFF, local: 'available' }), 'captions.state.ready');
+});
+test('the Needs internet mark: none on this computer, first download, else always', () => {
+  assert.equal(h.captionNetKind({ ...OFF, local: 'available' }), '');
+  assert.equal(h.captionNetKind({ ...OFF, mode: 'on-device', local: 'downloadable' }), '');
+  assert.equal(h.captionNetKind({ ...OFF, local: 'downloadable' }), 'first');
+  assert.equal(h.captionNetKind({ ...OFF, mode: 'server', local: 'downloading' }), 'first');
+  assert.equal(h.captionNetKind({ ...OFF }), 'always');
+  assert.equal(h.captionNetKind({ ...OFF, mode: 'server', local: 'blocked' }), 'always');
 });
 
 test('locales to try and the best one', () => {
