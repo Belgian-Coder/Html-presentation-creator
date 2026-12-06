@@ -50,6 +50,7 @@
     editor: {                                         // the editor (E)
       escapeAgainMs: 3000,                            // Esc with nothing left to close: a second Esc within this time closes the editor
       undoSteps: 60,                                  // how many changes Undo can take back
+      outlinePauseMs: 700,                            // the Outline view writes the typed rows into the slides after this pause (one undo step)
       storageWaitMs: 3000,                            // a browser database that does not answer is given up on after this long (the editor opens without drafts)
       storageRetryMs: 30000,                          // ... and not asked again for this long
       draftOfferAfterMs: 6000,                        // a draft from an earlier session is looked for this long after the first slide is shown

@@ -458,6 +458,7 @@
     },
     /** Undo: the last step taken back (and kept for Redo), and said in a message. */
     undo() {
+      editorOutline.commit();   // (words typed in the Outline view are a step first: Undo takes them back)
       if (!this.history.length) return;
       editorCanvas.freshPoint = null;   // (Ctrl+Z in a new empty point: Undo takes it away, no Delete step first)
       editorCanvas.finishTyping();
@@ -471,6 +472,7 @@
     },
     /** Redo: the last undone step done again, and said in a message. */
     redo() {
+      editorOutline.commit();
       if (!this.future.length) return;
       editorLayers.closeHistory();
       const step = this.future.pop();

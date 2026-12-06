@@ -44,6 +44,7 @@ css/editor-code-textbar.css
 css/editor-element.css
 css/editor-touch.css
 css/editor-video-export.css
+css/editor-outline-view.css
 css/editor-form.css
 data/custom.html
 shell/stage-start.html
@@ -179,6 +180,7 @@ js/17-editor-layouts.js
 js/17-editor-layout-finder.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
+js/17-editor-outline-view.js
 js/17-editor-pptx.js
 js/17-editor-export.js
 js/17-editor-reading-version.js

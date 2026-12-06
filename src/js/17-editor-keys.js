@@ -38,6 +38,7 @@
       if (editorCommands.onAppKey(event, typing)) return;   // F5, F10, Ctrl+M, Ctrl+Shift+D (section 20c)
       if (editorTools.onMenuKey(event)) return;   // the right-click menu has the keyboard
       if (editorLayers.onHistoryKey(event)) return;   // so has the History list (section 20)
+      if (editorOutline.on && editorOutline.onKey(event)) return;   // the Outline view: Esc, undo and its own keys (17-editor-outline-view)
       if (this.element.querySelector('.editor-dialog').hidden && editorTools.onZoomKey(event)) return;
       if (withModifier && key === 'p' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.exportPdf(); return; }   // Ctrl+P: the slides, not the editor screen
       if (withModifier && key === 's') {
