@@ -136,6 +136,21 @@ test('countUpText: written in the shown language, with its unit; a chosen separa
   assert.equal(english.countUpText({ dataset: { to: '38.4', decimals: '1', decimal: ',' } }, 38.4), '38.4');
   assert.equal(english.countUpText({ dataset: { to: '12500', separator: '' } }, 12500), '12500');   // (None: a choice)
   assert.equal(english.countUpText({ dataset: { to: '12500', separator: '.' } }, 12500), '12.500');   // (a mark French does not use: a choice)
+  // typed in an English deck ("12,500", "2.5"), shown in French and Dutch: their marks
+  const old = [{ to: '12500', separator: ',' }, { to: '2.5', decimals: '1', decimal: '.' }, { to: '12500.5', decimals: '1', separator: ',', decimal: '.' }];
+  assert.deepEqual(old.map(dataset => shownIn('fr', 'en').countUpText({ dataset }, Number(dataset.to))), ['12\u202f500', '2,5', '12\u202f500,5']);
+  assert.deepEqual(old.map(dataset => shownIn('nl', 'en').countUpText({ dataset }, Number(dataset.to))), ['12.500', '2,5', '12.500,5']);
+  assert.equal(shownIn('fr', 'en').countUpText({ dataset: { to: '12500', separator: '' } }, 12500), '12500');   // (None stays None)
+  assert.equal(shownIn('fr', 'en').countUpText({ dataset: { to: '12500', separator: ' ' } }, 12500), '12\u202f500');   // (a chosen space: kept)
+  assert.equal(shownIn('nl', 'en').countUpText({ dataset: { to: '12500', separator: ' ' } }, 12500), '12\u202f500');
+});
+
+test('countUpMarks: the marks are judged against the language asked for (the old one when the slides change language)', () => {
+  const { countUpMarks } = shownIn('fr', 'fr');
+  assert.deepEqual({ ...countUpMarks({ dataset: { separator: ',' } }) }, { group: ',', decimal: '.' });   // (in French a comma separator is a choice)
+  assert.deepEqual({ ...countUpMarks({ dataset: { separator: ',' } }, 'en') }, {});   // (in English it is the language's own)
+  assert.deepEqual({ ...countUpMarks({ dataset: { decimal: '.' } }, 'en') }, {});
+  assert.deepEqual({ ...countUpMarks({ dataset: { separator: '' } }, 'en') }, { group: '', decimal: undefined });
 });
 
 /** talkResume with a kept place `place` (saved `ago` ms before now) on a deck of slides a and b. */

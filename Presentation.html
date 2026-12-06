@@ -21285,9 +21285,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return numberText(Number(value), { decimals: parseInt(data.decimals || '0', 10), groupFrom: 4, group, decimal: own.decimal || documentDecimalMark(), unit: data.unit || '' });
   }
   /** The marks chosen in a count-up's Separator field: { group, decimal } (one missing: the shown language's). data-separator "" is None; a mark that is
-      the written language's own (typing stored it so before round 175) is no choice, so that number follows the language it is shown in too. */
-  function countUpMarks(element) {
-    const { separator, decimal } = element.dataset, written = writtenLanguage();
+      the own of `written` (the language the slides are written in; typing stored it so before round 175) is no choice, so that number follows the language it is shown in too. */
+  function countUpMarks(element, written = writtenLanguage()) {
+    const { separator, decimal } = element.dataset;
     const chosen = (separator !== undefined && separator !== numberGroupMark(written).replace('\u202f', ' ')) || (!!decimal && decimal !== documentDecimalMark(written));
     if (!chosen) return {};
     return { group: separator === undefined ? undefined : separator === ' ' ? '\u202f' : separator, decimal: decimal || (separator === '.' ? ',' : separator === ',' ? '.' : undefined) };
@@ -54888,7 +54888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } finally { editor.nextLabel = null; }
     },
 
-    /** Sets the language the slides are written in (<html lang>), one undo step; a language the deck has as a translation is refused. */
+    /** Sets the language the slides are written in (<html lang>), one undo step; count-up marks that were the old language's own keep following the language. A language the deck has as a translation is refused. */
     setOriginal(codeText) {
       const code = this.codeOf(codeText);
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
@@ -54898,7 +54898,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       editor.listPictures = null;
       editor.nextLabel = ui('editor.historyLangOriginal', { name });
-      try { editor.edit(() => editor.model.documentElement.setAttribute('lang', code)); } finally { editor.nextLabel = null; }
+      const before = this.originalCode();
+      try {
+        editor.edit(() => {
+          // a count-up's marks that were the old language's own (stored by typing before round 175) followed it: they follow the new one too
+          editor.model.querySelectorAll('.count-up[data-separator], .count-up[data-decimal]').forEach(number => {
+            if (Object.keys(countUpMarks(number, before)).length) return;
+            number.removeAttribute('data-separator');
+            number.removeAttribute('data-decimal');
+            editor.changedNodes.add(number.closest('section.scene') || number);
+          });
+          editor.model.documentElement.setAttribute('lang', code);
+        });
+      } finally { editor.nextLabel = null; }
       this.renderBar();
       showToast(ui('editor.langOriginalSet', { name }));
       return true;

@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages; the object ends here)
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups)
 //@ where: editor-only
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
     use(code) {
@@ -57,7 +57,7 @@
       } finally { editor.nextLabel = null; }
     },
 
-    /** Sets the language the slides are written in (<html lang>), one undo step; a language the deck has as a translation is refused. */
+    /** Sets the language the slides are written in (<html lang>), one undo step; count-up marks that were the old language's own keep following the language. A language the deck has as a translation is refused. */
     setOriginal(codeText) {
       const code = this.codeOf(codeText);
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
@@ -67,7 +67,19 @@
       editorCanvas.finishTyping();
       editor.listPictures = null;
       editor.nextLabel = ui('editor.historyLangOriginal', { name });
-      try { editor.edit(() => editor.model.documentElement.setAttribute('lang', code)); } finally { editor.nextLabel = null; }
+      const before = this.originalCode();
+      try {
+        editor.edit(() => {
+          // a count-up's marks that were the old language's own (stored by typing before round 175) followed it: they follow the new one too
+          editor.model.querySelectorAll('.count-up[data-separator], .count-up[data-decimal]').forEach(number => {
+            if (Object.keys(countUpMarks(number, before)).length) return;
+            number.removeAttribute('data-separator');
+            number.removeAttribute('data-decimal');
+            editor.changedNodes.add(number.closest('section.scene') || number);
+          });
+          editor.model.documentElement.setAttribute('lang', code);
+        });
+      } finally { editor.nextLabel = null; }
       this.renderBar();
       showToast(ui('editor.langOriginalSet', { name }));
       return true;
