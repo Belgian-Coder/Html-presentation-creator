@@ -1667,9 +1667,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-kanban: a 3-lane board; each click lifts a card, slides it one lane on and drops it with a tilt ---- */
 .fx-kanban {
-  --pitch: 435px; position: relative; height: 500px;
+  --pitch: 435px; --row-pitch: 86px; position: relative; height: 492px;   /* (five cards fill a lane: 60 + 4 x 86 + 72 + 16) */
   display: grid; grid-template-columns: repeat(3, 410px); gap: 25px;
 }
+.fx-kanban:has(> .fx-cards > .fx-card:nth-child(6)) { height: 578px; }   /* (the sixth card: one row more) */
 .fx-kanban .fx-lane {
   background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale));
   padding: 18px 22px;
@@ -1684,13 +1685,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-kanban .fx-cards { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .fx-kanban :is(.fx-card, .fx-ghost) {
   --row: 0; --tone: var(--color-text-muted); --tilt: .8deg;
-  position: absolute; left: 16px; top: 66px; width: 378px; height: 58px; box-sizing: border-box;
+  position: absolute; left: 16px; top: 60px; width: 378px; height: 72px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px;
-  font-size: 1.6rem; line-height: 1.2; color: var(--color-text);
+  font-size: 2rem; line-height: 1.2; color: var(--color-text);
   background: var(--color-background); border-style: solid; border-width: 1px 1px 1px 5px; border-color: var(--color-line) var(--color-line) var(--color-line) var(--tone);
   border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text) 10%, transparent);
 }
-.fx-kanban .fx-card { --col: 0; top: calc(66px + var(--row) * 70px); translate: calc(var(--col) * var(--pitch)) 0; }
+.fx-kanban .fx-card { --col: 0; top: calc(60px + var(--row) * var(--row-pitch)); translate: calc(var(--col) * var(--pitch)) 0; }
 .fx-kanban .fx-card:nth-child(1) { --row: 0; }
 .fx-kanban .fx-card:nth-child(2) { --row: 1; --tilt: -.9deg; }
 .fx-kanban .fx-card:nth-child(3) { --row: 2; }
@@ -2703,13 +2704,15 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: rotateY(calc(var(--face) * -90deg));   /* (at rest square-on; the turn between faces shows the depth) */ transition: transform 1.2s var(--ease-drop);
+  transform: rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube) */ transition: transform 1.2s var(--ease-drop);
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
+.fx-cube.fx-live .fx-cube-box::before { content: ""; position: absolute; inset: 0; transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));   /* (the lid) */
+  background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface)); border: 2px solid color-mix(in srgb, var(--color-accent) 60%, var(--color-surface)); border-radius: calc(18px * var(--radius-scale)); }
 /* the shadow on the floor below the cube (the front face reaches about 25px under the box); it shrinks as the cube floats up */
 .fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -40px; width: var(--cube); height: 36px; margin-left: calc(var(--cube) * -.5); border-radius: 50%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-text) 34%, transparent), transparent 70%); filter: blur(6px); animation: fx-cube-shadow 4.2s var(--ease-in-out) infinite alternate; pointer-events: none; }
@@ -2915,6 +2918,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-fireworks.fx-live .fx-fireworks-title { position: relative; }
 .fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (round 26B: once, then it rests) */
 @keyframes fx-fireworks-glow { from { opacity: .3; } to { opacity: 1; } }
+:root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title { text-shadow: none; }   /* (High contrast: sharp letters, no glow) */
+:root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title::before { content: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title::before { animation: none; }
   html:not(.force-motion) .fx-fireworks .fx-fireworks-canvas { display: none; }
@@ -3519,6 +3524,7 @@ h1, h2 { line-height: 1.04; }
 h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
 .card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
+.content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
 .stat .stat-label { font-size: 1.6rem; line-height: 1.3; }
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* round 30B: the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
@@ -3552,49 +3558,43 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* round 30B: the label of a middle node sits in a pill (no band under its words, any theme) */
 .fx-sankey .pill { fill: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); stroke: var(--color-line); stroke-width: 1.5px; }
 
-/* round 170: hero art. A title, chapter or closing slide marked .hero-art gets a calm shape in its right part, drawn by the theme: one
-   background per theme (the first rule serves a theme of your own). It sits under the slide's content, right of the words: the text column
-   stops 280 px short, the shapes start further right */
+/* round 170: hero art. A title or chapter slide marked .hero-art gets a calm shape at its right edge, drawn by the theme (the first
+   rules serve a theme of your own). It sits under the slide's content, in the last 340 px of the slide (from 1260 of 1600), right of the
+   words: the text column stops 280 px short. ::before holds the filled shapes, ::after the thin rings (SVG circles, stroke 2, as a mask
+   over the ring colour: smooth at any scale); both boxes are 340 x 900, so the SVG's numbers are slide pixels */
 .scene.hero-art { isolation: isolate; }
-.scene.hero-art > .content:not(.thanks-contact) { box-sizing: border-box; padding-right: 280px; }
-.scene.hero-art::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 44%; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle 360px at calc(100% + 80px) 50%, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
-    radial-gradient(circle 440px at calc(100% + 80px) 50%, transparent 99.4%, color-mix(in srgb, var(--color-teal) 40%, transparent) 99.6%, transparent),
-    radial-gradient(circle 14px at 62% 22%, var(--color-accent) 95%, transparent); }
+.scene.hero-art > .content { box-sizing: border-box; padding-right: 280px; }
+.scene.hero-art::before, .scene.hero-art::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 340px; z-index: -1; pointer-events: none; }
+.scene.hero-art::before { background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
+    radial-gradient(circle 12px at 100px 200px, var(--color-accent) 95%, transparent); }
+.scene.hero-art::after { background: color-mix(in srgb, var(--color-teal) 40%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 :root[data-theme="Light"] .scene.hero-art::before {
-  background: radial-gradient(circle 360px at calc(100% + 80px) 50%, color-mix(in srgb, var(--color-teal) 14%, transparent), color-mix(in srgb, var(--color-teal) 3%, transparent) 70%, transparent 71%),
-    radial-gradient(circle 440px at calc(100% + 80px) 50%, transparent 99.4%, color-mix(in srgb, var(--color-accent) 45%, transparent) 99.6%, transparent),
-    radial-gradient(circle 12px at 62% 22%, var(--color-accent) 95%, transparent); }
-:root[data-theme="High contrast"] .scene.hero-art::before {   /* (outlines only: nothing grey behind anything) */
-  background: radial-gradient(circle 360px at calc(100% + 80px) 50%, transparent 99.2%, var(--color-accent) 99.5%, transparent),
-    radial-gradient(circle 440px at calc(100% + 80px) 50%, transparent 99.4%, var(--color-teal) 99.6%, transparent); }
+  background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-teal) 14%, transparent), color-mix(in srgb, var(--color-teal) 3%, transparent) 70%, transparent 71%),
+    radial-gradient(circle 11px at 100px 200px, var(--color-accent) 95%, transparent); }
+:root[data-theme="Light"] .scene.hero-art::after { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+:root[data-theme="High contrast"] .scene.hero-art::before { background: none; }   /* (outlines only: nothing grey behind anything) */
+:root[data-theme="High contrast"] .scene.hero-art::after { background: radial-gradient(circle at 400px 450px, var(--color-accent) 330px, var(--color-teal) 330px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='300'/%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='300'/%3E%3Ccircle cx='400' cy='450' r='370'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 :root[data-theme="Editorial"] .scene.hero-art::before {   /* (a printed half moon with a fine rule) */
-  background: radial-gradient(circle 330px at 100% 50%, color-mix(in srgb, var(--color-accent) 16%, transparent) 99%, transparent),
-    linear-gradient(var(--color-text), var(--color-text)) 60% 50% / 1px 62% no-repeat; opacity: .9; }
-:root[data-theme="Swiss"] .scene.hero-art::before {   /* (one flat red disc and a black ring: grid and geometry) */
-  background: radial-gradient(circle 250px at 78% 62%, color-mix(in srgb, var(--color-accent) 85%, transparent) 99%, transparent),
-    radial-gradient(circle 250px at 66% 42%, transparent 99%, var(--color-text) 99.4%, transparent 99.9%); }
-:root[data-theme="Boardroom"] .scene.hero-art::before {   /* (two fine gold rings) */
-  background: radial-gradient(circle 340px at calc(100% + 60px) 50%, transparent 99.4%, color-mix(in srgb, var(--color-accent) 70%, transparent) 99.6%, transparent),
-    radial-gradient(circle 400px at calc(100% + 60px) 50%, transparent 99.5%, color-mix(in srgb, var(--color-accent) 35%, transparent) 99.7%, transparent),
-    radial-gradient(circle 340px at calc(100% + 60px) 50%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent); }
-:root[data-theme="Studio"] .scene.hero-art::before {   /* (two warm paper shapes that overlap) */
-  background: radial-gradient(circle 260px at 88% 40%, color-mix(in srgb, var(--color-accent) 30%, transparent) 99%, transparent),
-    radial-gradient(circle 220px at 72% 66%, color-mix(in srgb, var(--color-teal) 26%, transparent) 99%, transparent); }
-:root[data-theme="Forest"] .scene.hero-art::before {   /* (tree rings) */
-  background: repeating-radial-gradient(circle at calc(100% + 40px) 50%, transparent 0 34px, color-mix(in srgb, var(--color-teal) 26%, transparent) 35px 36px, transparent 37px 42px);
-  -webkit-mask: radial-gradient(circle 420px at calc(100% + 40px) 50%, #000 60%, transparent); mask: radial-gradient(circle 420px at calc(100% + 40px) 50%, #000 60%, transparent); }
+  background: radial-gradient(circle 290px at 100% 50%, color-mix(in srgb, var(--color-accent) 16%, transparent) 99%, transparent),
+    linear-gradient(var(--color-text), var(--color-text)) 12px 50% / 1px 62% no-repeat; opacity: .9; }
+:root[data-theme="Editorial"] .scene.hero-art::after { content: none; }
+:root[data-theme="Swiss"] .scene.hero-art::before { background: radial-gradient(circle 150px at 250px 580px, color-mix(in srgb, var(--color-accent) 85%, transparent) 99%, transparent); }   /* (one flat red disc and a black ring: grid and geometry) */
+:root[data-theme="Swiss"] .scene.hero-art::after { background: var(--color-text); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='170' cy='400' r='150'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='170' cy='400' r='150'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+:root[data-theme="Boardroom"] .scene.hero-art::before { background: radial-gradient(circle 320px at 400px 450px, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent); }   /* (two fine gold rings) */
+:root[data-theme="Boardroom"] .scene.hero-art::after { background: radial-gradient(circle at 400px 450px, color-mix(in srgb, var(--color-accent) 70%, transparent) 350px, color-mix(in srgb, var(--color-accent) 35%, transparent) 350px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='320'/%3E%3Ccircle cx='400' cy='450' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='450' r='320'/%3E%3Ccircle cx='400' cy='450' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+:root[data-theme="Studio"] .scene.hero-art::before { background: radial-gradient(circle 210px at 300px 400px, color-mix(in srgb, var(--color-accent) 16%, transparent) 99%, transparent); }   /* (one warm paper disc and a fine ring) */
+:root[data-theme="Studio"] .scene.hero-art::after { background: color-mix(in srgb, var(--color-teal) 55%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='220' cy='580' r='180'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='220' cy='580' r='180'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+:root[data-theme="Forest"] .scene.hero-art::before { background: none; }   /* (tree rings, fading outwards) */
+:root[data-theme="Forest"] .scene.hero-art::after { background: color-mix(in srgb, var(--color-teal) 30%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='380' cy='450' r='36' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='78' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='120' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='162' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='204' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='246' stroke-opacity='0.8'/%3E%3Ccircle cx='380' cy='450' r='288' stroke-opacity='0.6'/%3E%3Ccircle cx='380' cy='450' r='330' stroke-opacity='0.4'/%3E%3Ccircle cx='380' cy='450' r='372' stroke-opacity='0.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='380' cy='450' r='36' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='78' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='120' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='162' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='204' stroke-opacity='1.0'/%3E%3Ccircle cx='380' cy='450' r='246' stroke-opacity='0.8'/%3E%3Ccircle cx='380' cy='450' r='288' stroke-opacity='0.6'/%3E%3Ccircle cx='380' cy='450' r='330' stroke-opacity='0.4'/%3E%3Ccircle cx='380' cy='450' r='372' stroke-opacity='0.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 :root[data-theme="Nocturne"] .scene.hero-art::before {   /* (a moon with a soft glow) */
-  background: radial-gradient(circle 230px at 74% 46%, color-mix(in srgb, var(--color-violet) 34%, transparent), color-mix(in srgb, var(--color-rose) 18%, transparent) 98%, transparent),
-    radial-gradient(circle 420px at 74% 46%, color-mix(in srgb, var(--color-violet) 14%, transparent), transparent 70%); }
+  background: radial-gradient(circle 170px at 220px 410px, color-mix(in srgb, var(--color-violet) 34%, transparent), color-mix(in srgb, var(--color-rose) 18%, transparent) 98%, transparent),
+    radial-gradient(circle 300px at 220px 410px, color-mix(in srgb, var(--color-violet) 14%, transparent), transparent 70%); }
+:root[data-theme="Nocturne"] .scene.hero-art::after { content: none; }
 :root[data-theme="Launch"] .scene.hero-art::before {   /* (orbits and a planet) */
-  background: radial-gradient(circle 26px at 58% 30%, var(--color-accent) 95%, transparent),
-    radial-gradient(circle 300px at calc(100% + 60px) 55%, transparent 99.3%, color-mix(in srgb, var(--color-teal) 55%, transparent) 99.6%, transparent),
-    radial-gradient(circle 420px at calc(100% + 60px) 55%, transparent 99.5%, color-mix(in srgb, var(--color-violet) 40%, transparent) 99.7%, transparent),
-    radial-gradient(circle 300px at calc(100% + 60px) 55%, color-mix(in srgb, var(--color-violet) 16%, transparent), transparent); }
-.scene.hero-art:has(> .thanks-contact)::before { -webkit-mask: linear-gradient(90deg, transparent 69%, #000 82%); mask: linear-gradient(90deg, transparent 69%, #000 82%); }   /* (the thank-you slide: only right of its QR column, so the shapes never pass under its words) */
-:root[data-theme="Forest"] .scene.hero-art:has(> .thanks-contact)::before { -webkit-mask: linear-gradient(90deg, transparent 69%, #000 82%); mask: linear-gradient(90deg, transparent 69%, #000 82%); }   /* (Forest's own mask gives way to it) */
-@media print { .scene.hero-art::before { opacity: .35; } }   /* (light on paper) */
+  background: radial-gradient(circle 24px at 80px 230px, var(--color-accent) 95%, transparent),
+    radial-gradient(circle 300px at 400px 500px, color-mix(in srgb, var(--color-violet) 16%, transparent), transparent); }
+:root[data-theme="Launch"] .scene.hero-art::after { background: radial-gradient(circle at 400px 500px, color-mix(in srgb, var(--color-teal) 55%, transparent) 340px, color-mix(in srgb, var(--color-violet) 40%, transparent) 340px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+@media print { .scene.hero-art::before, .scene.hero-art::after { opacity: .35; } }   /* (light on paper) */
 /* ===========================================================================
    8. CONTROLS BAR (outside the stage, at the bottom of the window)
    Previous / Next buttons, one clickable segment per slide (chapter title on
@@ -8920,7 +8920,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · thank you and questions, with contact and a QR code -->
-    <section class="scene hero-art" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end last final questions contact qr code finish goodbye" data-title="Template: thank you" data-estimate="30">
+    <section class="scene" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end last final questions contact qr code finish goodbye" data-title="Template: thank you" data-estimate="30">
       <div class="content wide closing thanks-contact">
         <div>
           <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
@@ -14840,7 +14840,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.tour": "Take the 1-minute tour",
   "welcome.coachLabel": "A tip",
   "welcome.coachAdd": "Add a slide here: choose from {count} layouts.",
-  "welcome.coachAddTouch": "Open ▤ Slides and tap + New slide: over 70 layouts are waiting.",
+  "welcome.coachAddTouch": "Open ▤ Slides and tap + New slide: {count} layouts are waiting.",
   "welcome.coachChange": "Click anything on the slide, then change it here.",
   "welcome.coachPlay": "Press play to see it the way your audience will.",
   "welcome.coachCount": "{step} of {total}",
@@ -14857,8 +14857,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tourSlidesTitle": "Your slides",
   "cmd.tourSlides": "Click a slide to edit it. Drag it to change the order.",
   "cmd.tourAddTitle": "Add a slide",
-  "cmd.tourAddTouch": "Open ▤ Slides and tap + New slide: over 70 ready-made layouts, sorted in tabs.",
-  "cmd.tourAdd": "Choose from over 70 ready-made layouts, sorted in tabs: text, numbers, diagrams, special effects and more.",
+  "cmd.tourAddTouch": "Open ▤ Slides and tap + New slide: {count} ready-made layouts, sorted in tabs.",
+  "cmd.tourAdd": "Choose from {count} ready-made layouts, sorted in tabs: text, numbers, diagrams, special effects and more.",
   "cmd.tourCanvasTitle": "The slide",
   "cmd.tourCanvas": "Click anything to select it. Double-click a text to type. Drag to move it, a corner to resize it.",
   "cmd.tourInsertTitle": "Insert",
@@ -25697,7 +25697,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         entry.ghost.classList.remove('fx-at-0', 'fx-at-1', 'fx-at-2');
         entry.ghost.classList.add('fx-at-' + lane);
         entry.ghost.classList.toggle('fx-moved', moves > 0);
-        entry.ghost.style.translate = 'calc(' + lane + ' * var(--pitch)) ' + (row * 70) + 'px';
+        entry.ghost.style.translate = 'calc(' + lane + ' * var(--pitch)) calc(' + row + ' * var(--row-pitch))';
         if (!instant && entry.lane !== -1 && entry.lane !== lane) this.lift(element, entry.ghost);
         entry.lane = lane;
       });
@@ -27574,21 +27574,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const PARTICLE_PAD = 240;   // (the canvas reaches this far past the box, so a burst can fly out)
   const PARTICLE_PUSH_RADIUS = 110;
 
-  /** Splits a text into lines that fit `maxWidth` (the font is already set on the context). */
+  /** Splits a text into lines that fit `maxWidth` (the font is already set on the context), as even as the same number of lines allows (no last word alone). */
   function particlesWrap(context, text, maxWidth) {
-    const lines = [];
-    let line = '';
-    text.split(/\s+/).filter(Boolean).forEach(word => {
-      const longer = line ? line + ' ' + word : word;
-      if (line && context.measureText(longer).width > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = longer;
-      }
-    });
-    if (line) lines.push(line);
-    return lines;
+    const words = text.split(/\s+/).filter(Boolean);
+    const wrap = width => words.reduce((lines, word) => {
+      const longer = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+      if (lines.length && context.measureText(longer).width <= width) lines[lines.length - 1] = longer;
+      else lines.push(word);
+      return lines;
+    }, []);
+    const greedy = wrap(maxWidth);
+    if (greedy.length < 2) return greedy;
+    const even = wrap(Math.min(maxWidth, context.measureText(words.join(' ')).width / greedy.length * 1.1));
+    return even.length === greedy.length ? even : greedy;
   }
 
   /** Draws a text on a hidden canvas and returns PARTICLE_COUNT resting places inside its letters (canvas pixels), with `.draw(context)` for the solid text. */
@@ -48069,6 +48067,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const block = this.model.getElementById('slideTemplates');
       return block ? Array.from(block.content.querySelectorAll('section.scene')) : [];
     },
+    /** How many layouts + Slide offers: its "All" count (the layouts and the blank slide), also said by the welcome tips and the tour. */
+    layoutCount() { return this.templateScenes().length + 1; },
     /** The pictures and videos of the model (the ASSETS block). */
     modelAssets() { return readAssetsOf(this.model); },
     /** The animations of the model (the ANIMATIONS block): { name: definition }. */
@@ -49612,7 +49612,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '</footer>' +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
-      deck.appendChild(element);
+      deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
       // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
       new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
       applyEditorTexts(element);
@@ -50320,7 +50320,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tab.type = 'button';
         tab.setAttribute('role', 'tab');
         tab.dataset.tab = category;
-        const count = category === 'all' ? buttons.length : buttons.filter(button => layoutFinder.inTab(button, category)).length;
+        const count = category === 'all' ? this.layoutCount() : buttons.filter(button => layoutFinder.inTab(button, category)).length;
         tab.textContent = ui('editor.category.' + category) + ' ' + count;
         tab.hidden = !count;   // (Favourites and Recent only when they have layouts)
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });
@@ -72022,7 +72022,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const [, title, body] = this.steps[this.index];
       const card = this.layer.querySelector('.editor-tour-card');
       card.querySelector('h3').textContent = keyWords(ui(title));
-      card.querySelector('p').textContent = keyWords(ui(body));
+      card.querySelector('p').textContent = keyWords(ui(body, { count: editor.layoutCount() }));
       const dots = card.querySelector('.editor-tour-dots');
       dots.setAttribute('aria-label', ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length }));
       dots.innerHTML = this.steps.map((step, i) => '<i' + (i === this.index ? ' class="is-on"' : i < this.index ? ' class="is-done"' : '') + '></i>').join('');
@@ -75356,7 +75356,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
       const last = index === COACH_MARKS.length - 1;
       const dots = COACH_MARKS.map((mark, at) => '<i' + (at === index ? ' class="is-on"' : '') + '></i>').join('');
-      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span class="coach-dots" role="img" aria-label="' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '">' + dots + '</span>' +
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.layoutCount() })) + '</p><div><span class="coach-dots" role="img" aria-label="' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '">' + dots + '</span>' +
         (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui(last ? 'welcome.coachDone' : 'welcome.coachNext')) + '</button></div>';
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
@@ -77969,8 +77969,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.appendChild(hint);
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
-      if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint stays until the first key or click)
-      else setTimeout(dismiss, CONFIG.viewerHint.shownMs);
+      if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint also goes at the first click)
+      setTimeout(dismiss, CONFIG.viewerHint.shownMs);
+      document.addEventListener('fullscreenchange', dismiss, { once: true });   // (never over a talk in full screen)
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
     },

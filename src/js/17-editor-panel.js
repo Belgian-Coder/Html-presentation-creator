@@ -250,7 +250,7 @@
         tab.type = 'button';
         tab.setAttribute('role', 'tab');
         tab.dataset.tab = category;
-        const count = category === 'all' ? buttons.length : buttons.filter(button => layoutFinder.inTab(button, category)).length;
+        const count = category === 'all' ? this.layoutCount() : buttons.filter(button => layoutFinder.inTab(button, category)).length;
         tab.textContent = ui('editor.category.' + category) + ' ' + count;
         tab.hidden = !count;   // (Favourites and Recent only when they have layouts)
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });

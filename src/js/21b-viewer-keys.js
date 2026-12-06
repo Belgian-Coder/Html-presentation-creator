@@ -70,8 +70,9 @@
       deck.appendChild(hint);
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
-      if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint stays until the first key or click)
-      else setTimeout(dismiss, CONFIG.viewerHint.shownMs);
+      if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint also goes at the first click)
+      setTimeout(dismiss, CONFIG.viewerHint.shownMs);
+      document.addEventListener('fullscreenchange', dismiss, { once: true });   // (never over a talk in full screen)
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
     },

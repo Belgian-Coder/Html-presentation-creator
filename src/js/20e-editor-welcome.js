@@ -69,7 +69,7 @@
       bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
       const last = index === COACH_MARKS.length - 1;
       const dots = COACH_MARKS.map((mark, at) => '<i' + (at === index ? ' class="is-on"' : '') + '></i>').join('');
-      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.templateScenes().length })) + '</p><div><span class="coach-dots" role="img" aria-label="' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '">' + dots + '</span>' +
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1], { count: editor.layoutCount() })) + '</p><div><span class="coach-dots" role="img" aria-label="' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '">' + dots + '</span>' +
         (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui(last ? 'welcome.coachDone' : 'welcome.coachNext')) + '</button></div>';
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });

@@ -64,6 +64,8 @@
 .fx-fireworks.fx-live .fx-fireworks-title { position: relative; }
 .fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (round 26B: once, then it rests) */
 @keyframes fx-fireworks-glow { from { opacity: .3; } to { opacity: 1; } }
+:root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title { text-shadow: none; }   /* (High contrast: sharp letters, no glow) */
+:root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title::before { content: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title::before { animation: none; }
   html:not(.force-motion) .fx-fireworks .fx-fireworks-canvas { display: none; }

@@ -144,6 +144,8 @@
       const block = this.model.getElementById('slideTemplates');
       return block ? Array.from(block.content.querySelectorAll('section.scene')) : [];
     },
+    /** How many layouts + Slide offers: its "All" count (the layouts and the blank slide), also said by the welcome tips and the tour. */
+    layoutCount() { return this.templateScenes().length + 1; },
     /** The pictures and videos of the model (the ASSETS block). */
     modelAssets() { return readAssetsOf(this.model); },
     /** The animations of the model (the ANIMATIONS block): { name: definition }. */

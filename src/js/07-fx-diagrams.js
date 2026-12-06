@@ -431,7 +431,7 @@
         entry.ghost.classList.remove('fx-at-0', 'fx-at-1', 'fx-at-2');
         entry.ghost.classList.add('fx-at-' + lane);
         entry.ghost.classList.toggle('fx-moved', moves > 0);
-        entry.ghost.style.translate = 'calc(' + lane + ' * var(--pitch)) ' + (row * 70) + 'px';
+        entry.ghost.style.translate = 'calc(' + lane + ' * var(--pitch)) calc(' + row + ' * var(--row-pitch))';
         if (!instant && entry.lane !== -1 && entry.lane !== lane) this.lift(element, entry.ghost);
         entry.lane = lane;
       });

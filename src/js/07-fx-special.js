@@ -6,21 +6,19 @@
   const PARTICLE_PAD = 240;   // (the canvas reaches this far past the box, so a burst can fly out)
   const PARTICLE_PUSH_RADIUS = 110;
 
-  /** Splits a text into lines that fit `maxWidth` (the font is already set on the context). */
+  /** Splits a text into lines that fit `maxWidth` (the font is already set on the context), as even as the same number of lines allows (no last word alone). */
   function particlesWrap(context, text, maxWidth) {
-    const lines = [];
-    let line = '';
-    text.split(/\s+/).filter(Boolean).forEach(word => {
-      const longer = line ? line + ' ' + word : word;
-      if (line && context.measureText(longer).width > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = longer;
-      }
-    });
-    if (line) lines.push(line);
-    return lines;
+    const words = text.split(/\s+/).filter(Boolean);
+    const wrap = width => words.reduce((lines, word) => {
+      const longer = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+      if (lines.length && context.measureText(longer).width <= width) lines[lines.length - 1] = longer;
+      else lines.push(word);
+      return lines;
+    }, []);
+    const greedy = wrap(maxWidth);
+    if (greedy.length < 2) return greedy;
+    const even = wrap(Math.min(maxWidth, context.measureText(words.join(' ')).width / greedy.length * 1.1));
+    return even.length === greedy.length ? even : greedy;
   }
 
   /** Draws a text on a hidden canvas and returns PARTICLE_COUNT resting places inside its letters (canvas pixels), with `.draw(context)` for the solid text. */
