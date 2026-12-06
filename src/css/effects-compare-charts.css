@@ -6,7 +6,7 @@
 .fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart { position: relative; width: 1280px; }
 .fx-radar svg, .fx-slope svg, .fx-dumbbell svg, .fx-bubble-chart svg { display: block; overflow: visible; }
 :is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart).fx-drawn > :is(ul, ol, .fx-c3-caption) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components.css: on a colour slide the slide's ink at four strengths) */
+.fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components-media-charts.css: on a colour slide the slide's ink at four strengths) */
 .fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: 24px; font-weight: 600; }
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }

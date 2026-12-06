@@ -87,7 +87,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .two-columns:has(> :is(.subtitle, .big-list):first-child + :is(.image-placeholder, .image-frame)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .two-columns > :is(.subtitle, .big-list):first-child:has(+ :is(.image-placeholder, .image-frame)) { font-size: 2.2rem; line-height: 1.4; }
 /* (the points themselves: the list hands its sizes down, the .big-list li rules take them; a :has() rule that styled the li
-   itself made the browser style the whole page again after every change, round 169) */
+   itself made the browser style the whole page again after every change) */
 .two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) { --pic-list-size: 2.2rem; --pic-list-line: 1.25; --pic-list-sub: 1.8rem; }
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }

@@ -58,7 +58,7 @@
       draftMaxMs: 3000,
       draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
-      prepareAfterMs: 4000,                           // the editor's copy of the file is made in a free moment this long after start-up, so E opens it at once (round 169)
+      prepareAfterMs: 4000,                           // the editor's copy of the file is made in a free moment this long after start-up, so E opens it at once
       listPicturesFirst: 12,                          // the slide list builds the pictures of this many lines before and after the open slide at once, the rest in free moments
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
@@ -95,7 +95,7 @@
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
-      backgroundVideoWarnMb: 3,                       // a background clip this big or bigger: a note that it makes the file bigger (round 163)
+      backgroundVideoWarnMb: 3,                       // a background clip this big or bigger: a note that it makes the file bigger
       previewUrlMs: 60000,                            // a preview tab's blob address lives this long
     },
     captions: {                                       // optional live captions (Settings)
@@ -118,10 +118,10 @@
       maxPlanSeconds: 36000,                          // an imported time plan entry must be shorter than this (10 hours)
     },
     lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
-    speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
-    recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
-    phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // (round 39) Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
-    techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
+    speakers: { warnSlides: 3, openingLetters: 140 },   // the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
+    recovery: { askAgainMs: 60000 },                    // after "Not now" the time-recovery suggestion comes back when the talk is this much later
+    phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
+    techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     viewerHint: { delayMs: 1800, shownMs: 9000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long
     audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, shareSettleMs: 400, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
     screens: { toastDelayMs: 1500, identifyMs: 2000, popupFrame: { width: 16, height: 60 }, shareMinHeight: 720 },   // two screens (section 12c): the wait before the offer or the Full screen note; how long Identify shows the numbers; a first guess of a popup window's frame; the least slide height (device pixels) for the window for screen sharing
@@ -148,27 +148,27 @@
       estimates: 'estimates',
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Time (data-talk-minutes of the file otherwise)
       notesScale: 'notesScale',
-      previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview (round 32A)
+      previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview
       spotlight: 'spotlight',
       slideTexts: 'slideTexts',                       // texts changed in the Texts drawer
       interfaceTexts: 'interfaceTexts',
       booth: 'booth',
       captions: 'captions',
-      language: 'language',                           // the language of the slides chosen in Settings (round 25A)
-      calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
-      letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing (round 169)
-      mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
-      readingView: 'readingView',                     // the reading view's size, colours and Pause following (round 34A)
+      language: 'language',                           // the language of the slides chosen in Settings
+      calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still
+      letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing
+      mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not
+      readingView: 'readingView',                     // the reading view's size, colours and Pause following
       notebook: 'notebook',
-      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } } (round 66)                           // the audience notebook's notes and bookmarks (round 34A)
-      lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
+      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }                           // the audience notebook's notes and bookmarks
+      lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
-      touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown (round 50C)
-      rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
+      touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown
+      rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
-      cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
-      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (round 63; default slides false, handout true)
+      cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column
+      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default slides false, handout true)
       screens: 'screens',                             // the screen chosen for each kind of window, by screen name: { audience: 'DELL U2720Q', confidence: ... }
       shareWindow: 'shareWindow',                     // the window for screen sharing: { preset: quarter | left | full | custom, left, top, width }
     },

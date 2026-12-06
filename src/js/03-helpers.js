@@ -338,7 +338,7 @@
   /** True while the editor is open. */
   function editorIsOpen() { return hasEditor() && editor.isOpen(); }
 
-  /* ---- Everything that names a slide (round 37B) ----
+  /* ---- Everything that names a slide ----
      One list for rename, import, restoring one slide and the scoped copy (deck.py has the same list for its checks).
      A reference to a slide that is not there goes; a data-rejoin becomes empty (empty means "after the quiz").
      Talk versions (data-routes) are the editor's own. */

@@ -7,7 +7,7 @@
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
 /* the slam plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-slam 460ms cubic-bezier(.2, .9, .25, 1) var(--fx-at) both; }
-/* (round 156: from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
+/* (from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
 .fx-kinetic.fx-kinetic-playing .split-part { will-change: transform, opacity; }
 /* the key word also jolts (translate and rotate add to the slam's transform) */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .key .split-part {
@@ -125,8 +125,8 @@
   animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-move 2600ms linear var(--fx-at) both;
 }
 @keyframes fx-fill-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-/* one animation of background-position moves both layers (round 156: custom properties in the gradients repainted slowly): the colours
-   flow for 2.6 s and rest (round 26B), the shine sweeps across in the last 1.8 s */
+/* one animation of background-position moves both layers (custom properties in the gradients repainted slowly): the colours
+   flow for 2.6 s and rest, the shine sweeps across in the last 1.8 s */
 @keyframes fx-fill-move {
   0% { background-position: 100% 0, 0% 0; }
   31% { background-position: 100% 0, 9% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }

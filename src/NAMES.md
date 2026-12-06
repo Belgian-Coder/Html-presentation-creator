@@ -57,7 +57,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, showToast, +15 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, inEnglish, editorUi, authorUi, applyEditorTexts, shownTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages
-- js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, +11 more
+- js/05-sync.js: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, +14 more
 - js/05b-numbers.js: documentDecimalMark, writtenDecimalSign, numberLanguage, percentText, parseWrittenNumber, formatWrittenNumber
 - js/05c-count-ups.js: countUpText, countUpRange, holdCountUpRoom, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, countOnClick, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, +5 more
@@ -92,7 +92,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, talkEnd
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, +19 more
 - js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, slideJump
-- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, +1 more
+- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, +3 more
 - js/09-controls-touch.js: touchView, setUpTouch
 - js/10-timer.js: presenter, presenterTimer, timePlan, planTotalText, paceTracker, clicksLeft
 - js/10-rehearsals.js: rehearsals. Methods: rehearsals.saved, rehearsals.recordAlways, rehearsals.setRecordAlways, rehearsals.allowed, rehearsals.start, rehearsals.slideOf, rehearsals.book, rehearsals.endVisit, rehearsals.beforeNext, rehearsals.inFirstHalf, rehearsals.follow, rehearsals.stop, rehearsals.forgetAudio, rehearsals.toggle, rehearsals.renderButton, rehearsals.renderRec, rehearsals.onPresenterOpen, rehearsals.onPresenterClose, rehearsals.voiceSaid, rehearsals.onTimerReset, rehearsals.slideList, rehearsals.measured, rehearsals.averages, rehearsals.shortTime, rehearsals.whenText, rehearsals.runStatus, rehearsals.statusOf, rehearsals.deltaText, rehearsals.renderEmpty, rehearsals.renderView, +6 more

@@ -28,8 +28,8 @@
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
 .fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin var(--duration-step) var(--ease-in-out) 1; }   /* (round 26B: one turn of the border light, then the border rests) */
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow var(--duration-step) ease-in-out 1; }   /* (round 26B: it glows up once and stays) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin var(--duration-step) var(--ease-in-out) 1; }   /* (one turn of the border light, then the border rests) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow var(--duration-step) ease-in-out 1; }   /* (it glows up once and stays) */
 @keyframes plan-spin { to { --plan-angle: 360deg; } }
 @keyframes plan-glow { from { opacity: 0; } to { opacity: 1; } }
 .fx-plans.fx-paused .plan-card, .fx-plans.fx-paused .plan-card::before, .fx-plans.fx-paused .plan-card::after { animation-play-state: paused; }
@@ -98,7 +98,7 @@
 .scene.is-visible .fx-device.fx-live .fx-phone .fx-page { animation-duration: 12s; animation-delay: -3s; }
 @keyframes fx-device-scroll { 0%, 8% { transform: none; } 92%, 100% { transform: translateY(calc(-100% + var(--fx-h))); } }
 @keyframes fx-device-float { from { translate: 0 0; rotate: -1deg; } to { translate: 0 -14px; rotate: 1deg; } }
-/* real screens (round 163): a tall screenshot scrolls as the drawn page does; a clip fills its screen and plays with the slide */
+/* real screens: a tall screenshot scrolls as the drawn page does; a clip fills its screen and plays with the slide */
 .fx-device svg.fx-page { display: block; height: auto; padding: 0; }
 .fx-device video.fx-page { display: block; height: 100%; padding: 0; object-fit: cover; animation: none !important; transform: none !important; }
 /* stops (data-screen-stops, js: device): the screens rest at --fx-at (0 to 1 of their scroll) and glide to the next stop at each .fx-stop click */
@@ -236,7 +236,7 @@
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-notifications .fx-note { animation: none !important; transition: none !important; } }
 
 /* ---- fx-code-diff: a code diff; each click applies one hunk (red lines fold away, green lines slide in); line numbers by CSS counters ---- */
-/* (round 27B: the rows are 26 px, so the written end state, with the red and the green lines both shown, fits the stage: 859 px before, 760 allowed) */
+/* (the rows are 26 px, so the written end state, with the red and the green lines both shown, fits the stage: 859 px before, 760 allowed) */
 .fx-code-diff { --diff-row: 26px; counter-reset: fx-old 2 fx-new 2; box-sizing: border-box; width: 1200px; margin: 0 auto; padding-bottom: 8px; overflow: hidden; font-family: var(--font-mono); font-size: 1.3rem;
   background: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(16px * var(--radius-scale)); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
 .fx-code-diff .fx-code-diff-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; margin-bottom: 4px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }

@@ -56,7 +56,7 @@
         if (scene.classList.contains('is-active')) startBreakTimer(timer, scene, true);   // (the presenting window's end time, also one that is over)
       });
     },
-    /** The presenter's live control (round 172): the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
+    /** The presenter's live control: the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
     shift(scene, ms) {
       const now = Math.floor(Date.now() / 1000) * 1000;
       scene.querySelectorAll('.break-timer').forEach(timer => {
@@ -168,7 +168,7 @@
     },
   };
 
-  /* ---- Background video loop (round 163): data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
+  /* ---- Background video loop: data-background-video="img/name.mp4" on a slide (the file in the ASSETS block) ----
      A muted clip loops behind the text. The slide's background picture (data-asset-background: the clip's first frame, made by the
      editor, or a picture of your own) is its poster: still copies, print, PDF, the picture export, less motion and a data saver show
      only that. The clip is a run-time layer (data-fx-runtime, never saved) under a veil of the theme's own background colour: --video-dim
@@ -230,7 +230,7 @@
     },
   };
 
-  /* ---- The voice of Play narrated and the clips of the audience window (round 31B) ----
+  /* ---- The voice of Play narrated and the clips of the audience window ----
      The presenter window plays the voice, the audience window (when open) plays the sound of the slide's own videos and sounds. So the
      "goes quiet while the voice speaks" policy is applied there too: the presenter says "narrationmix" with a volume (or none: back to normal). */
   const DUCK_HOLD_MS = 3000;   // a quieter clip goes back to its own volume when no new narration level came for this long
@@ -257,7 +257,7 @@
     },
   };
 
-  /* ---- Captions of a video or sound (round 19A) ----
+  /* ---- Captions of a video or sound ----
      A video or sound can hold one <track kind="captions" data-asset="img/name.vtt"> (editor: Element tab › Captions…). The
      WebVTT file is kept in the ASSETS block like a picture, so it is saved, copied and exported with the slide and needs
      no network. The script reads the cues itself (parse) and shows them as plain text in a box of the stage, never the
@@ -384,7 +384,7 @@
     toggle() { this.setOn(!this.on); },
     /** Shows or hides the captions and remembers it (fromPeer: the other window said so). */
     setOn(on, fromPeer) {
-      if (this.on !== !!on) logPresenterEvent('captions', !!on);   // (the presenter view's log, round 23A)
+      if (this.on !== !!on) logPresenterEvent('captions', !!on);   // (the presenter view's log)
       this.on = !!on;
       storage.write(CONFIG.storageKeys.mediaCaptions, this.on);
       if (!fromPeer) sendToPeer('mediacaptions', { on: this.on });
@@ -416,7 +416,7 @@
       });
       this.display(words.join('\n'));
     },
-    /** Where the caption box goes, in the stage's own pixels (round 22B). `place` is the media's data-caption-place: "top" or "bottom"
+    /** Where the caption box goes, in the stage's own pixels. `place` is the media's data-caption-place: "top" or "bottom"
         of the slide, or "below" the media; none: below the media when it fits there, else the top, else the bottom of the slide, so
         the words never cover the picture while there is room. `media` is the media's box { left, top, width, height } (null: no
         picture to keep clear), `area` the slide's { width, height }, `measure(width)` the box { width, height } when it may be that wide.

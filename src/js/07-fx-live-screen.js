@@ -1,7 +1,7 @@
 //@ Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers.
 //@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer)
 //@ where: shared
-  /* ---- fx-livescreen: a live window in the slide (round 40) ----
+  /* ---- fx-livescreen: a live window in the slide ----
      The HTML as written is the placeholder card (the source's name and a note): the editor, thumbnails, print and still copies show it.
      While presenting, a click on the card's Share button (or on Share in the presenter view's Live screen row) asks the browser for a
      window, tab or screen (getDisplayMedia: never by itself, the browser asks each time). The slide's title stays above it as a slim bar;

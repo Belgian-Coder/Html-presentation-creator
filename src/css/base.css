@@ -23,7 +23,7 @@
   --color-rose: #ef7d6d;                 /* watch-outs, plans that changed */
   --color-on-rose: var(--color-background);   /* text on a rose fill: the theme's background reads on its rose in every theme (white did not) */
   --color-violet: #a99cf4;               /* the developer lane */
-  --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme (round 32A) */
+  --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme */
   --color-presenter-background: #071216;
 
   /* fonts */
@@ -98,14 +98,14 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
 img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zoom (js 02: a cut-out copy where object-view-box is missing) */
-.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce()) */
 /* the Needs internet mark (internetBadge, js 03c): a small muted pill; an 'always' mark turns to the warning colour while offline */
 .net-badge { display: inline-flex; align-items: center; gap: .3em; margin-left: .5em; padding: .05em .55em; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 99px; font-size: .75em; font-weight: 500; line-height: 1.5; white-space: nowrap; vertical-align: .1em; opacity: .75; }
 .net-badge .ic { width: 1.1em; height: 1.1em; }
 .net-badge.is-compact { padding: .15em; border: 0; }
 .is-offline .net-badge[data-net="always"] { opacity: 1; color: var(--color-rose); border-color: currentColor; }
 
-/* faint grid behind everything (also behind the original in a side-by-side window, round 32A) */
+/* faint grid behind everything (also behind the original in a side-by-side window) */
 .deck::before, .split-pane.is-host::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px);

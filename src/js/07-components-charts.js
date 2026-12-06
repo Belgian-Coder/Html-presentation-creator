@@ -46,7 +46,7 @@
   }
 
 
-  /* ---- Chart labels (round 22B) ----
+  /* ---- Chart labels ----
      A label is measured against its column (canvas text measuring, in chart units), wrapped onto at most 2 lines, and all
      labels shrink together from 24 down to a floor of 18 when that is not enough; at the floor what still does not fit ends
      with an ellipsis (the table keeps the whole word, a tooltip shows it). Horizontal bars (data-chart="hbar") give labels a column of

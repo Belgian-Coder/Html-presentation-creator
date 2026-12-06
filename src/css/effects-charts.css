@@ -222,7 +222,7 @@
 
 /* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
 .fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) linear var(--fx-line-lead) forwards; }
-.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (round 26B: two beats, then still) */
+.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
 .fx-line-draw.fx-live.is-drawing .area { animation: fx-line-draw-fade 1.6s var(--ease-out) calc(var(--fx-line-lead) + var(--fx-line-dur) * .45) forwards; }
 .fx-line-draw.fx-live.is-drawing .pt { animation: fx-line-draw-pt .45s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur)) forwards; }
 .fx-line-draw.fx-live.is-drawing .callout span { animation: fx-line-draw-pop .6s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur) + .1s) forwards; }

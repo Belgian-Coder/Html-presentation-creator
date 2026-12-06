@@ -47,7 +47,7 @@
 .chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
 .chart-legend.is-negative { fill: var(--color-rose); }   /* (a negative number in a part-to-whole chart: said, not drawn) */
 .chart-bar.is-highlight, .chart-dot.is-highlight, .chart-hbar.is-highlight { fill: var(--color-accent); }
-/* horizontal bars (data-chart="hbar", round 22B): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
+/* horizontal bars (data-chart="hbar"): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
 .chart-hbar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 0 50%; }
 .chart-hbar.is-negative { transform-origin: 100% 50%; }
 .chart-value.is-start { text-anchor: start; }
@@ -84,7 +84,7 @@
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
 .scene > * { --chart-1: var(--color-teal); --chart-2: var(--color-violet); --chart-3: var(--color-rose); --chart-4: var(--color-accent); --chart-5: color-mix(in srgb, var(--color-teal) 55%, var(--color-text)); --chart-6: color-mix(in srgb, var(--color-violet) 55%, var(--color-text)); --chart-7: color-mix(in srgb, var(--color-rose) 55%, var(--color-text)); --chart-8: var(--color-text-muted); --chart-hi: var(--color-accent); }
-/* several series (round 150): each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
+/* several series: each series is a group with its colour (--sc), its start (--o); a mark's own delay is --t (js 07 charts 2) */
 .chart-series .chart-bar, .chart-series .chart-hbar, .chart-series .chart-dot { fill: var(--sc); }
 .chart-series .chart-line { stroke: var(--sc); }
 .chart-series .chart-area { fill: color-mix(in srgb, var(--sc) 20%, transparent); }

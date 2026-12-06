@@ -62,7 +62,7 @@
 .fx-fireworks:not(.fx-live) .fx-fireworks-canvas { display: none; }
 /* live: the glow breathes */
 .fx-fireworks.fx-live .fx-fireworks-title { position: relative; }
-.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (round 26B: once, then it rests) */
+.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (once, then it rests) */
 @keyframes fx-fireworks-glow { from { opacity: .3; } to { opacity: 1; } }
 :root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title { text-shadow: none; }   /* (High contrast: sharp letters, no glow) */
 :root[data-theme="High contrast"] .fx-fireworks .fx-fireworks-title::before { content: none; }
@@ -131,7 +131,7 @@
 .fx-multiples > ol > li { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 20px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: background-color .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out); }
 .scene .fx-multiples > ol > li[data-reveal-step] { opacity: 1; transform: none; }   /* (the strip is the axis: always there; the click only lights one) */
 .fx-multiples > ol > li.is-now { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
-/* live: the lit period shows its value at the dot; the written numbers stay for screen readers only (round 31B) */
+/* live: the lit period shows its value at the dot; the written numbers stay for screen readers only */
 .fx-multiples.fx-live > ul > li > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* a still copy and the canvas: finished charts, no period lit */
 .fx-multiples:not(.fx-live) :is(.mband, .mdot, .mval) { display: none; }

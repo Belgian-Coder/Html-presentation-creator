@@ -69,7 +69,7 @@
     },
     fontsPending: null,   // the slides still to measure again for the fonts that came in (settle)
     /** The fonts came in: the slide on screen fits its cover title and draws its charts again at once, the others in free
-        moments, or when they come on or are copied first (start-up stays short, round 169). */
+        moments, or when they come on or are copied first (start-up stays short). */
     afterFonts() {
       this.fontsPending = new Set(scenes);
       this.settle(currentScene());

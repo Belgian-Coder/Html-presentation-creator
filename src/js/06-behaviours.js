@@ -249,7 +249,7 @@
     scene.querySelectorAll('.is-focus-now').forEach(element => element.classList.remove('is-focus-now'));
   }
 
-  /* ---- One cue state (round 35A) ----
+  /* ---- One cue state ----
      Every way of showing a slide at click `step` sets what depends on the click here: the live slide (revealStepsBehaviour.showStep),
      the + Slide preview, ▶ Play on the canvas, still copies (makeStillCopy: thumbnails, print, previews), the picture export and the
      reading view. It sets the click items (is-revealed), the numbers, Dim the rest, the inert / aria-hidden marks (cueAccess) and the
