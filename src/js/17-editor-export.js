@@ -17,15 +17,15 @@
     /** "10-minute-version": a file name part from a version's name. */
     slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
-    html(withCurrent) {   // withCurrent: a first choice, the selected slide only
+    html(withCurrent, currentFirst = withCurrent) {   // withCurrent: a first choice, the selected slide only; currentFirst: it is the one chosen at the start (else the whole talk is)
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
       const versions = editorRoutes.routes().map((route, number) => {
         const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene), 0);
         return '<label class="editor-check"><input type="radio" name="scope" value="' + number + '"><span>' + escapeHtml(ui('scope.version', { name: route.name || ui('route.newName', { number: number + 1 }), count: scenes.length, time: formatMinutesSeconds(seconds) })) + '</span></label>';
       }).join('');
       return '<fieldset class="scope-box"><legend>' + escapeHtml(ui('scope.legend')) + '</legend>' +
-        (withCurrent ? '<label class="editor-check"><input type="radio" name="scope" value="current" checked><span>' + escapeHtml(ui('scope.current')) + '</span></label>' : '') +
-        '<label class="editor-check"><input type="radio" name="scope" value=""' + (withCurrent ? '' : ' checked') + '><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
+        (withCurrent ? '<label class="editor-check"><input type="radio" name="scope" value="current"' + (currentFirst ? ' checked' : '') + '><span>' + escapeHtml(ui('scope.current')) + '</span></label>' : '') +
+        '<label class="editor-check"><input type="radio" name="scope" value=""' + (withCurrent && currentFirst ? '' : ' checked') + '><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
         (backups ? '<label class="editor-check scope-backups-row"><input type="checkbox" class="scope-backups" checked><span>' + escapeHtml(ui('scope.backups', { count: backups })) + '</span></label>' : '') +
         '<p class="scope-count" aria-live="polite"></p><ol class="scope-list"></ol><p class="editor-note scope-extra"></p></fieldset>';
     },

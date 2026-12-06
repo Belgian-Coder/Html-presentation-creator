@@ -3750,6 +3750,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 :is(.ink-layer, .ink-kept) path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 :is(.ink-layer, .ink-kept) .ink-pen { stroke: #ff3b5c; stroke-width: 5; }
 :is(.ink-layer, .ink-kept) .ink-highlighter { stroke: #ffe14d; stroke-width: 26; opacity: .42; }
+.scene .ink-kept g[data-reveal-step] { transform: none; }   /* (kept lines of a later click: they fade in at it, without the rise) */
 #btnPen[aria-pressed="true"] { color: var(--color-accent-text, var(--color-accent)); }
 .spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) ease;
   background: radial-gradient(circle var(--spotlight-radius, 180px) at var(--pointer-x, 50%) var(--pointer-y, 50%), transparent 96%, rgba(0, 0, 0, var(--spotlight-dim, .78)) 100%); }
@@ -4002,6 +4003,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); box-shadow: 0 0 0 2px var(--color-presenter-background); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
+.presenter-more-panel > button[hidden] { display: none; }   /* (the drawings' items before anything was drawn: all: unset below would show them) */
 .presenter-tools button, .presenter-nav button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 7px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .presenter-tools button:hover, .presenter-nav button:hover { border-color: var(--color-accent); }
 .presenter-tools button:active, .presenter-nav button:active { scale: .96; }
@@ -15179,7 +15181,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.cutoutTooltip": "Pick a colour in the picture: it and similar colours become see-through",
   "editor.cutoutNote": "Click a colour in the picture below. That colour and similar ones become transparent.",
   "editor.cutoutBackgroundNote": "Remove background: clears the colour around the edges, starting from the corners. Works best on a plain background.",
-  "editor.cutoutPad": "The picture as it will look: click a colour",
+  "editor.cutoutPad": "The picture as it will look: click a colour, or move with the arrow keys and press Enter",
+  "editor.cutoutSwatch": "Colour picked: {colour}",
   "editor.cutoutTolerance": "Tolerance",
   "editor.cutoutScreen": "Pick from screen",
   "editor.cutoutBackground": "Remove background",
@@ -15366,9 +15369,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.keepInk": "Keep drawings in the file",
   "cmd.keepInkHint": "The pen and highlighter lines of the talk become part of their slides",
   "cmd.removeKeptInk": "Remove kept drawings",
+  "cmd.removeKeptInkSlide": "Remove kept drawings from this slide",
   "editor.inkNone": "No drawings from the talk to keep. Draw with D (pen) or H (highlighter) while presenting.",
   "editor.inkKept": "Slides with drawings kept in the file: {count}. Save to keep them.",
   "editor.inkNoneKept": "No slide holds kept drawings.",
+  "editor.inkNoneKeptSlide": "This slide holds no kept drawings.",
   "editor.inkRemoved": "Slides whose kept drawings were removed: {count}.",
   "share.feedback.plain": "Without drawings",
   "share.feedback.withInk": "With drawings",
@@ -33229,6 +33234,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       this.sendAll();
     },
+    /** A copy of the lines of every slide, by slide name (what Keep drawings in the file took: its Undo gives them back). */
+    taken() { return Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines.map(line => ({ kind: line.kind, step: line.step, points: line.points.slice() }))]); },
+    /** Lines taken before (taken()) come back on their slides, in both windows and in this browser. */
+    bringBack(list) {
+      list.forEach(([name, lines]) => {
+        const index = scenes.findIndex(scene => scene.dataset.name === name);
+        if (index < 0) return;
+        this.strokes.set(index, inkLines(lines));
+        sendToPeer('ink', { slideIndex: index, strokes: this.strokes.get(index) });
+        this.keep(index);
+      });
+      this.render();
+    },
     /** The lines of every slide go, in both windows and in this browser. */
     forget() {
       const indexes = Array.from(this.strokes.keys());
@@ -37032,6 +37050,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!list) return;
       const button = presenter.panel.querySelector('.presenter-more');
       if (!open && list.contains(document.activeElement)) button.focus({ preventScroll: true });   // (the keyboard was in the list: it goes back to the button, not to the page)
+      if (open) list.querySelectorAll('.presenter-ink-pdf, .presenter-ink-clear').forEach(item => { item.hidden = !ink.any(); });   // (the drawings' items only after something was drawn)
       list.hidden = !open;
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
     },
@@ -50158,6 +50177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
       });
       editorCode.afterRestore();
+      editorInk.afterRestore(snapshot);   // (Undo or Redo of Keep drawings: the talk's lines back, or gone again)
       runSafely('narration', () => { if (editorNarration.box && editorNarration.box.isConnected) editorNarration.draw(); });   // (an open Narration window shows the take undo brought back)
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
@@ -50208,7 +50228,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorLayers.closeHistory();
       const step = this.history.pop();
       editorCanvas.lastDuplicate = null;   // (smart duplicate: the next Ctrl+D starts fresh)
-      const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange });
+      const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkAgain: step.inkTaken });   // (inkTaken: the talk's lines Keep drawings took, js 17-editor-ink)
       this.future.push(now);
       this.restore(step);
       showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
@@ -50219,7 +50239,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorLayers.closeHistory();
       const step = this.future.pop();
       editorCanvas.lastDuplicate = null;
-      this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange }));
+      this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
       this.restore(step);
       showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
     },
@@ -54103,7 +54123,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.freezeMedia(box);
         const markup = new XMLSerializer().serializeToString(box).replace('<div ', '<div id="deck" ');
         const svg = this.svgOf(markup, this.fontsUsedBy(box), options.width, options.height);
-        return await this.rasterize(svg, options.width, options.height);
+        return await this.rasterize(svg, options.width, options.height, options.smaller);
       } finally { host.remove(); }
     },
 
@@ -54204,7 +54224,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /** The SVG image drawn on a canvas as a PNG blob. */
-    async rasterize(svg, width, height) {
+    async rasterize(svg, width, height, smaller) {   // smaller ({ above, quality }): a PNG over `above` bytes (a photo) becomes a JPEG when that is smaller (PowerPoint export)
       // (a data address, not a blob one: a canvas that drew a blob address with a foreignObject cannot be saved)
       const url = await blobToDataUrl(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })).catch(() => { throw new Error(ui('pictures.notDrawn')); });
       {
@@ -54215,7 +54235,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         canvas.width = width;
         canvas.height = height;
         canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        const blob = await new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), 'image/png'));
+        const encode = (type, quality) => new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
+        let blob = await encode('image/png');
+        if (smaller && blob.size > smaller.above) { const jpeg = await encode('image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }
@@ -54304,6 +54326,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and the speaker notes
      as real notes, all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the
      store-only zip writer of slidePictures. Nothing is editable: the slides are pictures. */
+  const PPTX_SMALLER = { above: 600 * 1024, quality: 0.88 };   // a slide picture over 600 KB as a PNG (a photo) is saved as a JPEG at this quality when that is smaller
+
   const pptxExport = {
     job: null,   // the run in progress ({ stopped }): closing the window stops it
 
@@ -54312,7 +54336,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('pptx.title'), { icon: 'images' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true, false) +
         '<p class="editor-note picture-progress" role="status" aria-live="polite" hidden></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary pptx-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.pptx-go'), progress = box.querySelector('.picture-progress');
@@ -54338,11 +54362,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
-    /** The title and notes of one model slide in the language shown: its first heading (else its chapter title), and the lines of its notes. */
+    /** The title and notes of one model slide in the language shown: its first heading (with a big number shown before it: "87% of …"; example text of a layout
+        not typed over: the chapter title instead), else its chapter title, and the lines of its notes. */
     textsOf(scene, number) {
       const baked = editorLanguages.bakedScene(scene), clean = text => String(text || '').replace(/\s+/g, ' ').trim();
-      const heading = Array.from(baked.querySelectorAll('h1, h2, h3')).find(element => !element.closest('.speaker-notes'));
-      const title = (heading ? readingText.text(heading, true) : '') || clean(baked.getAttribute('data-title')) || ui('reading.slide', { number });
+      const heading = Array.from(baked.querySelectorAll('h1, h2, h3')).find(element => !element.closest('.speaker-notes') && !element.hasAttribute('data-sample'));
+      const big = heading && Array.from(baked.querySelectorAll('.section-number, .big-number, .count-up')).find(element => !element.closest('.speaker-notes') && !element.contains(heading) && (element.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
+      const words = heading ? readingText.text(heading, true) : '';
+      const title = (words && big && clean(big.textContent) ? clean(big.textContent) + ' ' + words : words) || clean(baked.getAttribute('data-title')) || ui('reading.slide', { number });
       const aside = baked.querySelector(':scope > .speaker-notes');
       let notes = aside ? Array.from(aside.querySelectorAll('p, li')).map(line => clean(line.textContent)).filter(Boolean) : [];
       if (aside && !notes.length && clean(aside.textContent)) notes = [clean(aside.textContent)];
@@ -54351,19 +54378,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** Makes the package and downloads it; resolves true when saved, false when the window was closed first. */
     async save(picked, job, onProgress) {
-      const scenes = picked.scenes, zip = slidePictures.zipStart();
-      const parts = pptxParts(shownTitle(), scenes.map((scene, at) => this.textsOf(scene, at + 1)));
-      for (const part of parts) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
+      const scenes = picked.scenes, zip = slidePictures.zipStart(), pictures = [];
       slidePictures.cssCache = null;
       try {
-        for (let at = 0; at < scenes.length; at++) {
+        for (let at = 0; at < scenes.length; at++) {   // (the pictures first: a photo-like slide is a JPEG, and the package's parts name each file)
           if (job.stopped) return false;
           onProgress(at, scenes.length);
           await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
-          const picture = await slidePictures.draw(scenes[at], { width: 1920, height: 1080, route: picked.route });   // (no step: the last click)
-          if (job.stopped || !(await slidePictures.zipAdd(zip, 'ppt/media/image' + (at + 1) + '.png', picture, () => job.stopped))) return false;
+          pictures.push(await slidePictures.draw(scenes[at], { width: 1920, height: 1080, route: picked.route, smaller: PPTX_SMALLER }));   // (no step: the last click)
         }
       } finally { slidePictures.cssCache = null; }
+      const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
+      for (const part of pptxParts(shownTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
+      for (let at = 0; at < pictures.length; at++) {
+        if (job.stopped || !(await slidePictures.zipAdd(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
+      }
       const name = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '.pptx';
       downloadFile(name, slidePictures.zipFinish(zip), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
       return true;
@@ -54371,9 +54400,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   /** The XML parts of a .pptx (16:9) with one picture per slide (ppt/media/imageN.png, added by the caller), its title and its notes:
-      [{ name, text }]. slides: [{ title, notes: [lines] }]. The smallest package PowerPoint opens: one master, one layout, a notes master, a theme each. */
+      [{ name, text }]. slides: [{ title, notes: [lines], picture: 'png' (default) or 'jpeg' }]. The smallest package PowerPoint opens: one master, one layout, a notes master, a theme each. */
   function pptxParts(deckTitle, slides) {
-    const xml = text => String(text).replace(/[^\t\n\r -퟿-�\uD800-􏰀-\uDFFF]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const xml = text => String(text).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
     const NS = ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
     const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/', TYPE = 'application/vnd.openxmlformats-officedocument.';
@@ -54401,7 +54430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const numbers = slides.map((slide, at) => at + 1);
     const parts = [
       { name: '[Content_Types].xml', text: HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>' +
         [['/ppt/presentation.xml', 'presentationml.presentation.main'], ['/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster'], ['/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout'],
           ['/ppt/notesMasters/notesMaster1.xml', 'presentationml.notesMaster'], ['/ppt/theme/theme1.xml', 'theme'], ['/ppt/theme/theme2.xml', 'theme']]
           .concat(numbers.flatMap(n => [['/ppt/slides/slide' + n + '.xml', 'presentationml.slide'], ['/ppt/notesSlides/notesSlide' + n + '.xml', 'presentationml.notesSlide']]))
@@ -54428,7 +54457,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const picture = '<p:pic><p:nvPicPr><p:cNvPr id="3" name="Slide picture" descr="' + xml(slide.title) + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
         '<p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>' + box(0, 0, W, H) + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
       parts.push({ name: 'ppt/slides/slide' + n + '.xml', text: HEAD + '<p:sld' + NS + '><p:cSld><p:spTree>' + group + title([slide.title]) + picture + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>' },   // (the title first: the picture covers it)
-        { name: 'ppt/slides/_rels/slide' + n + '.xml.rels', text: rels([['slideLayout', '../slideLayouts/slideLayout1.xml'], ['image', '../media/image' + n + '.png'], ['notesSlide', '../notesSlides/notesSlide' + n + '.xml']]) },
+        { name: 'ppt/slides/_rels/slide' + n + '.xml.rels', text: rels([['slideLayout', '../slideLayouts/slideLayout1.xml'], ['image', '../media/image' + n + '.' + (slide.picture || 'png')], ['notesSlide', '../notesSlides/notesSlide' + n + '.xml']]) },
         { name: 'ppt/notesSlides/notesSlide' + n + '.xml', text: HEAD + '<p:notes' + NS + '><p:cSld><p:spTree>' + group + notesImage + notesBody(slide.notes) + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>' },
         { name: 'ppt/notesSlides/_rels/notesSlide' + n + '.xml.rels', text: rels([['notesMaster', '../notesMasters/notesMaster1.xml'], ['slide', '../slides/slide' + n + '.xml']]) });
     });
@@ -54450,15 +54479,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** "10-minute-version": a file name part from a version's name. */
     slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
-    html(withCurrent) {   // withCurrent: a first choice, the selected slide only
+    html(withCurrent, currentFirst = withCurrent) {   // withCurrent: a first choice, the selected slide only; currentFirst: it is the one chosen at the start (else the whole talk is)
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
       const versions = editorRoutes.routes().map((route, number) => {
         const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene), 0);
         return '<label class="editor-check"><input type="radio" name="scope" value="' + number + '"><span>' + escapeHtml(ui('scope.version', { name: route.name || ui('route.newName', { number: number + 1 }), count: scenes.length, time: formatMinutesSeconds(seconds) })) + '</span></label>';
       }).join('');
       return '<fieldset class="scope-box"><legend>' + escapeHtml(ui('scope.legend')) + '</legend>' +
-        (withCurrent ? '<label class="editor-check"><input type="radio" name="scope" value="current" checked><span>' + escapeHtml(ui('scope.current')) + '</span></label>' : '') +
-        '<label class="editor-check"><input type="radio" name="scope" value=""' + (withCurrent ? '' : ' checked') + '><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
+        (withCurrent ? '<label class="editor-check"><input type="radio" name="scope" value="current"' + (currentFirst ? ' checked' : '') + '><span>' + escapeHtml(ui('scope.current')) + '</span></label>' : '') +
+        '<label class="editor-check"><input type="radio" name="scope" value=""' + (withCurrent && currentFirst ? '' : ' checked') + '><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
         (backups ? '<label class="editor-check scope-backups-row"><input type="checkbox" class="scope-backups" checked><span>' + escapeHtml(ui('scope.backups', { count: backups })) + '</span></label>' : '') +
         '<p class="scope-count" aria-live="polite"></p><ol class="scope-list"></ol><p class="editor-note scope-extra"></p></fieldset>';
     },
@@ -56845,12 +56874,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Keep drawings in the file (round 177) ----
      The pen and highlighter lines of the talk (ink, section 9: memory and this browser's store) are written into each slide as
-     `<svg class="ink-kept" data-ink>`: ONE undo step. A slide that kept lines before gets the new ones added. The talk's lines
-     are then cleared (they are in the file now: shown twice they would look darker). COPY_POLICY drops the layer from a copy
-     for review, unless the copy is made With drawings. */
+     `<svg class="ink-kept" data-ink>`: ONE undo step. A line drawn at click N goes in a `<g data-reveal-step="N">`, so it appears at
+     that click again (applyCueState shows it, as any click item). A slide that kept lines before gets the new ones added. The talk's
+     lines are then cleared (they are in the file now: shown twice they would look darker); Undo brings them back (the undo step
+     carries them: inkTaken), Redo clears them again. COPY_POLICY drops the layer from a copy for review, unless the copy is made With drawings. */
   const editorInk = {
     /** True when a slide of the file holds kept drawings. */
     hasKept() { return editor.modelScenes().some(scene => scene.querySelector(':scope > svg[data-ink]')); },
+    /** Kept lines as SVG: the lines of the slide's start as paths, those of a later click in a group that appears at that click (added to `layer`'s groups when given). */
+    stepsHtml(lines, layer) {
+      const bySteps = new Map();
+      lines.forEach(line => { const step = Math.max(0, Math.round(Number(line.step)) || 0); if (!bySteps.has(step)) bySteps.set(step, []); bySteps.get(step).push(line); });
+      let html = '';
+      Array.from(bySteps.keys()).sort((a, b) => a - b).forEach(step => {
+        const paths = inkPathsHtml(bySteps.get(step));
+        const group = step > 0 && layer && layer.querySelector(':scope > g[data-reveal-step="' + step + '"]');
+        if (group) group.insertAdjacentHTML('beforeend', paths);
+        else html += step > 0 ? '<g data-reveal-step="' + step + '">' + paths + '</g>' : paths;
+      });
+      return html;
+    },
     /** File › Keep drawings in the file. */
     keep() {
       editorCanvas.finishTyping();
@@ -56860,19 +56903,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         editor.edit(() => slides.forEach(scene => {
           const lines = byName.get(scene.dataset.name), kept = scene.querySelector(':scope > svg[data-ink]');
-          if (kept) kept.insertAdjacentHTML('beforeend', inkPathsHtml(lines));
-          else scene.insertAdjacentHTML('beforeend', inkSvgHtml(lines, 'class="ink-kept" data-ink'));
+          if (kept) kept.insertAdjacentHTML('beforeend', this.stepsHtml(lines, kept));
+          else scene.insertAdjacentHTML('beforeend', inkSvgHtml([], 'class="ink-kept" data-ink').replace('</svg>', this.stepsHtml(lines) + '</svg>'));
           editor.changedNodes.add(scene);
         }));
       } finally { editor.nextLabel = null; }
+      const step = editor.history[editor.history.length - 1];
+      if (step) step.inkTaken = ink.taken();   // (Undo gives the talk its lines back)
       ink.forget();
       showToast(ui('editor.inkKept', { count: slides.length }));
     },
-    /** File › Remove kept drawings: the layers leave every slide (ONE undo step). */
-    remove() {
-      const layers = editor.modelScenes().flatMap(scene => Array.from(scene.querySelectorAll(':scope > svg[data-ink]')));
-      if (!layers.length) { showToast(ui('editor.inkNoneKept')); return; }
-      editor.nextLabel = ui('cmd.removeKeptInk');
+    /** Undo or Redo of Keep drawings: `snapshot.inkTaken` (Undo) gives the talk its lines back, `snapshot.inkAgain` (Redo) clears them again. */
+    afterRestore(snapshot) {
+      if (snapshot.inkTaken) ink.bringBack(snapshot.inkTaken);
+      if (snapshot.inkAgain) ink.forget();
+    },
+    /** File › Remove kept drawings: the layers leave every slide, or only the selected slide (`thisSlide`); ONE undo step. */
+    remove(thisSlide) {
+      const scenes = thisSlide ? (editor.selected ? [editor.selected] : []) : editor.modelScenes();
+      const layers = scenes.flatMap(scene => Array.from(scene.querySelectorAll(':scope > svg[data-ink]')));
+      if (!layers.length) { showToast(ui(thisSlide ? 'editor.inkNoneKeptSlide' : 'editor.inkNoneKept')); return; }
+      editor.nextLabel = ui(thisSlide ? 'cmd.removeKeptInkSlide' : 'cmd.removeKeptInk');
       try {
         editor.edit(() => layers.forEach(layer => { editor.changedNodes.add(layer.parentNode); layer.remove(); }));
       } finally { editor.nextLabel = null; }
@@ -66105,8 +66156,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return changed;
   }
 
+  const CUTOUT_TOLERANCE_MAX = 60;   // the tolerance at the right end of the slider
+
+  /** The tolerance of a slider position (0 to 100): a curve, fine steps at the low end where a picture changes most (50 = 15). */
+  function cutoutTolerance(level) { return Math.round(CUTOUT_TOLERANCE_MAX * Math.pow(clamp(Number(level) || 0, 0, 100) / 100, 2) * 10) / 10; }
+
   const pictureTools = {
-    cutout: null,   // the open Make a colour transparent part: { key, colour, tolerance, mode ('colour' or 'background'), base (the pad's pixels) }
+    cutout: null,   // the open Make a colour transparent part: { key, colour, level (the slider, 0 to 100), tolerance, mode ('colour' or 'background'), base (the pad's pixels), cursor ([x, y] on the pad, moved by the arrow keys), refocus (what gets the keyboard after the panel is drawn again) }
 
     /** The Image section's Shape field (a radius slider for Rounded) and the Make a colour transparent part. */
     sectionHtml(element, image) {
@@ -66118,20 +66174,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Which picture the open cutout part belongs to (another slide or element closes it). */
     keyNow() { return (editor.selected ? editor.selected.getAttribute('data-name') : '') + '/' + String(editorCanvas.selectedPath); },
-    /** The button, or the open part: the picture to click, Tolerance, Pick from screen, Remove background, Apply and Cancel. */
+    /** The button, or the open part: the picture to click (or to move over with the arrow keys), Tolerance, Pick from screen, Remove background, Apply and Cancel. */
     cutoutHtml(image) {
       if (this.cutout && this.cutout.key !== this.keyNow()) this.cutout = null;
       if (!this.cutout) return '<div class="editor-buttons"><button data-action="cutout-open" data-ui="editor.cutoutButton" data-ui-title="editor.cutoutTooltip"></button></div>';
-      const { colour, tolerance, mode } = this.cutout;
-      const swatch = colour ? '<i class="cutout-swatch" style="background: rgb(' + colour.join(' ') + ')"></i>' : '';
+      const { colour, level, mode } = this.cutout;
+      const hex = colour ? '#' + colour.map(value => value.toString(16).padStart(2, '0')).join('') : '';
+      const swatch = colour ? '<i class="cutout-swatch" role="img" aria-label="' + escapeHtml(ui('editor.cutoutSwatch', { colour: hex })) + '" title="' + hex + '" style="background: ' + hex + '"></i>' : '';
       return '<div class="picture-cutout"><p class="editor-note">' + escapeHtml(ui(mode === 'background' ? 'editor.cutoutBackgroundNote' : 'editor.cutoutNote')) + '</p>' +
-        '<canvas class="cutout-pad" role="img" aria-label="' + escapeHtml(ui('editor.cutoutPad')) + '" data-ratio="' + (image.naturalWidth / image.naturalHeight || 1) + '"></canvas>' +
-        '<div class="picture-slider">' + editor.field('editor.cutoutTolerance', '<input type="range" data-cutout="tolerance" min="0" max="60" step="1" value="' + tolerance + '"><output>' + tolerance + '</output>') + '</div>' +
+        '<canvas class="cutout-pad" tabindex="0" role="img" aria-label="' + escapeHtml(ui('editor.cutoutPad')) + '" data-ratio="' + (image.naturalWidth / image.naturalHeight || 1) + '"></canvas>' +
+        '<div class="picture-slider">' + editor.field('editor.cutoutTolerance', '<input type="range" data-cutout="tolerance" min="0" max="100" step="1" value="' + level + '"><output>' + level + '</output>') + '</div>' +
         '<div class="editor-buttons">' + swatch + (typeof window.EyeDropper === 'function' ? '<button data-action="cutout-screen" data-ui="editor.cutoutScreen"></button>' : '') +
         '<button data-action="cutout-background" data-ui="editor.cutoutBackground" aria-pressed="' + (mode === 'background') + '"></button></div>' +
         '<div class="editor-buttons"><button class="is-primary" data-action="cutout-apply" data-ui="editor.cutoutApply"' + (mode === 'colour' && !colour ? ' disabled' : '') + '></button><button data-action="cutout-cancel" data-ui="editor.cutoutCancel"></button></div></div>';
     },
-    /** After the panel is drawn: the pad shows the picture (as it would be after Apply), a click on it picks the colour, the slider redraws it. */
+    /** After the panel is drawn: the pad shows the picture (as it would be after Apply); a click or Enter on it picks the colour (the arrow keys move a ring over it), the slider redraws it. */
     upgrade(body) {
       const radius = body.querySelector('[data-tool-field="maskRadius"]');
       if (radius) radius.addEventListener('input', () => { radius.nextElementSibling.textContent = radius.value + ' px'; });
@@ -66148,23 +66205,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const preview = new ImageData(new Uint8ClampedArray(this.cutout.base.data), width, height);
         this.clearPixels(preview, this.cutout);
         context.putImageData(preview, 0, 0);
+        const cursor = this.cutout.cursor;
+        if (cursor) {   // (the keyboard's place: a ring, white over black so it shows on any colour)
+          [['#000', 4], ['#fff', 2]].forEach(([colour, lineWidth]) => { context.beginPath(); context.arc(cursor[0] + 0.5, cursor[1] + 0.5, 6, 0, Math.PI * 2); context.strokeStyle = colour; context.lineWidth = lineWidth; context.stroke(); });
+        }
       };
       const finish = () => { try { draw(); } catch (error) { this.cutout.base = null; } };   // (a picture not loaded yet: drawn at the next redraw)
       if (image.complete) finish(); else image.addEventListener('load', finish, { once: true });
-      pad.addEventListener('click', event => {
+      const pickAt = (x, y) => {
         if (!this.cutout.base) return;
-        const box = pad.getBoundingClientRect();
-        const x = clamp(Math.floor((event.clientX - box.left) / box.width * width), 0, width - 1), y = clamp(Math.floor((event.clientY - box.top) / box.height * height), 0, height - 1);
         const at = (y * width + x) * 4, data = this.cutout.base.data;
-        this.choose([data[at], data[at + 1], data[at + 2]]);
+        this.choose([data[at], data[at + 1], data[at + 2]], '.cutout-pad');
+      };
+      pad.addEventListener('click', event => {
+        const box = pad.getBoundingClientRect();
+        pickAt(clamp(Math.floor((event.clientX - box.left) / box.width * width), 0, width - 1), clamp(Math.floor((event.clientY - box.top) / box.height * height), 0, height - 1));
+      });
+      pad.addEventListener('keydown', event => {
+        const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, move = moves[event.key];
+        if (!move && event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();   // (the arrows move the ring, not the selected element)
+        const cursor = this.cutout.cursor || [Math.floor(width / 2), Math.floor(height / 2)];
+        if (!move) { this.cutout.cursor = cursor; pickAt(cursor[0], cursor[1]); return; }
+        const step = event.shiftKey ? 20 : 4;
+        this.cutout.cursor = [clamp(cursor[0] + move[0] * step, 0, width - 1), clamp(cursor[1] + move[1] * step, 0, height - 1)];
+        finish();
       });
       const range = body.querySelector('[data-cutout="tolerance"]');
-      range.addEventListener('input', () => { this.cutout.tolerance = Number(range.value); range.nextElementSibling.textContent = range.value; draw(); });
+      range.addEventListener('input', () => { Object.assign(this.cutout, { level: Number(range.value), tolerance: cutoutTolerance(range.value) }); range.nextElementSibling.textContent = range.value; draw(); });
+      const refocus = this.cutout.refocus;
+      if (refocus) {   // (just opened or picked: Apply comes into view and the keyboard stays where it was; after the panel folds its sections, which moves the parts)
+        this.cutout.refocus = null;
+        requestAnimationFrame(() => {
+          const target = body.querySelector(refocus), apply = body.querySelector('[data-action="cutout-apply"]');
+          if (apply) apply.scrollIntoView({ block: 'nearest' });
+          if (target && (target === pad || !target.disabled)) target.focus({ preventScroll: true });
+        });
+      }
     },
-    /** A colour picked (on the pad or from the screen): the colour mode with that colour. */
-    choose(colour) {
+    /** A colour picked (on the pad or from the screen): the colour mode with that colour; `refocus` (a selector) gets the keyboard back. */
+    choose(colour, refocus) {
       if (!this.cutout || !colour) return;
-      Object.assign(this.cutout, { colour, mode: 'colour' });
+      Object.assign(this.cutout, { colour, mode: 'colour', refocus: refocus || null });
       editor.renderPanel();
     },
     /** The open part's way of clearing, on `image` (ImageData): returns how many pixels changed. */
@@ -66176,32 +66259,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     actions(element) {
       const image = element && (element.matches('img') ? element : element.querySelector('img'));
       return {
-        'cutout-open': () => { if (image) { this.cutout = { key: this.keyNow(), colour: null, tolerance: 15, mode: 'colour', base: null }; editor.renderPanel(); } },
+        'cutout-open': () => { if (image) { this.cutout = { key: this.keyNow(), colour: null, level: 50, tolerance: cutoutTolerance(50), mode: 'colour', base: null, cursor: null, refocus: '.cutout-pad' }; editor.renderPanel(); } },
         'cutout-cancel': () => { this.cutout = null; editor.renderPanel(); },
-        'cutout-screen': () => editorTools.pickColour(hex => this.choose(hexToRgb(hex))),
-        'cutout-background': () => { if (this.cutout) { this.cutout.mode = 'background'; editor.renderPanel(); } },
+        'cutout-screen': () => editorTools.pickColour(hex => this.choose(hexToRgb(hex), '[data-action="cutout-screen"]')),
+        'cutout-background': () => { if (this.cutout) { Object.assign(this.cutout, { mode: 'background', refocus: '[data-action="cutout-background"]' }); editor.renderPanel(); } },
         'cutout-apply': () => { if (image && this.cutout) this.apply(image, this.cutout); },
       };
     },
+    /** How many canvas pixels a picture is cleared at: its own size, but a drawing (SVG) at least twice its size on the slide, so it stays sharp. */
+    cutoutSize(image) {
+      const isDrawing = /^data:image\/svg|\.svg([?#]|$)/i.test(image.currentSrc || image.src || '') || /\.svg$/i.test(image.getAttribute('data-asset') || '');
+      if (!isDrawing || !editorCanvas.stageElement || !editorCanvas.stageElement.contains(image)) return { width: image.naturalWidth, height: image.naturalHeight };
+      const box = editorCanvas.boxInStage(image);
+      const scale = clamp(Math.max(1, 2 * box.width / image.naturalWidth, 2 * box.height / image.naturalHeight), 1, 4096 / Math.max(image.naturalWidth, image.naturalHeight));
+      return { width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) };
+    },
     /** Apply: the whole picture is cleared on a canvas and becomes a new PNG file of the deck (one undo step; the old file stays for undo, Save drops it when nothing uses it). */
-    apply(image, cutout) {
+    async apply(image, cutout) {
       if (!image.naturalWidth || !image.naturalHeight) { showToast(ui('editor.cropNotLoaded')); return; }
       const canvas = document.createElement('canvas');
-      Object.assign(canvas, { width: image.naturalWidth, height: image.naturalHeight });
+      Object.assign(canvas, this.cutoutSize(image));
       const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(image, 0, 0);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
       if (!this.clearPixels(pixels, cutout)) { showToast(ui('editor.cutoutNothing')); return; }
       context.putImageData(pixels, 0, 0);
       const dataUrl = canvas.toDataURL('image/png');
+      canvas.width = canvas.height = 0;
       const old = (image.getAttribute('data-asset') || 'picture').replace(/^img\//, '').replace(/\.[^.]+$/, '').replace(/-transparent(-\d+)?$/, '');
       this.cutout = null;
+      const fresh = new Image();
+      fresh.src = dataUrl;
+      await fresh.decode().catch(() => {});   // (decoded first: the canvas shows the new picture at its size at once, and the selection frame fits it)
       editorCanvas.change(() => {
         const assets = editor.modelAssets();
         image.setAttribute('data-asset', addAsset(assets, dataUrl, old + '-transparent'));
         writeAssetsOf(editor.model, assets);
         image.setAttribute('src', dataUrl);
       }, { rerender: true });
+      const shown = editorCanvas.selected, shownImage = shown && (shown.matches('img') ? shown : shown.querySelector('img'));
+      if (shownImage && !shownImage.complete) shownImage.addEventListener('load', () => editorCanvas.drawSelection(), { once: true });   // (still loading: the frame is drawn again at its size)
       showToast(ui('editor.cutoutDone'));
     },
     /** Image › Shape and its radius: data-mask (and --mask-radius) on the selected picture or frame, one undo step. True when it was one of these fields. */
@@ -74528,6 +74625,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],
     ['keep-ink', 'cmd.keepInk', '', () => editorInk.keep(), '', 'cmd.keepInkHint'],   // the lines drawn in the talk into the slides (17-editor-ink)
     ['remove-kept-ink', 'cmd.removeKeptInk', '', () => editorInk.remove()],
+    ['remove-kept-ink-slide', 'cmd.removeKeptInkSlide', '', () => editorInk.remove(true)],   // only the selected slide's
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
@@ -74605,7 +74703,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
-      ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
+      ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
       ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-video', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],

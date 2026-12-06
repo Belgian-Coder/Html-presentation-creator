@@ -76,7 +76,7 @@ def check(path):
         for number in range(1, len(slides) + 1):
             slide = trees.get('ppt/slides/slide%d.xml' % number)
             note = trees.get('ppt/notesSlides/notesSlide%d.xml' % number)
-            if slide is None or note is None or 'ppt/media/image%d.png' % number not in names:
+            if slide is None or note is None or not ({'ppt/media/image%d.png' % number, 'ppt/media/image%d.jpeg' % number} & names):
                 problems.append('slide %d is incomplete' % number)
                 continue
             title = [shape for shape in slide.iter('{%s}sp' % NS['p']) if shape.find('.//p:ph[@type="title"]', NS) is not None]
@@ -103,6 +103,12 @@ class PptxPackage(unittest.TestCase):
             problems, found = check(path)
         self.assertEqual(problems, [])
         self.assertEqual(found, {'slides': 2, 'titles': ['Ça & <co>', 'Two'], 'notes': [['First line', 'Tweede "regel"'], ['']]})
+
+    def test_jpeg_picture(self):
+        parts = {part['name']: part['text'] for part in parts_of('T', [{'title': 'Photo', 'notes': [], 'picture': 'jpeg'}, {'title': 'Text', 'notes': []}])}
+        self.assertIn('../media/image1.jpeg', parts['ppt/slides/_rels/slide1.xml.rels'])
+        self.assertIn('../media/image2.png', parts['ppt/slides/_rels/slide2.xml.rels'])
+        self.assertIn('Extension="jpeg"', parts['[Content_Types].xml'])
 
     def test_control_characters_are_left_out(self):
         parts = parts_of('A\u0001B', [{'title': 'x\u000by', 'notes': []}])

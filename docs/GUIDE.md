@@ -76,7 +76,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 **Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. On a touch screen the pen's message has a **Highlighter** button.
 - **Per slide and click.** Drawings belong to their slide and click. Back there, they show again. The audience window shows the same.
 - **Kept in this browser.** A reload keeps them. *More › Save drawings as a PDF* prints every slide with its drawings (choose "Save as PDF" as the printer). *More › Clear all drawings* removes them. Without the presenter view, both buttons are in *Settings › Print, handout and PDF*.
-- **Kept in the file.** In the editor, *File › Save a copy › Keep drawings in the file* writes them into their slides (one undo step). The talk's own lines are then cleared, so they do not show twice. *File › Save a copy › Remove kept drawings* takes them out. Copies keep kept drawings, except a copy for review: there, choose **With drawings**.
+- **Kept in the file.** In the editor, *File › Save a copy › Keep drawings in the file* writes them into their slides (one undo step). A line drawn at a click appears at that click again. The talk's own lines are then cleared, so they do not show twice; **Ctrl+Z** brings them back. *File › Save a copy › Remove kept drawings* takes them out of every slide; *Remove kept drawings from this slide* only from the selected one. Copies keep kept drawings, except a copy for review: there, choose **With drawings**.
 
 **Black and white screen.** **B** or **.** blacks out the screen; press it again to return. **W** shows a white screen the same way, in every window. While the screen is black, **Esc** first shows the slide again.
 
@@ -599,7 +599,7 @@ Tips for single layouts:
 
 **Picture shape.** **Shape** in the Element tab's Image section shows the picture as a circle, a rounded rectangle (with a **Corner radius** slider), a squircle, a blob or an arch. The shape also shows when presenting and in printouts.
 
-**Picture transparency.** **Make a colour transparent…** (Image section) shows the picture small. Click a colour in it (or **Pick from screen** in Chrome and Edge). Set **Tolerance** for how close colours must be; the small picture shows the result at once.
+**Picture transparency.** **Make a colour transparent…** (Image section) shows the picture small. Click a colour in it (or **Pick from screen** in Chrome and Edge). With the keyboard, move a ring over it with the arrow keys (**Shift** for bigger steps) and press **Enter**. Set **Tolerance** for how close colours must be; its low end changes in fine steps. The small picture shows the result at once. A drawing (SVG) becomes a sharp picture at twice its size on the slide.
 - **Remove background** clears the plain colour around the edges, starting from the corners. It works best on a logo or a photo against a plain background, not on a busy one.
 - **Make transparent** saves a new PNG copy of the picture. **Undo** puts the original back.
 
@@ -949,8 +949,8 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - **Choices.** The finished state (after the last click) or the start (before the first click). One zip or separate files.
 - **Offline.** Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
 
-**PowerPoint.** *File › Export › PowerPoint (.pptx)…* saves the selected slide, the whole talk or one version as a PowerPoint file, made offline.
-- **Each slide** is one 1920 × 1080 picture of its finished state. Its title shows in PowerPoint's outline and slide list. Its speaker notes become PowerPoint notes, in the language the editor shows.
+**PowerPoint.** *File › Export › PowerPoint (.pptx)…* saves the whole talk (the first choice), one version or the selected slide as a PowerPoint file, made offline.
+- **Each slide** is one 1920 × 1080 picture of its finished state. Its title (its heading, with a big number before it) shows in PowerPoint's outline and slide list. A slide that is mostly a photo is saved as a JPEG, so the file stays small. Its speaker notes become PowerPoint notes, in the language the editor shows.
 - **Limits.** The slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
 
 ### Export as video

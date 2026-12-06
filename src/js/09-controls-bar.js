@@ -560,6 +560,19 @@
       this.render();
       this.sendAll();
     },
+    /** A copy of the lines of every slide, by slide name (what Keep drawings in the file took: its Undo gives them back). */
+    taken() { return Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines.map(line => ({ kind: line.kind, step: line.step, points: line.points.slice() }))]); },
+    /** Lines taken before (taken()) come back on their slides, in both windows and in this browser. */
+    bringBack(list) {
+      list.forEach(([name, lines]) => {
+        const index = scenes.findIndex(scene => scene.dataset.name === name);
+        if (index < 0) return;
+        this.strokes.set(index, inkLines(lines));
+        sendToPeer('ink', { slideIndex: index, strokes: this.strokes.get(index) });
+        this.keep(index);
+      });
+      this.render();
+    },
     /** The lines of every slide go, in both windows and in this browser. */
     forget() {
       const indexes = Array.from(this.strokes.keys());
