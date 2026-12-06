@@ -123,7 +123,7 @@ What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom**,
 | Connect… | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check |
 | Settings | Open settings |
 
-**Connect…** is one window for everything that links the talk to the room. It is also in *Settings › Devices and screens* and in the editor's *File › Windows › Connect…*. From top to bottom:
+**Connect…** is one window for everything that links the talk to the room. It is also in *Settings › Before you present* and in the editor's *File › Windows › Connect…*. From top to bottom:
 
 | In Connect | What it does |
 |---|---|
@@ -171,7 +171,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 **Event log.** *More › Log* lists what happened: each slide you reached, the hold, the black screen, timer pauses and captions on or off, with clock time and time elapsed. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
-**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Devices and screens*) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet (both caption steps say *Live captions are off* while they are off), with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
+**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Before you present*) is a short test with a pass or fail list. It asks you to press your clicker, then checks that the audience window answers, that a cue goes there and back (in milliseconds), that you hear a tone, that the captions sit where you want them, that live captions (and their translations) work without internet (both caption steps say *Live captions are off* while they are off), with a **Download now** button for what is missing, and that the audience window is wide enough and close to 16:9. Tip: press **P** first so the audience window is included.
 
 **Time recovery.** When the talk runs late and chapters ahead are marked *can be left out*, a box under the next cue says how far behind you are and which chapters would win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
 
@@ -183,7 +183,7 @@ In Chrome or Edge on a computer, the presenter view puts the slides on the proje
 2. The first time, a message offers **Show slides there**. The browser then asks once to manage windows on your screens. Allow it.
 3. The audience window opens on the projector. Press **Full screen** in the message: your click makes it full screen there.
 
-The choice is kept per screen name, so the same projector next time gets the slides at once. *More › Connect… › Screens…* (also in the Tech check and *Settings › Devices and screens › Screens and screen sharing…*) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows; they open there next time too.
+The choice is kept per screen name, so the same projector next time gets the slides at once. *More › Connect… › Screens…* (also in the Tech check and *Settings › Before you present › Tech check › Screens and screen sharing…*) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows; they open there next time too.
 
 **Unplugged during the talk.** A calm note says the projector is gone; the slides window stays open. Plug it back in and the slides go back there. Press **Full screen** in the note.
 
@@ -198,7 +198,7 @@ The choice is kept per screen name, so the same projector next time gets the sli
 Limits: a browser popup keeps a thin address bar at the top; it is not part of the slide, but some meeting apps show it. Moving or resizing the window by hand undoes the exact 16:9. Open the dialog again to put it right.
 ### Stream Deck and Logitech Spotlight
 
-Connect them in *Settings › Devices and screens* (or *More › Connect… › Devices…* in the presenter view). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
+Connect them in *Settings › Before you present › More* (or *More › Connect… › Devices…* in the presenter view). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
 
 - **Stream Deck** (Mini, Original v2, MK.2, XL, +). The keys show the slides of the talk as small pictures; the slide on screen has an orange frame. With more slides than keys, two keys turn the pages; the page follows the talk. The last keys are fixed actions you choose: Next, Back, Black screen, Timer (the countdown of the time plan, red when over time; a press pauses it), Highlight, Magnifier, Laser dot and Next click (a picture of what comes next). Brightness is a slider. The 2017 Stream Deck is not supported.
 - **Logitech Spotlight and Spotlight 2.** Next and Back always work as plain keys, with no set-up. Connect adds gestures: hold Next for a highlight that follows the remote's motion, hold Back for a magnifier, double-press Back for a black screen (all can be changed; a Laser dot is also possible). The highlight, magnifier and dot also show in the audience window. With gestures on, this page reads Next and Back itself; untick *Hold and double-press gestures* to give them back to the keyboard.
@@ -242,9 +242,9 @@ Every extra window follows the presenter, answers it every second and keeps its 
 
 Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
 
-**Pair.** On the laptop: *Settings › Devices and screens › Phone as remote › Pair a phone…* or *More › Connect… › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+**Pair.** On the laptop: *Settings › Before you present › More › Phone as remote › Pair a phone…* or *More › Connect… › Phone as remote…* in the presenter view. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
 
-1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Devices and screens › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. The laptop's *The code as text* can also be sent to the phone.
+1. On the phone, open the same presentation. A hosted copy (a web address): scan the QR with the camera app and open the link. A file (AirDrop, OneDrive, USB): open it, then *Settings › Before you present › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**. A phone that cannot scan in the page (iPhone): scan with the camera app, copy the text and paste it. The laptop's *The code as text* can also be sent to the phone.
 2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
 
 The laptop says *The phone is connected*. A lost connection (a reload, a locked phone, the Wi-Fi) needs a new pairing: **New code** on the laptop.
@@ -783,18 +783,19 @@ In the narrated copy and the transcript: **Space** pauses, **T** opens the trans
 
 Press **S**, click the gear, or click **Settings** in the presenter view. Settings are saved **in this browser, on this computer**.
 
-The sections are cards. The list on the left (a row above the cards on a narrow screen) jumps to a group and follows your scrolling. Themes are small previews: point at one to see it on the slides, click to keep it.
+The sections are cards in six groups, in the order you need them: **Look**, **Time**, **Before you present** (Connect, Clicker, Tech check, Projector check), **Presenting**, **Files and print**, **Reading and access**. Rare cards wait in a closed **More** fold at the end of their group. The list on the left (rows above the cards on a narrow screen) jumps to a group and follows your scrolling. **Find a setting** above it shows only the cards whose words match; **Esc** empties it. Themes are small previews: point at one to see it on the slides, click to keep it. **Customise colours and fonts…** opens the single colours, palette suggestions and font pairings (open by itself once you changed a colour). In the editor, fonts are set in *All slides › Fonts*; Settings links there. When this browser keeps its own theme, times, spotlight or texts, the note at the top says so and **Reset everything kept in this browser** puts the file's values back after a question.
 
 ![Settings panel](settings-panel.png)
 
 | Setting | What it does |
 |---|---|
-| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours** |
+| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours**, **Export theme** |
 | Talk version | The version of the talk to present |
 | Time per slide | Type `1:30` or `90`. **Reset times**, **Use realized times as plan** |
 | Rehearsals | Record every run, record my voice, show the report |
-| Export and import | Time plan, realized times, theme, texts, import any of them |
-| Texts | **Export texts**, **Undo all text changes** |
+| Export and import (Time › More) | Time plan, realized times, import a plan, theme or texts file |
+| Texts (Look › More) | **Export texts**, **Undo all text changes** |
+| Slide layouts (Look › More) | **Show slide templates** |
 | Spotlight | Circle size and darkness, and the self-showing spotlight |
 | Booth mode | Seconds per slide, **Start booth mode** |
 | Phone as remote | **Pair a phone…**, **Use this device as the remote** |
@@ -807,7 +808,7 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 | Tech check | A test before the talk |
 | Clicker | **Set up a clicker**: press the remote's Next, Back and Black screen buttons once each. **Test the buttons** shows which command each press triggers. **Reset to defaults**. Tab, Enter and Esc are never learned |
 | Print, handout and PDF | Slides, handout with notes, cue sheet |
-| Presentation file | **Save a copy with these settings**, **Show slide templates** |
+| Presentation file | **Save a copy with these settings** |
 
 **Live captions** run on your computer when the browser can (see below). Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
 

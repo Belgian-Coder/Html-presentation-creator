@@ -8,10 +8,14 @@
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="dialog.close"></button></div>
-      <p class="settings-note settings-source" id="settingsSource"></p>
+      <div class="settings-top"><p class="settings-note settings-source" id="settingsSource"></p><button id="btnResetBrowser" data-ui="settings.resetBrowser" hidden></button></div>
       <div class="settings-body">
-        <nav class="settings-nav" id="settingsNav" data-ui-aria-label="settings.navLabel"></nav>
+        <div class="settings-side">
+          <input type="search" class="text-field settings-search" id="settingsSearch" autocomplete="off" data-ui-placeholder="settings.searchPlaceholder" data-ui-aria-label="settings.searchPlaceholder">
+          <nav class="settings-nav" id="settingsNav" data-ui-aria-label="settings.navLabel"></nav>
+        </div>
         <div class="settings-sections" id="settingsSections">
+        <p class="settings-note settings-no-match" id="settingsNoMatch" data-ui="settings.searchEmpty" role="status" hidden></p>
       <section data-group="look">
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
@@ -20,6 +24,8 @@
           <span class="theme-current" id="themeCurrent"></span>
           <button id="btnDeleteTheme" data-ui="settings.deleteTheme"></button>
         </div>
+        <details class="settings-fold" id="themeFold">
+          <summary data-ui="settings.customise"></summary>
         <div class="theme-editor">
           <div class="theme-edit-main">
             <h4 data-ui="settings.coloursHeading"></h4>
@@ -38,6 +44,7 @@
             <h4 data-ui="theme.fontsHeading"></h4>
             <p class="settings-note" data-ui="theme.fontsNote"></p>
             <div class="theme-pane font-pane" id="fontPane" role="group" data-ui-aria-label="theme.fontsHeading"></div>
+            <div class="settings-actions" id="fontsInEditor" hidden><span class="settings-note" data-ui="settings.fontsEditorNote"></span><button id="btnEditorFonts" data-ui="settings.fontsEditorOpen"></button></div>
           </div>
           <aside class="theme-edit-side">
             <div class="theme-mini" aria-hidden="true">
@@ -49,10 +56,30 @@
               <input class="text-field" id="themeName" maxlength="40" data-ui-placeholder="settings.themeNamePlaceholder" data-ui-aria-label="settings.themeNamePlaceholder">
               <button id="btnSaveTheme" data-ui="settings.saveTheme"></button>
               <button id="btnResetColors" data-ui="settings.resetColours"></button>
+              <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
             </div>
           </aside>
         </div>
+        </details>
       </section>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="look">
+        <h3 data-ui="settings.layoutsHeading"></h3>
+        <p class="settings-note" data-ui="settings.layoutsNote"></p>
+        <div class="settings-actions"><button id="btnShowTemplates" data-ui="settings.showTemplates"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="look">
+        <h3 data-ui="settings.textsHeading"></h3>
+        <p class="settings-note" data-ui="settings.textsNote"></p>
+        <div class="settings-actions">
+          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
+          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      </details>
       <section id="routeSection" data-group="time" hidden>
         <h3 data-ui="route.heading"></h3>
         <p class="settings-note" data-ui="route.note"></p>
@@ -76,32 +103,23 @@
         <div class="rehearsal-view" id="rehearsalView"></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="present">
-        <h3 data-ui="settings.spotlightHeading"></h3>
-        <p class="settings-note" data-ui="settings.spotlightNote"></p>
-        <div class="spot-row">
-          <div class="spot-fields">
-            <label class="range-field"><span><b data-ui="settings.spotlightSize"></b><small data-ui="settings.spotlightSizeHint"></small></span><input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
-            <label class="range-field"><span><b data-ui="settings.spotlightDim"></b><small data-ui="settings.spotlightDimHint"></small></span><input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
-          </div>
-          <div class="spot-preview" id="spotPreview" aria-hidden="true"><b></b><i></i><i></i></div>
-        </div>
-        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
-        <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
-      </section>
-      <section data-group="present">
-        <h3 data-ui="settings.boothHeading"></h3>
-        <p class="settings-note" data-ui="settings.boothNote"></p>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="time">
+        <h3 data-ui="settings.exportHeading"></h3>
+        <!-- PRESENTER-ONLY-START -->
+        <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
         <div class="settings-actions">
-          <label class="range-field"><span><b data-ui="settings.boothSeconds"></b><small data-ui="settings.boothSecondsHint"></small></span><input class="text-field number-field" type="number" id="boothSeconds" min="5" max="300" step="1"></label>
-          <button id="btnStartBooth" data-ui="settings.startBooth"></button>
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
+          <button id="btnImport" data-ui="settings.import"></button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
+        <p class="settings-note" data-ui="settings.importNote"></p>
       </section>
-      <section id="narratedSection" data-group="present" hidden>
-        <h3 data-ui="narrated.heading"></h3>
-        <p class="settings-note" data-ui="narrated.note"></p>
-        <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
-      </section>
+      </details>
       <!-- PRESENTER-ONLY-START -->
       <section data-group="devices">
         <h3 data-ui="connect.title"></h3>
@@ -124,6 +142,20 @@
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="devices">
+        <h3 data-ui="tech.heading"></h3>
+        <p class="settings-note" data-ui="tech.settingsNote"></p>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <section data-group="devices">
+        <h3 data-ui="settings.projectorHeading"></h3>
+        <p class="settings-note" data-ui="settings.projectorNote"></p>
+        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
+      </section>
+      <details class="settings-more">
+        <summary></summary>
       <section data-group="devices">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
@@ -145,12 +177,37 @@
           <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
         </div>
       </section>
-      <section data-group="devices">
-        <h3 data-ui="tech.heading"></h3>
-        <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
-      </section>
       <!-- PRESENTER-ONLY-END -->
+      </details>
+      <section data-group="present">
+        <h3 data-ui="settings.spotlightHeading"></h3>
+        <p class="settings-note" data-ui="settings.spotlightNote"></p>
+        <div class="spot-row">
+          <div class="spot-fields">
+            <label class="range-field"><span><b data-ui="settings.spotlightSize"></b><small data-ui="settings.spotlightSizeHint"></small></span><input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
+            <label class="range-field"><span><b data-ui="settings.spotlightDim"></b><small data-ui="settings.spotlightDimHint"></small></span><input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
+          </div>
+          <div class="spot-preview" id="spotPreview" aria-hidden="true"><b></b><i></i><i></i></div>
+        </div>
+        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
+        <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
+      </section>
+      <section id="narratedSection" data-group="present" hidden>
+        <h3 data-ui="narrated.heading"></h3>
+        <p class="settings-note" data-ui="narrated.note"></p>
+        <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
+      </section>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="present">
+        <h3 data-ui="settings.boothHeading"></h3>
+        <p class="settings-note" data-ui="settings.boothNote"></p>
+        <div class="settings-actions">
+          <label class="range-field"><span><b data-ui="settings.boothSeconds"></b><small data-ui="settings.boothSecondsHint"></small></span><input class="text-field number-field" type="number" id="boothSeconds" min="5" max="300" step="1"></label>
+          <button id="btnStartBooth" data-ui="settings.startBooth"></button>
+        </div>
+      </section>
+      </details>
       <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
@@ -162,14 +219,12 @@
         </div>
         <label class="check-field"><input type="checkbox" id="printWhiteSlides"><span><b data-ui="settings.printWhiteSlides"></b><small data-ui="settings.printWhiteHint"></small></span></label>
         <!-- PRESENTER-ONLY-START -->
-        <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b></span></label>
-        <!-- PRESENTER-ONLY-END -->
-        <!-- PRESENTER-ONLY-START -->
+        <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b><small data-ui="settings.printWhiteHandoutHint"></small></span></label>
         <div class="settings-actions cue-settings">
           <button id="btnPrintCues" data-ui="settings.printCues"></button>
           <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
-          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         </div>
+        <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         <!-- PRESENTER-ONLY-END -->
       </section>
       <section data-group="files">
@@ -177,35 +232,9 @@
         <p class="settings-note" data-ui="settings.fileNote"></p>
         <div class="settings-actions">
           <button id="btnSaveCopy" data-ui="settings.saveCopy"></button>
-          <button id="btnShowTemplates" data-ui="settings.showTemplates"></button>
         </div>
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
-      <section data-group="files">
-        <h3 data-ui="settings.exportHeading"></h3>
-        <!-- PRESENTER-ONLY-START -->
-        <p class="settings-note" id="realizedNote"></p>
-        <!-- PRESENTER-ONLY-END -->
-        <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
-          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
-          <button id="btnImport" data-ui="settings.import"></button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
-        <p class="settings-note" data-ui="settings.importNote"></p>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="files">
-        <h3 data-ui="settings.textsHeading"></h3>
-        <p class="settings-note" data-ui="settings.textsNote"></p>
-        <div class="settings-actions">
-          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
-          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
-        </div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
       <section id="readingSection" data-group="access">
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
@@ -225,10 +254,6 @@
         </div>
       </section>
       <section data-group="access">
-        <h3 data-ui="settings.letterHeading"></h3>
-        <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
-      </section>
-      <section data-group="access">
         <h3 data-ui="settings.speechHeading"></h3>
         <h4 data-ui="settings.captionsHeading"></h4>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
@@ -237,6 +262,8 @@
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <details class="settings-fold">
+          <summary data-ui="settings.captionsMore"></summary>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
         <div class="captions-translate" id="captionsTranslate" hidden>
           <h4 data-ui="settings.captionsTranslate"></h4>
@@ -244,6 +271,7 @@
           <div class="captions-targets" id="captionsTargets"></div>
           <label class="check-field"><input type="checkbox" id="captionsTranslatedOnly"><span><b data-ui="settings.captionsTranslatedOnly"></b><small data-ui="settings.captionsTranslatedOnlyHint"></small></span></label>
         </div>
+        </details>
         <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
         <div class="settings-actions speech-row" id="speechRow" hidden>
@@ -255,11 +283,13 @@
           <p class="settings-note" id="speechVoicesNote"></p>
         </div>
       </section>
-      <section data-group="checks">
-        <h3 data-ui="settings.projectorHeading"></h3>
-        <p class="settings-note" data-ui="settings.projectorNote"></p>
-        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="access">
+        <h3 data-ui="settings.letterHeading"></h3>
+        <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
       </section>
+      </details>
         </div>
       </div>
       <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">

@@ -2,13 +2,14 @@
 //@ uses: printOnWhite, byId, CONFIG, storage, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- The settings panel ---- */
-  /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
-  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'], ['devices', 'panel', 'settings.navDevices'],
-    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks']];   // (Files and print right after presenting: printing and saving a copy are used often)
+  /** The groups of cards of the panel, in the order of the tasks: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left.
+      Rare cards of a group sit in its closed More fold (details.settings-more in the markup). */
+  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['devices', 'check', 'settings.navDevices'], ['present', 'present', 'settings.navPresent'],
+    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess']];
   /** The picture of each card's heading, by the heading's interface text key. */
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
     'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
-    'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file' };
+    'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck' };
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -26,6 +27,8 @@
       if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
+      byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
+      if (byId('settingsSearch').value) this.search('');
       this.element.hidden = false;
       byId('settingsSections').scrollTop = 0;
       this.renderNav();   // (after the panel is shown: the cards have a place)
@@ -82,6 +85,9 @@
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
+      byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
+      this.onClick('btnResetBrowser', () => this.resetBrowser());
+      byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
       let pressStartedOutside = false;
@@ -216,7 +222,7 @@
       const isEmbedded = window.top !== window;   // inside a web page (e.g. the published artifact) downloads may be blocked
       byId('btnSaveCopy').hidden = isEmbedded;
       byId('saveCopyEmbeddedNote').hidden = !isEmbedded;
-      byId('btnShowTemplates').hidden = !byId('slideTemplates');   // a copy without the editor has none
+      byId('btnShowTemplates').closest('section').hidden = !byId('slideTemplates');   // a copy without the editor has none (Look › More: Slide layouts)
       byId('btnShowTemplates').dataset.ui = SHOW_TEMPLATES ? 'settings.hideTemplates' : 'settings.showTemplates';
       byId('btnShowTemplates').addEventListener('click', () => {
         const hasRealizedTimes = presenterTimer.initialized && scenes.some((scene, index) => paceTracker.spentOn(index) >= 1000);
@@ -231,7 +237,7 @@
 
     /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key). */
     buildHeads() {
-      this.element.querySelectorAll('#settingsSections > section > h3').forEach(heading => {
+      this.element.querySelectorAll('#settingsSections section > h3').forEach(heading => {
         const head = document.createElement('div');
         head.className = 'settings-head';
         heading.before(head);
@@ -249,16 +255,44 @@
       });
       list.addEventListener('scroll', () => this.renderNav());
     },
-    /** The first card of a group that is shown now (a group of cards that are all hidden has none). */
-    firstCard(group) { return this.element.querySelector('#settingsSections > section[data-group="' + group + '"]:not([hidden])'); },
-    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. */
+    /** The first card of a group that is shown now (a group of cards that are all hidden or filtered out has none). */
+    firstCard(group) { return this.element.querySelector('#settingsSections section[data-group="' + group + '"]:not([hidden], .is-filtered-out)'); },
+    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. A More fold without a card shown is hidden. */
     renderNav() {
       const list = byId('settingsSections');
+      list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
       const buttons = Array.from(byId('settingsNav').children).filter(button => { button.hidden = !this.firstCard(button.dataset.group); return !button.hidden; });
       const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
       const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
       buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
       if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
+    },
+
+    /** Shows only the cards whose texts (headings, notes, labels) hold the words typed in the search field, case and accents left out;
+        the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
+    search(query) {
+      const fold = text => text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+      const words = fold(query.trim()).split(/\s+/).filter(Boolean);
+      byId('settingsSearch').value = query;
+      const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
+      cards.forEach(card => {
+        const text = fold(Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' '));
+        card.classList.toggle('is-filtered-out', !words.every(word => text.includes(word)));
+      });
+      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = words.length > 0; });
+      byId('settingsNoMatch').hidden = !words.length || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
+      byId('settingsSections').scrollTop = 0;
+      this.renderNav();
+    },
+    /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
+    resetBrowser() {
+      const what = this.browserValues();
+      if (!what.length || !askToConfirm(ui('confirm.resetBrowser', { what: what.join(ui('source.and')) }))) return;
+      colorSettings.reset();
+      timePlan.reset();
+      spotlightSettings.reset();
+      pointerTools.applySpotlightSettings();
+      if (slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length) textEditor.resetAll();
     },
 
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
@@ -390,6 +424,8 @@
           current: look['--font-display'] === tokens['--font-display'] && look['--font-body'] === tokens['--font-body'],
           demo: '<span class="gallery-demo gallery-fonts" aria-hidden="true"><b' + font('--font-display') + '>Aa</b><small' + font('--font-body') + '>' + escapeHtml(ui('theme.fontSample')) + '</small></span>' });
       }).join('');
+      byId('fontPane').hidden = byId('fontPane').previousElementSibling.hidden = editorIsOpen();   // (in the editor: one place for fonts, its All slides tab)
+      byId('fontsInEditor').hidden = !editorIsOpen();
       this.renderSource();   // (a colour changed: the note at the top follows, Custom and its Reset)
     },
     /** The palette suggestions for the accent and page kind in paletteSource. */
@@ -416,8 +452,8 @@
         : ui('settings.realizedExplained');
     },
 
-    /** Says where the current settings come from, so a surprise is explainable. */
-    renderSource() {
+    /** What this browser keeps of its own for this presentation (the theme or colours, slide times, spotlight, changed texts), as words. */
+    browserValues() {
       const fromBrowser = [];
       if (storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
       const savedTimes = Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length;
@@ -425,6 +461,12 @@
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
+      return fromBrowser;
+    },
+    /** Says where the current settings come from, so a surprise is explainable; Reset everything kept in this browser shows when there is something. */
+    renderSource() {
+      const fromBrowser = editorIsOpen() ? [] : this.browserValues();
+      byId('btnResetBrowser').hidden = !fromBrowser.length;
       byId('settingsThemeNote').textContent = ui(editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote');
       byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
@@ -434,6 +476,10 @@
     /** Shows the current values. */
     render() {
       applyInterfaceTexts(this.element);
+      this.element.querySelectorAll('.settings-more > summary').forEach(summary => {   // (More: Look, More: Time…: the group it belongs to)
+        const group = SETTINGS_GROUPS.find(([id]) => id === summary.parentElement.querySelector('section').dataset.group);
+        summary.textContent = ui('settings.more', { group: ui(group[2]) });
+      });
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)

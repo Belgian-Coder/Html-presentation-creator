@@ -4858,7 +4858,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .settings-nav button.is-current { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; padding-right: 6px; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
-.settings-sections > section { padding: 18px 20px; border: 1px solid var(--color-line); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
+.settings-sections section { padding: 18px 20px; border: 1px solid var(--color-line); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
 .settings-card h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
@@ -4876,8 +4876,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (max-width: 760px) {
   .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; }
   .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-  .settings-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
-  .settings-card .settings-nav button { flex: none; }
+  .settings-nav { flex-direction: row; flex-wrap: wrap; }   /* (wraps: every label whole, never cut at the edge) */
+  .settings-card .settings-nav button { flex: none; padding: 4px 9px; }
+  .settings-card .settings-nav .ic { display: none; }
+  .settings-side { gap: 8px; }
+  .settings-card .estimate-wrap { max-height: none; }   /* (the time table grows with the list: one scroll, not one inside another) */
 }
 /* a phone upright: Settings comes up from the bottom as a sheet with a handle (js 9 pullSheet) */
 @media (max-width: 600px) {
@@ -4887,6 +4890,20 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-card.is-dragging { transition: none; }
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
 }
+/* the search field, Reset everything kept in this browser, the More folds of a group and the folds inside a card (round 172) */
+.settings-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -6px 0 14px; }
+.settings-top > .settings-source { flex: 1 1 320px; margin: 0; }
+.settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.settings-card .text-field.settings-search { width: 100%; box-sizing: border-box; }
+.settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
+.settings-no-match { margin: 8px 4px; }
+.settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; padding: 6px 12px; border-radius: 8px; color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
+.settings-more > summary:hover, .settings-fold > summary:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.settings-more > summary:focus-visible, .settings-fold > summary:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.settings-more > section { margin-top: 16px; }
+.settings-fold { margin-top: 12px; }
+.settings-fold > summary { margin-left: -12px; }
+.settings-fold[open] > summary { margin-bottom: 8px; }
 /* the theme tiles, the colour swatches and the time table */
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone) */
 .theme-current { flex: 1; color: var(--color-text-muted); }
@@ -4945,7 +4962,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
-.settings-source { margin: -6px 0 14px; }   /* (in line with the title above it: no box, no indent) */
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
 /* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
    Shared by the editor's gallery panes and the theme tiles of the settings. */
@@ -10399,10 +10415,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="dialog.close"></button></div>
-      <p class="settings-note settings-source" id="settingsSource"></p>
+      <div class="settings-top"><p class="settings-note settings-source" id="settingsSource"></p><button id="btnResetBrowser" data-ui="settings.resetBrowser" hidden></button></div>
       <div class="settings-body">
-        <nav class="settings-nav" id="settingsNav" data-ui-aria-label="settings.navLabel"></nav>
+        <div class="settings-side">
+          <input type="search" class="text-field settings-search" id="settingsSearch" autocomplete="off" data-ui-placeholder="settings.searchPlaceholder" data-ui-aria-label="settings.searchPlaceholder">
+          <nav class="settings-nav" id="settingsNav" data-ui-aria-label="settings.navLabel"></nav>
+        </div>
         <div class="settings-sections" id="settingsSections">
+        <p class="settings-note settings-no-match" id="settingsNoMatch" data-ui="settings.searchEmpty" role="status" hidden></p>
       <section data-group="look">
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
@@ -10411,6 +10431,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <span class="theme-current" id="themeCurrent"></span>
           <button id="btnDeleteTheme" data-ui="settings.deleteTheme"></button>
         </div>
+        <details class="settings-fold" id="themeFold">
+          <summary data-ui="settings.customise"></summary>
         <div class="theme-editor">
           <div class="theme-edit-main">
             <h4 data-ui="settings.coloursHeading"></h4>
@@ -10429,6 +10451,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             <h4 data-ui="theme.fontsHeading"></h4>
             <p class="settings-note" data-ui="theme.fontsNote"></p>
             <div class="theme-pane font-pane" id="fontPane" role="group" data-ui-aria-label="theme.fontsHeading"></div>
+            <div class="settings-actions" id="fontsInEditor" hidden><span class="settings-note" data-ui="settings.fontsEditorNote"></span><button id="btnEditorFonts" data-ui="settings.fontsEditorOpen"></button></div>
           </div>
           <aside class="theme-edit-side">
             <div class="theme-mini" aria-hidden="true">
@@ -10440,10 +10463,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
               <input class="text-field" id="themeName" maxlength="40" data-ui-placeholder="settings.themeNamePlaceholder" data-ui-aria-label="settings.themeNamePlaceholder">
               <button id="btnSaveTheme" data-ui="settings.saveTheme"></button>
               <button id="btnResetColors" data-ui="settings.resetColours"></button>
+              <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
             </div>
           </aside>
         </div>
+        </details>
       </section>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="look">
+        <h3 data-ui="settings.layoutsHeading"></h3>
+        <p class="settings-note" data-ui="settings.layoutsNote"></p>
+        <div class="settings-actions"><button id="btnShowTemplates" data-ui="settings.showTemplates"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="look">
+        <h3 data-ui="settings.textsHeading"></h3>
+        <p class="settings-note" data-ui="settings.textsNote"></p>
+        <div class="settings-actions">
+          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
+          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      </details>
       <section id="routeSection" data-group="time" hidden>
         <h3 data-ui="route.heading"></h3>
         <p class="settings-note" data-ui="route.note"></p>
@@ -10467,32 +10510,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="rehearsal-view" id="rehearsalView"></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="present">
-        <h3 data-ui="settings.spotlightHeading"></h3>
-        <p class="settings-note" data-ui="settings.spotlightNote"></p>
-        <div class="spot-row">
-          <div class="spot-fields">
-            <label class="range-field"><span><b data-ui="settings.spotlightSize"></b><small data-ui="settings.spotlightSizeHint"></small></span><input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
-            <label class="range-field"><span><b data-ui="settings.spotlightDim"></b><small data-ui="settings.spotlightDimHint"></small></span><input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
-          </div>
-          <div class="spot-preview" id="spotPreview" aria-hidden="true"><b></b><i></i><i></i></div>
-        </div>
-        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
-        <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
-      </section>
-      <section data-group="present">
-        <h3 data-ui="settings.boothHeading"></h3>
-        <p class="settings-note" data-ui="settings.boothNote"></p>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="time">
+        <h3 data-ui="settings.exportHeading"></h3>
+        <!-- PRESENTER-ONLY-START -->
+        <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
         <div class="settings-actions">
-          <label class="range-field"><span><b data-ui="settings.boothSeconds"></b><small data-ui="settings.boothSecondsHint"></small></span><input class="text-field number-field" type="number" id="boothSeconds" min="5" max="300" step="1"></label>
-          <button id="btnStartBooth" data-ui="settings.startBooth"></button>
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
+          <button id="btnImport" data-ui="settings.import"></button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
+        <p class="settings-note" data-ui="settings.importNote"></p>
       </section>
-      <section id="narratedSection" data-group="present" hidden>
-        <h3 data-ui="narrated.heading"></h3>
-        <p class="settings-note" data-ui="narrated.note"></p>
-        <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
-      </section>
+      </details>
       <!-- PRESENTER-ONLY-START -->
       <section data-group="devices">
         <h3 data-ui="connect.title"></h3>
@@ -10515,6 +10549,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="devices">
+        <h3 data-ui="tech.heading"></h3>
+        <p class="settings-note" data-ui="tech.settingsNote"></p>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <section data-group="devices">
+        <h3 data-ui="settings.projectorHeading"></h3>
+        <p class="settings-note" data-ui="settings.projectorNote"></p>
+        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
+      </section>
+      <details class="settings-more">
+        <summary></summary>
       <section data-group="devices">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
@@ -10536,12 +10584,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
         </div>
       </section>
-      <section data-group="devices">
-        <h3 data-ui="tech.heading"></h3>
-        <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
-      </section>
       <!-- PRESENTER-ONLY-END -->
+      </details>
+      <section data-group="present">
+        <h3 data-ui="settings.spotlightHeading"></h3>
+        <p class="settings-note" data-ui="settings.spotlightNote"></p>
+        <div class="spot-row">
+          <div class="spot-fields">
+            <label class="range-field"><span><b data-ui="settings.spotlightSize"></b><small data-ui="settings.spotlightSizeHint"></small></span><input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
+            <label class="range-field"><span><b data-ui="settings.spotlightDim"></b><small data-ui="settings.spotlightDimHint"></small></span><input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
+          </div>
+          <div class="spot-preview" id="spotPreview" aria-hidden="true"><b></b><i></i><i></i></div>
+        </div>
+        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
+        <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
+      </section>
+      <section id="narratedSection" data-group="present" hidden>
+        <h3 data-ui="narrated.heading"></h3>
+        <p class="settings-note" data-ui="narrated.note"></p>
+        <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
+      </section>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="present">
+        <h3 data-ui="settings.boothHeading"></h3>
+        <p class="settings-note" data-ui="settings.boothNote"></p>
+        <div class="settings-actions">
+          <label class="range-field"><span><b data-ui="settings.boothSeconds"></b><small data-ui="settings.boothSecondsHint"></small></span><input class="text-field number-field" type="number" id="boothSeconds" min="5" max="300" step="1"></label>
+          <button id="btnStartBooth" data-ui="settings.startBooth"></button>
+        </div>
+      </section>
+      </details>
       <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
@@ -10553,14 +10626,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <label class="check-field"><input type="checkbox" id="printWhiteSlides"><span><b data-ui="settings.printWhiteSlides"></b><small data-ui="settings.printWhiteHint"></small></span></label>
         <!-- PRESENTER-ONLY-START -->
-        <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b></span></label>
-        <!-- PRESENTER-ONLY-END -->
-        <!-- PRESENTER-ONLY-START -->
+        <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b><small data-ui="settings.printWhiteHandoutHint"></small></span></label>
         <div class="settings-actions cue-settings">
           <button id="btnPrintCues" data-ui="settings.printCues"></button>
           <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
-          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         </div>
+        <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         <!-- PRESENTER-ONLY-END -->
       </section>
       <section data-group="files">
@@ -10568,35 +10639,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="settings.fileNote"></p>
         <div class="settings-actions">
           <button id="btnSaveCopy" data-ui="settings.saveCopy"></button>
-          <button id="btnShowTemplates" data-ui="settings.showTemplates"></button>
         </div>
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
-      <section data-group="files">
-        <h3 data-ui="settings.exportHeading"></h3>
-        <!-- PRESENTER-ONLY-START -->
-        <p class="settings-note" id="realizedNote"></p>
-        <!-- PRESENTER-ONLY-END -->
-        <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
-          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
-          <button id="btnImport" data-ui="settings.import"></button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
-        <p class="settings-note" data-ui="settings.importNote"></p>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="files">
-        <h3 data-ui="settings.textsHeading"></h3>
-        <p class="settings-note" data-ui="settings.textsNote"></p>
-        <div class="settings-actions">
-          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
-          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
-        </div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
       <section id="readingSection" data-group="access">
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
@@ -10616,10 +10661,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       <section data-group="access">
-        <h3 data-ui="settings.letterHeading"></h3>
-        <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
-      </section>
-      <section data-group="access">
         <h3 data-ui="settings.speechHeading"></h3>
         <h4 data-ui="settings.captionsHeading"></h4>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
@@ -10628,6 +10669,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <details class="settings-fold">
+          <summary data-ui="settings.captionsMore"></summary>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
         <div class="captions-translate" id="captionsTranslate" hidden>
           <h4 data-ui="settings.captionsTranslate"></h4>
@@ -10635,6 +10678,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="captions-targets" id="captionsTargets"></div>
           <label class="check-field"><input type="checkbox" id="captionsTranslatedOnly"><span><b data-ui="settings.captionsTranslatedOnly"></b><small data-ui="settings.captionsTranslatedOnlyHint"></small></span></label>
         </div>
+        </details>
         <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
         <div class="settings-actions speech-row" id="speechRow" hidden>
@@ -10646,11 +10690,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <p class="settings-note" id="speechVoicesNote"></p>
         </div>
       </section>
-      <section data-group="checks">
-        <h3 data-ui="settings.projectorHeading"></h3>
-        <p class="settings-note" data-ui="settings.projectorNote"></p>
-        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-group="access">
+        <h3 data-ui="settings.letterHeading"></h3>
+        <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
       </section>
+      </details>
         </div>
       </div>
       <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">
@@ -11136,7 +11182,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "color.rose": "Warning colour",
   "color.violet": "Third colour",
   "color.presenterBackground": "Presenter background",
-  "source.thisBrowser": "This browser has its own {what} for this presentation; they win over the values in the file. The Reset and Undo buttons go back to the file.",
+  "source.thisBrowser": "This browser keeps its own {what} for this presentation; they win over the values in the file.",
   "source.editor": "Part of your work: Save writes it into the file, Ctrl+Z takes it back.",
   "source.file": "Using the theme, times and texts written in the file.",
   "source.and": " and ",
@@ -11155,11 +11201,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.navTime": "Time",
   "settings.navPresent": "Presenting",
   "settings.navAccess": "Reading and access",
-  "settings.navChecks": "Checks",
-  "settings.navDevices": "Devices and screens",
+  "settings.navDevices": "Before you present",
   "settings.speechHeading": "Speech",
   "settings.readAloudHeading": "Read aloud and voice",
   "settings.navFiles": "Files and print",
+  "settings.searchPlaceholder": "Find a setting",
+  "settings.searchEmpty": "No setting matches these words.",
+  "settings.more": "More: {group}",
+  "settings.customise": "Customise colours and fonts…",
+  "settings.resetBrowser": "Reset everything kept in this browser",
+  "confirm.resetBrowser": "Put the file’s values back for: {what}? This cannot be undone.",
+  "settings.printWhiteHandoutHint": "The handout with notes on a white page, to save ink. Kept in this browser.",
+  "settings.layoutsHeading": "Slide layouts",
+  "settings.layoutsNote": "Show every slide layout as a slide, to look them over. The page loads again.",
+  "settings.fontsEditorNote": "In the editor, the fonts of the whole file are in All slides › Fonts.",
+  "settings.fontsEditorOpen": "Open All slides › Fonts",
+  "settings.captionsMore": "More caption options",
   "settings.colSlide": "Slide",
   "settings.colPlan": "Planned",
   "settings.colTook": "Took",
@@ -11698,7 +11755,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "remote.ownCode": "That is the laptop's own code: the phone must read it.",
   "remote.otherCode": "That code belongs to another pairing. Press New code on the laptop and start again.",
   "remote.phoneTitle": "Phone remote",
-  "remote.phoneHow": "On the laptop, open Settings › Devices and screens › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view). Then scan its code here.",
+  "remote.phoneHow": "On the laptop, open Settings › Before you present › More › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view). Then scan its code here.",
   "remote.scanLaptop": "Scan the laptop's code",
   "remote.phoneNoScanner": "This browser cannot read QR codes in the page. Scan the code with the camera app, copy its text and paste it below.",
   "remote.pasteLabel": "Or paste the laptop's code",
@@ -11856,7 +11913,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "connect.tooltip": "Screens, screen sharing, audience and extra windows, phone as remote, devices, microphone and the Tech check",
   "connect.title": "Connect",
   "connect.note": "Everything that links your talk to the room, in one place. Finish with the Tech check.",
-  "connect.settingsNote": "Screens, the window for screen sharing, the audience and extra windows, phone as remote, devices and the microphone in one window, with the Tech check as the last step.",
+  "connect.settingsNote": "Screens, windows, your phone, devices and the microphone, set up step by step in one window.",
   "connect.screensHeading": "Screens and sharing",
   "connect.windowsHeading": "Audience and extra windows",
   "connect.devicesHeading": "Remote and devices",
@@ -16150,8 +16207,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.navTime": "Tijd",
 "settings.navPresent": "Presenteren",
 "settings.navAccess": "Lezen en toegankelijkheid",
-"settings.navChecks": "Controles",
 "settings.navFiles": "Bestanden en afdrukken",
+"settings.searchPlaceholder": "Zoek een instelling",
+"settings.searchEmpty": "Geen instelling past bij deze woorden.",
+"settings.more": "Meer: {group}",
+"settings.customise": "Kleuren en lettertypen aanpassen…",
+"settings.resetBrowser": "Alles herstellen wat deze browser bewaart",
+"confirm.resetBrowser": "De waarden uit het bestand terugzetten voor: {what}? Dit kan niet ongedaan worden gemaakt.",
+"settings.printWhiteHandoutHint": "De hand-out met notities op een wit blad, zodat je inkt spaart. Bewaard in deze browser.",
+"settings.layoutsHeading": "Dia-indelingen",
+"settings.layoutsNote": "Toon elke dia-indeling als een dia, om ze te bekijken. De pagina laadt opnieuw.",
+"settings.fontsEditorNote": "In de editor staan de lettertypen van het hele bestand in All slides › Fonts.",
+"settings.fontsEditorOpen": "All slides › Fonts openen",
+"settings.captionsMore": "Meer opties voor ondertitels",
 "settings.colSlide": "Dia",
 "settings.colPlan": "Gepland",
 "settings.colTook": "Duurde",
@@ -16635,7 +16703,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "color.rose": "Waarschuwingskleur",
 "color.violet": "Derde kleur",
 "color.presenterBackground": "Achtergrond van de presentatorweergave",
-"source.thisBrowser": "Deze browser heeft voor deze presentatie eigen instellingen: {what}. Die gaan voor op de waarden in het bestand. De knoppen Herstellen en Ongedaan maken gaan terug naar het bestand.",
+"source.thisBrowser": "Deze browser bewaart voor deze presentatie eigen instellingen: {what}. Die gaan voor op de waarden in het bestand.",
 "source.editor": "Deel van je werk: Opslaan schrijft het in het bestand, Ctrl+Z neemt het terug.",
 "source.file": "Het thema, de tijden en de teksten uit het bestand worden gebruikt.",
 "source.and": " en ",
@@ -17315,15 +17383,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.ownCode": "Dat is de eigen code van de laptop: de telefoon moet die lezen.",
 "remote.otherCode": "Die code hoort bij een andere koppeling. Druk op de laptop op Nieuwe code en begin opnieuw.",
 "remote.phoneTitle": "Afstandsbediening",
-"remote.phoneHow": "Open op de laptop Instellingen › Apparaten en schermen › Telefoon als afstandsbediening › Een telefoon koppelen (of Meer › Verbinden… › Telefoon als afstandsbediening in de presentatorweergave). Scan dan hier de code.",
-"settings.navDevices": "Apparaten en schermen",
+"remote.phoneHow": "Open op de laptop Instellingen › Voor je presenteert › Meer › Telefoon als afstandsbediening › Een telefoon koppelen (of Meer › Verbinden… › Telefoon als afstandsbediening in de presentatorweergave). Scan dan hier de code.",
+"settings.navDevices": "Voor je presenteert",
 "settings.speechHeading": "Spraak",
 "settings.readAloudHeading": "Voorlezen en stem",
 "connect.button": "Verbinden…",
 "connect.tooltip": "Schermen, scherm delen, publieks- en extra vensters, telefoon als afstandsbediening, apparaten, microfoon en de techniekcheck",
 "connect.title": "Verbinden",
 "connect.note": "Alles wat je presentatie met de zaal verbindt, op één plek. Sluit af met de techniekcheck.",
-"connect.settingsNote": "Schermen, het venster om te delen, het publieksvenster en extra vensters, telefoon als afstandsbediening, apparaten en de microfoon in één venster, met de techniekcheck als laatste stap.",
+"connect.settingsNote": "Schermen, vensters, je telefoon, apparaten en de microfoon, stap voor stap ingesteld in één venster.",
 "connect.screensHeading": "Schermen en delen",
 "connect.windowsHeading": "Publieksvenster en extra vensters",
 "connect.devicesHeading": "Afstandsbediening en apparaten",
@@ -17576,8 +17644,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.navTime": "Temps",
 "settings.navPresent": "Présenter",
 "settings.navAccess": "Lecture et accessibilité",
-"settings.navChecks": "Vérifications",
 "settings.navFiles": "Fichiers et impression",
+"settings.searchPlaceholder": "Chercher un réglage",
+"settings.searchEmpty": "Aucun réglage ne correspond à ces mots.",
+"settings.more": "Plus : {group}",
+"settings.customise": "Personnaliser les couleurs et les polices…",
+"settings.resetBrowser": "Rétablir tout ce que garde ce navigateur",
+"confirm.resetBrowser": "Remettre les valeurs du fichier pour : {what} ? Impossible d’annuler.",
+"settings.printWhiteHandoutHint": "Le document avec notes sur une page blanche, pour économiser l’encre. Gardé dans ce navigateur.",
+"settings.layoutsHeading": "Mises en page des diapositives",
+"settings.layoutsNote": "Affiche chaque mise en page comme une diapositive, pour les parcourir. La page se recharge.",
+"settings.fontsEditorNote": "Dans l’éditeur, les polices de tout le fichier sont dans All slides › Fonts.",
+"settings.fontsEditorOpen": "Ouvrir All slides › Fonts",
+"settings.captionsMore": "Plus d’options de sous-titres",
 "settings.colSlide": "Diapositive",
 "settings.colPlan": "Prévu",
 "settings.colTook": "A pris",
@@ -18061,7 +18140,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "color.rose": "Couleur d’alerte",
 "color.violet": "Troisième couleur",
 "color.presenterBackground": "Arrière-plan du mode présentateur",
-"source.thisBrowser": "Ce navigateur garde ses propres réglages pour cette présentation : {what}. Ils priment sur les valeurs du fichier. Les boutons Rétablir et Annuler reviennent au fichier.",
+"source.thisBrowser": "Ce navigateur garde ses propres réglages pour cette présentation : {what}. Ils priment sur les valeurs du fichier.",
 "source.editor": "Fait partie de votre travail : Enregistrer l’écrit dans le fichier, Ctrl+Z l’annule.",
 "source.file": "Le thème, les temps et les textes du fichier sont utilisés.",
 "source.and": " et ",
@@ -18741,15 +18820,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.ownCode": "C’est le code de l’ordinateur lui-même : c’est le téléphone qui doit le lire.",
 "remote.otherCode": "Ce code appartient à une autre association. Appuyez sur Nouveau code sur l’ordinateur et recommencez.",
 "remote.phoneTitle": "Télécommande",
-"remote.phoneHow": "Sur l’ordinateur, ouvrez Réglages › Appareils et écrans › Téléphone comme télécommande › Associer un téléphone (ou Plus › Connecter… › Téléphone comme télécommande dans la vue présentateur). Scannez ensuite son code ici.",
-"settings.navDevices": "Appareils et écrans",
+"remote.phoneHow": "Sur l’ordinateur, ouvrez Réglages › Avant de présenter › Plus › Téléphone comme télécommande › Associer un téléphone (ou Plus › Connecter… › Téléphone comme télécommande dans la vue présentateur). Scannez ensuite son code ici.",
+"settings.navDevices": "Avant de présenter",
 "settings.speechHeading": "Parole",
 "settings.readAloudHeading": "Lecture à voix haute et voix",
 "connect.button": "Connecter…",
 "connect.tooltip": "Écrans, partage d’écran, fenêtres public et supplémentaires, téléphone comme télécommande, appareils, micro et vérification technique",
 "connect.title": "Connexions",
 "connect.note": "Tout ce qui relie votre présentation à la salle, au même endroit. Terminez par la vérification technique.",
-"connect.settingsNote": "Les écrans, la fenêtre à partager, la fenêtre du public et les fenêtres supplémentaires, le téléphone comme télécommande, les appareils et le micro dans une seule fenêtre, avec la vérification technique comme dernière étape.",
+"connect.settingsNote": "Écrans, fenêtres, téléphone, appareils et micro, réglés pas à pas dans une seule fenêtre.",
 "connect.screensHeading": "Écrans et partage",
 "connect.windowsHeading": "Fenêtre du public et fenêtres supplémentaires",
 "connect.devicesHeading": "Télécommandes et appareils",
@@ -32894,7 +32973,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!settingsPanel.isOpen()) return false;
     if (event.key === 'Escape') {
       event.preventDefault();
-      settingsPanel.close();
+      if (event.target.id === 'settingsSearch' && event.target.value) settingsPanel.search('');   // (Esc in the search field empties it first)
+      else settingsPanel.close();
       return true;
     }
     if (event.key === 'Tab') {
@@ -32909,7 +32989,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const active = document.activeElement;
     // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
     const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
-    const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
+    const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel :is(button, input, summary)');
     if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return true;
     settingsPanel.close(true);
     return false;
@@ -40457,7 +40537,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
   };
-  /* ---- Connect (presenter More › Connect…, Settings › Devices and screens, the editor's File › Windows › Connect…) ----
+  /* ---- Connect (presenter More › Connect…, Settings › Before you present, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
      as remote, Devices, Clicker, Tech check: closing it comes back here) or opens the window itself; the microphone choice sits in the
      window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the extra windows are left out, and on
@@ -41621,13 +41701,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- The settings panel ---- */
-  /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
-  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'], ['devices', 'panel', 'settings.navDevices'],
-    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks']];   // (Files and print right after presenting: printing and saving a copy are used often)
+  /** The groups of cards of the panel, in the order of the tasks: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left.
+      Rare cards of a group sit in its closed More fold (details.settings-more in the markup). */
+  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['devices', 'check', 'settings.navDevices'], ['present', 'present', 'settings.navPresent'],
+    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess']];
   /** The picture of each card's heading, by the heading's interface text key. */
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
     'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
-    'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file' };
+    'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck' };
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -41645,6 +41726,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
+      byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
+      if (byId('settingsSearch').value) this.search('');
       this.element.hidden = false;
       byId('settingsSections').scrollTop = 0;
       this.renderNav();   // (after the panel is shown: the cards have a place)
@@ -41701,6 +41784,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
+      byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
+      this.onClick('btnResetBrowser', () => this.resetBrowser());
+      byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
       let pressStartedOutside = false;
@@ -41835,7 +41921,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const isEmbedded = window.top !== window;   // inside a web page (e.g. the published artifact) downloads may be blocked
       byId('btnSaveCopy').hidden = isEmbedded;
       byId('saveCopyEmbeddedNote').hidden = !isEmbedded;
-      byId('btnShowTemplates').hidden = !byId('slideTemplates');   // a copy without the editor has none
+      byId('btnShowTemplates').closest('section').hidden = !byId('slideTemplates');   // a copy without the editor has none (Look › More: Slide layouts)
       byId('btnShowTemplates').dataset.ui = SHOW_TEMPLATES ? 'settings.hideTemplates' : 'settings.showTemplates';
       byId('btnShowTemplates').addEventListener('click', () => {
         const hasRealizedTimes = presenterTimer.initialized && scenes.some((scene, index) => paceTracker.spentOn(index) >= 1000);
@@ -41850,7 +41936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key). */
     buildHeads() {
-      this.element.querySelectorAll('#settingsSections > section > h3').forEach(heading => {
+      this.element.querySelectorAll('#settingsSections section > h3').forEach(heading => {
         const head = document.createElement('div');
         head.className = 'settings-head';
         heading.before(head);
@@ -41868,16 +41954,44 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       list.addEventListener('scroll', () => this.renderNav());
     },
-    /** The first card of a group that is shown now (a group of cards that are all hidden has none). */
-    firstCard(group) { return this.element.querySelector('#settingsSections > section[data-group="' + group + '"]:not([hidden])'); },
-    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. */
+    /** The first card of a group that is shown now (a group of cards that are all hidden or filtered out has none). */
+    firstCard(group) { return this.element.querySelector('#settingsSections section[data-group="' + group + '"]:not([hidden], .is-filtered-out)'); },
+    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. A More fold without a card shown is hidden. */
     renderNav() {
       const list = byId('settingsSections');
+      list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
       const buttons = Array.from(byId('settingsNav').children).filter(button => { button.hidden = !this.firstCard(button.dataset.group); return !button.hidden; });
       const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
       const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
       buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
       if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
+    },
+
+    /** Shows only the cards whose texts (headings, notes, labels) hold the words typed in the search field, case and accents left out;
+        the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
+    search(query) {
+      const fold = text => text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+      const words = fold(query.trim()).split(/\s+/).filter(Boolean);
+      byId('settingsSearch').value = query;
+      const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
+      cards.forEach(card => {
+        const text = fold(Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' '));
+        card.classList.toggle('is-filtered-out', !words.every(word => text.includes(word)));
+      });
+      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = words.length > 0; });
+      byId('settingsNoMatch').hidden = !words.length || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
+      byId('settingsSections').scrollTop = 0;
+      this.renderNav();
+    },
+    /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
+    resetBrowser() {
+      const what = this.browserValues();
+      if (!what.length || !askToConfirm(ui('confirm.resetBrowser', { what: what.join(ui('source.and')) }))) return;
+      colorSettings.reset();
+      timePlan.reset();
+      spotlightSettings.reset();
+      pointerTools.applySpotlightSettings();
+      if (slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length) textEditor.resetAll();
     },
 
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
@@ -42009,6 +42123,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           current: look['--font-display'] === tokens['--font-display'] && look['--font-body'] === tokens['--font-body'],
           demo: '<span class="gallery-demo gallery-fonts" aria-hidden="true"><b' + font('--font-display') + '>Aa</b><small' + font('--font-body') + '>' + escapeHtml(ui('theme.fontSample')) + '</small></span>' });
       }).join('');
+      byId('fontPane').hidden = byId('fontPane').previousElementSibling.hidden = editorIsOpen();   // (in the editor: one place for fonts, its All slides tab)
+      byId('fontsInEditor').hidden = !editorIsOpen();
       this.renderSource();   // (a colour changed: the note at the top follows, Custom and its Reset)
     },
     /** The palette suggestions for the accent and page kind in paletteSource. */
@@ -42035,8 +42151,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         : ui('settings.realizedExplained');
     },
 
-    /** Says where the current settings come from, so a surprise is explainable. */
-    renderSource() {
+    /** What this browser keeps of its own for this presentation (the theme or colours, slide times, spotlight, changed texts), as words. */
+    browserValues() {
       const fromBrowser = [];
       if (storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
       const savedTimes = Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length;
@@ -42044,6 +42160,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
+      return fromBrowser;
+    },
+    /** Says where the current settings come from, so a surprise is explainable; Reset everything kept in this browser shows when there is something. */
+    renderSource() {
+      const fromBrowser = editorIsOpen() ? [] : this.browserValues();
+      byId('btnResetBrowser').hidden = !fromBrowser.length;
       byId('settingsThemeNote').textContent = ui(editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote');
       byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
@@ -42053,6 +42175,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the current values. */
     render() {
       applyInterfaceTexts(this.element);
+      this.element.querySelectorAll('.settings-more > summary').forEach(summary => {   // (More: Look, More: Time…: the group it belongs to)
+        const group = SETTINGS_GROUPS.find(([id]) => id === summary.parentElement.querySelector('section').dataset.group);
+        summary.textContent = ui('settings.more', { group: ui(group[2]) });
+      });
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
@@ -50505,6 +50631,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         head.dataset.section = key;
         this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : head.hasAttribute('data-fold-first') || !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));   // (data-fold-first: Text and AI of a chart, a number…)
       });
+    },
+    /** Opens the All slides tab at its Fonts section (Settings › Look sends people here while the editor is open: one place for the fonts). */
+    showDeckFonts() {
+      this.panelTab = 'deck';
+      this.renderPanel();
+      const head = this.element.querySelector('.editor-panel-body [data-section="editor.sectionFonts"]');
+      if (!head) return;
+      this.setFolded(head, false);
+      (head.closest('.editor-card') || head).scrollIntoView({ block: 'start' });
+      head.querySelector('.editor-section-toggle').focus({ preventScroll: true });
     },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')

@@ -436,6 +436,16 @@
         this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : head.hasAttribute('data-fold-first') || !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));   // (data-fold-first: Text and AI of a chart, a number…)
       });
     },
+    /** Opens the All slides tab at its Fonts section (Settings › Look sends people here while the editor is open: one place for the fonts). */
+    showDeckFonts() {
+      this.panelTab = 'deck';
+      this.renderPanel();
+      const head = this.element.querySelector('.editor-panel-body [data-section="editor.sectionFonts"]');
+      if (!head) return;
+      this.setFolded(head, false);
+      (head.closest('.editor-card') || head).scrollIntoView({ block: 'start' });
+      head.querySelector('.editor-section-toggle').focus({ preventScroll: true });
+    },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',

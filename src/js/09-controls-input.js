@@ -286,7 +286,8 @@
     if (!settingsPanel.isOpen()) return false;
     if (event.key === 'Escape') {
       event.preventDefault();
-      settingsPanel.close();
+      if (event.target.id === 'settingsSearch' && event.target.value) settingsPanel.search('');   // (Esc in the search field empties it first)
+      else settingsPanel.close();
       return true;
     }
     if (event.key === 'Tab') {
@@ -301,7 +302,7 @@
     const active = document.activeElement;
     // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
     const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
-    const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
+    const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel :is(button, input, summary)');
     if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return true;
     settingsPanel.close(true);
     return false;
