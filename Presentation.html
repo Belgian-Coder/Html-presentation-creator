@@ -4886,6 +4886,18 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .projector-check-score[data-verdict="good"] b { color: var(--color-teal); }
 .projector-check-score[data-verdict="fair"] b { color: var(--color-accent-text, var(--color-accent)); }
 .projector-check-score[data-verdict="poor"] b { color: var(--color-rose); }
+/* ==== Microphone picker (js 16 microphone: Settings › Live captions, the presenter view's captions row, Tech check, the narration window) ==== */
+.mic-picker { display: grid; gap: 6px; margin: 8px 0; min-width: 0; }
+.mic-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.mic-select { max-width: min(100%, 26rem); }
+.mic-test-row { display: flex; align-items: center; gap: 12px; }
+.mic-meter { --level: 0; flex: 1; max-width: 16rem; height: 10px; border-radius: var(--r-sm); background: var(--color-line); overflow: hidden; }
+.mic-meter u { display: block; height: 100%; background: linear-gradient(90deg, var(--color-teal) 0, var(--color-teal) 55%, var(--color-accent) 80%, var(--color-rose) 100%); clip-path: inset(0 calc((1 - var(--level)) * 100%) 0 0); transition: clip-path 70ms linear; }
+.mic-preview { margin: 0; min-height: 1.4em; font-size: .95rem; color: var(--color-text); }
+.mic-note { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
+.mic-picker.is-compact { margin: 0; gap: 2px; }
+.mic-picker.is-compact .mic-choice > span { font-size: .85rem; color: var(--color-text-muted); }
+.mic-picker.is-compact .mic-note { max-width: 26rem; }
 /* ==== Theme editor (Settings › Look, round 51C): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
 .theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 20px; align-items: start; }
 .theme-edit-side { position: sticky; top: 0; display: grid; gap: 12px; }
@@ -12012,6 +12024,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "captions.downloading": "Downloading {language}…",
   "captions.rowLabel": "Live captions",
   "captions.stop": "Stop",
+  "mic.label": "Microphone",
+  "mic.systemDefault": "The system's default input",
+  "mic.unnamed": "Microphone {number}",
+  "mic.notConnected": "{name} (not connected)",
+  "mic.chosenHidden": "{name} (allow the microphone to see it)",
+  "mic.test": "Test: say something",
+  "mic.testStop": "Stop the test",
+  "mic.saySomething": "Say something: the bar moves and your words appear here.",
+  "mic.testNoWords": "The bar shows the sound; the words cannot be shown here now (captions need the language or the internet).",
+  "mic.noAccess": "The browser did not give the microphone. Allow it in the address bar, then try again.",
+  "mic.unsupported": "This browser cannot use a microphone here.",
+  "mic.namesHidden": "Open the list or press Test to see the names of your microphones.",
+  "mic.missingNote": "{name} is not connected: the system's default input is used until it is back.",
+  "mic.captionsDefault": "This browser's live captions follow the system's default input. To use this microphone for captions, make it the default: in Windows, Settings › System › Sound › Input. Recordings use the one chosen here.",
+  "mic.lost": "{name} is gone. The default microphone takes over; it switches back when {name} returns.",
+  "mic.back": "{name} is back and in use again.",
+  "mic.missing": "{name} is not connected: the default microphone is used.",
   "captions.translatedTo": "translated: {list}",
   "captions.notice.switched": "No internet: captions go on, on this computer.",
   "captions.notice.notInstalled": "No internet, and {language} is not downloaded for offline use. Captions pause until the connection is back.",
@@ -12420,6 +12449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "tech.step.audience": "Audience window",
   "tech.step.cue": "Cue to the audience",
   "tech.step.sound": "Sound",
+  "tech.step.microphone": "Microphone",
   "tech.step.captions": "Caption place",
   "tech.step.projector": "Projector size",
   "tech.step.devices": "Devices",
@@ -12512,6 +12542,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "tech.soundInAudience": "Play in the audience window",
   "tech.soundPass": "You heard the tone.",
   "tech.soundFail": "You did not hear the tone. Check the volume, the output device and the cable to the projector.",
+  "tech.micAsk": "Pick your microphone, press Test and speak. Does the bar move with your voice?",
+  "tech.micYes": "Yes, it hears me",
+  "tech.micNo": "No",
+  "tech.micPass": "It hears you: {name}.",
+  "tech.micFail": "The microphone does not hear you. Check that it is on and charged, pick it in the list, and allow the microphone in the address bar.",
   "tech.soundNone": "This browser cannot play sound.",
   "tech.captionsAsk": "Captions would sit {where} on this slide. Is that right?",
   "tech.captionsYes": "Looks right",
@@ -19413,10 +19448,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- The microphone and the sound recorder (rehearsal voice and narration share them) ---- */
   /** Whether this browser can record sound. */
   function canRecordSound() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined'; }
-  /** Asks for the microphone: the stream, or null when it is refused. */
-  async function askMicrophone() {
-    try { return await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (error) { return null; }
-  }
   /** Frees the microphone. */
   function releaseMicrophone(stream) { if (stream) stream.getTracks().forEach(track => track.stop()); }
   /** A recorder for the stream in the best format this browser has (webm, ogg, mp4); null, with the microphone freed, when it cannot make one. */
@@ -32814,9 +32845,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ticket = ++this.asking;
       this.pending = place ? { name: place.name, step: place.click } : null;
       if (!canRecordSound()) { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
-      const stream = await askMicrophone();
+      const stream = await microphone.openLive();   /* (the chosen microphone; it can change under the recorder: 16-microphone) */
       if (!stream) { if (ticket === this.asking) { this.pending = null; showToast(ui('rehearse.voiceNoMic')); } return; }
-      if (ticket !== this.asking || !rehearsals.run) { releaseMicrophone(stream); return; }   // (the rehearsal ended while the microphone was asked for)
+      if (ticket !== this.asking || !rehearsals.run) { microphone.close(stream); return; }   // (the rehearsal ended while the microphone was asked for)
       const recorder = makeRecorder(stream);
       if (!recorder) { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
@@ -32861,7 +32892,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ms = Math.round(performance.now() - recording.started);
       const finished = recording.recorder.state === 'inactive' ? Promise.resolve() : new Promise(resolve => recording.recorder.addEventListener('stop', resolve, { once: true }));
       stopRecorder(recording.recorder);
-      releaseMicrophone(recording.stream);
+      microphone.close(recording.stream);
       recording.stopMeter();
       if (!keep) { finished.then(() => recording.writes).then(() => { recording.done = true; return this.forget(recording.id); }); return ''; }
       if (this.leaving) {
@@ -35598,6 +35629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        Audience     the audience window is open and answers;
        Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
        Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
+       Microphone   the microphone choice with its level meter and "Test: say something" (16-microphone), and you say whether it hears you;
        Captions     where the captions would sit on the slide on screen, and you say whether that is right;
        Offline      live captions (and their translations) work on this computer without internet; a download is offered when one is missing;
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
@@ -35605,7 +35637,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
   const TECH_CHECK_ICONS = { run: 'loader', pass: 'check', fail: 'circleX', skip: 'minus' };   // the mark of each step's state
   const techCheck = {
-    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'captionsOffline', 'projector'],
+    STEPS: ['clicker', 'audience', 'cue', 'sound', 'microphone', 'captions', 'captionsOffline', 'projector'],
     element: null,
     session: 0,           // counts the runs: a run that is no longer the latest (or a closed window) stops
     results: {},          // step -> { status: 'wait' | 'run' | 'pass' | 'fail' | 'skip', detail }
@@ -35836,6 +35868,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (answer === 'stop') return { status: 'skip', detail: '' };
         return answer === 'yes' ? { status: 'pass', detail: ui('tech.soundPass') } : { status: 'fail', detail: ui('tech.soundFail') };
       }
+    },
+    /** The microphone step: the choice, the level meter and the test with the captions' words; "does it hear you?". */
+    async microphoneStep() {
+      if (!microphone.supported()) return { status: 'skip', detail: ui('mic.unsupported') };
+      const picker = microphone.picker(false);
+      const answer = await this.ask(ui('tech.micAsk'), [{ label: ui('tech.micYes'), value: 'yes' }, { label: ui('tech.micNo'), value: 'no' }], picker);
+      if (microphone.test && microphone.test.box === picker) microphone.stopTest();
+      if (answer === 'stop') return { status: 'skip', detail: '' };
+      const name = microphone.pick().device ? microphone.chosenName() : ui('mic.systemDefault');
+      return answer === 'yes' ? { status: 'pass', detail: ui('tech.micPass', { name }) } : { status: 'fail', detail: ui('tech.micFail') };
     },
     /** Step 5: the slide on screen with a sample caption where captions would sit; "is that right?". */
     async captionsStep() {
@@ -43160,6 +43202,284 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (state.mode === 'none') return 'captions.state.waiting';
     return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
   }
+
+  /* ---- The microphone choice: pure helpers (tests/microphone.test.mjs; the microphone object is in 16-microphone.js) ---- */
+  /** A label to compare microphones by: no "Default - " in front, no port number ("2- ") and no USB id ("(2e1a:0001)"), lower case. */
+  function micLabelKey(label) {
+    return String(label || '').replace(/^(default|communications)\s*-\s*/i, '').replace(/\(\d+-\s*/g, '(').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').trim().toLowerCase();
+  }
+  /** The real audio inputs of enumerateDevices (not the "default" and "communications" stand-ins): [{ deviceId, label }]. */
+  function micInputs(devices) {
+    return (Array.isArray(devices) ? devices : []).filter(device => device && device.kind === 'audioinput' && !['default', 'communications', ''].includes(device.deviceId))
+      .map(device => ({ deviceId: device.deviceId, label: String(device.label || '') }));
+  }
+  /** The microphone to use for the saved choice { label, id }: { device, state }. state: default (nothing chosen), chosen (found by its label, else by its id),
+      missing (the names are known and it is not there: the system's default is used) or unknown (the browser hides the names until the microphone is allowed). */
+  function pickMicrophone(inputs, saved) {
+    if (!saved || (!saved.label && !saved.id)) return { device: null, state: 'default' };
+    const list = Array.isArray(inputs) ? inputs : [], key = micLabelKey(saved.label);
+    const device = (key && list.find(input => micLabelKey(input.label) === key)) || (saved.id && list.find(input => input.deviceId === saved.id)) || null;
+    if (device) return { device, state: 'chosen' };
+    return { device: null, state: list.some(input => input.label) || !list.length ? 'missing' : 'unknown' };
+  }
+  /** The note to show when the microphone in use changes: lost (the chosen one went, the default is used), back (it returned), missing (not there at the start) or ''. */
+  function microphoneNote(before, now) {
+    if (now === 'missing') return before === 'chosen' ? 'lost' : before === 'missing' ? '' : 'missing';
+    if (now === 'chosen' && before === 'missing') return 'back';
+    return '';
+  }
+  /** The getUserMedia audio constraints for a device ('' = the system's default): voice settings, no echo cancellation (it clips a clip mic's speech). */
+  function microphoneConstraints(deviceId, exact = true) {
+    const audio = { echoCancellation: false, noiseSuppression: true, autoGainControl: true };
+    if (deviceId) audio.deviceId = exact ? { exact: deviceId } : { ideal: deviceId };
+    return { audio };
+  }
+  /** Whether SpeechRecognition.start() takes a microphone track (Chrome and Edge 135+): a browser with processLocally has it, else the Chromium version tells. */
+  function speechTakesTrack(info) {
+    if (info && info.processLocally) return true;
+    const brands = (info && info.brands) || [];
+    const chromium = brands.find(item => /^(Chromium|Google Chrome|Microsoft Edge)$/.test(item.brand));
+    return !!chromium && parseInt(chromium.version, 10) >= 135;
+  }
+  /* ---- The microphone (one choice for every part that listens) ----
+     The choice is kept by its name (the label of enumerateDevices) for this browser, not per deck: a USB receiver keeps its name when it gets
+     another id or port. Nothing is chosen = the system's default input. Live captions pass the chosen microphone to the speech recognition when
+     the browser can (SpeechRecognition.start(track), Chrome and Edge 135+); otherwise they follow the system's default input. Recordings (rehearsal
+     voice, narration) go through a small Web Audio mix (openLive), so the input under them can change without stopping the recorder: when the chosen
+     microphone goes (unplugged, battery), the default takes over with a calm note, and the chosen one comes back by itself when it returns. */
+  const MICROPHONE_KEY = 'deck-tools.microphone';   // { label, id }: one choice for this browser (hardware, not a deck's setting)
+  const microphone = {
+    inputs: [],           // [{ deviceId, label }] the audio inputs (without the "default" stand-ins)
+    named: false,         // the browser shows their names (the microphone was allowed once)
+    using: '',            // the state of the choice when the microphone was last used: default, chosen, missing, unknown ('' before)
+    watching: false,
+    changeTimer: 0,
+    live: new Map(),      // a switchable stream (openLive) -> { context, destination, source, raw }
+    pickers: new Set(),   // the pickers drawn (Settings, presenter view, Tech check, narration)
+    test: null,           // the test that runs: { box, stream, stopMeter, recognition, timer }
+
+    supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+    saved() { const value = storage.read(MICROPHONE_KEY); return value && typeof value === 'object' && (value.label || value.id) ? value : null; },
+    pick() { return pickMicrophone(this.inputs, this.saved()); },
+    /** The chosen microphone's name ('' when none is chosen). */
+    chosenName() { const saved = this.saved(); return saved ? saved.label || ui('mic.unnamed', { number: 1 }) : ''; },
+    /** True when live captions can listen to the chosen microphone itself (a microphone is chosen and the browser takes a track). */
+    forSpeech() {
+      const Recognition = liveCaptions.Recognition();
+      return !!this.saved() && this.supported() && speechTakesTrack({ processLocally: !!Recognition && 'processLocally' in Recognition.prototype, brands: navigator.userAgentData && navigator.userAgentData.brands });
+    },
+
+    /** Reads the audio inputs again; `ask` first asks for the microphone when the browser hides their names. */
+    async list(ask) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return this.inputs;
+      this.watch();
+      const read = async () => { try { return await navigator.mediaDevices.enumerateDevices(); } catch (error) { return []; } };
+      let devices = await read();
+      if (ask && !devices.some(device => device.kind === 'audioinput' && device.label)) {
+        releaseMicrophone(await this.raw(''));   // (once allowed, the names appear)
+        devices = await read();
+      }
+      this.inputs = micInputs(devices);
+      this.named = this.inputs.some(input => input.label);
+      this.renderPickers();
+      return this.inputs;
+    },
+    /** A microphone stream of one input ('' = the default), or null. */
+    async raw(deviceId, exact = true) {
+      if (!this.supported()) return null;
+      try { return await navigator.mediaDevices.getUserMedia(microphoneConstraints(deviceId, exact)); } catch (error) { return null; }
+    },
+    /** Keeps the choice ('' = the system's default) and moves every listener to it. */
+    choose(deviceId) {
+      if (deviceId === '__missing') return;
+      const input = this.inputs.find(item => item.deviceId === deviceId);
+      storage.write(MICROPHONE_KEY, input ? { label: input.label, id: input.deviceId } : null);
+      this.using = this.pick().state;
+      this.renderPickers();
+      this.switched();
+    },
+    /** Opens the chosen microphone (the default when it is not there): a stream, or null when the microphone is refused. */
+    async open() {
+      if (!this.supported()) return null;
+      if (!this.inputs.length) await this.list();
+      let picked = this.pick();
+      if (picked.state === 'unknown') {   // (the names are hidden until allowed: ask with the saved id as a wish, then look again)
+        const first = await this.raw(this.saved().id, false);
+        if (!first) return null;
+        await this.list();
+        picked = this.pick();
+        const track = first.getAudioTracks()[0], got = track && track.getSettings ? track.getSettings().deviceId : '';
+        if (!picked.device || picked.device.deviceId === got) { this.noteChange(picked.state); this.watchTrack(first); return first; }
+        releaseMicrophone(first);
+      }
+      this.noteChange(picked.state);
+      const stream = (picked.device && await this.raw(picked.device.deviceId)) || await this.raw('');
+      if (stream) this.watchTrack(stream);
+      return stream;
+    },
+    /** A stream for a recorder that survives a change of microphone (a Web Audio mix); the plain stream when this browser cannot mix. Close it with close(). */
+    async openLive() {
+      const raw = await this.open();
+      const Context = audioContextClass();
+      if (!raw || !Context) return raw;
+      try {
+        const context = new Context(), destination = context.createMediaStreamDestination();
+        await Promise.race([context.resume(), new Promise(done => setTimeout(done, 500))]);
+        if (context.state !== 'running') { context.close().catch(() => {}); return raw; }   // (no sound would pass: the plain stream, which cannot switch)
+        const source = context.createMediaStreamSource(raw);
+        source.connect(destination);
+        this.live.set(destination.stream, { context, destination, source, raw });
+        return destination.stream;
+      } catch (error) { return raw; }
+    },
+    /** Frees a stream of open() or openLive(). */
+    close(stream) {
+      const entry = stream && this.live.get(stream);
+      releaseMicrophone(stream);
+      if (!entry) return;
+      this.live.delete(stream);
+      releaseMicrophone(entry.raw);
+      entry.context.close().catch(() => {});
+    },
+    /** Shows a note when the microphone in use changed (lost, back, missing) and remembers the state. */
+    noteChange(state) {
+      const note = microphoneNote(this.using, state);
+      this.using = state;
+      if (note) showToast(ui('mic.' + note, { name: this.chosenName() }));
+      this.renderPickers();
+    },
+    /** Watches the inputs: a microphone plugged in or out. */
+    watch() {
+      if (this.watching || !navigator.mediaDevices || !navigator.mediaDevices.addEventListener) return;
+      this.watching = true;
+      navigator.mediaDevices.addEventListener('devicechange', () => this.changed());
+    },
+    watchTrack(stream) { stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => this.changed())); },
+    /** True while something listens (captions, a recording, a test). */
+    inUse() { return this.live.size > 0 || liveCaptions.on || !!this.test; },
+    /** The inputs changed (or a microphone track ended): to the default when the chosen one went, back to it when it returns. */
+    changed() {
+      clearTimeout(this.changeTimer);
+      this.changeTimer = setTimeout(async () => {
+        const before = this.using;
+        await this.list();
+        if (!this.inUse()) return;
+        const now = this.pick().state;
+        const ended = [...this.live.values()].some(entry => entry.raw.getAudioTracks().some(track => track.readyState === 'ended')) || (liveCaptions.track && liveCaptions.track.readyState === 'ended');
+        if (now === before && !ended) return;
+        this.noteChange(now);
+        this.switched();
+      }, 400);   // (a receiver plugged in fires several changes: wait until they settle)
+    },
+    /** Moves every listener to the microphone to use now: the recordings' mixes, the captions and a test. */
+    async switched() {
+      for (const [stream, entry] of [...this.live]) {
+        const raw = await this.open();
+        if (!raw) continue;
+        if (!this.live.has(stream)) { releaseMicrophone(raw); continue; }   // (closed meanwhile)
+        try { entry.source.disconnect(); } catch (error) { /* already off */ }
+        releaseMicrophone(entry.raw);
+        entry.raw = raw;
+        entry.source = entry.context.createMediaStreamSource(raw);
+        entry.source.connect(entry.destination);
+      }
+      liveCaptions.useMicrophone();
+      if (this.test) { const box = this.test.box; this.stopTest(); this.toggleTest(box); }
+    },
+
+    /* ---- The picker: a list of inputs, a level meter and a test (compact: the list only) ---- */
+    /** A new picker element (it stays up to date while it is in the page). */
+    picker(compact) {
+      const box = document.createElement('div');
+      box.className = 'mic-picker' + (compact ? ' is-compact' : '');
+      box.innerHTML = '<label class="mic-choice"><span>' + escapeHtml(ui('mic.label')) + '</span> <select class="mic-select"></select></label>' +
+        (compact ? '' : '<div class="mic-test-row"><button type="button" class="mic-test"></button><span class="mic-meter" aria-hidden="true"><u></u></span></div><p class="mic-preview" aria-live="polite"></p>') +
+        '<p class="mic-note" role="status"></p>';
+      const select = box.querySelector('.mic-select');
+      select.addEventListener('change', () => this.choose(select.value));
+      select.addEventListener('pointerdown', () => { if (!this.named) this.list(true); }, { once: true });   // (opening the list asks once for the names)
+      const test = box.querySelector('.mic-test');
+      if (test) test.addEventListener('click', () => this.toggleTest(box));
+      this.pickers.add(box);
+      this.renderPicker(box);
+      this.list();
+      return box;
+    },
+    renderPickers() {
+      this.pickers.forEach(box => {
+        if (box.isConnected) box.dataset.seen = '1';
+        else if (box.dataset.seen) { this.pickers.delete(box); return; }   // (its window is gone)
+        this.renderPicker(box);
+      });
+    },
+    renderPicker(box) {
+      const picked = this.pick(), saved = this.saved();
+      const options = [{ value: '', text: ui('mic.systemDefault') }].concat(this.inputs.map((input, i) => ({ value: input.deviceId, text: input.label || ui('mic.unnamed', { number: i + 1 }) })));
+      if (picked.state === 'missing' || picked.state === 'unknown') options.push({ value: '__missing', text: ui(picked.state === 'missing' ? 'mic.notConnected' : 'mic.chosenHidden', { name: this.chosenName() }) });
+      const value = picked.device ? picked.device.deviceId : saved ? '__missing' : '';
+      const select = box.querySelector('.mic-select');
+      const html = options.map(option => '<option value="' + escapeHtml(option.value) + '"' + (option.value === value ? ' selected' : '') + '>' + escapeHtml(option.text) + '</option>').join('');
+      if (select.drawnHtml !== html) { select.innerHTML = html; select.drawnHtml = html; }
+      select.value = value;
+      const note = !this.supported() ? ui('mic.unsupported') : picked.state === 'missing' ? ui('mic.missingNote', { name: this.chosenName() })
+        : !this.named ? ui('mic.namesHidden') : saved && !this.forSpeech() ? ui('mic.captionsDefault') : '';
+      const line = box.querySelector('.mic-note');
+      line.textContent = note;
+      line.hidden = !note;
+      const test = box.querySelector('.mic-test');
+      if (test) { test.textContent = ui(this.test && this.test.box === box ? 'mic.testStop' : 'mic.test'); test.disabled = !this.supported(); }
+    },
+    /** Starts or stops "Test: say something": the level meter moves and the words heard show under it (20 s at most). */
+    async toggleTest(box) {
+      if (this.test) { const same = this.test.box === box; this.stopTest(); if (same) return; }
+      const test = this.test = { box, stream: null, stopMeter: null, recognition: null, timer: 0 };
+      this.renderPickers();
+      this.preview(box, '');
+      await this.list(true);
+      const stream = this.test === test ? await this.open() : null;
+      if (this.test !== test) { releaseMicrophone(stream); return; }
+      if (!stream) { this.stopTest(); this.preview(box, ui('mic.noAccess')); return; }
+      test.stream = stream;
+      const meter = box.querySelector('.mic-meter');
+      test.stopMeter = listenToLevel(stream, level => { if (!box.isConnected) this.stopTest(); else meter.style.setProperty('--level', level.toFixed(2)); });
+      this.preview(box, ui('mic.saySomething'));
+      if (!liveCaptions.on && liveCaptions.isSupported()) test.recognition = this.listenOnce(test);   // (captions that run show their words here by heard())
+      test.timer = setTimeout(() => { if (this.test === test) this.stopTest(); }, 20000);
+    },
+    /** A speech recognition for the test only (the captions' language; on this computer when it is downloaded). */
+    listenOnce(test) {
+      const Recognition = liveCaptions.Recognition(), recognition = new Recognition();
+      const local = liveCaptions.machine.local === 'available';
+      recognition.lang = local ? liveCaptions.locale || liveCaptions.language() : liveCaptions.language();
+      if ('processLocally' in recognition) recognition.processLocally = local;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = event => {
+        let text = '';
+        for (let i = 0; i < event.results.length; i++) text += ' ' + event.results[i][0].transcript;
+        if (this.test === test) this.preview(test.box, mergeCaptionWords('', text, CONFIG.captions.showWords));
+      };
+      recognition.onerror = event => { if (this.test === test && !['no-speech', 'aborted'].includes(event.error)) this.preview(test.box, ui('mic.testNoWords')); };
+      const track = this.forSpeech() && test.stream.getAudioTracks()[0];
+      try { if (track) recognition.start(track); else recognition.start(); } catch (error) { /* the meter still works */ }
+      return recognition;
+    },
+    stopTest() {
+      const test = this.test;
+      if (!test) return;
+      this.test = null;
+      clearTimeout(test.timer);
+      if (test.stopMeter) test.stopMeter();
+      if (test.recognition) { test.recognition.onresult = test.recognition.onerror = null; try { test.recognition.abort(); } catch (error) { /* not running */ } }
+      releaseMicrophone(test.stream);
+      const meter = test.box.querySelector('.mic-meter');
+      if (meter) meter.style.setProperty('--level', '0');
+      this.renderPickers();
+    },
+    /** The live captions heard words: a test that runs shows them. */
+    heard(text) { if (this.test && text) this.preview(this.test.box, text); },
+    preview(box, text) { const line = box.querySelector('.mic-preview'); if (line) line.textContent = text; },
+  };
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
      Otherwise the browser's speech server does it (internet). captionMode (16-caption-helpers) decides; a lost connection or a failing
@@ -43196,6 +43516,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     noticed: {},          // messages already shown (once per language)
     watching: false,
     retryTimer: 0,
+    track: null,          // the chosen microphone's track, given to the recognition (microphone.forSpeech)
+    trackStream: null,
 
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
@@ -43288,7 +43610,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       captionTranslation.reset();
       this.watchConnection();
       if (this.checkedFor !== this.language()) await this.checkLocal();
-      if (!this.on) return;
+      await this.takeMicrophone();
+      if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: navigator.onLine !== false, local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
@@ -43296,8 +43619,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.on = false;
       this.feed({ type: 'stop' });
       this.quiet();
+      this.dropMicrophone();
       this.show('');
       if (settingsPanel.isOpen()) settingsPanel.render();
+    },
+    /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
+    async takeMicrophone() {
+      this.dropMicrophone();
+      if (!microphone.forSpeech()) return;
+      const stream = await microphone.open();
+      if (!stream) return;
+      if (!this.on) { releaseMicrophone(stream); return; }
+      this.trackStream = stream;
+      this.track = stream.getAudioTracks()[0] || null;
+    },
+    dropMicrophone() { releaseMicrophone(this.trackStream); this.trackStream = null; this.track = null; },
+    /** The microphone choice changed, or the chosen one went or came back: the recognition listens to the one to use now. */
+    async useMicrophone() {
+      if (!this.on) return;
+      await this.takeMicrophone();
+      if (this.on && this.recognition) this.listen();
     },
     /** The browser says the connection went or came back. */
     watchConnection() {
@@ -43339,12 +43680,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
       const startedAt = performance.now();
       recognition.onend = () => { if (recognition === this.recognition && this.on) this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs }); };   // (it stops by itself after a pause: captionMode starts it again)
-      try { recognition.start(); } catch (e) { /* already started */ }
+      const track = this.track && this.track.readyState === 'live' ? this.track : null;
+      try { if (track) recognition.start(track); else recognition.start(); }
+      catch (e) { if (track) { try { recognition.start(); } catch (again) { /* already started */ } } }   /* (a browser that refuses the track: the default input) */
     },
 
     /** Shows the caption (with its translations) here and in the other windows; it disappears after a moment of silence. */
     show(text) {
       this.shown = text;
+      microphone.heard(text);
       const lang = captionBase(this.language()), lines = text ? captionTranslation.lines() : [];
       this.display(text, false, lines, lang);
       sendToPeer('caption', lines.length ? { text, lang, lines } : { text, lang });
@@ -43489,6 +43833,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Wires the Settings parts once (the language boxes are drawn again on every render). */
     wireSettings() {
+      byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
       byId('captionsTargets').addEventListener('change', event => {
         const box = event.target.closest('input[data-target]');
@@ -43538,7 +43883,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The presenter view's captions row (shown while captions are on): the state, a download button, translated languages, Stop. */
     setUpPanel(panel) {
       panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.install(); });
-      panel.querySelector('.presenter-captions-stop').addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
+      const stop = panel.querySelector('.presenter-captions-stop');
+      stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
+      stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       this.renderPresenter();
     },
     renderPresenter() {
@@ -52990,7 +53337,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.innerHTML = '<div class="narr"><div class="narr-nav"><button type="button" data-narr="prev-slide" aria-label="' + text('editor.narrationPrevSlide') + '">' + uiIcon('back') + '</button><p class="narr-slide" aria-live="polite"><b></b><span></span></p><button type="button" data-narr="next-slide" aria-label="' + text('editor.narrationNextSlide') + '">' + uiIcon('chevron') + '</button></div>' +
         '<p class="editor-note narr-intro">' + text('editor.narrationIntro') + '</p>' +
         '<div class="narr-studio"><div class="narr-rec-wrap"><button type="button" class="narr-rec" data-narr="record"></button><span class="narr-rec-label"></span>' +
-        '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label></div>' +
+        '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label><span class="narr-mic"></span></div>' +
         '<div class="narr-live"><p class="narr-time" aria-hidden="true"></p><div class="narr-meter" aria-hidden="true"><i></i></div>' +
         '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' + button('next-click', 'editor.narrationNextClick', 'next') + '</div></div>' +
         '<div class="narr-take"><button type="button" class="narr-play" data-narr="play"></button><canvas class="narr-wave" aria-hidden="true"></canvas><span class="narr-length"></span></div>' +
@@ -53000,6 +53347,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="narr-media-box"><h4>' + text('editor.narrationMedia') + '</h4>' +
         '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div></div>';
       this.box = grid.querySelector('.narr');
+      this.box.querySelector('.narr-mic').replaceWith(microphone.picker(true));   // the microphone to record with (shared with the captions)
       this.box.addEventListener('click', event => {
         const target = event.target.closest('[data-narr]');
         if (target) this.onClick(target.dataset.narr);
@@ -53036,6 +53384,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (record.dataset.shown !== shown) { record.dataset.shown = shown; record.innerHTML = counting ? '<b class="narr-count">' + this.count + '</b>' : uiIcon(recording ? 'stop' : 'mic'); }
       set('.narr-rec-label', label);
       box.querySelector('[data-narr-countin]').disabled = busy;
+      box.querySelector('.mic-select').disabled = busy;
       if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
       set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
       set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.length ? marked.map(time => this.secondsText(time)).join(', ') : '–' }) : ''));
@@ -53151,7 +53500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.chunks = [];
       this.steps = [];
       if (recorder) { recorder.discarded = true; stopRecorder(recorder); }
-      releaseMicrophone(stream);
+      microphone.close(stream);
     },
 
     /** The level meter stops and falls back to zero. */
@@ -53166,9 +53515,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.state !== 'idle' || !this.sceneNow()) return;
       if (!canRecordSound()) { showToast(ui('editor.narrationNoRecorder')); return; }
       this.stopPlayer();
-      const stream = await askMicrophone();
+      const stream = await microphone.openLive();   /* (the chosen microphone: 16-microphone) */
       if (!stream) { showToast(ui('editor.narrationNoMic')); return; }
-      if (!this.box || !this.box.isConnected || this.state !== 'idle') { releaseMicrophone(stream); return; }   // (the window closed while the browser asked)
+      if (!this.box || !this.box.isConnected || this.state !== 'idle') { microphone.close(stream); return; }   // (the window closed while the browser asked)
       const recorder = makeRecorder(stream);
       if (!recorder) { showToast(ui('editor.narrationNoRecorder')); return; }
       this.stream = stream;
@@ -53242,7 +53591,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The recorder finished: the sound goes into the slide as one undo step. */
     async recorded(recorder) {
-      releaseMicrophone(this.stream);   // (the microphone is free again)
+      microphone.close(this.stream);   // (the microphone is free again)
       this.stream = null;
       this.recorder = null;
       if (recorder.discarded) return;   // (thrown away: the window was replaced or closed without keeping it)

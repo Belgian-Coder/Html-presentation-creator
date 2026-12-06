@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player).
-//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, askMicrophone, releaseMicrophone, makeRecorder, listenToLevel (from 03-helpers, 01-config, 10-rehearsals, 03c-interface, 04-texts)
+//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, microphone, makeRecorder, listenToLevel (from 03-helpers, 01-config, 10-rehearsals, 03c-interface, 04-texts, 16-microphone)
 //@ where: shared
   /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
@@ -44,9 +44,9 @@
       const ticket = ++this.asking;
       this.pending = place ? { name: place.name, step: place.click } : null;
       if (!canRecordSound()) { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
-      const stream = await askMicrophone();
+      const stream = await microphone.openLive();   /* (the chosen microphone; it can change under the recorder: 16-microphone) */
       if (!stream) { if (ticket === this.asking) { this.pending = null; showToast(ui('rehearse.voiceNoMic')); } return; }
-      if (ticket !== this.asking || !rehearsals.run) { releaseMicrophone(stream); return; }   // (the rehearsal ended while the microphone was asked for)
+      if (ticket !== this.asking || !rehearsals.run) { microphone.close(stream); return; }   // (the rehearsal ended while the microphone was asked for)
       const recorder = makeRecorder(stream);
       if (!recorder) { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
@@ -91,7 +91,7 @@
       const ms = Math.round(performance.now() - recording.started);
       const finished = recording.recorder.state === 'inactive' ? Promise.resolve() : new Promise(resolve => recording.recorder.addEventListener('stop', resolve, { once: true }));
       stopRecorder(recording.recorder);
-      releaseMicrophone(recording.stream);
+      microphone.close(recording.stream);
       recording.stopMeter();
       if (!keep) { finished.then(() => recording.writes).then(() => { recording.done = true; return this.forget(recording.id); }); return ''; }
       if (this.leaving) {

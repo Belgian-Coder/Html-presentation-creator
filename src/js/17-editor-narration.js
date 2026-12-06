@@ -1,5 +1,5 @@
 //@ Section 17: editorNarration, editorLesson (narration and branching lessons).
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, releaseMicrophone, listenToLevel, soundPeaks, uiIcon, titleOf (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, soundPeaks, uiIcon, titleOf (from 17-editor-core, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone)
 //@ where: editor-only
   /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
@@ -57,7 +57,7 @@
       grid.innerHTML = '<div class="narr"><div class="narr-nav"><button type="button" data-narr="prev-slide" aria-label="' + text('editor.narrationPrevSlide') + '">' + uiIcon('back') + '</button><p class="narr-slide" aria-live="polite"><b></b><span></span></p><button type="button" data-narr="next-slide" aria-label="' + text('editor.narrationNextSlide') + '">' + uiIcon('chevron') + '</button></div>' +
         '<p class="editor-note narr-intro">' + text('editor.narrationIntro') + '</p>' +
         '<div class="narr-studio"><div class="narr-rec-wrap"><button type="button" class="narr-rec" data-narr="record"></button><span class="narr-rec-label"></span>' +
-        '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label></div>' +
+        '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label><span class="narr-mic"></span></div>' +
         '<div class="narr-live"><p class="narr-time" aria-hidden="true"></p><div class="narr-meter" aria-hidden="true"><i></i></div>' +
         '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' + button('next-click', 'editor.narrationNextClick', 'next') + '</div></div>' +
         '<div class="narr-take"><button type="button" class="narr-play" data-narr="play"></button><canvas class="narr-wave" aria-hidden="true"></canvas><span class="narr-length"></span></div>' +
@@ -67,6 +67,7 @@
         '<div class="narr-media-box"><h4>' + text('editor.narrationMedia') + '</h4>' +
         '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div></div>';
       this.box = grid.querySelector('.narr');
+      this.box.querySelector('.narr-mic').replaceWith(microphone.picker(true));   // the microphone to record with (shared with the captions)
       this.box.addEventListener('click', event => {
         const target = event.target.closest('[data-narr]');
         if (target) this.onClick(target.dataset.narr);
@@ -103,6 +104,7 @@
       if (record.dataset.shown !== shown) { record.dataset.shown = shown; record.innerHTML = counting ? '<b class="narr-count">' + this.count + '</b>' : uiIcon(recording ? 'stop' : 'mic'); }
       set('.narr-rec-label', label);
       box.querySelector('[data-narr-countin]').disabled = busy;
+      box.querySelector('.mic-select').disabled = busy;
       if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
       set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
       set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.length ? marked.map(time => this.secondsText(time)).join(', ') : '–' }) : ''));
@@ -218,7 +220,7 @@
       this.chunks = [];
       this.steps = [];
       if (recorder) { recorder.discarded = true; stopRecorder(recorder); }
-      releaseMicrophone(stream);
+      microphone.close(stream);
     },
 
     /** The level meter stops and falls back to zero. */
@@ -233,9 +235,9 @@
       if (this.state !== 'idle' || !this.sceneNow()) return;
       if (!canRecordSound()) { showToast(ui('editor.narrationNoRecorder')); return; }
       this.stopPlayer();
-      const stream = await askMicrophone();
+      const stream = await microphone.openLive();   /* (the chosen microphone: 16-microphone) */
       if (!stream) { showToast(ui('editor.narrationNoMic')); return; }
-      if (!this.box || !this.box.isConnected || this.state !== 'idle') { releaseMicrophone(stream); return; }   // (the window closed while the browser asked)
+      if (!this.box || !this.box.isConnected || this.state !== 'idle') { microphone.close(stream); return; }   // (the window closed while the browser asked)
       const recorder = makeRecorder(stream);
       if (!recorder) { showToast(ui('editor.narrationNoRecorder')); return; }
       this.stream = stream;
@@ -309,7 +311,7 @@
     },
     /** The recorder finished: the sound goes into the slide as one undo step. */
     async recorded(recorder) {
-      releaseMicrophone(this.stream);   // (the microphone is free again)
+      microphone.close(this.stream);   // (the microphone is free again)
       this.stream = null;
       this.recorder = null;
       if (recorder.discarded) return;   // (thrown away: the window was replaced or closed without keeping it)

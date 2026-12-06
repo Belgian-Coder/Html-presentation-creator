@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation)
+//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -201,6 +201,7 @@
        Audience     the audience window is open and answers;
        Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
        Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
+       Microphone   the microphone choice with its level meter and "Test: say something" (16-microphone), and you say whether it hears you;
        Captions     where the captions would sit on the slide on screen, and you say whether that is right;
        Offline      live captions (and their translations) work on this computer without internet; a download is offered when one is missing;
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
@@ -208,7 +209,7 @@
      (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
   const TECH_CHECK_ICONS = { run: 'loader', pass: 'check', fail: 'circleX', skip: 'minus' };   // the mark of each step's state
   const techCheck = {
-    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'captionsOffline', 'projector'],
+    STEPS: ['clicker', 'audience', 'cue', 'sound', 'microphone', 'captions', 'captionsOffline', 'projector'],
     element: null,
     session: 0,           // counts the runs: a run that is no longer the latest (or a closed window) stops
     results: {},          // step -> { status: 'wait' | 'run' | 'pass' | 'fail' | 'skip', detail }
@@ -439,6 +440,16 @@
         if (answer === 'stop') return { status: 'skip', detail: '' };
         return answer === 'yes' ? { status: 'pass', detail: ui('tech.soundPass') } : { status: 'fail', detail: ui('tech.soundFail') };
       }
+    },
+    /** The microphone step: the choice, the level meter and the test with the captions' words; "does it hear you?". */
+    async microphoneStep() {
+      if (!microphone.supported()) return { status: 'skip', detail: ui('mic.unsupported') };
+      const picker = microphone.picker(false);
+      const answer = await this.ask(ui('tech.micAsk'), [{ label: ui('tech.micYes'), value: 'yes' }, { label: ui('tech.micNo'), value: 'no' }], picker);
+      if (microphone.test && microphone.test.box === picker) microphone.stopTest();
+      if (answer === 'stop') return { status: 'skip', detail: '' };
+      const name = microphone.pick().device ? microphone.chosenName() : ui('mic.systemDefault');
+      return answer === 'yes' ? { status: 'pass', detail: ui('tech.micPass', { name }) } : { status: 'fail', detail: ui('tech.micFail') };
     },
     /** Step 5: the slide on screen with a sample caption where captions would sit; "is that right?". */
     async captionsStep() {

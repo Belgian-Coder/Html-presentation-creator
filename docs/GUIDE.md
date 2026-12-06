@@ -793,6 +793,32 @@ While you present, the presenter view shows a **Live captions** row: *Works offl
 
 ![Export and import](settings-export.png)
 
+### Microphone
+
+**Pick the microphone once.** *Settings › Live captions › Microphone* lists your audio inputs. The same choice is used by live captions, the rehearsal voice, narration recording and the **Tech check**. The presenter view's captions row and the narration window have the same list. The browser remembers the choice by name, so a receiver in another USB port is still found. Press **Test: say something**: the bar moves with your voice and your words appear under it.
+
+**Recommended setups.**
+
+| Setup | Verdict |
+|---|---|
+| Wireless clip mic with a USB or USB-C receiver (for example Insta360 Mic Pro) | Best. Windows sees a plain USB microphone: clear sound, nothing else changes |
+| Wired headset (USB or jack) | Good |
+| Bluetooth headset or earbuds | Avoid. Using the microphone switches them to low-quality "hands-free" mode. Your sound, the laptop's sound and Teams all get worse |
+| Laptop's built-in microphone | Works for a test; it hears the room and the keyboard |
+
+**If the microphone goes.** When the chosen microphone disappears mid-talk (unplugged, flat battery), the default input takes over and a short note says so. Captions and recordings keep going. When it returns, it is used again by itself.
+
+**Limits per browser.**
+
+| Browser | Captions use the chosen microphone | Recordings use it |
+|---|---|---|
+| Chrome (135 or later) | Yes | Yes |
+| Edge (135 or later) | Yes | Yes |
+| Safari | No captions in most versions; where they work, they follow the system's default input | Yes |
+| Firefox | No live captions | Yes |
+
+Where captions follow the system's default input, make your microphone the default. In Windows: *Settings › System › Sound › Input*, pick it under *Choose a device for speaking or recording*. On a Mac: *System Settings › Sound › Input*.
+
 ## 16. Troubleshooting
 
 - **The editor does not open.** Close the audience window first. The editor does not open while it is open.

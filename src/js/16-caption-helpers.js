@@ -118,3 +118,42 @@
     if (state.mode === 'none') return 'captions.state.waiting';
     return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
   }
+
+  /* ---- The microphone choice: pure helpers (tests/microphone.test.mjs; the microphone object is in 16-microphone.js) ---- */
+  /** A label to compare microphones by: no "Default - " in front, no port number ("2- ") and no USB id ("(2e1a:0001)"), lower case. */
+  function micLabelKey(label) {
+    return String(label || '').replace(/^(default|communications)\s*-\s*/i, '').replace(/\(\d+-\s*/g, '(').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').trim().toLowerCase();
+  }
+  /** The real audio inputs of enumerateDevices (not the "default" and "communications" stand-ins): [{ deviceId, label }]. */
+  function micInputs(devices) {
+    return (Array.isArray(devices) ? devices : []).filter(device => device && device.kind === 'audioinput' && !['default', 'communications', ''].includes(device.deviceId))
+      .map(device => ({ deviceId: device.deviceId, label: String(device.label || '') }));
+  }
+  /** The microphone to use for the saved choice { label, id }: { device, state }. state: default (nothing chosen), chosen (found by its label, else by its id),
+      missing (the names are known and it is not there: the system's default is used) or unknown (the browser hides the names until the microphone is allowed). */
+  function pickMicrophone(inputs, saved) {
+    if (!saved || (!saved.label && !saved.id)) return { device: null, state: 'default' };
+    const list = Array.isArray(inputs) ? inputs : [], key = micLabelKey(saved.label);
+    const device = (key && list.find(input => micLabelKey(input.label) === key)) || (saved.id && list.find(input => input.deviceId === saved.id)) || null;
+    if (device) return { device, state: 'chosen' };
+    return { device: null, state: list.some(input => input.label) || !list.length ? 'missing' : 'unknown' };
+  }
+  /** The note to show when the microphone in use changes: lost (the chosen one went, the default is used), back (it returned), missing (not there at the start) or ''. */
+  function microphoneNote(before, now) {
+    if (now === 'missing') return before === 'chosen' ? 'lost' : before === 'missing' ? '' : 'missing';
+    if (now === 'chosen' && before === 'missing') return 'back';
+    return '';
+  }
+  /** The getUserMedia audio constraints for a device ('' = the system's default): voice settings, no echo cancellation (it clips a clip mic's speech). */
+  function microphoneConstraints(deviceId, exact = true) {
+    const audio = { echoCancellation: false, noiseSuppression: true, autoGainControl: true };
+    if (deviceId) audio.deviceId = exact ? { exact: deviceId } : { ideal: deviceId };
+    return { audio };
+  }
+  /** Whether SpeechRecognition.start() takes a microphone track (Chrome and Edge 135+): a browser with processLocally has it, else the Chromium version tells. */
+  function speechTakesTrack(info) {
+    if (info && info.processLocally) return true;
+    const brands = (info && info.brands) || [];
+    const chromium = brands.find(item => /^(Chromium|Google Chrome|Microsoft Edge)$/.test(item.brand));
+    return !!chromium && parseInt(chromium.version, 10) >= 135;
+  }

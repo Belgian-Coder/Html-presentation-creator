@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, mergeCaptionWords, captionTranslation, captionControls (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation)
+//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -37,6 +37,8 @@
     noticed: {},          // messages already shown (once per language)
     watching: false,
     retryTimer: 0,
+    track: null,          // the chosen microphone's track, given to the recognition (microphone.forSpeech)
+    trackStream: null,
 
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
@@ -129,7 +131,8 @@
       captionTranslation.reset();
       this.watchConnection();
       if (this.checkedFor !== this.language()) await this.checkLocal();
-      if (!this.on) return;
+      await this.takeMicrophone();
+      if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: navigator.onLine !== false, local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.render();
     },
@@ -137,8 +140,26 @@
       this.on = false;
       this.feed({ type: 'stop' });
       this.quiet();
+      this.dropMicrophone();
       this.show('');
       if (settingsPanel.isOpen()) settingsPanel.render();
+    },
+    /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
+    async takeMicrophone() {
+      this.dropMicrophone();
+      if (!microphone.forSpeech()) return;
+      const stream = await microphone.open();
+      if (!stream) return;
+      if (!this.on) { releaseMicrophone(stream); return; }
+      this.trackStream = stream;
+      this.track = stream.getAudioTracks()[0] || null;
+    },
+    dropMicrophone() { releaseMicrophone(this.trackStream); this.trackStream = null; this.track = null; },
+    /** The microphone choice changed, or the chosen one went or came back: the recognition listens to the one to use now. */
+    async useMicrophone() {
+      if (!this.on) return;
+      await this.takeMicrophone();
+      if (this.on && this.recognition) this.listen();
     },
     /** The browser says the connection went or came back. */
     watchConnection() {
@@ -180,12 +201,15 @@
       recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
       const startedAt = performance.now();
       recognition.onend = () => { if (recognition === this.recognition && this.on) this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs }); };   // (it stops by itself after a pause: captionMode starts it again)
-      try { recognition.start(); } catch (e) { /* already started */ }
+      const track = this.track && this.track.readyState === 'live' ? this.track : null;
+      try { if (track) recognition.start(track); else recognition.start(); }
+      catch (e) { if (track) { try { recognition.start(); } catch (again) { /* already started */ } } }   /* (a browser that refuses the track: the default input) */
     },
 
     /** Shows the caption (with its translations) here and in the other windows; it disappears after a moment of silence. */
     show(text) {
       this.shown = text;
+      microphone.heard(text);
       const lang = captionBase(this.language()), lines = text ? captionTranslation.lines() : [];
       this.display(text, false, lines, lang);
       sendToPeer('caption', lines.length ? { text, lang, lines } : { text, lang });
