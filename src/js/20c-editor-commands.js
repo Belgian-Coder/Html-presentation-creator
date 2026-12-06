@@ -195,7 +195,7 @@
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-video', 'reading-version']],
+      ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
