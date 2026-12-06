@@ -2,7 +2,7 @@
 //@ uses: editorGrid, ui, escapeHtml, uiIcon, askToConfirm, downloadFile, clamp, dataParse, dataDecode, dataTsv, dataCsv, dataFileName, documentDecimalMark, dataSeries, dataNameLists, dataSortOrder, dataPlainNumber, dataSparkPoints, dataTotal (from 19c-grid, 04-texts, 03-helpers, 03b-icons, 03c-interface, 13-files-import, 19c-grid-data, 05b-numbers)
 //@ where: editor-only
   /* ===========================================================================
-     19c. GRID TOOLS (round 158)
+     19c. GRID TOOLS
        Fill down (Ctrl+D, or drag the small square at the corner of the selection): the top cells of each column go on as a
        series when they make one (Q1, Q2 · 2023, 2024 · Jan, Feb · 10, 20), else they are copied. Sort (the button in a column
        header, or Alt+Shift+↑ ↓): whole rows move, with their label, highlight and callouts; series keep their colours.
@@ -188,6 +188,7 @@
     /* ---- Row, column and series tools; Paste, import and export ---- */
     /** "1 row", "3 rows" (and the columns and cells): the count with its word. */
     rowsOf(count) { return ui(count === 1 ? 'grid.rowOne' : 'grid.rowMany', { count }); },
+    /** "1 column" or "N columns" in the interface language. */
     colsOf(count) { return ui(count === 1 ? 'grid.columnOne' : 'grid.columnMany', { count }); },
     /** Everything replaced by `text` (the corner cell, the Paste button, a file); asks first when the grid holds something. */
     replaceAll(state, text, table) {

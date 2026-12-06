@@ -89,6 +89,7 @@
       if (effect) return effectLabel(effect);
       return ui('editor.effectNone');
     },
+    /** The Animations tab: the elements that appear with the slide and on each click, with their timing rows. */
     animationsPanelHtml() {
       this.makeTimingProbe();
       const { slide, clicks } = this.animatedElements();
@@ -254,6 +255,7 @@
       if (kind === 'click' && Math.max(...list(style.transitionDuration)) > 0) return span(list(style.transitionDelay), list(style.transitionDuration));
       return null;
     },
+    /** Puts a hidden copy of the slide in place, from which the timeline reads the times of its animations. */
     makeTimingProbe() {
       if (this.timingProbe && this.timingProbe.holder) this.timingProbe.holder.remove();
       this.timingProbe = null;
@@ -311,6 +313,7 @@
       ['--step-zoom', '--step-zoom-shift'].forEach(name => holder.style.removeProperty(name));
       holder.removeAttribute('data-step-zoomed');
     },
+    /** Play: the next click of the slide plays on the canvas. */
     playNextClick() {
       const scene = editorCanvas.scene;
       if (!scene || this.playStep < 0) return;
@@ -325,6 +328,7 @@
       const next = editor.element.querySelector('[data-action="play-click"]');
       if (next && next.disabled && document.activeElement === document.body) { const stop = editor.element.querySelector('[data-action="play-stop"]'); if (stop) stop.focus({ preventScroll: true }); }   // (Next click is off at the end: the keyboard goes to Stop)
     },
+    /** Stops playing: the slide is drawn still again. */
     stopPlaying() {
       editorMotion.stopScrub();   // a still canvas again: no playhead, no Record
       if (this.playStep < 0) return;
@@ -342,6 +346,7 @@
       });
       editor.renderPanel();
     },
+    /** Pauses or resumes the play, and the timeline's Play and Stop buttons follow. */
     setPaused(paused) {
       this.paused = paused;
       const head = editor.element && editor.element.querySelector('.timeline-head');   // the timeline's Play: Pause while it plays; Stop only while it does

@@ -38,7 +38,7 @@ test('qrShortLink: drops the scheme, www., the query and a trailing slash', () =
 });
 
 test('qrIsLink (Check my slides): a link or an address, never sample words', () => {
-  const { qrIsLink } = load([['qrIsLink', '19-tools-check-findings.js']]);
+  const { qrIsLink } = load([['qrIsLink', '19-tools-check-result.js']]);
   ['https://example.com/talk', 'www.site.be', 'site.be/slides', 'mailto:a@b.be', 'tel:+3212345678', 'anna@site.be', 'WIFI:T:WPA;S:My net;P:x;;'].forEach(text => assert.ok(qrIsLink(text), text));
   ['Your link', 'Jouw link', 'Votre lien', '', 'link'].forEach(text => assert.ok(!qrIsLink(text), text));
 });

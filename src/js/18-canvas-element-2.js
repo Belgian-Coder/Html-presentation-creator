@@ -1,43 +1,7 @@
-//@ Section 18: editorCanvas methods for keyframe editor and the Element tab, second half of 18-canvas-element.
-//@ inside: const editorCanvas = { ... } (from 18-canvas-element)
-//@ uses: editor, escapeHtml, editorLayers, CONFIG, stage, editorTools, clamp, showToast, splitCountUpTyped (from 14-texts, 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 02-state, 19-tools-animations-2, 03c-interface)
+//@ Section 18: editorCanvas methods for element changes from the Element tab, chart rows and series, and own animations (choose, change, preview).
+//@ inside: const editorCanvas = { ... } (from 18-canvas-element-sections)
+//@ uses: editor, playStepOf, uiIcon, escapeHtml, ui, hasOwn, EXTRA_KEYFRAME_FIELDS, KEYFRAME_DEFAULTS, editorEffects, editorTables, editorCaptions, editorLayers, showToast, splitCountUpTyped, countUpSeparator, writeTextItem, clamp, CONFIG, countUpText, chartColour, chartHeaderRow, chartRows, editorTools, deck, followQrLink, LIST_BULLETS, animationName, chartSeriesOf, chartRowsOf, chartNoteSplit, chartCellText, ANIMATION_PRESETS, EMPHASIS_EFFECTS, sortedKeyframes, originShift, state, webAnimation (from 17-editor-core, 07-components-media, 03b-icons, 03-helpers, 04-texts, 18-editor-canvas, 07-components-motion, 18-canvas-effects, 19c-tables, 17-editor-captions, 20-editor-extras, 03c-interface, 14-texts, 01-config, 05c-count-ups, 07-fx-charts-3, 07-components-charts, 19-tools-animations-2, 02-state, 07-qr-code, 07-components-charts-3)
 //@ where: editor-only
-    keyframeEditorHtml(name, definition) {
-      const field = (label, input) => editor.field(label, input);
-      const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (String(value) === String(current) ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
-      const frames = sortedKeyframes(definition);
-      const users = editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length;
-      const usedKey = key => frames.some(frame => frame[key] !== undefined && frame[key] !== '');
-      const shift = String(originShift(definition.origin));   // a value typed by hand ("top", "LEFT top") shows as the point it means; one that means nothing: the middle
-      const shownOrigin = (ANIMATION_ORIGINS.find(([value]) => String(originShift(value)) === shift) || [''])[0];
-      const shownFields = KEYFRAME_FIELDS.filter(key => !EXTRA_KEYFRAME_FIELDS.includes(key) || usedKey(key)), unusedExtras = EXTRA_KEYFRAME_FIELDS.filter(key => !usedKey(key));
-      return '<div class="editor-keyframes">' +
-        (users > 1 ? '<p class="editor-note">' + escapeHtml(ui('editor.animationShared', { count: users })) + '</p>' : '') +
-        '<div class="editor-row">' +
-          field('editor.animTrigger', '<select data-anim-field="trigger">' + option('slide', ui('editor.animWithSlide'), definition.trigger) + option('click', ui('editor.animOnClick'), definition.trigger) + '</select>') +
-          field('editor.animEasing', '<select data-anim-field="easing">' + Object.keys(EASINGS).map(easing => option(easing, easing, definition.easing || 'ease-out')).join('') + '</select>') +
-        '</div><div class="editor-row">' +
-          field('editor.animDuration', '<input type="number" min="0" max="20000" step="50" data-anim-field="duration" value="' + (Number(definition.duration) || 800) + '">') +
-          field('editor.animDelay', '<input type="number" min="0" max="20000" step="50" data-anim-field="delay" value="' + (Number(definition.delay) || 0) + '">') +
-          (definition.trigger === 'click' ? '' : '<div class="editor-buttons"><button data-action="anim-after-previous" data-ui="editor.animAfterPrevious" data-ui-title="editor.animAfterPreviousTooltip"></button></div>') +
-          field('editor.animRepeat', '<input data-anim-field="repeat" value="' + escapeHtml(String(definition.repeat || 1)) + '">') +
-        '</div>' +
-        field('editor.origin', '<select data-anim-field="origin">' + ANIMATION_ORIGINS.map(([value, label]) => option(value, ui(label), shownOrigin)).join('') + '</select>', ui('editor.originNote')) +
-        '<label class="editor-check"><input type="checkbox" data-anim-field="alternate"' + (definition.alternate ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.animAlternate')) + '</span></label>' +
-        '<table class="editor-keyframe-table"><thead><tr>' + shownFields.map(key => '<th>' + escapeHtml(ui('editor.key' + key.replace(/^./, c => c.toUpperCase()))) + '</th>').join('') + '<th>' + escapeHtml(ui('editor.keyEase')) + '</th><th></th></tr></thead><tbody>' +
-        frames.map((frame, index) => '<tr>' + shownFields.map(key => '<td><input type="number" step="any" data-keyframe="' + index + '" data-key="' + key + '"' +
-          ' value="' + (frame[key] === undefined ? '' : escapeHtml(String(frame[key]))) + '" placeholder="' + (key === 'at' ? '' : KEYFRAME_DEFAULTS[key]) + '"></td>').join('') +
-          '<td>' + (index < frames.length - 1 ? '<button class="keyframe-ease" data-action="motion-ease-row" data-index="' + index + '" title="' + escapeHtml(ui('editor.keyEaseTooltip')) + '">' + escapeHtml(editorMotion.easeLabel(frame.ease || '')) + '</button>' : '') + '</td>' +
-          '<td><button data-action="remove-keyframe" data-index="' + index + '" title="' + escapeHtml(ui('editor.removeKeyframe')) + '">×</button></td></tr>').join('') +
-        '</tbody></table>' +
-        (unusedExtras.length ? '<select class="editor-add-property" data-anim-add-property aria-label="' + escapeHtml(ui('editor.tlLaneAdd')) + '"><option value="">' + escapeHtml(ui('editor.tlLaneAdd')) + '</option>' +
-          unusedExtras.map(key => '<option value="' + key + '">' + escapeHtml(ui('editor.key' + key.replace(/^./, c => c.toUpperCase()))) + '</option>').join('') + '</select>' : '') +
-        '<div class="editor-buttons"><button data-action="add-keyframe" data-ui="editor.addKeyframe"></button>' +
-        '<button data-action="preview-animation" data-ui="editor.previewAnimation"></button>' +
-        '<button data-action="copy-animation" data-ui="editor.copyAnimation"></button>' +
-        '<button data-action="motion-mine-save" data-ui="editor.mineSave" data-ui-title="editor.mineSaveTooltip"></button></div></div>';   // My animations (section 20b)
-    },
-
     /* ---- Element changes ---- */
     /** The switches of a video or sound in the Element tab, as small chips with a picture: Sound (not muted), Loop, Autoplay
         (with the slide; off: on a click, its number chosen next to them) and, for a sound, Hide its speaker. They are the
@@ -77,43 +41,59 @@
       editor.saveAnimations(definitions);
       this.chooseAnimation(element, name);   // (its click is added or taken away there)
     },
+    /** A field of the Element tab changed: the matching change runs on the selected element in one undo step. */
     onPanelChange(event) {
       const input = event.target;
-      if (input.matches('[data-anim-add-property]')) {   // + property: stretch or slant in every keyframe at its normal value
-        const key = input.value;
-        if (EXTRA_KEYFRAME_FIELDS.includes(key)) this.editKeyframes(frames => frames.forEach(frame => { frame[key] = KEYFRAME_DEFAULTS[key]; }));
-        return;
-      }
+      if (input.matches('[data-anim-add-property]')) { this.addKeyframeProperty(input.value); return; }
       const element = this.selected;
-      if (!element) return;
-      if (input.dataset.keyframe !== undefined || input.dataset.animField) { this.changeAnimation(input); return; }
-      if (input.dataset.fxSetting) { editorEffects.apply(input); return; }   // a field of the Effect section
-      if (input.dataset.tableField) { editorTables.onField(input); return; }   // a field of the Data table section (round 19B)
-      if (input.hasAttribute('data-caption-preview')) { editorCaptions.setPreview(input.checked); return; }   // the long-caption preview switch (round 22B)
+      if (!element || this.panelChangeElsewhere(input)) return;
       const field = input.dataset.elementField;
       if (!field) return;
       if (['free', '--x', '--y', '--w', '--h'].includes(field) && editorLayers.refuses([element])) { editor.renderPanel(); return; }
       const value = input.type === 'checkbox' ? input.checked : input.value;
-      // a web address: checked before anything is recorded (a refused one leaves no undo step); "#name" is a slide of this file
-      let linkAddress = '';
-      if (field === 'linkUrl') {
-        linkAddress = String(value || '').trim();
-        if (linkAddress.startsWith('#')) {
-          const name = linkAddress.slice(1);
-          if (!editor.modelScenes().some(scene => scene.getAttribute('data-name') === name)) { showToast(ui('editor.linkNoSlide', { name })); editor.renderPanel(); return; }
-          this.change(() => { element.setAttribute('data-goto', name); element.removeAttribute('data-href'); });
-          return;
-        }
-        if (linkAddress && !/^(https?:|mailto:)/i.test(linkAddress)) {
-          if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(linkAddress)) { showToast(ui('editor.linkRefused')); editor.renderPanel(); return; }   // (a port, "example.com:8080", is no scheme)
-          linkAddress = 'https://' + linkAddress;   // "example.com"
-        }
+      const linkAddress = field === 'linkUrl' ? this.checkedLinkAddress(element, value) : '';
+      if (linkAddress === null) return;
+      const context = { element, input, value, linkAddress };
+      const changes = Object.assign({}, this.mediaChanges(context), this.chartChanges(context), this.contentChanges(context), this.lessonAndLinkChanges(context), this.placeAndAppearChanges(context));
+      const change = changes[field] && this.withPlaceFollowUps(element, field, changes[field]);
+      if (change) this.change(change, { keepClicks: field === 'step', rerender: field.startsWith('chart') || ['qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
+      if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
+    },
+    /** + property: stretch or slant added to every keyframe at its normal value. */
+    addKeyframeProperty(key) {
+      if (EXTRA_KEYFRAME_FIELDS.includes(key)) this.editKeyframes(frames => frames.forEach(frame => { frame[key] = KEYFRAME_DEFAULTS[key]; }));
+    },
+    /** A field that another part handles (keyframes, an effect setting, a data table, the caption preview): handed over, true. */
+    panelChangeElsewhere(input) {
+      if (input.dataset.keyframe !== undefined || input.dataset.animField) { this.changeAnimation(input); return true; }
+      if (input.dataset.fxSetting) { editorEffects.apply(input); return true; }
+      if (input.dataset.tableField) { editorTables.onField(input); return true; }
+      if (input.hasAttribute('data-caption-preview')) { editorCaptions.setPreview(input.checked); return true; }
+      return false;
+    },
+    /** The Link field's web address, checked before anything is recorded (a refused one leaves no undo step): null when it was
+        refused or was "#name", a slide of this file (written here); else the address ("example.com" gets https://). */
+    checkedLinkAddress(element, value) {
+      let linkAddress = String(value || '').trim();
+      if (linkAddress.startsWith('#')) {
+        const name = linkAddress.slice(1);
+        if (!editor.modelScenes().some(scene => scene.getAttribute('data-name') === name)) { showToast(ui('editor.linkNoSlide', { name })); editor.renderPanel(); return null; }
+        this.change(() => { element.setAttribute('data-goto', name); element.removeAttribute('data-href'); });
+        return null;
       }
+      if (linkAddress && !/^(https?:|mailto:)/i.test(linkAddress)) {
+        if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(linkAddress)) { showToast(ui('editor.linkRefused')); editor.renderPanel(); return null; }   // (a port, "example.com:8080", is no scheme)
+        linkAddress = 'https://' + linkAddress;
+      }
+      return linkAddress;
+    },
+    /** The Element tab's changes to a picture, video or sound and to a counted number, by field name. */
+    mediaChanges({ element, value }) {
       const media = element.matches('img, video, audio') ? element : element.querySelector('img, video, audio');
       const numberElement = element.matches('.count-up') ? element : element.querySelector('.count-up');
-      const changes = {
+      return {
         alt: () => media.setAttribute('alt', value),
-        captionPlace: () => { if (['below', 'top', 'bottom'].includes(value)) media.setAttribute('data-caption-place', value); else media.removeAttribute('data-caption-place'); },   // where the captions sit (round 22B)
+        captionPlace: () => { if (['below', 'top', 'bottom'].includes(value)) media.setAttribute('data-caption-place', value); else media.removeAttribute('data-caption-place'); },   // where the captions sit
         playStep: () => { if (Number(value)) media.setAttribute('data-play-step', value); else media.removeAttribute('data-play-step'); },
         sound: () => { media.toggleAttribute('muted', !value); },
         loop: () => { media.toggleAttribute('loop', !!value); },   // a clip or sound that starts again at its end (background music)
@@ -136,6 +116,11 @@
           if (value === ' ,') numberElement.setAttribute('data-decimal', ',');
           else if ((value === ' ' || value === ',') && numberElement.getAttribute('data-decimal') === ',') numberElement.removeAttribute('data-decimal');
           numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
+      };
+    },
+    /** The Element tab's changes to a chart, by field name. */
+    chartChanges({ element, input, value }) {
+      return {
         chartType: () => { element.setAttribute('data-chart', ['bar', 'stacked', 'hstacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : value === 'stacked100' ? 'stacked' : 'bar'); this.setOrRemove(element, 'data-stack', value === 'stacked100' ? 'percent' : ''); },   // (100% stacked: stacked bars as shares)
         chartColour: () => this.setChartColour(element, Number(input.dataset.series), value),
         chartGap: () => this.setOrRemove(element, 'data-stack-gap', value),
@@ -152,8 +137,12 @@
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
         chartRows: () => { if (input.dataset.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete input.dataset.gridDrop; } if (input.dataset.gridTarget) { const kept = JSON.parse(input.dataset.gridTarget); element.setAttribute('data-target', String(kept.value)); if (kept.label) element.setAttribute('data-target-label', kept.label); delete input.dataset.gridTarget; } if (input.dataset.gridSamples) { editorTools.remarkSamples(element.closest('section.scene'), element); delete input.dataset.gridSamples; } if (input.dataset.gridDecimal) { editor.model.getElementById('deck').setAttribute('data-decimal', input.dataset.gridDecimal); delete input.dataset.gridDecimal; } if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
-        animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
-        qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
+      };
+    },
+    /** The Element tab's changes to a QR code, a table, a list, a progress bar, a break timer and a slide jump, by field name. */
+    contentChanges({ element, value }) {
+      return {
+        qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave
           const old = element.getAttribute('data-qr') || '';
           element.setAttribute('data-qr', value.trim());
           followQrLink(element, old, value);
@@ -175,6 +164,11 @@
           time.textContent = String(minutes).padStart(2, '0') + ':00';
         },
         goto: () => { if (value) element.setAttribute('data-goto', value); else element.removeAttribute('data-goto'); },
+      };
+    },
+    /** The Element tab's changes to a quiz answer and to a link, by field name. */
+    lessonAndLinkChanges({ element, value, linkAddress }) {
+      return {
         lessonFeedback: () => {   // the feedback of a quiz answer in a narrated copy (data-feedback on the answer)
           const answer = element.closest('.quiz-answers > *'), text = String(value).replace(/\s+/g, ' ').trim().slice(0, 600);
           if (!answer) return;
@@ -195,7 +189,7 @@
           }
           answer.append(old.querySelector('.quiz-correct'));
         },
-        lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer, round 33B)
+        lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer)
           const answer = element.closest('.quiz-answers > *');
           if (!answer) return;
           if (value) answer.setAttribute('data-branch', value); else answer.removeAttribute('data-branch');
@@ -206,12 +200,18 @@
           element.setAttribute('data-href', linkAddress);
           element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back');
         },
-        perRow: () => { if (/^[1-6]$/.test(String(value))) element.style.setProperty('--per-row', value); else element.style.removeProperty('--per-row'); if (!element.getAttribute('style')) element.removeAttribute('style'); },
         linkBack: () => element.toggleAttribute('data-goto-back', !!value),
+      };
+    },
+    /** The Element tab's changes to the click extras, how the element appears, its animation and its free place, by field name. */
+    placeAndAppearChanges({ element, value }) {
+      return {
+        animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
+        perRow: () => { if (/^[1-6]$/.test(String(value))) element.style.setProperty('--per-row', value); else element.style.removeProperty('--per-row'); if (!element.getAttribute('style')) element.removeAttribute('style'); },
         focus: () => element.toggleAttribute('data-focus', !!value),
         confetti: () => { if (value === 'none') element.removeAttribute('data-confetti'); else element.setAttribute('data-confetti', ['stars', 'hearts', 'emoji'].includes(value) ? value : ''); },   // 🎉 on its click (section 6)
         keepRatio: () => element.toggleAttribute('data-keep-ratio', !!value),   // its corners keep its proportions (Shift frees them)
-        zoomIn: () => { const level = parseFloat(value); if (level > 1) element.setAttribute('data-zoom-in', String(clamp(level, 1.1, 4))); else element.removeAttribute('data-zoom-in'); },   // Zoom in on this click (section 6)   // Dim the rest on this click (section 6)
+        zoomIn: () => { const level = parseFloat(value); if (level > 1) element.setAttribute('data-zoom-in', String(clamp(level, 1.1, 4))); else element.removeAttribute('data-zoom-in'); },   // Zoom in on this click (section 6)
         until: () => { if (value) element.setAttribute('data-until', value); else element.removeAttribute('data-until'); },
         appear: () => this.setAppear(element, value),
         order: () => element.style.setProperty('--order', clamp(parseInt(value, 10) || 0, 0, 40)),
@@ -228,11 +228,16 @@
         '--w': () => element.style.setProperty('--w', Math.max(40, parseFloat(value) || 40) + 'px'),
         '--h': () => { if ((parseFloat(value) || 0) > 0) element.style.setProperty('--h', Math.max(4, parseFloat(value)) + 'px'); else element.style.removeProperty('--h'); },
       };
-      if (changes[field] && ['--x', '--y', '--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { this.unlinkConnector(element); set(); }; }   // (a connected arrow placed by hand)
-      if (changes[field] && ['--w', '--h'].includes(field) && element.hasAttribute('data-keep-ratio') && this.freeValue(element, '--w') && this.freeValue(element, '--h')) {   // Keeps its proportions: the other side follows
-        const set = changes[field], ratio = this.freeValue(element, '--h') / this.freeValue(element, '--w');
-        changes[field] = () => {
-          set();
+    },
+    /** A change of the free place or size, with what follows it: a connected arrow becomes an ordinary one, Keep the ratio moves
+        the other side, and Keep fitting fits the text to the new size. */
+    withPlaceFollowUps(element, field, change) {
+      if (!['--x', '--y', '--w', '--h'].includes(field)) return change;
+      let set = () => { this.unlinkConnector(element); change(); };
+      if (['--w', '--h'].includes(field) && element.hasAttribute('data-keep-ratio') && this.freeValue(element, '--w') && this.freeValue(element, '--h')) {
+        const setOne = set, ratio = this.freeValue(element, '--h') / this.freeValue(element, '--w');
+        set = () => {
+          setOne();
           if (!this.freeValue(element, field)) return;   // (cleared: as high as its content, or no width of its own: nothing to follow)
           if (field === '--w') element.style.setProperty('--h', Math.max(4, Math.round(this.freeValue(element, '--w') * ratio)) + 'px');
           else {
@@ -242,10 +247,11 @@
           }
         };
       }
-      if (changes[field] && ['--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { set(); editorTools.refit(element); }; }   // Keep fitting: the text fills its new size
-      if (changes[field]) this.change(changes[field], { keepClicks: field === 'step', rerender: field.startsWith('chart') || ['qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
-      if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
+      if (!['--w', '--h'].includes(field)) return set;
+      const placed = set;
+      return () => { placed(); editorTools.refit(element); };
     },
+    /** How the element appears: always, with the slide (in the slide's order) or on a click; its speed and easing stay. */
     setAppear(element, mode) {
       const speed = editorLayers.speedOf(element), ease = editorLayers.easeOf(element);
       element.classList.toggle('reveal', mode === 'slide');
@@ -259,6 +265,7 @@
       editorLayers.setEase(element, mode === 'always' ? '' : ease);
       if (!element.getAttribute('style')) element.removeAttribute('style');
     },
+    /** The next free place in the slide's appearing order (one after the highest --order). */
     nextOrder() {
       return Array.from(this.scene.querySelectorAll('[style*="--order"]')).reduce((highest, element) => Math.max(highest, parseFloat(element.style.getPropertyValue('--order')) || 0), -1) + 1;
     },
@@ -337,6 +344,7 @@
       });
       this.writeChartRows(figure, [([head ? head.querySelector('th').textContent.trim() : ''].concat(names)).join(' | ')].concat(lines).join('\n'));
     },
+    /** Gives the element animation `value` (none: taken away); one that others use with another trigger gets a copy of its own. */
     chooseAnimation(element, value) {
       if (!value) { element.removeAttribute('data-animation'); return; }
       const definitions = editor.animations();

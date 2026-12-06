@@ -2,7 +2,7 @@
 //@ uses: nothing (plain functions; tests/data-grid.test.mjs runs them)
 //@ where: editor-only
   /* ===========================================================================
-     19c. DATA GRID TEXT (round 150)
+     19c. DATA GRID TEXT
        dataParse(text) reads cells: tab (Excel, Google Sheets), semicolon or comma (CSV), "quoted, fields".
        dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "4.215 k€" (unit moved), "(4)" as { value, text, moved } (text: the plain form "1234.5").
        dataHasHeader(rows) tells whether the first row names the columns; dataTsv and dataCsv write cells out again.

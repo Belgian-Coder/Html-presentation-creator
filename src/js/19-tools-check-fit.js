@@ -1,5 +1,5 @@
 //@ Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide.
-//@ inside: const editorTools = { ... } (from 19-tools-style)
+//@ inside: const editorTools = { ... } (from 19-tools-style-picture)
 //@ uses: editor, editorCanvas, showToast, stage, runSafely, escapeHtml, scenes, CONFIG (from 17-editor-core, 18-editor-canvas, 03c-interface, 02-state, 03-helpers, 01-config)
 //@ where: editor-only
     /* ---- ✓ Check my slides: loose ends, texts that do not fit or are hard to read, too many words, the talk length ----
@@ -25,7 +25,7 @@
     /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
         the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind].
         Measured measureBatch slides at a time, each in its own box with contain: strict: the page is laid out once per batch,
-        not once per slide (round 156). */
+        not once per slide. */
     measureScenes(scenes) {
       const { result, todo } = this.cachedMeasures(scenes);
       if (!todo.length) return result;

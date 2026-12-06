@@ -175,6 +175,7 @@
     stopBodyDrag: null,      // ends a press on a free element that is waiting to become a drag (armBodyDrag)
     zoom: 1,                 // 1: the slide fits the canvas; up to 4 (section 19, Zoom)
 
+    /** Wires the canvas once: presses, double-clicks, typing, drops and the panel's fields. */
     setUp(editorElement) {
       this.stageElement = editorElement.querySelector('.editor-stage');
       const canvas = editorElement.querySelector('.editor-canvas');
@@ -271,7 +272,7 @@
       this.syncDecimal();
       const copy = document.importNode(modelScene, true);
       copy.classList.add('is-active');
-      editorLanguages.showInCopy(copy);   // (the language shown in the editor, round 25A)
+      editorLanguages.showInCopy(copy);   // (the language shown in the editor)
       copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
       resolveAssets(copy, assets);
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
@@ -280,6 +281,7 @@
       copy.inert = true;
       return copy;
     },
+    /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */
     render(modelScene) {
       const stageElement = this.stageElement;
       // a Shift+click group survives a redraw of the same slide (e.g. after "Place freely"): kept by its paths
@@ -298,7 +300,7 @@
       stageElement.dataset.slide = modelScene.getAttribute('data-name');
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');
-      runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy (round 25A)
+      runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy
       // (canvas only: cleanCopy takes it away) its number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …
       const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
       slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));

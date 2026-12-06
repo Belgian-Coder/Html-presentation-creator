@@ -49,6 +49,7 @@
     if (inline) element.style.setProperty('font-size', inline, priority);
     return px;
   }
+  /** Writes a text size choice ("120%" or empty) on `element`, as its own size or as the largest size a shrinking box takes. */
   function writeTextSize(element, choice) {
     // a text box that shrinks to fit (data-fit-text="shrink"): the size chosen here is the largest it takes (refitShrinking)
     if (/^shrink/.test(element.getAttribute('data-fit-text') || '')) element.setAttribute('data-fit-text', /^[\d.]+%$/.test(choice || '') && choice !== '100%' ? 'shrink ' + choice : 'shrink');
@@ -116,6 +117,7 @@
     const match = look.match(ADJUST_PATTERN);
     return { preset: match ? look.slice(0, match.index).trim() : look, adjust: match ? match.slice(1, 4).map(Number) : [1, 1, 1] };
   }
+  /** Writes a picture's look: its preset filter plus brightness, contrast and colour (all 1: nothing extra). */
   function setLook(image, preset, adjust) {
     const value = (preset + (adjust.every(part => part === 1) ? '' : ' brightness(' + adjust[0] + ') contrast(' + adjust[1] + ') saturate(' + adjust[2] + ')')).trim();
     if (value) image.style.setProperty('--image-look', value);

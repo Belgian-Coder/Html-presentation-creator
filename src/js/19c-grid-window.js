@@ -2,7 +2,7 @@
 //@ uses: editorGrid, editorCanvas, editorTouch, scaleThumbnails, runSafely, editor, escapeHtml, ui, uiIcon, showToast, clamp, dataNumber, dataUnitText, dataDecimalMark, dataHasHeader, dataBlankCorner, documentDecimalMark (from 19c-grid, 18-editor-canvas, 20f-editor-touch, 17-editor-layouts, 03-helpers, 17-editor-core, 04-texts, 03b-icons, 03c-interface, 19c-grid-data, 05b-numbers)
 //@ where: editor-only
   /* ===========================================================================
-     19c. THE GRID WINDOW (round 150)
+     19c. THE GRID WINDOW
        One window for every list field of a chart or effect (the field's `data-grid` shape, see editorGrid above). The cells are the
        field's lines; every edit is written back after a short pause (so the slide behind shows it) and the whole window is ONE undo
        step. Paste (a cell: fills from there and grows; the corner or the Paste button: replaces all), Import and Export CSV, Copy all

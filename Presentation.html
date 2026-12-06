@@ -58224,6 +58224,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stopBodyDrag: null,      // ends a press on a free element that is waiting to become a drag (armBodyDrag)
     zoom: 1,                 // 1: the slide fits the canvas; up to 4 (section 19, Zoom)
 
+    /** Wires the canvas once: presses, double-clicks, typing, drops and the panel's fields. */
     setUp(editorElement) {
       this.stageElement = editorElement.querySelector('.editor-stage');
       const canvas = editorElement.querySelector('.editor-canvas');
@@ -58320,7 +58321,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.syncDecimal();
       const copy = document.importNode(modelScene, true);
       copy.classList.add('is-active');
-      editorLanguages.showInCopy(copy);   // (the language shown in the editor, round 25A)
+      editorLanguages.showInCopy(copy);   // (the language shown in the editor)
       copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
       resolveAssets(copy, assets);
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
@@ -58329,6 +58330,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.inert = true;
       return copy;
     },
+    /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */
     render(modelScene) {
       const stageElement = this.stageElement;
       // a Shift+click group survives a redraw of the same slide (e.g. after "Place freely"): kept by its paths
@@ -58347,7 +58349,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stageElement.dataset.slide = modelScene.getAttribute('data-name');
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');
-      runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy (round 25A)
+      runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy
       // (canvas only: cleanCopy takes it away) its number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …
       const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
       slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));
@@ -58401,6 +58403,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       area.scrollLeft += along(box.left, box.right, view.left, area.clientWidth);
       area.scrollTop += along(box.top, box.bottom, view.top, area.clientHeight);
     },
+    /** Scales the slide to fit the canvas area (at the zoom chosen). */
     fit() {
       const box = this.stageElement.parentElement;
       const area = this.stageElement.closest('.editor-canvas-scroll');   // its outer size: the scroll bars of a zoomed slide do not count
@@ -58492,6 +58495,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         element.setAttribute('data-editor-sample', ui('editor.sampleTextTooltip'));
       });
     },
+    /** Makes every text of the drawn slide editable in place (not charts, effects drawn at run time or code). */
     makeTextsEditable(scene) {
       const editable = element => { element.setAttribute('contenteditable', 'true'); element.setAttribute('spellcheck', 'true'); };
       scene.querySelectorAll('*').forEach(element => {
@@ -58570,9 +58574,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
         if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
       });
-      editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back (round 25A)
+      editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back
       return copy;
     },
+    /** Writes what was typed on the canvas back into the model's slide. */
     writeBack() {
       clearTimeout(this.writeTimer);
       if (this.typingHero) { const hero = this.typingHero; this.typingHero = null; if (hero.isConnected) fitHeroTitle(hero); }   // (the full fit of a cover title, also when a click saves before the pause)
@@ -58625,6 +58630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ghost.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .9 }], { duration: 180, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => ghost.remove();
       });
     },
+    /** Typing on the canvas: counted numbers follow, and the text is written back a moment later. */
     onInput(event) {
       if (!event.target.isContentEditable) return;
       this.followTypedNumbers(event.target);
@@ -58665,7 +58671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     followHeading() {
       const watch = this.titleWatch, scene = editor.selected;
       this.titleWatch = null;
-      if (editorLanguages.code()) return;   // (another language shown: the slide's name stays the original's, round 25A)
+      if (editorLanguages.code()) return;   // (another language shown: the slide's name stays the original's)
       // a new presentation (blank or a starter) is named after its first slide's title, in the same undo step
       if (watch && scene && scene === editor.modelScenes()[0] && [ui('editor.newTitle'), editor.sampleWord('New presentation', editor.model.documentElement.getAttribute('lang'))].includes((editor.model.title || '').trim())) {
         const first = scene.querySelector('h1, h2'), copy = first ? first.cloneNode(true) : null;
@@ -58735,6 +58741,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const above = path && this.elementAtPath(path);
       if (above) this.selectElement(above);
     },
+    /** Ends typing in a text: writes it back and records one undo step for it. */
     finishTyping() {
       if (this.typingRecorded) {
         this.writeBack();
@@ -58777,6 +58784,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       while (element && element !== this.scene) { path.unshift(Array.prototype.indexOf.call(element.parentElement.children, element)); element = element.parentElement; }
       return path;
     },
+    /** The element at a path of child numbers from the slide (pathOf), or null. */
     elementAtPath(path) {
       let element = this.scene;
       for (const index of path || []) { element = element && element.children[index]; }
@@ -58798,6 +58806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.redrawSoon(['panel']); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
       }
     },
+    /** A press on the canvas: selects, starts a drag, a resize, a marquee or a body drag, or leaves the press to typing. */
     onPointerDown(event) {
       this.downAt = [event.clientX, event.clientY];   // (a click that moved is a drag, not a choice: onPlaceholderClick)
       if (this.stopBodyDrag) this.stopBodyDrag();   // a new press: an earlier one that never got its pointerup waits no longer
@@ -58986,6 +58995,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (target) { this.placeholderPicture(target, file, dataUrl); mediaShrink.offerFor(dataUrl); }   // (a phone photo: Make smaller is offered)
       });
     },
+    /** The chosen picture replaces the placeholder (same place and size), as one undo step. */
     placeholderPicture(placeholder, file, dataUrl) {
       editor.nextLabel = ui('editor.historyPicture');
       this.change(() => {
@@ -59013,6 +59023,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (placeholder !== this.selected) this.selectElement(placeholder);
       this.fillPlaceholder(placeholder);
     },
+    /** A double-click: fills a picture placeholder or an empty video, opens Crop or the numbers, or puts a text box on an empty spot. */
     onDoubleClick(event) {
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
       if (placeholder) { event.preventDefault(); if (placeholder !== this.selected) this.selectElement(placeholder); this.fillPlaceholder(placeholder); return; }
@@ -59127,7 +59138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const drawHints = () => {
         runSafely('effect hints', () => this.drawEffectHints());
         runSafely('comment pins', () => editorComments.drawPins());
-        runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
+        runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place
       };
       if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { drawHints(); this.typedBox = null; outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
@@ -59163,7 +59174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       outline.style.setProperty('--off-right', Math.max(0, box.left + box.width - CONFIG.stage.width) + 'px');
       outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
       editorMotion.drawPath();   // its way over the slide (section 20b)
-      editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c; once: round 30A)
+      editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c)
     },
     /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
         that plays gets a faint outline and a small label ("Gauge · plays when presenting", or for one that waits for a
@@ -59229,6 +59240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = this.boxInStage(parent);
       return { left: box.left + parent.clientLeft, top: box.top + parent.clientTop, width: parent.clientWidth, height: parent.clientHeight };
     },
+    /** Place freely on (measured where it is now, or at `measured`) or off (back into the layout). */
     setFree(element, on, measured) {
       if (on) {
         const rotation = element.style.rotate;
@@ -59251,6 +59263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (!element.getAttribute('style')) element.removeAttribute('style');
     },
+    /** A free element's --x, --y, --w or --h in slide pixels (0 when not set). */
     freeValue(element, name) { return parseFloat(element.style.getPropertyValue(name)) || 0; },
     /** Slide › Reset the layout (as PowerPoint's Reset): every part of the layout that was dragged out of its place, sized
         or turned goes back into the layout. What was put on the slide itself (a text box, a shape) stays where it is. */
@@ -59286,11 +59299,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (['blur', 'glow'].includes(effect) && effect !== element.getAttribute('data-reveal-effect') && element.style.getPropertyValue('--image-look').trim().startsWith('url(')) return false;
       return true;
     },
+    /** True when the Gets circled ring can show around the element (it draws outside its box). */
     canBeCircled(element) {
       if (element.getAttribute('data-reveal-effect') === 'circled') return true;
       if (element.matches('img, video, .quote, .image-frame, .video-frame, .qr-code')) return false;
       return getComputedStyle(element).overflow === 'visible' && getComputedStyle(element, '::after').content === 'none';
     },
+    /** The element that holds the text size: a shape's text takes it from its shape. */
     sizeHolderOf(element) { return element && element.matches('.shape > .shape-text') ? element.parentElement : element; },
     /** Several selected (Shift+click) and one of them is dragged or nudged: they all move together. */
     movesAsGroup() { return editorTools.group.length > 1 && editorTools.group.includes(this.selected); },
@@ -59729,6 +59744,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return (deckElement && deckElement.getAttribute('data-editor-guides') || '').split(/\s+/).map(item => item.match(/^([xy])(\d+(?:\.\d+)?)$/)).filter(Boolean)
         .map(([, axis, at]) => ({ axis, at: Number(at) })).filter(guide => guide.at >= 0 && guide.at <= (guide.axis === 'x' ? CONFIG.stage.width : CONFIG.stage.height));
     },
+    /** Writes your own guides on the deck in one undo step, with history label `label`. */
     setUserGuides(guides, label) {
       const deckElement = editor.model.getElementById('deck');
       editor.nextLabel = ui(label);
@@ -59745,6 +59761,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.setUserGuides(guides.concat({ axis, at }), 'editor.historyGuide');
       showToast(ui('editor.guideAdded'));
     },
+    /** Draws your own guides on the canvas overlay, each one draggable. */
     drawUserGuides(overlay) {
       this.userGuides().forEach((guide, index) => {
         const line = document.createElement('div');
@@ -59784,6 +59801,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       window.addEventListener('pointerup', end);
       window.addEventListener('pointercancel', end);
     },
+    /** Shows the snap lines at x and y and the equal-gap marks while an element is dragged (null hides a line). */
     showGuides(x, y, gaps) {
       const vertical = this.stageElement.querySelector('.editor-guide.is-vertical');
       const horizontal = this.stageElement.querySelector('.editor-guide.is-horizontal');
@@ -59810,6 +59828,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.removeAttribute('data-connect');
       showToast(ui('editor.connectUnlinked'));
     },
+    /** Moves the selected element by [dx, dy] slide pixels (the arrow keys), one undo step for a run of presses. */
     nudge([dx, dy]) {
       const element = this.selected;
       if (editorLayers.refuses([element])) return;
@@ -59920,7 +59939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
       html += this.layoutSectionHtml(element, placeDisabled);
       html += editorTools.styleSectionHtml(element);
-      html += foldUnlessText(editorBlocks.sectionHtml(element) + editorTables.sectionHtml(element) + aiWriting.sectionHtml(element));   // (Data table and Reusable block, round 19B; On-device AI, round 60A: nothing when the browser has none)
+      html += foldUnlessText(editorBlocks.sectionHtml(element) + editorTables.sectionHtml(element) + aiWriting.sectionHtml(element));   // (Data table and Reusable block; On-device AI: nothing when the browser has none)
       html += editorTools.arrangeHtml(element) + perRowHtml;
       html += this.appearSectionHtml(element, appear);
       html += this.appearDetailsHtml(element, appear, isText);
@@ -60029,14 +60048,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     lessonSectionHtml(element) {
       const { field } = this.panelBuilders();
       let html = '';
-      const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it (round 28B)
+      const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it
       if (quizAnswer && this.scene.contains(quizAnswer)) {   // the quiz answer: first the right-answer switch, then what a narrated copy says: a switch that moves the click step and the Correct mark to this answer
         html += '<h4 data-ui="editor.sectionLesson"></h4>';
         const isRight = !!quizAnswer.querySelector('.quiz-correct');
         html += '<label class="editor-check"><input type="checkbox" data-element-field="lessonRight"' + (isRight ? ' checked disabled' : '') + '><span>' + escapeHtml(ui('editor.lessonRight')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.lessonRightNote')) + '</p>';
       }
       if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionNarrated"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback" placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
-      if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch">' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer: round 33B)
+      if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch">' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer:)
       return html;
     },
     /** A table (or a cell of it): add and remove rows and columns, highlight a row, header row, style and how the rows appear. */
@@ -60184,6 +60203,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     effectChoices(element) {
       return EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow'].includes(effect) && !this.effectFits(element, effect)));
     },
+    /** The keyframe editor of animation `name`: its frames, timing, origin and trigger, under Advanced in the Element tab. */
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);
       const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (String(value) === String(current) ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
@@ -60259,43 +60279,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.saveAnimations(definitions);
       this.chooseAnimation(element, name);   // (its click is added or taken away there)
     },
+    /** A field of the Element tab changed: the matching change runs on the selected element in one undo step. */
     onPanelChange(event) {
       const input = event.target;
-      if (input.matches('[data-anim-add-property]')) {   // + property: stretch or slant in every keyframe at its normal value
-        const key = input.value;
-        if (EXTRA_KEYFRAME_FIELDS.includes(key)) this.editKeyframes(frames => frames.forEach(frame => { frame[key] = KEYFRAME_DEFAULTS[key]; }));
-        return;
-      }
+      if (input.matches('[data-anim-add-property]')) { this.addKeyframeProperty(input.value); return; }
       const element = this.selected;
-      if (!element) return;
-      if (input.dataset.keyframe !== undefined || input.dataset.animField) { this.changeAnimation(input); return; }
-      if (input.dataset.fxSetting) { editorEffects.apply(input); return; }   // a field of the Effect section
-      if (input.dataset.tableField) { editorTables.onField(input); return; }   // a field of the Data table section (round 19B)
-      if (input.hasAttribute('data-caption-preview')) { editorCaptions.setPreview(input.checked); return; }   // the long-caption preview switch (round 22B)
+      if (!element || this.panelChangeElsewhere(input)) return;
       const field = input.dataset.elementField;
       if (!field) return;
       if (['free', '--x', '--y', '--w', '--h'].includes(field) && editorLayers.refuses([element])) { editor.renderPanel(); return; }
       const value = input.type === 'checkbox' ? input.checked : input.value;
-      // a web address: checked before anything is recorded (a refused one leaves no undo step); "#name" is a slide of this file
-      let linkAddress = '';
-      if (field === 'linkUrl') {
-        linkAddress = String(value || '').trim();
-        if (linkAddress.startsWith('#')) {
-          const name = linkAddress.slice(1);
-          if (!editor.modelScenes().some(scene => scene.getAttribute('data-name') === name)) { showToast(ui('editor.linkNoSlide', { name })); editor.renderPanel(); return; }
-          this.change(() => { element.setAttribute('data-goto', name); element.removeAttribute('data-href'); });
-          return;
-        }
-        if (linkAddress && !/^(https?:|mailto:)/i.test(linkAddress)) {
-          if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(linkAddress)) { showToast(ui('editor.linkRefused')); editor.renderPanel(); return; }   // (a port, "example.com:8080", is no scheme)
-          linkAddress = 'https://' + linkAddress;   // "example.com"
-        }
+      const linkAddress = field === 'linkUrl' ? this.checkedLinkAddress(element, value) : '';
+      if (linkAddress === null) return;
+      const context = { element, input, value, linkAddress };
+      const changes = Object.assign({}, this.mediaChanges(context), this.chartChanges(context), this.contentChanges(context), this.lessonAndLinkChanges(context), this.placeAndAppearChanges(context));
+      const change = changes[field] && this.withPlaceFollowUps(element, field, changes[field]);
+      if (change) this.change(change, { keepClicks: field === 'step', rerender: field.startsWith('chart') || ['qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
+      if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
+    },
+    /** + property: stretch or slant added to every keyframe at its normal value. */
+    addKeyframeProperty(key) {
+      if (EXTRA_KEYFRAME_FIELDS.includes(key)) this.editKeyframes(frames => frames.forEach(frame => { frame[key] = KEYFRAME_DEFAULTS[key]; }));
+    },
+    /** A field that another part handles (keyframes, an effect setting, a data table, the caption preview): handed over, true. */
+    panelChangeElsewhere(input) {
+      if (input.dataset.keyframe !== undefined || input.dataset.animField) { this.changeAnimation(input); return true; }
+      if (input.dataset.fxSetting) { editorEffects.apply(input); return true; }
+      if (input.dataset.tableField) { editorTables.onField(input); return true; }
+      if (input.hasAttribute('data-caption-preview')) { editorCaptions.setPreview(input.checked); return true; }
+      return false;
+    },
+    /** The Link field's web address, checked before anything is recorded (a refused one leaves no undo step): null when it was
+        refused or was "#name", a slide of this file (written here); else the address ("example.com" gets https://). */
+    checkedLinkAddress(element, value) {
+      let linkAddress = String(value || '').trim();
+      if (linkAddress.startsWith('#')) {
+        const name = linkAddress.slice(1);
+        if (!editor.modelScenes().some(scene => scene.getAttribute('data-name') === name)) { showToast(ui('editor.linkNoSlide', { name })); editor.renderPanel(); return null; }
+        this.change(() => { element.setAttribute('data-goto', name); element.removeAttribute('data-href'); });
+        return null;
       }
+      if (linkAddress && !/^(https?:|mailto:)/i.test(linkAddress)) {
+        if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(linkAddress)) { showToast(ui('editor.linkRefused')); editor.renderPanel(); return null; }   // (a port, "example.com:8080", is no scheme)
+        linkAddress = 'https://' + linkAddress;
+      }
+      return linkAddress;
+    },
+    /** The Element tab's changes to a picture, video or sound and to a counted number, by field name. */
+    mediaChanges({ element, value }) {
       const media = element.matches('img, video, audio') ? element : element.querySelector('img, video, audio');
       const numberElement = element.matches('.count-up') ? element : element.querySelector('.count-up');
-      const changes = {
+      return {
         alt: () => media.setAttribute('alt', value),
-        captionPlace: () => { if (['below', 'top', 'bottom'].includes(value)) media.setAttribute('data-caption-place', value); else media.removeAttribute('data-caption-place'); },   // where the captions sit (round 22B)
+        captionPlace: () => { if (['below', 'top', 'bottom'].includes(value)) media.setAttribute('data-caption-place', value); else media.removeAttribute('data-caption-place'); },   // where the captions sit
         playStep: () => { if (Number(value)) media.setAttribute('data-play-step', value); else media.removeAttribute('data-play-step'); },
         sound: () => { media.toggleAttribute('muted', !value); },
         loop: () => { media.toggleAttribute('loop', !!value); },   // a clip or sound that starts again at its end (background music)
@@ -60318,6 +60354,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (value === ' ,') numberElement.setAttribute('data-decimal', ',');
           else if ((value === ' ' || value === ',') && numberElement.getAttribute('data-decimal') === ',') numberElement.removeAttribute('data-decimal');
           numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
+      };
+    },
+    /** The Element tab's changes to a chart, by field name. */
+    chartChanges({ element, input, value }) {
+      return {
         chartType: () => { element.setAttribute('data-chart', ['bar', 'stacked', 'hstacked', 'hbar', 'line', 'area', 'pie'].includes(value) ? value : value === 'stacked100' ? 'stacked' : 'bar'); this.setOrRemove(element, 'data-stack', value === 'stacked100' ? 'percent' : ''); },   // (100% stacked: stacked bars as shares)
         chartColour: () => this.setChartColour(element, Number(input.dataset.series), value),
         chartGap: () => this.setOrRemove(element, 'data-stack-gap', value),
@@ -60334,8 +60375,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
         chartRows: () => { if (input.dataset.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete input.dataset.gridDrop; } if (input.dataset.gridTarget) { const kept = JSON.parse(input.dataset.gridTarget); element.setAttribute('data-target', String(kept.value)); if (kept.label) element.setAttribute('data-target-label', kept.label); delete input.dataset.gridTarget; } if (input.dataset.gridSamples) { editorTools.remarkSamples(element.closest('section.scene'), element); delete input.dataset.gridSamples; } if (input.dataset.gridDecimal) { editor.model.getElementById('deck').setAttribute('data-decimal', input.dataset.gridDecimal); delete input.dataset.gridDecimal; } if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
-        animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
-        qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
+      };
+    },
+    /** The Element tab's changes to a QR code, a table, a list, a progress bar, a break timer and a slide jump, by field name. */
+    contentChanges({ element, value }) {
+      return {
+        qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave
           const old = element.getAttribute('data-qr') || '';
           element.setAttribute('data-qr', value.trim());
           followQrLink(element, old, value);
@@ -60357,6 +60402,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           time.textContent = String(minutes).padStart(2, '0') + ':00';
         },
         goto: () => { if (value) element.setAttribute('data-goto', value); else element.removeAttribute('data-goto'); },
+      };
+    },
+    /** The Element tab's changes to a quiz answer and to a link, by field name. */
+    lessonAndLinkChanges({ element, value, linkAddress }) {
+      return {
         lessonFeedback: () => {   // the feedback of a quiz answer in a narrated copy (data-feedback on the answer)
           const answer = element.closest('.quiz-answers > *'), text = String(value).replace(/\s+/g, ' ').trim().slice(0, 600);
           if (!answer) return;
@@ -60377,7 +60427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           }
           answer.append(old.querySelector('.quiz-correct'));
         },
-        lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer, round 33B)
+        lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer)
           const answer = element.closest('.quiz-answers > *');
           if (!answer) return;
           if (value) answer.setAttribute('data-branch', value); else answer.removeAttribute('data-branch');
@@ -60388,12 +60438,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           element.setAttribute('data-href', linkAddress);
           element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back');
         },
-        perRow: () => { if (/^[1-6]$/.test(String(value))) element.style.setProperty('--per-row', value); else element.style.removeProperty('--per-row'); if (!element.getAttribute('style')) element.removeAttribute('style'); },
         linkBack: () => element.toggleAttribute('data-goto-back', !!value),
+      };
+    },
+    /** The Element tab's changes to the click extras, how the element appears, its animation and its free place, by field name. */
+    placeAndAppearChanges({ element, value }) {
+      return {
+        animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
+        perRow: () => { if (/^[1-6]$/.test(String(value))) element.style.setProperty('--per-row', value); else element.style.removeProperty('--per-row'); if (!element.getAttribute('style')) element.removeAttribute('style'); },
         focus: () => element.toggleAttribute('data-focus', !!value),
         confetti: () => { if (value === 'none') element.removeAttribute('data-confetti'); else element.setAttribute('data-confetti', ['stars', 'hearts', 'emoji'].includes(value) ? value : ''); },   // 🎉 on its click (section 6)
         keepRatio: () => element.toggleAttribute('data-keep-ratio', !!value),   // its corners keep its proportions (Shift frees them)
-        zoomIn: () => { const level = parseFloat(value); if (level > 1) element.setAttribute('data-zoom-in', String(clamp(level, 1.1, 4))); else element.removeAttribute('data-zoom-in'); },   // Zoom in on this click (section 6)   // Dim the rest on this click (section 6)
+        zoomIn: () => { const level = parseFloat(value); if (level > 1) element.setAttribute('data-zoom-in', String(clamp(level, 1.1, 4))); else element.removeAttribute('data-zoom-in'); },   // Zoom in on this click (section 6)
         until: () => { if (value) element.setAttribute('data-until', value); else element.removeAttribute('data-until'); },
         appear: () => this.setAppear(element, value),
         order: () => element.style.setProperty('--order', clamp(parseInt(value, 10) || 0, 0, 40)),
@@ -60410,11 +60466,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '--w': () => element.style.setProperty('--w', Math.max(40, parseFloat(value) || 40) + 'px'),
         '--h': () => { if ((parseFloat(value) || 0) > 0) element.style.setProperty('--h', Math.max(4, parseFloat(value)) + 'px'); else element.style.removeProperty('--h'); },
       };
-      if (changes[field] && ['--x', '--y', '--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { this.unlinkConnector(element); set(); }; }   // (a connected arrow placed by hand)
-      if (changes[field] && ['--w', '--h'].includes(field) && element.hasAttribute('data-keep-ratio') && this.freeValue(element, '--w') && this.freeValue(element, '--h')) {   // Keeps its proportions: the other side follows
-        const set = changes[field], ratio = this.freeValue(element, '--h') / this.freeValue(element, '--w');
-        changes[field] = () => {
-          set();
+    },
+    /** A change of the free place or size, with what follows it: a connected arrow becomes an ordinary one, Keep the ratio moves
+        the other side, and Keep fitting fits the text to the new size. */
+    withPlaceFollowUps(element, field, change) {
+      if (!['--x', '--y', '--w', '--h'].includes(field)) return change;
+      let set = () => { this.unlinkConnector(element); change(); };
+      if (['--w', '--h'].includes(field) && element.hasAttribute('data-keep-ratio') && this.freeValue(element, '--w') && this.freeValue(element, '--h')) {
+        const setOne = set, ratio = this.freeValue(element, '--h') / this.freeValue(element, '--w');
+        set = () => {
+          setOne();
           if (!this.freeValue(element, field)) return;   // (cleared: as high as its content, or no width of its own: nothing to follow)
           if (field === '--w') element.style.setProperty('--h', Math.max(4, Math.round(this.freeValue(element, '--w') * ratio)) + 'px');
           else {
@@ -60424,10 +60485,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           }
         };
       }
-      if (changes[field] && ['--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { set(); editorTools.refit(element); }; }   // Keep fitting: the text fills its new size
-      if (changes[field]) this.change(changes[field], { keepClicks: field === 'step', rerender: field.startsWith('chart') || ['qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
-      if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
+      if (!['--w', '--h'].includes(field)) return set;
+      const placed = set;
+      return () => { placed(); editorTools.refit(element); };
     },
+    /** How the element appears: always, with the slide (in the slide's order) or on a click; its speed and easing stay. */
     setAppear(element, mode) {
       const speed = editorLayers.speedOf(element), ease = editorLayers.easeOf(element);
       element.classList.toggle('reveal', mode === 'slide');
@@ -60441,6 +60503,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorLayers.setEase(element, mode === 'always' ? '' : ease);
       if (!element.getAttribute('style')) element.removeAttribute('style');
     },
+    /** The next free place in the slide's appearing order (one after the highest --order). */
     nextOrder() {
       return Array.from(this.scene.querySelectorAll('[style*="--order"]')).reduce((highest, element) => Math.max(highest, parseFloat(element.style.getPropertyValue('--order')) || 0), -1) + 1;
     },
@@ -60519,6 +60582,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       this.writeChartRows(figure, [([head ? head.querySelector('th').textContent.trim() : ''].concat(names)).join(' | ')].concat(lines).join('\n'));
     },
+    /** Gives the element animation `value` (none: taken away); one that others use with another trigger gets a copy of its own. */
     chooseAnimation(element, value) {
       if (!value) { element.removeAttribute('data-animation'); return; }
       const definitions = editor.animations();
@@ -60645,6 +60709,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       this.scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
     },
+    /** A button of the Element tab was pressed: its action runs on the selected element (Insert and Today's date need none). */
     runAction(action, button) {
       const element = this.selected;
       const actions = {
@@ -60672,33 +60737,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'auto-height': () => { if (element) this.change(() => { element.style.removeProperty('--h'); if (!element.getAttribute('style')) element.removeAttribute('style'); }); },
         up: () => { const before = this.previousBlock(element); if (before) this.change(() => before.before(element)); },
         down: () => { const after = this.nextBlock(element); if (after) this.change(() => after.after(element)); },
-        duplicate: () => (element && editorTools.group.length < 2 && element.matches('table.data-table :is(tr, td, th, thead, tbody)') ? showToast(ui('editor.tableUseButtons')) : editorTools.group.length > 1 ? editorTools.duplicateGroup() : editorLayers.refusesInto(element) ? null : this.change(() => {
-          const copy = editorCanvas.freshCopy(element);
-          this.placeBlock(copy, element);
-          // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
-          const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
-          const step = last && this.isFree(element) && last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath) ? { x: here.x - last.x, y: here.y - last.y } : null;
-          const next = step && { x: Math.round(here.x + step.x), y: Math.round(here.y + step.y) };
-          const onSlide = next && next.x >= 0 && next.y >= 0 && next.x + element.offsetWidth <= CONFIG.stage.width && next.y + element.offsetHeight <= CONFIG.stage.height;   // (off the slide: next to it as usual)
-          if (onSlide && (step.x || step.y)) ['x', 'y'].forEach(axis => copy.style.setProperty('--' + axis, next[axis] + 'px'));
-          else if (this.isFree(copy)) editorTools.moveOffOthers(copy);   // visible next to the original
-          this.selected = copy;
-          this.duplicateFrom = this.isFree(element) ? here : null;
-        }, { rerender: true, appear: true })),
-        delete: () => {
-          if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
-          if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
-            this.change(() => { element.textContent = ''; });
-            return;
-          }
-          if (!element || editorLayers.refusesRemoval([element])) return;
-          if (!editor.nextLabel || editor.nextLabel === ui('cmd.delete')) editor.nextLabel = ui('editor.historyDelete', { what: editorTools.labelOf(element) });   // ("Deleted “The numbers”")
-          const leave = this.leaving([element]);
-          this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
-          this.selectElement(null);
-          leave();
-          showToast(ui('editor.deletedUndo'));   // (how to get it back)
-        },
+        duplicate: () => this.duplicateSelected(element),
+        delete: () => this.deleteSelected(element),
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),
         'insert-date': () => this.insertDate(),
         'anim-after-previous': () => this.startAfterPrevious(element),
@@ -60709,56 +60749,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'device-screen': () => this.pickFile('image/*,video/mp4,video/webm', file => this.readFile(file, dataUrl => this.useDeviceScreen(element, file, dataUrl), { kind: 'device-screen', slide: editor.selected.getAttribute('data-name') })),
         captions: () => editorCaptions.choose(editorCaptions.mediaOf(element)),
         'captions-remove': () => editorCaptions.remove(editorCaptions.mediaOf(element)),
-        'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),   // (round 23A)
+        'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),
         insert: () => this.insertBlock(editor.element.querySelector('[data-insert-kind]').value),
-        bold: () => {
-          // no words selected: the whole element bold (again: not bold), as Highlight does for its colour (v214)
-          const picked = window.getSelection();
-          const words = picked.rangeCount && !picked.isCollapsed && element && element.contains(picked.getRangeAt(0).commonAncestorContainer);
-          if (!words && element) {
-            if (editorLayers.refuses([element])) return;
-            const heavy = (parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650;
-            if (heavy && !element.style.fontWeight) { showToast(ui('editor.boldByDesign')); return; }   // (a heading: bold already)
-            editor.nextLabel = ui(heavy ? 'editor.historyBoldOff' : 'editor.historyBold');
-            this.change(() => {
-              if (!heavy) element.style.fontWeight = '700';
-              else { element.style.removeProperty('font-weight'); if ((parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650) element.style.fontWeight = '400'; }
-              if (!element.getAttribute('style')) element.removeAttribute('style');
-            });
-            editor.nextLabel = null;
-            showToast(ui(heavy ? 'editor.boldWholeOff' : 'editor.boldWhole'));
-            return;
-          }
-          // words in a text that is bold already (a heading): Bold shows no change, so say what does stand out there
-          const selection = window.getSelection(), anchor = selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
-          const heavy = !!anchor && !anchor.closest('b, strong') && (parseInt(getComputedStyle(anchor).fontWeight, 10) || 400) >= 650;
-          this.formatSelection('b');
-          editorCommands.hideTextBar();
-          if (heavy) showToast(ui('editor.boldAlready'));
-        },
-        accent: () => {
-          // words selected in it: those words; none: the whole element in the accent colour (again: its own colour back)
-          const selection = window.getSelection();
-          const words = selection.rangeCount && !selection.isCollapsed && element && element.contains(selection.getRangeAt(0).commonAncestorContainer);
-          if (words || !element) { this.formatSelection('highlight'); editorCommands.hideTextBar(); return; }
-          if (editorLayers.refuses([element])) return;   // (a locked element says so itself)
-          const on = element.style.color !== 'var(--color-accent)';
-          this.change(() => { element.style.color = on ? 'var(--color-accent)' : ''; if (!element.getAttribute('style')) element.removeAttribute('style'); });
-          showToast(ui(on ? 'editor.accentWhole' : 'editor.accentWholeOff'));
-        },
-        plain: () => {
-          // no words selected: the whole element's own colour and weight back (what Bold and Highlight did to all of it)
-          const picked = window.getSelection();
-          const words = picked.rangeCount && !picked.isCollapsed && element && element.contains(picked.getRangeAt(0).commonAncestorContainer);
-          if (!words && element && (element.style.color || element.style.fontWeight)) {
-            if (editorLayers.refuses([element])) return;
-            this.change(() => { element.style.removeProperty('color'); element.style.removeProperty('font-weight'); if (!element.getAttribute('style')) element.removeAttribute('style'); });
-            showToast(ui('editor.plainWhole'));
-            return;
-          }
-          if (!words && element) { showToast(ui('editor.plainAlready')); return; }   // (nothing of its own to take away)
-          this.formatSelection(null); editorCommands.hideTextBar();
-        },
+        bold: () => this.boldSelected(element),
+        accent: () => this.accentSelected(element),
+        plain: () => this.plainSelected(element),
         'add-keyframe': () => this.editKeyframes(frames => {
           const last = frames[frames.length - 1];
           const previous = frames[frames.length - 2] || last;
@@ -60766,17 +60761,103 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }),
         'remove-keyframe': () => this.editKeyframes(frames => { if (frames.length > 2) frames.splice(Number(button.dataset.index), 1); }),
         'preview-animation': () => this.previewAnimation(),
-        'copy-animation': () => {
-          const definitions = editor.animations();
-          const name = element.getAttribute('data-animation');
-          let copyName = animationName(name + '-copy');
-          for (let n = 2; hasOwn(definitions, copyName); n++) copyName = animationName(name + '-copy-' + n);
-          definitions[copyName] = JSON.parse(JSON.stringify(definitions[name]));
-          this.change(() => { editor.saveAnimations(definitions); element.setAttribute('data-animation', copyName); }, { rerender: true });
-        },
+        'copy-animation': () => this.copyAnimation(element),
       };
       if (element && ['up', 'down'].includes(action) && editorLayers.refuses([element])) return;   // locked in the Layers tab
       if (actions[action] && (element || action === 'insert' || action === 'insert-date')) runSafely('editor: ' + action, actions[action]);   // (these need no selection)
+    },
+    /** True when words are selected inside `element` (else Bold, Highlight and Plain work on the whole element). */
+    wordsSelectedIn(element) {
+      const selection = window.getSelection();
+      return !!(selection.rangeCount && !selection.isCollapsed && element && element.contains(selection.getRangeAt(0).commonAncestorContainer));
+    },
+    /** Duplicate: a copy after the element (Ctrl+D again on a moved copy goes as far again), a group as a group; table parts use their buttons. */
+    duplicateSelected(element) {
+      if (element && editorTools.group.length < 2 && element.matches('table.data-table :is(tr, td, th, thead, tbody)')) { showToast(ui('editor.tableUseButtons')); return; }
+      if (editorTools.group.length > 1) { editorTools.duplicateGroup(); return; }
+      if (editorLayers.refusesInto(element)) return;
+      this.change(() => {
+        const copy = editorCanvas.freshCopy(element);
+        this.placeBlock(copy, element);
+        // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
+        const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
+        const step = last && this.isFree(element) && last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath) ? { x: here.x - last.x, y: here.y - last.y } : null;
+        const next = step && { x: Math.round(here.x + step.x), y: Math.round(here.y + step.y) };
+        const onSlide = next && next.x >= 0 && next.y >= 0 && next.x + element.offsetWidth <= CONFIG.stage.width && next.y + element.offsetHeight <= CONFIG.stage.height;   // (off the slide: next to it as usual)
+        if (onSlide && (step.x || step.y)) ['x', 'y'].forEach(axis => copy.style.setProperty('--' + axis, next[axis] + 'px'));
+        else if (this.isFree(copy)) editorTools.moveOffOthers(copy);   // visible next to the original
+        this.selected = copy;
+        this.duplicateFrom = this.isFree(element) ? here : null;
+      }, { rerender: true, appear: true });
+    },
+    /** Delete: a table row goes as − Row, a cell loses its text, anything else is removed (with a toast on how to undo it). */
+    deleteSelected(element) {
+      if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
+      if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
+        this.change(() => { element.textContent = ''; });
+        return;
+      }
+      if (!element || editorLayers.refusesRemoval([element])) return;
+      if (!editor.nextLabel || editor.nextLabel === ui('cmd.delete')) editor.nextLabel = ui('editor.historyDelete', { what: editorTools.labelOf(element) });   // ("Deleted “The numbers”")
+      const leave = this.leaving([element]);
+      this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
+      this.selectElement(null);
+      leave();
+      showToast(ui('editor.deletedUndo'));   // (how to get it back)
+    },
+    /** Bold: the selected words, or the whole element when no words are selected (again: not bold). */
+    boldSelected(element) {
+      const words = this.wordsSelectedIn(element);
+      if (!words && element) {
+        if (editorLayers.refuses([element])) return;
+        const heavy = (parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650;
+        if (heavy && !element.style.fontWeight) { showToast(ui('editor.boldByDesign')); return; }   // (a heading: bold already)
+        editor.nextLabel = ui(heavy ? 'editor.historyBoldOff' : 'editor.historyBold');
+        this.change(() => {
+          if (!heavy) element.style.fontWeight = '700';
+          else { element.style.removeProperty('font-weight'); if ((parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650) element.style.fontWeight = '400'; }
+          if (!element.getAttribute('style')) element.removeAttribute('style');
+        });
+        editor.nextLabel = null;
+        showToast(ui(heavy ? 'editor.boldWholeOff' : 'editor.boldWhole'));
+        return;
+      }
+      // words in a text that is bold already (a heading): Bold shows no change, so say what does stand out there
+      const selection = window.getSelection(), anchor = selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
+      const heavy = !!anchor && !anchor.closest('b, strong') && (parseInt(getComputedStyle(anchor).fontWeight, 10) || 400) >= 650;
+      this.formatSelection('b');
+      editorCommands.hideTextBar();
+      if (heavy) showToast(ui('editor.boldAlready'));
+    },
+    /** Highlight: the selected words, or the whole element in the accent colour (again: its own colour back). */
+    accentSelected(element) {
+      const words = this.wordsSelectedIn(element);
+      if (words || !element) { this.formatSelection('highlight'); editorCommands.hideTextBar(); return; }
+      if (editorLayers.refuses([element])) return;   // (a locked element says so itself)
+      const on = element.style.color !== 'var(--color-accent)';
+      this.change(() => { element.style.color = on ? 'var(--color-accent)' : ''; if (!element.getAttribute('style')) element.removeAttribute('style'); });
+      showToast(ui(on ? 'editor.accentWhole' : 'editor.accentWholeOff'));
+    },
+    /** Plain: the selected words lose their formatting, or the whole element its own colour and weight. */
+    plainSelected(element) {
+      const words = this.wordsSelectedIn(element);
+      if (!words && element && (element.style.color || element.style.fontWeight)) {
+        if (editorLayers.refuses([element])) return;
+        this.change(() => { element.style.removeProperty('color'); element.style.removeProperty('font-weight'); if (!element.getAttribute('style')) element.removeAttribute('style'); });
+        showToast(ui('editor.plainWhole'));
+        return;
+      }
+      if (!words && element) { showToast(ui('editor.plainAlready')); return; }   // (nothing of its own to take away)
+      this.formatSelection(null); editorCommands.hideTextBar();
+    },
+    /** A copy of the element's own animation under a new name, used by this element only. */
+    copyAnimation(element) {
+      const definitions = editor.animations();
+      const name = element.getAttribute('data-animation');
+      let copyName = animationName(name + '-copy');
+      for (let n = 2; hasOwn(definitions, copyName); n++) copyName = animationName(name + '-copy-' + n);
+      definitions[copyName] = JSON.parse(JSON.stringify(definitions[name]));
+      this.change(() => { editor.saveAnimations(definitions); element.setAttribute('data-animation', copyName); }, { rerender: true });
     },
     /** The row of section colours of a chart: a swatch per series (its colour as drawn); a press opens that section's choices (the theme's chart colours, its own, a colour picker). */
     chartColoursHtml(figure, series) {
@@ -60805,6 +60886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const cell = head.querySelectorAll('th')[s + 1];
       if (cell) this.setOrRemove(cell, 'data-colour', chartCleanColour(colour));
     },
+    /** Changes the keyframes of the selected element's animation in one undo step (`changeFrames` gets the sorted frames). */
     editKeyframes(changeFrames) {
       const definitions = editor.animations();
       const name = this.selected.getAttribute('data-animation');
@@ -60817,7 +60899,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.changed(editor.selected);
       editor.renderPanel();
     },
+    /** The block before `element` among its siblings (speaker notes, drawings and code skipped). */
     previousBlock(element) { let node = element.previousElementSibling; while (node && node.matches('.speaker-notes, svg, style, script')) node = node.previousElementSibling; return node; },
+    /** The block after `element` among its siblings (speaker notes, drawings and code skipped). */
     nextBlock(element) { let node = element.nextElementSibling; while (node && node.matches('.speaker-notes, svg, style, script')) node = node.nextElementSibling; return node; },
 
     /** Bold, italic, accent (amber), a link or plain for the selected words of the text being typed.
@@ -60992,10 +61076,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, { rerender: true });
       if (isClip) put(); else this.decodePicture(dataUrl).then(shown => { if (shown) put(); });
     },
+    /** What a Save's reload needs to put a new file back into `media`: its slide, tag, place among its kind and asset. */
     mediaReplay(media) {
       const tag = media.tagName.toLowerCase();
       return { kind: 'replace-media', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(media), asset: media.getAttribute('data-asset') || '' };
     },
+    /** Replace picture, video or sound: the new file goes in its place (a clip with captions asks what to do with them first). */
     replaceMedia(media, file) {
       if (!media) return;
       const hasCaptions = media.matches('video, audio') && !!media.querySelector(':scope > track[data-asset]');
@@ -61049,6 +61135,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         mediaShrink.offerFor(dataUrl);
       });
     },
+    /** Writes the new file into `media` (its asset, size and captions) and draws the slide again; a picture crossfades. */
     applyReplacement(media, file, dataUrl, captions) {
       const isPicture = media.matches('img');
       const crossfade = isPicture ? this.crossfadeFrom(media) : () => {};
@@ -61096,9 +61183,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         fresh.animate([{ opacity: 0 }, { opacity: 1 }], timing);
       };
     },
+    /** Replace logo: reads the chosen file, then uses it as the logo. */
     replaceLogo(file) {
       this.readFile(file, dataUrl => this.useLogoFile(dataUrl), { kind: 'logo' });
     },
+    /** The picture becomes the deck's logo (an asset named logo) in one undo step. */
     useLogoFile(dataUrl) {
       editor.edit(() => {
         const assets = editor.modelAssets();
@@ -61291,6 +61380,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!number || editorLayers.refuses([element])) return;
       this.change(() => { number.replaceWith(document.createTextNode(number.textContent)); element.normalize(); });
     },
+    /** The items of `element` that can appear one by one (its own parts; none for a text being typed, a table or a group). */
     itemsOf(element) {
       if (!element || element.isContentEditable || element.parentElement === this.scene || element.matches('table, thead, tbody, tr, td, th, [data-group], .speaker-notes, svg, svg *') ||
         element.querySelector(':scope > .count-up')) return [];
@@ -61302,6 +61392,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const [kind, count] = Array.from(counts).sort((a, b) => b[1] - a[1])[0] || [];
       return count >= 2 ? children.filter(child => kindOf(child) === kind) : [];
     },
+    /** The Items appear buttons of the Element tab (one after another, on clicks, together, plain), for two items or more. */
     itemsAppearHtml(element) {
       if (this.itemsOf(element).length < 2) return '';
       const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
@@ -61434,6 +61525,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const found = this.find(element);
       return !!found && found.element.contains(element) && found.effect.settings.some(setting => setting.type === 'list' && setting.grid && !(setting.fromTable && this.linkedTable(found.element)));
     },
+    /** The effect with settings for `element` and its element, or null. */
     find(element) {
       const scene = element && element.closest && element.closest('section.scene');
       if (!scene) return null;
@@ -61836,7 +61928,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   /* ===========================================================================
-     19c. DATA TABLES AND REUSABLE BLOCKS (round 19B)
+     19c. DATA TABLES AND REUSABLE BLOCKS
        Two deck-level JSON blocks (script type application/json), kept in the editor's model and in its undo snapshot:
        The deckTables block:  {"tables": [{"name": "sales 2026", "columns": ["Region", "Q1", "Q2"], "rows": [["North", "12", "15"]]}]}
          The first column names the rows, the others hold the numbers (every cell is the text typed). A chart (.chart), numbers
@@ -61986,6 +62078,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The elements of the slides linked to the table `name`. */
     usersOf(name) { return Array.from(editor.modelStage().querySelectorAll('[data-from-table]')).filter(element => element.getAttribute('data-from-table') === name); },
+    /** The data kind (chart, list, table, …) of `node`, or null. */
     kindOf(node) { return DATA_KINDS.find(kind => node.matches(kind.selector)) || null; },
 
     /** What the element `host` takes from its table: { heading, columns, rows, cut } or { problem } (a sentence for the Element tab). */
@@ -62307,6 +62400,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .data-box:not(.is-grid-window)'); },   // (the Edit as a grid window has the same look but is not this one)
+    /** Opens the Data tables window (on table `name`). */
     open(name) {
       editorCanvas.finishTyping();
       if (name) this.selected = name;
@@ -62367,6 +62461,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const target = at && box.querySelector(at.row < 0 ? '[data-dt-col="' + at.column + '"]' : '[data-dt-cell][data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) { target.focus({ preventScroll: false }); target.select(); }
     },
+    /** The table shown in the window, or null. */
     current() { return this.tables().find(table => table.name === this.selected) || null; },
     /** The names of the columns that linked elements read as numbers. */
     numericColumns(table) {
@@ -62391,6 +62486,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (bad) { input.title = ui('data.badNumber'); input.setAttribute('aria-invalid', 'true'); } else { input.removeAttribute('title'); input.removeAttribute('aria-invalid'); }
       });
     },
+    /** A press in the Data tables window: go to a slide that uses the table, pick a table, add or delete a table, rows and columns, paste. */
     onClick(event) {
       const go = event.target.closest('[data-dt-go]');
       if (go) {
@@ -62451,6 +62547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.render();
       }
     },
+    /** A cell or a name typed in the Data tables window: the table changes in one undo step. */
     onChange(event) {
       const input = event.target;
       const name = this.selected, table = this.current();
@@ -62507,7 +62604,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   /* ===========================================================================
-     19c. DATA GRID TEXT (round 150)
+     19c. DATA GRID TEXT
        dataParse(text) reads cells: tab (Excel, Google Sheets), semicolon or comma (CSV), "quoted, fields".
        dataNumber(text, decimalComma) reads "1.234,5", "12,5%", "€ 1,200", "4.215 k€" (unit moved), "(4)" as { value, text, moved } (text: the plain form "1234.5").
        dataHasHeader(rows) tells whether the first row names the columns; dataTsv and dataCsv write cells out again.
@@ -62709,7 +62806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return found ? sum.toFixed(Math.min(decimals, 6)) : '';
   }
   /* ===========================================================================
-     19c. SPREADSHEET GRID (round 49E)
+     19c. SPREADSHEET GRID
        Every cell of a grid is an <input data-r="row" data-c="column"> (the header row of the Data tables window is row -1).
        One set of keys and one paste for both grids: the Data tables window and the "Edit as a grid" window, which shows a
        list field of the Element tab (chart rows, donut slices, funnel stages, ...) as cells and writes it back as the same lines.
@@ -62917,7 +63014,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   /* ===========================================================================
-     19c. THE GRID WINDOW (round 150)
+     19c. THE GRID WINDOW
        One window for every list field of a chart or effect (the field's `data-grid` shape, see editorGrid above). The cells are the
        field's lines; every edit is written back after a short pause (so the slide behind shows it) and the whole window is ONE undo
        step. Paste (a cell: fills from there and grows; the corner or the Paste button: replaces all), Import and Export CSV, Copy all
@@ -63515,7 +63612,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
   /* ===========================================================================
-     19c. GRID TOOLS (round 158)
+     19c. GRID TOOLS
        Fill down (Ctrl+D, or drag the small square at the corner of the selection): the top cells of each column go on as a
        series when they make one (Q1, Q2 · 2023, 2024 · Jan, Feb · 10, 20), else they are copied. Sort (the button in a column
        header, or Alt+Shift+↑ ↓): whole rows move, with their label, highlight and callouts; series keep their colours.
@@ -63701,6 +63798,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- Row, column and series tools; Paste, import and export ---- */
     /** "1 row", "3 rows" (and the columns and cells): the count with its word. */
     rowsOf(count) { return ui(count === 1 ? 'grid.rowOne' : 'grid.rowMany', { count }); },
+    /** "1 column" or "N columns" in the interface language. */
     colsOf(count) { return ui(count === 1 ? 'grid.columnOne' : 'grid.columnMany', { count }); },
     /** Everything replaced by `text` (the corner cell, the Paste button, a file); asks first when the grid holds something. */
     replaceAll(state, text, table) {
@@ -63986,7 +64084,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (was.length !== now.length || was.some((node, at) => node.tagName !== now[at].tagName)) return;
       was.forEach((node, at) => ['id', 'data-morph'].forEach(attribute => { if (node.hasAttribute(attribute)) now[at].setAttribute(attribute, node.getAttribute(attribute)); }));
     },
-    /** The review ids (data-rid) and comments of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
+    /** The review ids (data-rid) and comments of a use stay with it: the element itself, and each part that is still there: the same place when the
         parts are the same tags, else the same tag with the same words, in order (a part the master added or dropped does not shift the others). */
     keepReviewIds(old, fresh, was, now) {
       const keep = (from, to) => editorReview.OWN_MARKS.forEach(name => { if (from.hasAttribute(name)) to.setAttribute(name, from.getAttribute(name)); });
@@ -64182,6 +64280,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .block-box'); },
+    /** Opens the Reusable blocks window. */
     open() {
       editorCanvas.finishTyping();
       this.opened = '';
@@ -64252,6 +64351,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('aria-expanded', String(this.opened === name));
       button.focus();
     },
+    /** A button in the Reusable blocks window: insert a block, open or close its master's HTML, apply or cancel it, delete the block. */
     onClick(event) {
       const act = event.target.closest('[data-bl-act]');
       if (!act) return;
@@ -64280,6 +64380,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
       }
     },
+    /** A block's name typed in the window: the block is renamed. */
     onChange(event) {
       const input = event.target;
       if (!input.matches('[data-bl-name]')) return;
@@ -64385,6 +64486,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The built-in icons for the words typed: name first, then name part, then tags; every word must match. */
     wordsOf(text) { return text.toLowerCase().split(/[\s,]+/).filter(Boolean); },
+    /** The names of the library's icons that match `text`, best first (every icon for no words). */
     search(text) {
       const words = this.wordsOf(text);
       if (!words.length) return this.names;
@@ -64527,6 +64629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><select>' + colours + '</select>' +   // (drawn as swatches by editorControls.swatches, in wireOptions)
         '<span>' + escapeHtml(ui('editor.iconSize')) + '</span><div class="icon-sizes" role="group" aria-label="' + escapeHtml(ui('editor.iconSize')) + '">' + sizes + '</div></div>';
     },
+    /** Wires the icon window's colour and size choices. */
     wireOptions(picker) {
       const options = picker.querySelector('.icon-options');
       if (!options) return;
@@ -64661,11 +64764,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const collection = item.collection, author = collection.author && collection.author.name;
       return item.id + ' · ' + collection.name + (author ? ' by ' + author : '') + ', ' + this.licenceLine(collection, true);
     },
+    /** The licence of an online icon set, as a line (with its address when `withLink`). */
     licenceLine(collection, withLink) {
       const licence = collection.license || {};
       return (licence.title || licence.spdx || '') + (withLink && licence.url ? ' (' + licence.url + ')' : '');
     },
+    /** True when an online icon set's licence asks for a credit. */
     needsCredit(collection) { return !this.NO_CREDIT.includes(collection.license && collection.license.spdx); },
+    /** True when an online icon set is CC BY 4.0. */
     isCcBy(collection) { return !!collection.license && collection.license.spdx === 'CC-BY-4.0'; },
 
     /** An icon was picked: close the window, then insert it or put it in the selected icon. */
@@ -64762,6 +64868,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (inline) element.style.setProperty('font-size', inline, priority);
     return px;
   }
+  /** Writes a text size choice ("120%" or empty) on `element`, as its own size or as the largest size a shrinking box takes. */
   function writeTextSize(element, choice) {
     // a text box that shrinks to fit (data-fit-text="shrink"): the size chosen here is the largest it takes (refitShrinking)
     if (/^shrink/.test(element.getAttribute('data-fit-text') || '')) element.setAttribute('data-fit-text', /^[\d.]+%$/.test(choice || '') && choice !== '100%' ? 'shrink ' + choice : 'shrink');
@@ -64829,6 +64936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const match = look.match(ADJUST_PATTERN);
     return { preset: match ? look.slice(0, match.index).trim() : look, adjust: match ? match.slice(1, 4).map(Number) : [1, 1, 1] };
   }
+  /** Writes a picture's look: its preset filter plus brightness, contrast and colour (all 1: nothing extra). */
   function setLook(image, preset, adjust) {
     const value = (preset + (adjust.every(part => part === 1) ? '' : ' brightness(' + adjust[0] + ') contrast(' + adjust[1] + ') saturate(' + adjust[2] + ')')).trim();
     if (value) image.style.setProperty('--image-look', value);
@@ -65012,6 +65120,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (effect) return effectLabel(effect);
       return ui('editor.effectNone');
     },
+    /** The Animations tab: the elements that appear with the slide and on each click, with their timing rows. */
     animationsPanelHtml() {
       this.makeTimingProbe();
       const { slide, clicks } = this.animatedElements();
@@ -65177,6 +65286,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (kind === 'click' && Math.max(...list(style.transitionDuration)) > 0) return span(list(style.transitionDelay), list(style.transitionDuration));
       return null;
     },
+    /** Puts a hidden copy of the slide in place, from which the timeline reads the times of its animations. */
     makeTimingProbe() {
       if (this.timingProbe && this.timingProbe.holder) this.timingProbe.holder.remove();
       this.timingProbe = null;
@@ -65234,6 +65344,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['--step-zoom', '--step-zoom-shift'].forEach(name => holder.style.removeProperty(name));
       holder.removeAttribute('data-step-zoomed');
     },
+    /** Play: the next click of the slide plays on the canvas. */
     playNextClick() {
       const scene = editorCanvas.scene;
       if (!scene || this.playStep < 0) return;
@@ -65248,6 +65359,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const next = editor.element.querySelector('[data-action="play-click"]');
       if (next && next.disabled && document.activeElement === document.body) { const stop = editor.element.querySelector('[data-action="play-stop"]'); if (stop) stop.focus({ preventScroll: true }); }   // (Next click is off at the end: the keyboard goes to Stop)
     },
+    /** Stops playing: the slide is drawn still again. */
     stopPlaying() {
       editorMotion.stopScrub();   // a still canvas again: no playhead, no Record
       if (this.playStep < 0) return;
@@ -65265,6 +65377,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       editor.renderPanel();
     },
+    /** Pauses or resumes the play, and the timeline's Play and Stop buttons follow. */
     setPaused(paused) {
       this.paused = paused;
       const head = editor.element && editor.element.querySelector('.timeline-head');   // the timeline's Play: Pause while it plays; Stop only while it does
@@ -65310,32 +65423,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
       const align = common(item => item.style.textAlign || '');
       const shapes = members.filter(item => item.matches('.shape'));
-      const flatShape = shapes.length > 0 && shapes.every(item => item.matches(LINE_SHAPES));   // nothing to fill; its outline is the line itself
       // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
       const probe = document.createElement('div');
       const written = (field, value) => { probe.style[field] = ''; probe.style[field] = value; return probe.style[field]; };
       // "As it is" says what that is now (one element selected): "As it is (Bold)", "As it is (1.3)", "As it is (24 px)"
       const computed = members.length === 1 ? getComputedStyle(element) : null;
       const pixels = value => Math.round(parseFloat(value) || 0);
-      const nowOf = field => {
-        if (!computed) return '';
-        const value = computed[field] || '', fontSize = parseFloat(computed.fontSize) || 1;
-        if (field === 'fontFamily') return value.split(',')[0].replace(/["']/g, '').trim();
-        if (field === 'fontWeight') return ui(Number(value) >= 600 ? 'editor.weightBold' : 'editor.weightNormal');
-        if (field === 'fontStyle') return ui(/italic|oblique/.test(value) ? 'editor.styleItalic' : 'editor.styleUpright');
-        if (field === 'lineHeight') return value === 'normal' ? '' : String(Math.round(parseFloat(value) / fontSize * 100) / 100);
-        if (field === 'textTransform') return ui(value === 'uppercase' ? 'editor.caseUpper' : 'editor.caseAsTyped');
-        if (field === 'letterSpacing') return value === 'normal' || !parseFloat(value) ? '' : Math.round(parseFloat(value) / fontSize * 100) / 100 + 'em';
-        if (field === 'columnCount') return value === 'auto' ? '1' : value;
-        if (field === 'padding') return pixels(computed.paddingTop) ? pixels(computed.paddingTop) + ' px' : ui('editor.paddingNone');
-        if (field === 'borderRadius') {   // (a radius in % stays a %: 50 % and more is a circle)
-          const radius = computed.borderTopLeftRadius;
-          if (/%/.test(radius)) return parseFloat(radius) >= 50 ? ui('editor.cornersCircle') : Math.round(parseFloat(radius)) + ' %';
-          return pixels(radius) ? pixels(radius) + ' px' : ui('editor.cornersSquare');
-        }
-        if (field === 'border') return pixels(computed.borderTopWidth) && computed.borderTopStyle !== 'none' ? pixels(computed.borderTopWidth) + ' px' : ui('editor.edgeNone');
-        return '';
-      };
+      const nowOf = field => this.styleNowOf(computed, field);
       const choice = (field, label) => {
         const current = common(item => item.style[field] || '');
         const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
@@ -65355,7 +65449,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const opacity = common(item => item.style.getPropertyValue('--element-opacity').trim());
       const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
       const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
-      const fill = common(item => item.style.getPropertyValue('--shape-fill').trim(), shapes), stroke = common(item => item.style.getPropertyValue('--shape-stroke').trim(), shapes);
       const holder = editorCanvas.sizeHolderOf(element);
       // the size as a number in % of its own designed size (a size of its own, in px, from Fit the text, is shown as that %)
       const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
@@ -65389,20 +65482,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
           shapes.length ? '' : choice('alignContent', 'editor.valign')])) : '') +
         (boxRows ? group('box', boxUsed, 'editor.moreBoxOptions', boxRows) : '') +   // (a box: room inside, an edge, a background)
-        (shapes.length ? '<div class="editor-row">' + (flatShape ? '' :
-          editor.field('editor.shapeFill', '<select data-tool-field="shapeFill">' + mixedOption(fill) + SHAPE_FILLS.map(([value, label]) => option(value, ui(label), fill)).join('') + '</select>')) +
-          editor.field(flatShape ? 'editor.shapeThickness' : 'editor.shapeStroke', '<select data-tool-field="shapeStroke">' + mixedOption(stroke) +
-            SHAPE_STROKES.filter(([value]) => !(flatShape && value === '0px')).map(([value, label]) => option(value, ui(label), stroke)).join('') + '</select>') + '</div>' +
-          (members.length === 1 && element.matches('.shape[data-connect]') ? '<label class="editor-check"><input type="checkbox" data-tool-field="connectFollow" checked><span>' + escapeHtml(ui('editor.connectFollow')) + '</span></label>' : '') +
-          (members.length === 1 && element.matches('.shape') && (element.querySelector(':scope > .shape-text') || !element.matches(LINE_SHAPES)) ? '<div class="editor-buttons">' + (element.querySelector(':scope > .shape-text')
-            ? '<button data-action="shape-text-remove" data-ui="editor.shapeTextRemove"></button>' : '<button data-action="shape-text-add" data-ui="editor.shapeTextAdd"></button>') + '</div>' : '') +
-          (members.length === 1 && element.matches('.shape') ? editor.field('editor.shapeKind', '<select data-tool-field="shapeKind">' +
-            Object.keys(SHAPES).map(kind => option(kind, ui('editor.shapeKind_' + kind), element.getAttribute('data-shape') || '')).join('') + '</select>') : '') +
-          '<label class="editor-check"><input type="checkbox" data-tool-field="shapeDraw"' + (shapes.every(item => item.hasAttribute('data-draw')) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.shapeDraw')) + '</span></label>' : '') +
+        (shapes.length ? this.shapeStyleHtml(element, members, shapes, { common, mixedOption, option }) : '') +
         (members.length === 1 && element.matches('.icon-badge') ? '<p class="editor-note is-tip" data-ui="editor.iconPick"></p><div class="editor-buttons editor-icons">' +
           ICONS.map(icon => '<button data-action="set-icon" data-icon="' + icon + '"' + (element.textContent.trim() === icon ? ' class="is-current"' : '') + ' aria-label="' + icon + '">' + icon + '</button>').join('') + '</div>' : '') +
         (members.every(item => item.matches('.icon-art')) ? editorIcons.panelHtml(members) : '') +   // an icon of the library (section 19b)
         editorLayers.styleButtonsHtml();   // Copy style / Paste style (section 20)
+    },
+    /** What "As it is" stands for in the Style section's choice `field`, read from the element's `computed` style ("Bold", "1.3", "24 px"); '' without one. */
+    styleNowOf(computed, field) {
+      if (!computed) return '';
+      const pixels = value => Math.round(parseFloat(value) || 0);
+      const value = computed[field] || '', fontSize = parseFloat(computed.fontSize) || 1;
+      if (field === 'fontFamily') return value.split(',')[0].replace(/["']/g, '').trim();
+      if (field === 'fontWeight') return ui(Number(value) >= 600 ? 'editor.weightBold' : 'editor.weightNormal');
+      if (field === 'fontStyle') return ui(/italic|oblique/.test(value) ? 'editor.styleItalic' : 'editor.styleUpright');
+      if (field === 'lineHeight') return value === 'normal' ? '' : String(Math.round(parseFloat(value) / fontSize * 100) / 100);
+      if (field === 'textTransform') return ui(value === 'uppercase' ? 'editor.caseUpper' : 'editor.caseAsTyped');
+      if (field === 'letterSpacing') return value === 'normal' || !parseFloat(value) ? '' : Math.round(parseFloat(value) / fontSize * 100) / 100 + 'em';
+      if (field === 'columnCount') return value === 'auto' ? '1' : value;
+      if (field === 'padding') return pixels(computed.paddingTop) ? pixels(computed.paddingTop) + ' px' : ui('editor.paddingNone');
+      if (field === 'borderRadius') {   // (a radius in % stays a %: 50 % and more is a circle)
+        const radius = computed.borderTopLeftRadius;
+        if (/%/.test(radius)) return parseFloat(radius) >= 50 ? ui('editor.cornersCircle') : Math.round(parseFloat(radius)) + ' %';
+        return pixels(radius) ? pixels(radius) + ' px' : ui('editor.cornersSquare');
+      }
+      if (field === 'border') return pixels(computed.borderTopWidth) && computed.borderTopStyle !== 'none' ? pixels(computed.borderTopWidth) + ' px' : ui('editor.edgeNone');
+      return '';
+    },
+    /** The shape rows of the Style section: fill (not for a line), outline or thickness, follow its connection, its text, its kind and Draw itself. */
+    shapeStyleHtml(element, members, shapes, { common, mixedOption, option }) {
+      const flatShape = shapes.every(item => item.matches(LINE_SHAPES));   // nothing to fill; its outline is the line itself
+      const fill = common(item => item.style.getPropertyValue('--shape-fill').trim(), shapes), stroke = common(item => item.style.getPropertyValue('--shape-stroke').trim(), shapes);
+      return '<div class="editor-row">' + (flatShape ? '' :
+        editor.field('editor.shapeFill', '<select data-tool-field="shapeFill">' + mixedOption(fill) + SHAPE_FILLS.map(([value, label]) => option(value, ui(label), fill)).join('') + '</select>')) +
+        editor.field(flatShape ? 'editor.shapeThickness' : 'editor.shapeStroke', '<select data-tool-field="shapeStroke">' + mixedOption(stroke) +
+          SHAPE_STROKES.filter(([value]) => !(flatShape && value === '0px')).map(([value, label]) => option(value, ui(label), stroke)).join('') + '</select>') + '</div>' +
+        (members.length === 1 && element.matches('.shape[data-connect]') ? '<label class="editor-check"><input type="checkbox" data-tool-field="connectFollow" checked><span>' + escapeHtml(ui('editor.connectFollow')) + '</span></label>' : '') +
+        (members.length === 1 && element.matches('.shape') && (element.querySelector(':scope > .shape-text') || !element.matches(LINE_SHAPES)) ? '<div class="editor-buttons">' + (element.querySelector(':scope > .shape-text')
+          ? '<button data-action="shape-text-remove" data-ui="editor.shapeTextRemove"></button>' : '<button data-action="shape-text-add" data-ui="editor.shapeTextAdd"></button>') + '</div>' : '') +
+        (members.length === 1 && element.matches('.shape') ? editor.field('editor.shapeKind', '<select data-tool-field="shapeKind">' +
+          Object.keys(SHAPES).map(kind => option(kind, ui('editor.shapeKind_' + kind), element.getAttribute('data-shape') || '')).join('') + '</select>') : '') +
+        '<label class="editor-check"><input type="checkbox" data-tool-field="shapeDraw"' + (shapes.every(item => item.hasAttribute('data-draw')) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.shapeDraw')) + '</span></label>';
     },
     /** The rest of the Layout section (the position fields are drawn by the Element tab): rotation, mirror, order of the layers,
         lined up on the slide, how many in a row, and (folded) fill the slide, repeat, copy to other slides. */
@@ -65440,6 +65560,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Which slide and element the list was opened for (it closes when that changes). */
     copyToKeyNow() { return (editor.selected && editor.selected.getAttribute('data-name')) + '|' + String(editorCanvas.selectedPath); },
+    /** Copy to slides: the selection is copied onto the ticked slides, at the same place, in one undo step. */
     copyToSlides() {
       const element = editorCanvas.selected;
       const members = this.group.length > 1 ? this.inDocumentOrder(this.group) : element ? [element] : [];
@@ -65504,6 +65625,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rememberTextSize(element);   // (fitted: remembered as a % of its own size)
       return true;
     },
+    /** Fit the text: the largest size at which the text fills its box without running out. */
     fitText() {
       const element = editorCanvas.selected;
       if (!this.canFitText(element)) return;
@@ -65691,6 +65813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       [element, ...element.querySelectorAll('[data-sample], .is-sample-text')].filter(node => node.hasAttribute('data-sample') || node.hasAttribute('data-editor-sample') || node.classList.contains('is-sample-text')).forEach(node => { node.removeAttribute('data-sample'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
       for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) node.removeAttribute('data-sample');
     },
+    /** Patterns of the example words new blocks get ("New heading", "Point 3"), as regular expressions. */
     placeholderPatterns() {
       return ['editor.newHeading', 'editor.newText', 'editor.newEyebrow', 'editor.newCardTitle', 'editor.newCardText', 'editor.newQuote', 'editor.newColumnText', 'editor.newStepText',
         'editor.newNumberLabel', 'editor.newAgendaNote', 'editor.newLabel', 'editor.newProgressLabel', 'editor.newCell', 'editor.newPoint', 'editor.newColumn', 'editor.newColumnTitle', 'editor.newStep', 'editor.newMilestone', 'editor.newRow']
@@ -65719,7 +65842,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
         the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind].
         Measured measureBatch slides at a time, each in its own box with contain: strict: the page is laid out once per batch,
-        not once per slide (round 156). */
+        not once per slide. */
     measureScenes(scenes) {
       const { result, todo } = this.cachedMeasures(scenes);
       if (!todo.length) return result;
@@ -66275,6 +66398,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const missing = entry.missing.length ? ui('editor.checkRouteLine', { name: entry.route.name, slides: entry.missing.join(', ') }) : '"' + entry.route.name + '"';
       return entry.empty ? missing + (entry.missing.length ? '; ' : ': ') + ui('editor.checkRouteLineEmpty') : missing;
     },
+    /** Everything Check my slides finds in the whole deck, as rows [slide, element, words, fixes, kind]. */
     deckFindings() {
       const scenes = editor.modelScenes(), names = new Set(scenes.map(scene => scene.getAttribute('data-name')));
       const findings = [], assets = editor.modelAssets();
@@ -66307,8 +66431,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         this.emptyTextsOf(scene).forEach(element => findings.push([scene, element, ui('editor.checkEmptyOne'), [this.emptyGoneOf(element) ? 'drop' : 'stay'], 'empty']));   // ('stay': nothing can go, said in the row instead of a button)   // (texts emptied and never typed in: they show as nothing)
       });
-      runSafely('translations', () => editorLanguages.findings().forEach(finding => findings.push(finding)));   // texts without a translation, in one quiet row (round 25A)
-      // slides without narration, in one quiet row, only when at least one slide has narration (round 24B)
+      runSafely('translations', () => editorLanguages.findings().forEach(finding => findings.push(finding)));   // texts without a translation, in one quiet row
+      // slides without narration, in one quiet row, only when at least one slide has narration
       if (scenes.some(scene => scene.hasAttribute('data-narration'))) {
         const silent = scenes.filter(scene => !scene.hasAttribute('data-narration') && !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup'));
         const titles = silent.map(scene => (scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name'));
@@ -66353,7 +66477,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'video']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
-      const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet, round 25A)
+      const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
@@ -66410,6 +66534,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       show();
       requestAnimationFrame(show);   // (a panel that is just opening has its size a moment later)
     },
+    /** The Check my slides section: the button, or the result grouped by kind with Go and Fix. */
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';
       if (!this.checkReady && !this.checkedOnce) {   // (the first run on a big deck: measured a few slides at a time, then drawn; later redraws measure at once)
@@ -66439,7 +66564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
         (groups.length ? '<p class="editor-check-summary" tabindex="-1">' + escapeHtml(this.checkSummary(groups)) + '</p><div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-note">' + escapeHtml(ui('editor.checkAllGood')) + '</p>') +
-        aiWriting.checkHtml() +   // proofreading with the on-device AI (round 60A; nothing when the browser cannot)
+        aiWriting.checkHtml() +   // proofreading with the on-device AI (nothing when the browser cannot)
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
     },
     /** The canvas twins of model elements of one slide: that slide shown, each found by a mark the model carries only
@@ -66646,27 +66771,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const stageElement = editorCanvas.stageElement;
       const box = editorCanvas.boxInStage(image);
       const boxShape = image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h;   // (as laid out: a turned or scaled picture keeps its own shape)
-      const SHAPES = [['box', boxShape, 'editor.cropShapeBox'], ['free', 0, 'editor.cropShapeFree'], ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9]];
-      // the picture and the frame in slide pixels; the frame stays inside the picture
-      let shape = SHAPES[0], frame = { x: box.left, y: box.top, w: box.width, h: box.height };
-      const pic = { w: Math.max(box.width, box.height * natural.w / natural.h) };   // (no crop yet: the picture covers the box)
-      pic.h = pic.w * natural.h / natural.w;
-      pic.x = box.left + (box.width - pic.w) / 2;
-      pic.y = box.top + (box.height - pic.h) / 2;
-      const sides = viewBoxSides(image);   // a crop or zoom already there: that part
-      if (sides) {
-        const [top, right, bottom, left] = sides, kept = { w: 100 - left - right, h: 100 - top - bottom };
-        if (kept.w > 1 && kept.h > 1) {
-          const ratio = kept.w * natural.w / (kept.h * natural.h);
-          frame.w = Math.min(box.width, box.height * ratio); frame.h = frame.w / ratio;
-          frame.x = box.left + (box.width - frame.w) / 2; frame.y = box.top + (box.height - frame.h) / 2;
-          pic.w = frame.w * 100 / kept.w; pic.h = pic.w * natural.h / natural.w;
-          pic.x = frame.x - left / 100 * pic.w; pic.y = frame.y - top / 100 * pic.h;
-          shape = SHAPES.find(item => item[1] && Math.abs(item[1] / ratio - 1) < .02) || SHAPES[1];
-        }
-      }
-      const room = () => ({ l: pic.x, t: pic.y, r: pic.x + pic.w, b: pic.y + pic.h });   // where the frame may go: inside the picture (which may run off the slide)
-      const MIN = 30;
+      const shapes = [['box', boxShape, 'editor.cropShapeBox'], ['free', 0, 'editor.cropShapeFree'], ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9]];
+      const crop = Object.assign({ shapes }, this.cropStartOf(box, natural, viewBoxSides(image), shapes));   // the picture and the frame in slide pixels; the frame stays inside the picture
       const layer = document.createElement('div');
       layer.className = 'crop-layer';
       layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
@@ -66675,34 +66781,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       picElement.src = own.whole;
       const bar = document.createElement('div');
       bar.className = 'editor-cropbar';
-      bar.innerHTML = '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + SHAPES.map(([name, , label], index) =>
-          '<button data-shape="' + index + '" aria-pressed="false">' + escapeHtml(label ? ui(label) : name) + '</button>').join('') + '</div><span class="quickbar-gap"></span>' +
-        '<button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button>' +
-        '<button class="is-icon" data-crop="cancel" data-ui-title="editor.cropCancel" data-ui-aria-label="editor.cropCancel">' + uiIcon('close') + '</button>' +
-        '<button class="is-icon is-primary" data-crop="apply" data-ui-title="editor.cropApply" data-ui-aria-label="editor.cropApply">' + uiIcon('check') + '</button>';
+      bar.innerHTML = this.cropBarHtml(shapes);
       applyEditorTexts(bar);
-      const draw = () => {
-        const set = (element, x, y, w, h) => Object.assign(element.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-        set(picElement, pic.x, pic.y, pic.w, pic.h);
-        set(frameElement, frame.x, frame.y, frame.w, frame.h);
-        layer.classList.toggle('is-free', !shape[1]);   // (only a free frame has edge handles)
-        bar.querySelectorAll('[data-shape]').forEach(button => button.setAttribute('aria-pressed', SHAPES[button.dataset.shape] === shape));
-        const at = frameElement.getBoundingClientRect(), size = bar.getBoundingClientRect();   // the bar under the frame (above it when there is no room)
-        const top = at.bottom + 14 + size.height < window.innerHeight - 8 ? at.bottom + 14 : Math.max(8, at.top - size.height - 14);
-        Object.assign(bar.style, { left: clamp(at.left + at.width / 2 - size.width / 2, 8, Math.max(8, window.innerWidth - size.width - 8)) + 'px', top: top + 'px' });
-      };
-      const keepFrame = () => {   // the picture moves under the frame: the frame stays inside it
-        pic.x = clamp(pic.x, frame.x + frame.w - pic.w, frame.x);
-        pic.y = clamp(pic.y, frame.y + frame.h - pic.h, frame.y);
-      };
-      const refit = () => {   // the largest frame of the chosen shape, round the middle of the present one
-        const limit = room(), ratio = shape[1];
-        let w = Math.min(frame.w, limit.r - limit.l), h = w / ratio;
-        if (h > limit.b - limit.t) { h = limit.b - limit.t; w = h * ratio; }
-        frame = { x: clamp(frame.x + frame.w / 2 - w / 2, limit.l, limit.r - w), y: clamp(frame.y + frame.h / 2 - h / 2, limit.t, limit.b - h), w, h };
-      };
+      crop.draw = () => this.drawCrop(crop, layer, bar);
       const end = () => {
-        window.removeEventListener('resize', draw);
+        window.removeEventListener('resize', crop.draw);
         document.removeEventListener('pointerdown', outside, true);
         document.removeEventListener('keydown', onKey, true);
         layer.remove(); bar.remove();
@@ -66713,21 +66796,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.cropEnd = null;
       };
       const finish = whole => {
-        const percent = value => (Math.round(clamp(value, 0, 100) * 100) / 100) + '%';
-        const rect = { x: (frame.x - pic.x) / pic.w * 100, y: (frame.y - pic.y) / pic.h * 100, w: frame.w / pic.w * 100, h: frame.h / pic.h * 100 };
+        const rect = this.cropInsetOf(crop.frame, crop.pic);
         end();
-        editorCanvas.change(() => {
-          // (data-crop: a crop, never read as a Zoom, so a later Focus leaves it where it is)
-          image.style.removeProperty('object-view-box');   // (an older file's)
-          if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('--view-box'); image.removeAttribute('data-crop'); }
-          else {
-            image.style.setProperty('--view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
-            // a shape other than the box's: the part fills the box (it is never stretched)
-            if (Math.abs(rect.w / rect.h * (natural.w / natural.h) / boxShape - 1) > .02 && ['', 'fill'].includes(image.style.objectFit)) image.style.objectFit = 'cover';
-          }
-          if (!image.getAttribute('style')) image.removeAttribute('style');
-        });
-        showViewBox(image);
+        this.writeCrop(image, whole ? null : rect, natural, boxShape);
       };
       const outside = event => { if (layer.contains(event.target) || bar.contains(event.target)) return; event.preventDefault(); event.stopPropagation(); finish(false); };   // a press anywhere else crops
       const onKey = event => {
@@ -66738,53 +66809,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.key === 'Enter') { finish(false); return; }
         const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
         if (!step) return;
-        pic.x += step[0] * (event.shiftKey ? 20 : 4); pic.y += step[1] * (event.shiftKey ? 20 : 4);
-        keepFrame(); draw();
+        crop.pic.x += step[0] * (event.shiftKey ? 20 : 4); crop.pic.y += step[1] * (event.shiftKey ? 20 : 4);
+        this.keepCropFrame(crop); crop.draw();
       };
-      layer.addEventListener('pointerdown', event => {
-        if (event.button !== 0) return;
-        event.preventDefault(); event.stopPropagation();
-        frameElement.focus();
-        layer.classList.add('is-dragging');
-        const handle = event.target.closest('[data-edge]'), edge = handle ? handle.dataset.edge : '';
-        const place = stageElement.getBoundingClientRect(), start = { frame: Object.assign({}, frame), pic: Object.assign({}, pic) }, from = { x: event.clientX, y: event.clientY };
-        const move = pointer => {
-          const dx = (pointer.clientX - from.x) / editorCanvas.scale, dy = (pointer.clientY - from.y) / editorCanvas.scale;
-          const point = { x: (pointer.clientX - place.left) / editorCanvas.scale, y: (pointer.clientY - place.top) / editorCanvas.scale };
-          const limit = room(), still = start.frame;
-          if (!edge) { pic.x = start.pic.x + dx; pic.y = start.pic.y + dy; keepFrame(); }   // the picture moves under the frame
-          else if (shape[1]) {   // a corner of a frame with a shape: the opposite one stays, the shape stays
-            const east = edge.includes('e'), south = edge.includes('s'), anchor = { x: east ? still.x : still.x + still.w, y: south ? still.y : still.y + still.h };
-            let w = clamp(east ? point.x - anchor.x : anchor.x - point.x, MIN, east ? limit.r - anchor.x : anchor.x - limit.l), h = w / shape[1];
-            const roomY = south ? limit.b - anchor.y : anchor.y - limit.t;
-            if (h > roomY) { h = roomY; w = h * shape[1]; }
-            frame = { x: east ? anchor.x : anchor.x - w, y: south ? anchor.y : anchor.y - h, w, h };
-          } else {   // free: the sides the handle holds follow the pointer
-            let { x, y } = still, right = still.x + still.w, bottom = still.y + still.h;
-            if (edge.includes('w')) x = clamp(point.x, limit.l, right - MIN);
-            if (edge.includes('e')) right = clamp(point.x, x + MIN, limit.r);
-            if (edge.includes('n')) y = clamp(point.y, limit.t, bottom - MIN);
-            if (edge.includes('s')) bottom = clamp(point.y, y + MIN, limit.b);
-            frame = { x, y, w: right - x, h: bottom - y };
-          }
-          draw();
-        };
-        const stop = () => {
-          layer.classList.remove('is-dragging');
-          ['pointermove', 'pointerup', 'pointercancel'].forEach((type, i) => window.removeEventListener(type, i ? stop : move));
-        };
-        window.addEventListener('pointermove', move);
-        window.addEventListener('pointerup', stop);
-        window.addEventListener('pointercancel', stop);
-      });
+      layer.addEventListener('pointerdown', event => this.dragCrop(event, crop, layer, stageElement));
       bar.addEventListener('click', event => {
         const button = event.target.closest('[data-crop], [data-shape]');
         if (!button) return;
         if (button.dataset.crop === 'cancel') { end(); return; }
         if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
-        shape = SHAPES[button.dataset.shape];
-        if (shape[1]) refit();
-        draw();
+        crop.shape = shapes[button.dataset.shape];
+        if (crop.shape[1]) crop.frame = this.cropRefit(crop.frame, this.cropRoom(crop.pic), crop.shape[1]);
+        crop.draw();
         frameElement.focus();
       });
       image.classList.add('is-cropping');   // (the picture itself hides while its whole shows; end puts it back before anything is written)
@@ -66792,13 +66828,128 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.element.classList.add('is-cropping');
       stageElement.appendChild(layer);
       editor.element.appendChild(bar);
-      window.addEventListener('resize', draw);
+      window.addEventListener('resize', crop.draw);
       document.addEventListener('pointerdown', outside, true);
       document.addEventListener('keydown', onKey, true);
       this.cropEnd = end;
-      draw();
+      crop.draw();
       frameElement.focus();
       announce(ui('editor.cropNote'));
+    },
+    /** Where crop mode starts: no crop yet, the picture covers the box and the frame is the box; a crop or zoom already there
+        (`sides`, top right bottom left in %) shows that part, in the shape it has. Returns { shape, frame, pic } in slide pixels. */
+    cropStartOf(box, natural, sides, shapes) {
+      let shape = shapes[0];
+      const frame = { x: box.left, y: box.top, w: box.width, h: box.height };
+      const pic = { w: Math.max(box.width, box.height * natural.w / natural.h) };
+      pic.h = pic.w * natural.h / natural.w;
+      pic.x = box.left + (box.width - pic.w) / 2;
+      pic.y = box.top + (box.height - pic.h) / 2;
+      if (sides) {
+        const [top, right, bottom, left] = sides, kept = { w: 100 - left - right, h: 100 - top - bottom };
+        if (kept.w > 1 && kept.h > 1) {
+          const ratio = kept.w * natural.w / (kept.h * natural.h);
+          frame.w = Math.min(box.width, box.height * ratio); frame.h = frame.w / ratio;
+          frame.x = box.left + (box.width - frame.w) / 2; frame.y = box.top + (box.height - frame.h) / 2;
+          pic.w = frame.w * 100 / kept.w; pic.h = pic.w * natural.h / natural.w;
+          pic.x = frame.x - left / 100 * pic.w; pic.y = frame.y - top / 100 * pic.h;
+          shape = shapes.find(item => item[1] && Math.abs(item[1] / ratio - 1) < .02) || shapes[1];
+        }
+      }
+      return { shape, frame, pic };
+    },
+    /** Where the crop frame may go: inside the picture (which may run off the slide), as { l, t, r, b }. */
+    cropRoom(pic) { return { l: pic.x, t: pic.y, r: pic.x + pic.w, b: pic.y + pic.h }; },
+    /** The largest crop frame of shape `ratio` round the middle of `frame`, inside `limit`. */
+    cropRefit(frame, limit, ratio) {
+      let w = Math.min(frame.w, limit.r - limit.l), h = w / ratio;
+      if (h > limit.b - limit.t) { h = limit.b - limit.t; w = h * ratio; }
+      return { x: clamp(frame.x + frame.w / 2 - w / 2, limit.l, limit.r - w), y: clamp(frame.y + frame.h / 2 - h / 2, limit.t, limit.b - h), w, h };
+    },
+    /** The crop frame while handle `edge` (nw, n, … w) is dragged to `point`: with a shape (`ratio`) the opposite corner and the
+        shape stay; free, the sides the handle holds follow the pointer. Never smaller than 30 px, never outside `limit`. */
+    cropDragFrame(edge, still, point, limit, ratio) {
+      const MIN = 30;
+      if (ratio) {
+        const east = edge.includes('e'), south = edge.includes('s'), anchor = { x: east ? still.x : still.x + still.w, y: south ? still.y : still.y + still.h };
+        let w = clamp(east ? point.x - anchor.x : anchor.x - point.x, MIN, east ? limit.r - anchor.x : anchor.x - limit.l), h = w / ratio;
+        const roomY = south ? limit.b - anchor.y : anchor.y - limit.t;
+        if (h > roomY) { h = roomY; w = h * ratio; }
+        return { x: east ? anchor.x : anchor.x - w, y: south ? anchor.y : anchor.y - h, w, h };
+      }
+      let { x, y } = still, right = still.x + still.w, bottom = still.y + still.h;
+      if (edge.includes('w')) x = clamp(point.x, limit.l, right - MIN);
+      if (edge.includes('e')) right = clamp(point.x, x + MIN, limit.r);
+      if (edge.includes('n')) y = clamp(point.y, limit.t, bottom - MIN);
+      if (edge.includes('s')) bottom = clamp(point.y, y + MIN, limit.b);
+      return { x, y, w: right - x, h: bottom - y };
+    },
+    /** The part of the picture inside the crop frame, in % of the picture: { x, y, w, h }. */
+    cropInsetOf(frame, pic) {
+      return { x: (frame.x - pic.x) / pic.w * 100, y: (frame.y - pic.y) / pic.h * 100, w: frame.w / pic.w * 100, h: frame.h / pic.h * 100 };
+    },
+    /** The picture moves under the crop frame: it is kept so that the frame stays inside it. */
+    keepCropFrame(crop) {
+      crop.pic.x = clamp(crop.pic.x, crop.frame.x + crop.frame.w - crop.pic.w, crop.frame.x);
+      crop.pic.y = clamp(crop.pic.y, crop.frame.y + crop.frame.h - crop.pic.h, crop.frame.y);
+    },
+    /** The floating bar of crop mode: the shapes, Whole picture, Cancel and Crop. */
+    cropBarHtml(shapes) {
+      return '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + shapes.map(([name, , label], index) =>
+          '<button data-shape="' + index + '" aria-pressed="false">' + escapeHtml(label ? ui(label) : name) + '</button>').join('') + '</div><span class="quickbar-gap"></span>' +
+        '<button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button>' +
+        '<button class="is-icon" data-crop="cancel" data-ui-title="editor.cropCancel" data-ui-aria-label="editor.cropCancel">' + uiIcon('close') + '</button>' +
+        '<button class="is-icon is-primary" data-crop="apply" data-ui-title="editor.cropApply" data-ui-aria-label="editor.cropApply">' + uiIcon('check') + '</button>';
+    },
+    /** Draws crop mode: the picture, the frame, the pressed shape, and the bar under the frame (above it when there is no room). */
+    drawCrop(crop, layer, bar) {
+      const picElement = layer.querySelector('.crop-pic'), frameElement = layer.querySelector('.crop-frame');
+      const set = (element, x, y, w, h) => Object.assign(element.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+      set(picElement, crop.pic.x, crop.pic.y, crop.pic.w, crop.pic.h);
+      set(frameElement, crop.frame.x, crop.frame.y, crop.frame.w, crop.frame.h);
+      layer.classList.toggle('is-free', !crop.shape[1]);   // (only a free frame has edge handles)
+      bar.querySelectorAll('[data-shape]').forEach(button => button.setAttribute('aria-pressed', crop.shapes[button.dataset.shape] === crop.shape));
+      const at = frameElement.getBoundingClientRect(), size = bar.getBoundingClientRect();
+      const top = at.bottom + 14 + size.height < window.innerHeight - 8 ? at.bottom + 14 : Math.max(8, at.top - size.height - 14);
+      Object.assign(bar.style, { left: clamp(at.left + at.width / 2 - size.width / 2, 8, Math.max(8, window.innerWidth - size.width - 8)) + 'px', top: top + 'px' });
+    },
+    /** A press in crop mode: on the picture it moves under the frame, on a handle the frame changes size, until the pointer lets go. */
+    dragCrop(event, crop, layer, stageElement) {
+      if (event.button !== 0) return;
+      event.preventDefault(); event.stopPropagation();
+      layer.querySelector('.crop-frame').focus();
+      layer.classList.add('is-dragging');
+      const handle = event.target.closest('[data-edge]'), edge = handle ? handle.dataset.edge : '';
+      const place = stageElement.getBoundingClientRect(), start = { frame: Object.assign({}, crop.frame), pic: Object.assign({}, crop.pic) }, from = { x: event.clientX, y: event.clientY };
+      const move = pointer => {
+        const dx = (pointer.clientX - from.x) / editorCanvas.scale, dy = (pointer.clientY - from.y) / editorCanvas.scale;
+        const point = { x: (pointer.clientX - place.left) / editorCanvas.scale, y: (pointer.clientY - place.top) / editorCanvas.scale };
+        if (!edge) { crop.pic.x = start.pic.x + dx; crop.pic.y = start.pic.y + dy; this.keepCropFrame(crop); }
+        else crop.frame = this.cropDragFrame(edge, start.frame, point, this.cropRoom(crop.pic), crop.shape[1]);
+        crop.draw();
+      };
+      const stop = () => {
+        layer.classList.remove('is-dragging');
+        ['pointermove', 'pointerup', 'pointercancel'].forEach((type, i) => window.removeEventListener(type, i ? stop : move));
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+    },
+    /** Writes the crop as --view-box: inset(…) in % with data-crop (never read as a Zoom), one undo step; `rect` null or
+        (nearly) all of it takes the crop away. A shape other than the box's makes the part fill the box (never stretched). */
+    writeCrop(image, rect, natural, boxShape) {
+      const percent = value => (Math.round(clamp(value, 0, 100) * 100) / 100) + '%';
+      editorCanvas.change(() => {
+        image.style.removeProperty('object-view-box');   // (an older file's)
+        if (!rect || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('--view-box'); image.removeAttribute('data-crop'); }
+        else {
+          image.style.setProperty('--view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
+          if (Math.abs(rect.w / rect.h * (natural.w / natural.h) / boxShape - 1) > .02 && ['', 'fill'].includes(image.style.objectFit)) image.style.objectFit = 'cover';
+        }
+        if (!image.getAttribute('style')) image.removeAttribute('style');
+      });
+      showViewBox(image);
     },
     /** Leaves crop mode without writing anything (the slide is drawn again, another slide opens, Esc). */
     cancelCrop() { if (this.cropEnd) this.cropEnd(); },
@@ -66857,6 +67008,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!scene || !BACKGROUND_GRADIENTS.some(([known]) => known === value)) return;
       editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
     },
+    /** The Slide tab: background colour, picture, video and gradient, and Save as layout. */
     slideSectionHtml(scene) {
       const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(editorCanvas.scene || scene).backgroundColor) : '';   // (the drawn copy: the model's slide is never drawn)   // (a theme colour, var(…), shows as its colour)
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
@@ -66898,11 +67050,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }));
       return Array.from(count).sort((a, b) => b[1] - a[1]).slice(0, CONFIG.editor.usedColoursShown).map(([hex]) => hex);
     },
+    /** The swatches of the colours this presentation uses, for Colour in the Style section. */
     usedColoursHtml() {
       const colours = this.usedColours();
       return colours.length ? '<div class="editor-swatches" role="group" aria-label="' + escapeHtml(ui('editor.usedColours')) + '"><span class="editor-note" data-ui="editor.usedColours"></span>' +
         colours.map(hex => '<button data-action="use-colour" data-colour="' + hex + '" style="--swatch: ' + hex + '" title="' + hex + '" aria-label="' + hex + '"></button>').join('') + '</div>' : '';
     },
+    /** A CSS colour as #rrggbb ('' when it is no colour). */
     toHex(colour) {
       const match = String(colour).match(/\d+/g);
       if (!match || match.length < 3) return /^#[0-9a-f]{6}$/i.test(colour) ? colour : '';
@@ -67249,10 +67403,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Buttons ---- */
+    /** A button of the panel was pressed: its action runs (true), or it is not one of these (false). */
     runAction(action, button) {
-      const element = editorCanvas.selected;
-      const scene = editor.selected;
-      const actions = {
+      const actions = Object.assign({}, this.elementActions(editorCanvas.selected, button), this.slideActions(editor.selected, button), this.groupActions(button));
+      if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
+      return false;
+    },
+    /** The buttons for the selected element, by action: stand out, crop, picture, flip and fit, shape text, icon, copy to slides, layers, colours. */
+    elementActions(element, button) {
+      return {
         'stand-out': () => {   // ★ Make it stand out: edge, tint and glow in the accent colour together (data-stand-out); again: all three off
           if (!element || editorLayers.refuses([element])) return;
           const on = !element.hasAttribute('data-stand-out');
@@ -67274,6 +67433,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const image = element && (element.matches('img') ? element : element.querySelector('img'));
           if (image) editorCanvas.change(() => { setLook(image, lookParts(image).preset, [1, 1, 1]); if (!image.getAttribute('style')) image.removeAttribute('style'); });
         },
+        'flip-x': () => this.flip('x'), 'flip-y': () => this.flip('y'), 'fit-text': () => this.fitText(),
+        'shape-text-add': () => {   // a text in the shape, in its middle: typed on the slide like any text
+          if (!element || !element.matches('.shape') || element.querySelector(':scope > .shape-text') || editorLayers.refuses([element])) return;
+          editorCanvas.change(() => { const text = document.createElement('span'); text.className = 'shape-text'; text.textContent = ui('editor.shapeTextNew'); element.appendChild(text); }, { rerender: true });
+        },
+        'shape-text-remove': () => {
+          const text = element && element.querySelector(':scope > .shape-text');
+          if (text && !editorLayers.refuses([element])) editorCanvas.change(() => text.remove(), { rerender: true });
+        },
+        'replace-icon-art': () => { if (element && element.matches('.icon-art')) editorIcons.open('replace'); },
+        'set-icon': () => { if (element && element.matches('.icon-badge') && ICONS.includes(button.dataset.icon) && !editorLayers.refuses([element])) editorCanvas.change(() => { element.textContent = button.dataset.icon; }); },
+        'copy-to-open': () => { this.copyToOpen = true; this.copyToKey = this.copyToKeyNow(); this.copyToTicked = new Set(); editor.renderPanel(); },
+        'copy-to-cancel': () => { this.copyToOpen = false; this.copyToTicked = new Set(); editor.renderPanel(); },
+        'copy-to-run': () => this.copyToSlides(),
+        'layer-forward': () => this.layerStep(1), 'layer-back': () => this.layerStep(-1),
+        'to-front': () => this.layerExtreme(true),
+        'to-back': () => this.layerExtreme(false),   // behind the slide's own content (the slide isolates its layers, css/05)
+        'use-colour': () => {   // a colour this presentation already uses: on the text of the selection (all of a Shift+click group)
+          if (!element || !/^#[0-9a-f]{6}$/.test(button.dataset.colour)) return;
+          const targets = this.group.length > 1 ? this.group.slice() : [element];
+          if (targets.length > 1 && editorLayers.refuses(targets)) return;   // a locked one in the group (as the Colour select)
+          editorCanvas.change(() => targets.forEach(item => { item.style.color = button.dataset.colour; }));
+        },
+        'pick-colour': () => this.pickColour(hex => {
+          if (!element || element !== editorCanvas.selected) return;   // the selection changed meanwhile
+          editorCanvas.change(() => { element.style.color = hex; });
+        }),
+      };
+    },
+    /** The buttons for the slide, by action: pace and order, Check my slides, the animation order, play, background, layout, find, guides, zoom. */
+    slideActions(scene, button) {
+      return {
         'slide-pace': () => this.setSlidePace(button.dataset.pace),
         'slide-order': () => this.setSlideOrder(button.dataset.order),
         'check-deck': () => {
@@ -67291,24 +67482,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'play-pause': () => this.togglePause(),
         'play-click': () => this.playNextClick(),
         'play-stop': () => this.stopPlaying(),
-        'flip-x': () => this.flip('x'), 'flip-y': () => this.flip('y'), 'fit-text': () => this.fitText(),
-        'shape-text-add': () => {   // a text in the shape, in its middle: typed on the slide like any text
-          if (!element || !element.matches('.shape') || element.querySelector(':scope > .shape-text') || editorLayers.refuses([element])) return;
-          editorCanvas.change(() => { const text = document.createElement('span'); text.className = 'shape-text'; text.textContent = ui('editor.shapeTextNew'); element.appendChild(text); }, { rerender: true });
-        },
-        'shape-text-remove': () => {
-          const text = element && element.querySelector(':scope > .shape-text');
-          if (text && !editorLayers.refuses([element])) editorCanvas.change(() => text.remove(), { rerender: true });
-        },
-        'replace-icon-art': () => { if (element && element.matches('.icon-art')) editorIcons.open('replace'); },
-        'set-icon': () => { if (element && element.matches('.icon-badge') && ICONS.includes(button.dataset.icon) && !editorLayers.refuses([element])) editorCanvas.change(() => { element.textContent = button.dataset.icon; }); },
-        'fill-slide': () => this.fillArea('slide'), 'fill-left': () => this.fillArea('left'), 'fill-right': () => this.fillArea('right'), 'fill-top': () => this.fillArea('top'), 'fill-bottom': () => this.fillArea('bottom'),
-        'copy-to-open': () => { this.copyToOpen = true; this.copyToKey = this.copyToKeyNow(); this.copyToTicked = new Set(); editor.renderPanel(); },
-        'copy-to-cancel': () => { this.copyToOpen = false; this.copyToTicked = new Set(); editor.renderPanel(); },
-        'copy-to-run': () => this.copyToSlides(),
-        'layer-forward': () => this.layerStep(1), 'layer-back': () => this.layerStep(-1),
-        'to-front': () => this.layerExtreme(true),
-        'to-back': () => this.layerExtreme(false),   // behind the slide's own content (the slide isolates its layers, css/05)
         'background-colour-off': () => editor.edit(() => { scene.style.backgroundColor = ''; if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene }),
         'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
         'background-image-off': () => editor.edit(() => {
@@ -67321,6 +67494,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'background-video-off': () => this.removeBackgroundVideo(scene),
         'save-template': () => this.saveAsTemplate(),
         shortcuts: () => editorHelp.shortcuts(),
+        'find-open': () => editorFind.open(),
+        'guide-add-x': () => editorCanvas.addUserGuide('x'), 'guide-add-y': () => editorCanvas.addUserGuide('y'),
+        'zoom-in': () => this.setZoom(editorCanvas.zoom * 1.25), 'zoom-out': () => { if (editorCanvas.zoom <= 1) { showToast(ui('cmd.zoomedOutFully')); return; } this.setZoom(editorCanvas.zoom / 1.25); }, 'zoom-fit': () => { if (editorCanvas.zoom <= 1) showToast(ui('cmd.zoomedOutFully')); this.setZoom(1); }, 'zoom-selection': () => this.zoomToSelection(),
+        'pick-background': () => this.pickColour(hex => { if (editor.selected === scene) editor.edit(() => { scene.style.backgroundColor = hex; }, { node: scene }); }),
+      };
+    },
+    /** The buttons for a Shift+click group, by action: fill, align, spread, same size, grid and rows, group, stagger and appear. */
+    groupActions(button) {
+      return {
+        'fill-slide': () => this.fillArea('slide'), 'fill-left': () => this.fillArea('left'), 'fill-right': () => this.fillArea('right'), 'fill-top': () => this.fillArea('top'), 'fill-bottom': () => this.fillArea('bottom'),
         'align-left': () => this.alignGroup('left'), 'align-centre': () => this.alignGroup('centre'), 'align-right': () => this.alignGroup('right'),
         'align-top': () => this.alignGroup('top'), 'align-middle': () => this.alignGroup('middle'), 'align-bottom': () => this.alignGroup('bottom'),
         'spread-across': () => this.spreadGroup('x'), 'spread-down': () => this.spreadGroup('y'),
@@ -67328,26 +67511,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'arrange-grid': () => this.arrangeGrid(), 'repeat-row': () => this.repeatInRow(Number(button.dataset.count)), 'repeat-column': () => this.repeatInRow(Number(button.dataset.count), 'y'), 'arrange-row': () => this.arrangeGrid('row'), 'arrange-column': () => this.arrangeGrid('column'), 'swap-places': () => this.swapPlaces(), 'connect-arrow': () => this.connectArrow(), 'follow-shape': () => editorMotion.followShape(),
         'group-delete': () => this.deleteGroup(),
         'group-clear': () => { this.group = []; this.drawGroup(); editor.renderPanel(); },
-        'find-open': () => editorFind.open(),
         'stagger-forward': () => this.staggerGroup('forward'), 'stagger-reverse': () => this.staggerGroup('reverse'), 'stagger-middle': () => this.staggerGroup('middle'), 'stagger-random': () => this.staggerGroup('random'),
         'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
         'group-appear-sequence': () => this.appearGroup('sequence'), 'group-appear-clicks': () => this.appearGroup('clicks'), 'group-appear-together': () => this.appearGroup('together'),
-        'guide-add-x': () => editorCanvas.addUserGuide('x'), 'guide-add-y': () => editorCanvas.addUserGuide('y'),
-        'zoom-in': () => this.setZoom(editorCanvas.zoom * 1.25), 'zoom-out': () => { if (editorCanvas.zoom <= 1) { showToast(ui('cmd.zoomedOutFully')); return; } this.setZoom(editorCanvas.zoom / 1.25); }, 'zoom-fit': () => { if (editorCanvas.zoom <= 1) showToast(ui('cmd.zoomedOutFully')); this.setZoom(1); }, 'zoom-selection': () => this.zoomToSelection(),
-        'use-colour': () => {   // a colour this presentation already uses: on the text of the selection (all of a Shift+click group)
-          if (!element || !/^#[0-9a-f]{6}$/.test(button.dataset.colour)) return;
-          const targets = this.group.length > 1 ? this.group.slice() : [element];
-          if (targets.length > 1 && editorLayers.refuses(targets)) return;   // a locked one in the group (as the Colour select)
-          editorCanvas.change(() => targets.forEach(item => { item.style.color = button.dataset.colour; }));
-        },
-        'pick-colour': () => this.pickColour(hex => {
-          if (!element || element !== editorCanvas.selected) return;   // the selection changed meanwhile
-          editorCanvas.change(() => { element.style.color = hex; });
-        }),
-        'pick-background': () => this.pickColour(hex => { if (editor.selected === scene) editor.edit(() => { scene.style.backgroundColor = hex; }, { node: scene }); }),
       };
-      if (actions[action]) { runSafely('editor: ' + action, actions[action]); return true; }
-      return false;
     },
     /** One layer forward (+1) or back (-1) among the freely placed elements next to it (in the same box): it swaps places with
         the next one. They keep the layer numbers they had, handed out again in the new order (made different where two were
@@ -67397,6 +67564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.change(() => ranked.forEach((item, rank) => { item.style.zIndex = front ? base + 1 + rank : rank - ranked.length; }));
       if (front && !over) showToast(ui('editor.frontAlready'));
     },
+    /** The highest layer number among the slide's free elements (at least 1). */
     highestLayer() {
       return Array.from(editorCanvas.scene.querySelectorAll('.is-free')).reduce((highest, item) => Math.max(highest, parseInt(item.style.zIndex, 10) || 1), 1);
     },
@@ -67542,6 +67710,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       for (let n = 0; n < 40 && taken(); n++) blocks.forEach(block => ['--x', '--y'].forEach(name => block.style.setProperty(name, (parseFloat(block.style.getPropertyValue(name)) || 0) + 24 + 'px')));
     },
+    /** Paste: the copied elements go after the selection, or freely on the slide, in one undo step. */
     paste() {
       const item = this.clipboardItem();
       if (!item || !item.html) { showToast(ui('cmd.needsClipboardLong')); return; }
@@ -67903,6 +68072,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       editorCommands.placeBar();   // several selected: no selection bar (section 20c)
     },
+    /** The Group section of the Element tab for a Shift+click group: align, spread, same size, group and stagger. */
     groupSectionHtml() {
       if (this.group.length < 2) return '';
       const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
@@ -67934,6 +68104,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       item.style.setProperty('--x', Math.round(editorCanvas.freeValue(item, '--x') + dx) + 'px');
       item.style.setProperty('--y', Math.round(editorCanvas.freeValue(item, '--y') + dy) + 'px');
     },
+    /** Lines up the group's members on edge `edge` (one element alone: on the slide). */
     alignGroup(edge) {
       if (this.group.length < 2) { this.alignOnSlide(edge); return; }
       if (this.refusesInTurnedGroup()) return;
@@ -68139,6 +68310,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (length < CONFIG.editor.connectMinPx) return null;
       return { length: Math.round(length), middle: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, angle: Math.round(Math.atan2(uy, ux) * 180 / Math.PI * 10) / 10 };
     },
+    /** Places and sizes `arrow` along a connector's geometry (from one element to another). */
     applyConnector(arrow, geometry) {
       const height = 40, w = geometry.length, head = CONFIG.editor.connectHeadPx;
       arrow.style.setProperty('--x', Math.round(geometry.middle.x - w / 2) + 'px');
@@ -68165,6 +68337,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.applyConnector(arrow, geometry);
       });
     },
+    /** Two selected elements swap places (each takes the other's place). */
     swapPlaces() {
       if (this.refusesInTurnedGroup()) return;
       const members = this.freeMembers();
@@ -68190,6 +68363,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         position += box[size] + gap;
       }));
     },
+    /** Deletes every member of the Shift+click group in one undo step. */
     deleteGroup() {
       if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
       const members = this.group.slice();
@@ -68452,6 +68626,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       area.scrollTop += (after.top + after.bottom) / 2 - (view.top + area.clientHeight / 2);
       editorCanvas.drawSelection();
     },
+    /** Zooms the canvas to `zoom`, keeping `point` (or the middle) where it was. */
     setZoom(zoom, point) {
       const area = editor.element.querySelector('.editor-canvas-scroll');
       const stage = editorCanvas.stageElement;
@@ -68559,6 +68734,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
       });
     },
+    /** A press in the timeline: drags a row by its grip, or a bar earlier or later. */
     startTimelineDrag(event) {
       const grip = event.target.closest('.anim-grip');
       if (grip && event.button === 0) { this.startRowDrag(event, grip); return; }
@@ -68639,6 +68815,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const icon = SHAPES[kind] ? '<svg class="ic is-shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + SHAPES[kind] + '</svg>' : uiIcon(icons[action] || COMMAND_ICONS[action] || 'square');
       return '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + icon + '<span class="menu-label">' + escapeHtml(name) + '</span><kbd>' + escapeHtml(keys) + '</kbd></button>';
     },
+    /** Opens the right-click menu for what is under the pointer (or the selection, from the keyboard). */
     openMenu(event) {
       if (!editorCanvas.scene || !editorCanvas.scene.contains(event.target)) return;
       // the text that had the keyboard before this right-click (a right-click focuses the text first); from the keyboard (menu key, Shift+F10): the text that has it now
@@ -68728,6 +68905,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     },
+    /** Runs the right-click menu's choice `action`. */
     runMenu(action) {
       this.closeMenu();
       if (action.startsWith('here-')) { runSafely('editor menu: ' + action, () => editorCanvas.insertBlock(action.slice(5), this.menuPoint)); return; }
