@@ -2,6 +2,7 @@
 //@ inside: const editorTouch = { ... } (from 20f-editor-touch; the object ends here)
 //@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
+    /** Fingers moving on the canvas: a pinch zooms, one finger moves a held element. */
     onTouchMove(event) {
       if (!this.on) return;
       if (this.pinch && event.touches.length >= 2) {
@@ -35,6 +36,7 @@
       clearTimeout(this.chipTimer);
       this.chipTimer = setTimeout(() => this.chip.classList.remove('is-shown'), 700);
     },
+    /** Fingers lifted: a pinch ends, a tap selects, a hold that moved is dropped. */
     onTouchEnd(event) {
       if (!this.on) return;
       if (this.pinch) {   // (until every finger is up: no tap)
@@ -76,7 +78,9 @@
       const target = onHandles ? editorCanvas.selected : press.target;
       runSafely('touch: hold', () => editorTools.openMenu({ target, clientX: press.x, clientY: press.y, preventDefault() {} }));
     },
+    /** True for a moment after a long press (its click is no tap). */
     recentLong() { return Date.now() - (this.longAt || 0) < 1500; },
+    /** Stops a long press that is under way (the ring goes). */
     endPress() {
       if (this.press) clearTimeout(this.press.timer);
       if (this.ring && !this.ring.classList.contains('is-done')) this.ring.className = 'editor-hold-ring';
@@ -386,9 +390,37 @@
       if (first) first.focus();
     },
     /* ---- The slide list and the slide row: hold a slide, then drag it to another place ---- */
+    /** The direction of a slide list: 'x' (the tablet's row) or 'y' (the drawer's list): the pointer's place along it, a box's start and end, and its slides. */
+    slideListAxis(axis) {
+      const across = axis === 'x';
+      return { across, point: event => (across ? event.clientX : event.clientY), start: box => (across ? box.left : box.top), end: box => (across ? box.right : box.bottom),
+        slideItem: across ? '.film-item' : 'li[data-index]' };   // (a slide's picture can hold data-index of its own)
+    },
+    /** Where the lifted slide `current` goes, under the finger: before the slide there, or after it past its middle (marked with a line); sets current.before. */
+    markSlideDrop(list, current, { across, start, end, slideItem }) {
+      const box = list.getBoundingClientRect();
+      const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
+      const item = document.elementsFromPoint(across ? along : middle, across ? middle : along).map(over => over.closest && over.closest(slideItem)).find(found => found && found !== current.item && list.contains(found)) || null;
+      list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
+      if (!item) { current.before = current.pos > start(box) + 40 ? null : undefined; return; }   // past the last: to the end
+      const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
+      const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
+      if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }
+      else if (next && next !== current.item) { next.classList.add('is-drop-before'); current.before = Number(next.dataset.index); }
+      else if (next) { item.classList.add('is-drop-after'); current.before = Number(next.dataset.index); }
+      else { item.classList.add('is-drop-after'); current.before = null; }
+    },
+    /** Where the slide at `from` of `scenes` goes when dropped before the slide at index `before` (null: past the last; undefined: nowhere):
+        the slide it goes before, null for the end, or undefined when it stays where it is. */
+    dropPlace(scenes, from, before) {
+      const scene = scenes[from];
+      const target = before === null ? null : before === undefined ? undefined : scenes[before];
+      if (!scene || target === undefined || target === scene || scenes[from + 1] === target || (target === null && scenes[scenes.length - 1] === scene)) return undefined;
+      return target;
+    },
     /** Hold-lift-drop for a list of slides: axis 'y' (the drawer's list) or 'x' (the tablet's row, where a hold without moving opens openMenu(item)). */
     setUpSlideList(list, axis = 'y', openMenu = null) {
-      const across = axis === 'x', point = event => (across ? event.clientX : event.clientY), start = box => (across ? box.left : box.top), end = box => (across ? box.right : box.bottom), slideItem = across ? '.film-item' : 'li[data-index]';   // (a slide's picture can hold data-index of its own)
+      const along = this.slideListAxis(axis), { across, point, start, end, slideItem } = along;
       let hold = null, skipClick = false;
       const clear = () => {
         if (!hold) return;
@@ -437,20 +469,7 @@
       });
       /** The lifted slide follows the finger along the list (a transform: no layout read). */
       const follow = current => { current.item.style.transform = (across ? 'translateX(' : 'translateY(') + (current.pos - current.from + current.scrolled) + 'px)'; };
-      /** Where the lifted slide goes, under the finger: before the slide there, or after it past its middle (marked with a line). */
-      const markDrop = current => {
-        const box = list.getBoundingClientRect();
-        const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
-        const item = document.elementsFromPoint(across ? along : middle, across ? middle : along).map(over => over.closest && over.closest(slideItem)).find(found => found && found !== current.item && list.contains(found)) || null;
-        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
-        if (!item) { current.before = current.pos > start(box) + 40 ? null : undefined; return; }   // past the last: to the end
-        const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
-        const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
-        if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }
-        else if (next && next !== current.item) { next.classList.add('is-drop-before'); current.before = Number(next.dataset.index); }
-        else if (next) { item.classList.add('is-drop-after'); current.before = Number(next.dataset.index); }
-        else { item.classList.add('is-drop-after'); current.before = null; }
-      };
+      const markDrop = current => this.markSlideDrop(list, current, along);
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
       list.addEventListener('pointerup', () => {
         if (!hold) return;
@@ -460,10 +479,8 @@
         skipClick = true;
         setTimeout(() => { skipClick = false; }, 400);
         if (!moved && openMenu) { this.swallowClicksUntil = Date.now() + 400; openMenu(item); return; }   // (held without moving: the slide's menu; the lift is no click on the scrim that comes up)
-        const all = editor.modelScenes(), scene = all[Number(item.dataset.index)];
-        const target = before === null ? null : before === undefined ? undefined : all[before];
-        if (!scene || target === undefined || target === scene || all[all.indexOf(scene) + 1] === target || (target === null && all[all.length - 1] === scene)) return;   // stays where it is
-        editor.moveSlide(scene, target);
+        const all = editor.modelScenes(), target = this.dropPlace(all, Number(item.dataset.index), before);
+        if (target !== undefined) editor.moveSlide(all[Number(item.dataset.index)], target);
       });
       list.addEventListener('pointercancel', clear);
       if (openMenu) list.addEventListener('contextmenu', event => event.preventDefault());   // (a long press is the editor's menu, not the browser's)

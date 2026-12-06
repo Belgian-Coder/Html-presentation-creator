@@ -93,7 +93,9 @@
     /** Common properties first in the suggestions ("ma": max-width before mask). */
     COMMON: ['background', 'border', 'border-radius', 'box-shadow', 'color', 'display', 'filter', 'flex', 'font-size', 'font-weight', 'gap', 'grid', 'height', 'justify-content', 'align-items', 'left', 'letter-spacing',
       'line-height', 'margin', 'max-width', 'opacity', 'overflow', 'padding', 'position', 'text-align', 'top', 'transform', 'transition', 'width', 'z-index'],
+    /** Sorts a common CSS property before the others (0 before 1). */
     rank(name) { const at = this.COMMON.indexOf(name); return at < 0 ? 1 : 0; },
+    /** The CSS properties to suggest: the common ones and the theme's custom properties (made once). */
     properties() {
       if (!this.list) {
         const style = getComputedStyle(document.documentElement), names = new Set(['--x', '--y', '--w', '--h', '--order', '--shape-fill', '--shape-stroke',
@@ -125,6 +127,7 @@
       const pool = (CSS_VALUES[property] || []).concat(colourish ? THEME_VALUES : [], ['inherit', 'initial', 'unset']);
       return { from: field.selectionStart - word.length, items: pool.filter(value => value.startsWith(word) || value.includes(word.replace(/^var\(?/, ''))).slice(0, 40), property: false };
     },
+    /** Shows the suggestions for the word at the cursor of `field` (or hides them). */
     update(field, forced) {
       const result = this.suggest(field, forced);
       if (!result || !result.items.length || (result.items.length === 1 && field.value.slice(result.from, field.selectionStart) === result.items[0])) { this.close(); return; }
@@ -136,13 +139,17 @@
       this.box.style.top = Math.min(caret.y + 4, window.innerHeight - 220) + 'px';
       this.box.hidden = false;
     },
+    /** Draws the list of suggestions, the current one in view. */
     draw() {
       this.box.innerHTML = this.items.map((item, i) => '<div role="option" data-index="' + i + '"' + (i === this.index ? ' class="is-current" aria-selected="true"' : '') + '>' + escapeHtml(item) + '</div>').join('');
       const current = this.box.querySelector('.is-current');
       if (current) current.scrollIntoView({ block: 'nearest' });
     },
+    /** Hides the suggestions. */
     close() { if (this.box) this.box.hidden = true; this.field = null; },
+    /** True while suggestions show. */
     open() { return !!(this.box && !this.box.hidden && this.field); },
+    /** Writes the current suggestion in place of the word typed so far. */
     accept() {
       const field = this.field, item = this.items[this.index];
       if (!field || item === undefined || this.from > field.selectionStart || !/^[-\w(]*$/.test(field.value.slice(this.from, field.selectionStart))) { this.close(); return false; }
@@ -189,6 +196,7 @@
     cardNumber: 0,    // the next card's title id: its field is named by it (fieldHtml is built just before its card)
     running: false,   // ▶ runs the scripts on the canvas
 
+    /** Once, when the editor is built: typing, scrolling and keys in the Code tab's fields. */
     setUp() {
       const body = editor.element.querySelector('.editor-panel-body');
       body.addEventListener('input', event => {
@@ -240,6 +248,7 @@
       const inner = text.match(/^@scope\s*\{([\s\S]*)\}$/);
       return (inner ? inner[1] : text).replace(/^\n+|\s+$/g, '').replace(/^ {2}/gm, '');
     },
+    /** The presentation's own CSS (the CUSTOM CSS block). */
     deckCss() {
       const block = editor.model.getElementById('deckCustomCss');
       return block ? block.textContent.replace(/^\n+|\s+$/g, '') : '';
@@ -255,6 +264,7 @@
 
     /* ======== THE TAB ======== */
 
+    /** The Code tab: a card per code area (element, slide, presentation) with its field. */
     panelHtml() {
       const element = editorCanvas.selected && editorCanvas.scene && editorCanvas.scene.contains(editorCanvas.selected) ? editorCanvas.selected : null;
       // one titled card per code area: its picture, name and language, the field with its line numbers, the count and snippets
@@ -301,6 +311,7 @@
       return '<div class="code-field"><div class="code-gutter" aria-hidden="true">' + this.lineNumbers(text) + '</div>' +
         '<textarea class="editor-code" ' + attribute + ' rows="' + rows + '" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="code-card-' + this.cardNumber + '">' + escapeHtml(text) + '</textarea></div>';
     },
+    /** The line numbers for the gutter of `text`. */
     lineNumbers(text) { return Array.from({ length: String(text).split('\n').length }, (_, i) => i + 1).join('\n'); },
     /** The numbers beside a field again, after typing or scrolling in it. */
     syncGutter(field) {
@@ -313,13 +324,16 @@
 
     /* ======== JAVASCRIPT ======== */
 
+    /** A JavaScript field (slide or presentation) with its status line and snippets. */
     jsPartHtml(place, text) {
       return this.fieldHtml('data-js="' + place + '"', text, Math.min(24, Math.max(4, text.split('\n').length + 1))) +
         '<div class="editor-code-foot"><span class="editor-note" data-js-status="' + place + '"></span><select data-js-snippet="' + place + '"><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
         JS_SNIPPETS[place].map(([label], index) => '<option value="' + index + '">' + escapeHtml(ui(label)) + '</option>').join('') + '</select></div>' +
         '<p class="editor-note">' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlideNote' : 'editor.jsDeckNote')) + '</p>';
     },
+    /** The JavaScript of a slide. */
     slideJs(scene) { const block = scene && scene.querySelector(':scope > script[data-slide-js]'); return block ? block.textContent.replace(/^\n+|\s+$/g, '') : ''; },
+    /** The presentation's own JavaScript (the CUSTOM JAVASCRIPT block). */
     deckJs() { const block = editor.model.getElementById('deckCustomJs'); return block ? block.textContent.replace(/^\n+|\s+$/g, '') : ''; },
     /** Script text as it may stand in a <script> of the file (a closing script tag in it would end the block there). */
     safeInScript(text) { return String(text).replace(/<\/(script)/gi, '<\\/$1'); },
@@ -359,6 +373,7 @@
       }
       editor.nextLabel = null;
     },
+    /** Writes the presentation's own JavaScript into its block (made when the file has none). */
     saveDeckJs(text) {
       let block = editor.model.getElementById('deckCustomJs');
       if (!block) {   // a file from before v61: right before the deck
@@ -400,6 +415,7 @@
     },
     /** A click while ▶ plays (Next click in the Animations tab). */
     stepOnCanvas(step) { if (this.running && editorCanvas.scene) customCode.step(editorCanvas.scene, step); },
+    /** The Code tab's Run and Stop buttons. True when handled. */
     runAction(action) {
       if (action === 'code-run') { this.runOnCanvas(); return true; }
       if (action === 'code-stop') { editorTools.stopPlaying(); return true; }

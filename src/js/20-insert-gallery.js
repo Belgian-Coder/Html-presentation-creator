@@ -17,6 +17,7 @@
 
     /** The full name of a kind ("Icon (a symbol in a round badge)") and the short one a tile shows ("Icon"). */
     fullName(kind) { return ui('editor.block' + kind.replace(/^./, c => c.toUpperCase())); },
+    /** The short name of a block for its tile (without the words in brackets). */
     shortName(kind) {
       const [, main, extra] = this.fullName(kind).match(/^(.*?)\s*(?:\((.*)\))?\s*…?$/) || [, this.fullName(kind), ''];
       return kind === 'eyebrow' && extra ? extra.replace(/^./, c => c.toUpperCase()) : main;
@@ -26,7 +27,9 @@
       return editorGallery.tile({ attrs: 'data-action="insert-kind" data-kind="' + kind + '"', name: this.shortName(kind), current: null, preview: 'k:' + kind,
         demo: demo || '<span class="editor-thumb insert-preview" data-kind="' + kind + '"><span class="editor-thumb-stage"></span></span>' });
     },
+    /** The tile of a shape. */
     shapeTile(kind) { return this.tile(kind, '<span class="gallery-demo insert-shape" aria-hidden="true"><svg viewBox="0 0 100 100">' + SHAPES[kind] + '</svg></span>'); },
+    /** The tile of an icon, named after it. */
     iconTile(name) {
       return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name: name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()), current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
     },

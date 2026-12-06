@@ -203,7 +203,7 @@
     },
   };
 
-  /* ---- Names for the editor's fields (round 29B): a field a panel or window draws without a label gets one ----
+  /* ---- Names for the editor's fields: a field a panel or window draws without a label gets one ----
      The panels and windows are built as HTML text, so one observer names what they draw: from its placeholder or title, the
      first choice of a list ("Add a snippet…"), the summary of its section, the text just before it, else the heading above. */
   const editorA11y = {
@@ -211,7 +211,7 @@
     /** Once per editor: names the fields now and again whenever something is drawn. */
     watch(root) {
       this.nameFields(root);
-      // (typing and the selection outline redraw the canvas, the bar and the status line on every key: they hold no fields to name, so they do not start a pass; the slide list does: its new pictures are taken out of the Tab order; round 30A)
+      // (typing and the selection outline redraw the canvas, the bar and the status line on every key: they hold no fields to name, so they do not start a pass; the slide list does: its new pictures are taken out of the Tab order)
       const quiet = node => { const place = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement; return !!place && !!place.closest('.editor-stage, .editor-quickbar, .status-slide, .status-selection'); };
       new MutationObserver(records => { if (records.every(record => quiet(record.target))) return; cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.nameFields(root)); }).observe(root, { childList: true, subtree: true });
     },
@@ -258,7 +258,7 @@
     },
   };
 
-  /* ---- The quick label (round 47A): one styled tooltip for the top bar's buttons, the panel's tabs, the status bar's buttons and the selection bar's ----
+  /* ---- The quick label: one styled tooltip for the top bar's buttons, the panel's tabs, the status bar's buttons and the selection bar's ----
      The pointer (after a moment) or the keyboard on one shows its title text under it (above it at the screen's bottom); the browser's own
      slow tooltip is not wanted beside it, so the title moves to data-tip. A screen reader gets the text as the button's description. */
   const editorTip = {
@@ -301,6 +301,7 @@
       this.target = button;
       if (delay && Date.now() - this.hiddenAt > 500) this.timer = setTimeout(() => this.show(button, text), delay); else this.show(button, text);
     },
+    /** Shows the quick label `text` under or above `button`. */
     show(button, text) {
       const box = this.box, place = button.getBoundingClientRect();
       box.textContent = text;
@@ -310,6 +311,7 @@
       box.style.top = (this.finger ? above >= 8 : below + box.offsetHeight > window.innerHeight) ? above + 'px' : below + 'px';   // (a finger covers what is under the button: above it when there is room)
       button.setAttribute('aria-describedby', 'editorTip');
     },
+    /** Hides the quick label. */
     hide() {
       clearTimeout(this.timer);
       if (!this.target) return;

@@ -1,5 +1,5 @@
 //@ Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions).
-//@ inside: const editorCommands = { ... } (from 20c-commands-menus)
+//@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
 //@ uses: editor, editorCanvas, state, escapeHtml, editorTools, editorLayers, showToast, deck (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 20-editor-extras, 03c-interface)
 //@ where: editor-only
     /* ======== FIND AN ACTION ======== */
@@ -27,7 +27,8 @@
     },
     /** What the selection allows: why a command cannot run now, or '' when it can. */
     /** True for a command this copy cannot do at all: no menu row, no entry in "find an action" (the cue sheet needs the presenter view). */
-    isLeftOut(id) { return ((id === 'print-cues' || id === 'connect') && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do: round 60A)
+    isLeftOut(id) { return ((id === 'print-cues' || id === 'connect') && !hasPresenterView()) || aiWriting.leftOut(id); },   // (an on-device AI tool this browser cannot do)
+    /** Why a command cannot run now ('' when it can): it needs a selection, a picture, the clipboard … */
     blockedReason(needs) {
       const element = editorCanvas.selected;
       if (!needs) return '';
@@ -40,7 +41,7 @@
       if (needs === 'text' && !(element.isContentEditable || element.querySelector('[contenteditable="true"]'))) return ui('cmd.needsText');
       if (needs === 'list' && !element.closest('.big-list')) return ui('cmd.needsList');
       if (needs === 'media' && !editorCaptions.mediaOf(element)) return ui('cmd.needsMedia');
-      if (needs === 'captioned' && !(editorCaptions.mediaOf(element) && editorCaptions.mediaOf(element).querySelector(':scope > track[data-asset]'))) return ui('cmd.needsCaptions');   // (round 23A)
+      if (needs === 'captioned' && !(editorCaptions.mediaOf(element) && editorCaptions.mediaOf(element).querySelector(':scope > track[data-asset]'))) return ui('cmd.needsCaptions');   //
       if (needs === 'image' && !element.matches('img, .image-frame') && !element.querySelector(':scope > img')) return ui('cmd.needsImage');
       return '';
     },
@@ -123,6 +124,7 @@
       });
       return found;
     },
+    /** A row of Find an action that goes to a setting of a panel tab. */
     settingRow(tab, label, where, words, target, reason) {
       const lower = (label + ' ' + where).toLowerCase();
       const extra = Object.keys(SEARCH_WORDS).filter(word => lower.includes(word)).map(word => SEARCH_WORDS[word]).join(' ');
@@ -182,6 +184,7 @@
         setTimeout(() => field.classList.remove('is-found'), 2200);
       });
     },
+    /** Opens Find an action (Ctrl+K): a search field and the actions that match. */
     openPalette() {
       if (this.palette) return;
       editorTools.closeMenu();
@@ -253,6 +256,7 @@
       if (query && !editorCanvas.selected) state.list.insertAdjacentHTML('beforeend', '<p class="palette-hint">' + escapeHtml(ui('cmd.selectForSettings')) + '</p>');
       this.highlight(state.index);
     },
+    /** Marks the row `index` of Find an action as the one Enter runs. */
     highlight(index) {
       const state = this.palette;
       if (!state) return;
@@ -262,6 +266,7 @@
       const current = state.list.querySelector('#paletteRow' + state.index);
       if (current) { if (state.index) current.scrollIntoView({ block: 'nearest' }); else state.list.scrollTop = 0; state.input.setAttribute('aria-activedescendant', current.id); }   // (the first row: its heading shows too)
     },
+    /** Keys in Find an action: up and down move, Enter runs, Esc closes. */
     onPaletteKey(event) {
       const state = this.palette;
       if ((event.ctrlKey || event.metaKey) && !event.altKey) {
@@ -276,6 +281,7 @@
       if (event.key === 'Enter') { event.preventDefault(); this.runRow(state.index); return true; }
       return true;   // typing in the field: nothing reaches the slide
     },
+    /** Runs the row `index` of Find an action (a greyed one says why instead). */
     runRow(index) {
       const row = this.palette && this.palette.rows[index];
       if (!row) return;
@@ -301,9 +307,11 @@
       }
       return true;
     },
+    /** The actions run last from Find an action (at most 5, newest first). */
     recent() {
       try { return JSON.parse(localStorage.getItem(DECK_ID + '-editor.recent') || '[]').filter(id => typeof id === 'string').slice(0, 5); } catch (e) { return []; }
     },
+    /** Puts an action first in the recent ones (not slides and settings). */
     remember(id) {
       if (id.startsWith('go-') || id.startsWith('set:')) return;   // (a setting depends on the selection)
       try { localStorage.setItem(DECK_ID + '-editor.recent', JSON.stringify([id].concat(this.recent().filter(other => other !== id)).slice(0, 5))); } catch (e) { /* no storage: no list */ }

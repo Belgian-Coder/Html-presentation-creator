@@ -200,6 +200,7 @@
         scene.appendChild(block);
       });
     },
+    /** The CSS of an element's rules, scoped to that element. */
     rulesSheet(id, text) { return '@scope {[data-css="' + id + '"] {' + text + '\n}}'; },
     /** How many rules an element's text holds: its nested rules (&:hover …, all levels), and its own declarations as one. */
     rulesCount(text) {
@@ -250,6 +251,7 @@
       if (!block) { block = document.createElement('style'); block.setAttribute('data-element-css', before.id); scene.appendChild(block); }
       block.textContent = before.text;
     },
+    /** Writes an element's rules into its style block on the slide (removed when empty). */
     rulesBlock(scene, id, text) {
       let block = scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
       const rules = String(text).trim();

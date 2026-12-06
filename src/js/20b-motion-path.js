@@ -1,13 +1,15 @@
 //@ Section 20b: editorMotion methods for Record, the easing window, motion path.
-//@ inside: const editorMotion = { ... } (from 20b-editor-motion)
+//@ inside: const editorMotion = { ... } (from 20b-motion-timeline)
 //@ uses: editor, editorCanvas, showToast, editorTools, state, scenes, editorLayers, escapeHtml (from 17-editor-core, 18-editor-canvas, 03c-interface, 19-tools-animations-2, 02-state, 20-editor-extras, 03-helpers)
 //@ where: editor-only
     /* ======== RECORD ======== */
 
+    /** Turns Record on or off (the editor shows it). */
     setRecording(on) {
       this.recording = !!on;
       if (editor.element) editor.element.classList.toggle('is-recording', this.recording);
     },
+    /** The Record button: drags on the slide become keyframes at the playhead, or stop doing so. */
     toggleRecording() {
       if (this.drawing) this.setDrawing(false);
       if (editorCode.running) editorTools.stopPlaying();   // scripts ran on the playing copy: never written (section 20e)
@@ -360,6 +362,7 @@
         return Math.hypot(a.x + (b.x - a.x) * t - at.x, a.y + (b.y - a.y) * t - at.y) * editorCanvas.scale < 10;
       });
     },
+    /** A double click on the motion path: adds a point there, or removes the point clicked. */
     onPathDoubleClick(event) {
       const stage = editorCanvas.stageElement, element = editorCanvas.selected;
       if (!editor.isOpen() || !stage || !element || !stage.contains(event.target) || !stage.querySelector('.editor-motion-path')) return;

@@ -130,6 +130,7 @@
       }, true);
       document.addEventListener('pointerdown', event => { if (!helpOf(event)) this.hideHelp(); });
     },
+    /** Shows the "what is this" pop-up of a panel field beside `target`. */
     showHelp(target) {
       if (!this.pop) {
         this.pop = document.createElement('div');
@@ -149,6 +150,7 @@
       this.popTarget = target;
       target.setAttribute('aria-describedby', 'editorHelpPop');
     },
+    /** Hides the "what is this" pop-up. */
     hideHelp() {
       if (this.pop) this.pop.hidden = true;
       if (this.popTarget) this.popTarget.removeAttribute('aria-describedby');

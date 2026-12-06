@@ -4,6 +4,7 @@
 //@ where: editor-only
     /* ======== DRAW A PATH ======== */
 
+    /** Turns drawing a path on or off (the editor shows it). */
     setDrawing(on) {
       this.drawing = !!on;
       if (editor.element) editor.element.classList.toggle('is-drawing-path', this.drawing);
@@ -242,6 +243,7 @@
       const find = scene => (name && scene ? scene.querySelector('[data-morph="' + CSS.escape(name) + '"]') : null);
       return { to: find(scenes[index + 1]), from: index > 0 ? find(scenes[index - 1]) : null, index };
     },
+    /** The elements of `scene` that can be a Morph partner: MORPH_CANDIDATES and texts of their own, not inside drawings or notes. */
     morphCandidates(scene) {
       if (!scene) return [];
       const ownText = node => !INLINE_TAGS.has(node.tagName) && Array.from(node.childNodes).some(child => child.nodeType === 3 && child.nodeValue.trim());   // a block with text of its own

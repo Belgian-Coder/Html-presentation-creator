@@ -10,17 +10,19 @@
      bottom) that a swipe, × or a tap beside them closes; the timeline hidden. The keyboard: the editor shrinks to the
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
-  /* ---- Tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
+  /* ---- Tablet: the room under the slide holds the row of slides and, above it, the selection's bar ----
      can-bottom: the screen is a tablet (a finger, compact, 600 px or more wide, held upright or lying down with 700 px of height); has-bottom:
      and the person has not switched it off (the Strip button in the status bar; remembered in this browser). The row shows a
      small picture of every slide, the open one marked; a tap opens it. The selection bar (the same one that floats over the slide
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
   const editorFilmstrip = {
     key: 'presentation-editor.strip',
-    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide: round 26B)
+    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide)
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
+    /** True unless the row of slides was turned off (remembered in this browser). */
     wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
+    /** True while the row of slides shows under the slide. */
     active() { return !!editor.element && editor.element.classList.contains('has-bottom'); },
     /** Called with the layout: the classes, and the slide, the row and the bar find their places when they change. */
     applyLayout(element, can) {
@@ -51,39 +53,9 @@
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture (round 26B)
-        const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
-        let line = this.kept.get(name);
-        live.add(name);
-        if (!line) {
-          // a list item holds a native button (no role changed): the number and a short title under the picture
-          const cell = document.createElement('li');
-          cell.className = 'film-cell';
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'film-item';
-          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
-          cell.appendChild(item);
-          line = { markup, index: -1, item, cell, title: null };
-          this.kept.set(name, line);
-        }
-        if (line.index !== index || line.title !== title) {
-          line.index = index;
-          line.title = title;
-          line.item.dataset.index = index;
-          line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
-          line.item.querySelector('.film-number').textContent = index + 1;
-          line.item.querySelector('.film-title').textContent = title;
-        }
-        if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
-          line.markup = markup;
-          line.item.querySelector('.editor-thumb-stage').replaceChildren();
-        }
+        const line = this.filmLine(scene, index);
+        live.add(scene.getAttribute('data-name') || '');
         cells.push(line.cell);
-        line.item.classList.toggle('is-selected', scene === editor.selected);
-        line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-        if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
-        this.pending.set(line.item, scene);
         items.push(line.item);
       });
       this.kept.forEach((line, name) => { if (!live.has(name)) { this.kept.delete(name); this.pending.delete(line.item); } });   // (a slide that is gone: its entry goes at once)
@@ -92,20 +64,57 @@
       while (strip.children.length > cells.length) strip.lastElementChild.remove();
       items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
       scaleThumbnails(strip);
-      if (!this.clicks) {   // (once: a tap opens that slide; the arrows, Home and End move between the slides)
-        this.clicks = true;
-        strip.addEventListener('click', event => {
-          const item = event.target.closest('.film-item');
-          const scene = item && editor.modelScenes()[Number(item.dataset.index)];
-          if (scene && scene !== editor.selected) editor.select(scene);
-        });
-        strip.addEventListener('keydown', event => this.onKey(event, strip));
-        editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
-        strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
-      }
+      if (!this.clicks) { this.clicks = true; this.listenToStrip(strip); }
       this.rove(strip, strip.contains(document.activeElement) ? document.activeElement.closest('.film-item') : null);
       const open = strip.querySelector('.is-selected');
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
+    },
+    /** The kept line of the slide `scene` at `index` in the row ({ markup, index, item, cell, title }): made the first time,
+        its number and title and its picture renewed only when they changed, its marks (open, skipped) set. */
+    filmLine(scene, index) {
+      // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
+      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
+      let line = this.kept.get(name);
+      if (!line) {
+        // a list item holds a native button (no role changed): the number and a short title under the picture
+        const cell = document.createElement('li');
+        cell.className = 'film-cell';
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'film-item';
+        item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
+        cell.appendChild(item);
+        line = { markup, index: -1, item, cell, title: null };
+        this.kept.set(name, line);
+      }
+      if (line.index !== index || line.title !== title) {
+        line.index = index;
+        line.title = title;
+        line.item.dataset.index = index;
+        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+        line.item.querySelector('.film-number').textContent = index + 1;
+        line.item.querySelector('.film-title').textContent = title;
+      }
+      if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
+        line.markup = markup;
+        line.item.querySelector('.editor-thumb-stage').replaceChildren();
+      }
+      line.item.classList.toggle('is-selected', scene === editor.selected);
+      line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+      if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
+      this.pending.set(line.item, scene);
+      return line;
+    },
+    /** Once: a tap on the row opens that slide; the arrows, Home and End move between the slides; a hold lifts one or opens its menu. */
+    listenToStrip(strip) {
+      strip.addEventListener('click', event => {
+        const item = event.target.closest('.film-item');
+        const scene = item && editor.modelScenes()[Number(item.dataset.index)];
+        if (scene && scene !== editor.selected) editor.select(scene);
+      });
+      strip.addEventListener('keydown', event => this.onKey(event, strip));
+      editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
+      strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
     },
     /** The last cell of the row: a button that adds a slide (the same look as the others). */
     makeAddCell() {
@@ -227,6 +236,7 @@
     /** True when this side shows as a drawer now (folded to the edge, opened over the slide). */
     /** The properties drawer is folded and closed: a selection does not draw the panel now (it is drawn when the drawer opens). */
     panelHidden() { return this.on && this.isFolded('right') && !editorCommands.dockOf('right').classList.contains('is-open'); },
+    /** True when the dock of `side` is folded to its tab (a drawer). */
     isFolded(side) { return editor.element.classList.contains(side + '-unpinned'); },
     /** ▤ Slides / ⚙ Properties: a drawer opens or closes; a side docked beside the slide hides or comes back (📌). */
     toggleDock(side) {
@@ -260,6 +270,7 @@
       if (this.isFolded(side)) this.closeDock(side);
       else editorCommands.pin(side);
     },
+    /** Closes both drawers. */
     closeDrawers() { ['left', 'right'].forEach(side => this.closeDock(side)); },
     /** A menu (a sheet from the bottom, css/13) opened with the slide drawer open: where the screen has room it lies beside the
         drawer and the drawer stays; where it would lie over the drawer (a phone) the drawer closes, as for the Insert menu. */
@@ -282,7 +293,7 @@
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
       const sheetOpen = (this.sheet && open('right')) || !!insertMenu;
-      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured, round 156)
+      const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured)
       if (!open('right')) properties.classList.remove('is-tall');
       if (this.compact) {
         const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
@@ -363,6 +374,7 @@
         if (this.backEntry) { this.backEntry = false; this.closeSheets(); }
       });
     },
+    /** Gives a sheet its grip on top: drag it up to make it taller, down to close it. */
     addGrip(menu) {
       const grip = document.createElement('div');
       grip.className = 'sheet-handle';
@@ -379,6 +391,7 @@
         else if (far) close();
       }, () => this.compact);   // (a docked panel beside the slide is no sheet)
     },
+    /** Makes a sheet tall or back to its normal height. */
     setTall(sheet, tall) {
       sheet.classList.toggle('is-tall', tall);
       this.docksChanged();

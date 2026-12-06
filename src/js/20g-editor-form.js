@@ -102,6 +102,7 @@
       }
       this.drawSwitch();
     },
+    /** Switches between the Form view and the Slide view. */
     toggle() { this.setView(!this.on); },
     /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
     setView(form, chosen = true) {
@@ -296,24 +297,32 @@
         const later = groups.findIndex(other => node.compareDocumentPosition(placeOf(other)) & Node.DOCUMENT_POSITION_FOLLOWING);
         groups.splice(later < 0 ? groups.length : later, 0, group);
       });
+      groups.push(...this.effectGroups(scene, at));
+      // what the card shows: drawn anew when any of this changes (a point added, an effect's value)
+      const keys = groups.map(group => this.groupKey(group, at));
+      keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
+      return { groups, keys, at };
+    },
+    /** The effects with settings on a slide (the slide itself too), in slide order, as plan groups with their settings' HTML. */
+    effectGroups(scene, at) {
       const hosts = [];
       effects.filter(effect => effect.settings && effect.settings.length).forEach(effect => {
         [scene].concat(Array.from(scene.querySelectorAll(effect.selector))).forEach(host => { if (host.matches(effect.selector) && !hosts.includes(host)) hosts.push(host); });
       });
       hosts.sort((one, other) => (one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      hosts.forEach(host => {
+      return hosts.map(host => {
         const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, true), '');
-        if (html) groups.push({ type: 'effect', node: host, html, path: at(host) });
-      });
-      // what the card shows: drawn anew when any of this changes (a point added, an effect's value)
-      const keys = groups.map(group => group.type === 'field' ? group.part.key
-        : group.type === 'list' ? 'L:' + group.path + '(' + Array.from(group.rows.entries()).map(([item, row]) => at(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')'
-          : group.type === 'effect' ? 'F:' + group.path + '=' + group.html
-            : group.type === 'picture' ? 'P:' + group.path
-            : group.type === 'chart' ? 'C:' + group.path + '=' + group.rows
-            : group.type.charAt(0) + ':' + group.path + '(' + group.parts.map(part => part.key).join('+') + ')');
-      keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
-      return { groups, keys, at };
+        return html ? { type: 'effect', node: host, html, path: at(host) } : null;
+      }).filter(Boolean);
+    },
+    /** What a plan group shows, as one text: the card is drawn anew when it changes. */
+    groupKey(group, at) {
+      if (group.type === 'field') return group.part.key;
+      if (group.type === 'list') return 'L:' + group.path + '(' + Array.from(group.rows.entries()).map(([item, row]) => at(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')';
+      if (group.type === 'effect') return 'F:' + group.path + '=' + group.html;
+      if (group.type === 'picture') return 'P:' + group.path;
+      if (group.type === 'chart') return 'C:' + group.path + '=' + group.rows;
+      return group.type.charAt(0) + ':' + group.path + '(' + group.parts.map(part => part.key).join('+') + ')';
     },
     /** What a text is called in the form ("Title", "Eyebrow", "Point 2"). */
     labelOf(part, inItem, first) {
@@ -378,40 +387,8 @@
             group.parts.map(part => this.fieldHtml(part, this.labelOf(part, true, part === firstText))).join('') + '</section>';
           return;
         }
-        if (group.type === 'list') {
-          const rows = Array.from(group.rows.entries());
-          html += '<section class="editor-form-group is-list" data-form-list="' + escapeHtml(group.path) + '"><h4 data-ui="editor.formPoints"></h4>';
-          rows.forEach(([item, row], rowIndex) => {
-            const name = ui('editor.formPoint', { number: rowIndex + 1 });
-            const single = row.length === 1 && row[0].kind === 't';
-            const firstText = row.find(part => part.kind === 't');
-            html += '<div class="editor-form-row" data-form-row="' + escapeHtml(plan.at(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
-              row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
-              '<div class="editor-form-row-tools">' +
-              '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
-              '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +
-              '<button data-form="remove" data-ui-title="editor.formRemovePoint" data-ui-aria-label="editor.formRemovePoint"' + '>×</button></div></div>';
-          });
-          html += '<button class="editor-form-add" data-form="add"' + ' data-ui="editor.formAddPoint"></button></section>';
-          return;
-        }
-        if (group.type === 'table') {
-          const rows = Array.from(group.node.rows);
-          const columns = Math.max(1, ...rows.map(row => row.cells.length));
-          html += '<section class="editor-form-group"><h4 data-ui="editor.partTable"></h4><div class="editor-form-table" style="--columns:' + columns + '">';
-          rows.forEach((row, rowIndex) => {
-            for (let column = 0; column < columns; column++) {
-              const cell = row.cells[column];
-              const part = cell && group.parts.find(candidate => cell.contains(candidate.element));
-              html += part ? this.fieldHtml(part, ui('editor.formCell', { row: rowIndex + 1, column: column + 1 }), { hideLabel: true, extraClass: cell.tagName === 'TH' ? 'is-cell is-head' : 'is-cell' }) : '<span class="editor-form-cell-empty"></span>';
-            }
-          });
-          html += '</div>';
-          // a text of the table outside its cells (its caption): below the grid
-          group.parts.filter(part => !rows.some(row => Array.from(row.cells).some(cell => cell.contains(part.element)))).forEach(part => { html += this.fieldHtml(part, this.labelOf(part, false, false)); });
-          html += '</section>';
-          return;
-        }
+        if (group.type === 'list') { html += this.listGroupHtml(group, plan); return; }
+        if (group.type === 'table') { html += this.tableGroupHtml(group); return; }
         if (group.type === 'picture') {   // a place for a picture: the button fills it (the Element tab's "Add a picture here…")
           html += '<button type="button" class="editor-form-add editor-form-picture" data-form="fill-picture" data-form-host="' + escapeHtml(group.path) + '" data-ui="editor.fillPlaceholder"></button>';
           return;
@@ -426,4 +403,40 @@
       if (!plan.groups.length) html += '<p class="editor-note">' + escapeHtml(ui('editor.formNoTexts')) + '</p>';
       return html + '<div class="editor-form-field"><span class="editor-form-label" id="' + card.id + '-notes" data-ui="editor.slideNotes"></span>' +
         '<textarea class="editor-form-input is-notes" rows="5" aria-labelledby="' + card.id + '-notes" data-form-key="notes"></textarea></div>';
+    },
+    /** The card's section for a list: a row per point with its fields, ↑ ↓ × to move or remove it, and + to add one. */
+    listGroupHtml(group, plan) {
+      const rows = Array.from(group.rows.entries());
+      let html = '<section class="editor-form-group is-list" data-form-list="' + escapeHtml(group.path) + '"><h4 data-ui="editor.formPoints"></h4>';
+      rows.forEach(([item, row], rowIndex) => {
+        const name = ui('editor.formPoint', { number: rowIndex + 1 });
+        const single = row.length === 1 && row[0].kind === 't';
+        const firstText = row.find(part => part.kind === 't');
+        html += '<div class="editor-form-row" data-form-row="' + escapeHtml(plan.at(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
+          row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
+          '<div class="editor-form-row-tools">' +
+          '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button data-form="remove" data-ui-title="editor.formRemovePoint" data-ui-aria-label="editor.formRemovePoint"' + '>×</button></div></div>';
+      });
+      html += '<button class="editor-form-add" data-form="add"' + ' data-ui="editor.formAddPoint"></button></section>';
+      return html;
+    },
+    /** The card's section for a table: its cells as a grid of fields, then a text outside the cells (its caption). */
+    tableGroupHtml(group) {
+      const rows = Array.from(group.node.rows);
+      const columns = Math.max(1, ...rows.map(row => row.cells.length));
+      let html = '<section class="editor-form-group"><h4 data-ui="editor.partTable"></h4><div class="editor-form-table" style="--columns:' + columns + '">';
+      rows.forEach((row, rowIndex) => {
+        for (let column = 0; column < columns; column++) {
+          const cell = row.cells[column];
+          const part = cell && group.parts.find(candidate => cell.contains(candidate.element));
+          html += part ? this.fieldHtml(part, ui('editor.formCell', { row: rowIndex + 1, column: column + 1 }), { hideLabel: true, extraClass: cell.tagName === 'TH' ? 'is-cell is-head' : 'is-cell' }) : '<span class="editor-form-cell-empty"></span>';
+        }
+      });
+      html += '</div>';
+      // a text of the table outside its cells (its caption): below the grid
+      group.parts.filter(part => !rows.some(row => Array.from(row.cells).some(cell => cell.contains(part.element)))).forEach(part => { html += this.fieldHtml(part, this.labelOf(part, false, false)); });
+      html += '</section>';
+      return html;
     },

@@ -94,7 +94,7 @@
 .editor.is-sheet .editor-panel .editor-dock-head::before { content: ""; position: absolute; left: 50%; top: 6px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
 .editor.sheet-open .editor-canvas-scroll { bottom: var(--sheet-cover, 0px); }   /* the slide stays in view above the sheet */
 .editor.is-compact .editor-dock { padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
-/* ==== Sheets (round 48C; js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
+/* ==== Sheets (js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
    A grab handle drags them: down closes (a tall one gets short first), up makes them tall. The back button and Esc close them, a dimmed
    backdrop behind them closes on a tap. The properties sheet is dimmed only when tall (short, the slide above it stays in use). */
 .editor { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
@@ -134,7 +134,7 @@
 /* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
 .editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }
 .editor.is-touch.has-keyboard .editor-statusbar { display: none; }
-/* ==== Tablets and phones, round 6 (js 20f setUpExtras): typing, pan mode, Move to…, layout targets, cues ==== */
+/* ==== Tablets and phones (js 20f setUpExtras): typing, pan mode, Move to…, layout targets, cues ==== */
 /* typing on a tablet or phone (.is-typing): the browser's own gestures in the text (cursor, select, paste), a finger can
    scroll the zoomed slide; the logo, the footer, the handles and the selection bar step aside; ✓ Done above the keyboard */
 .editor.is-touch.is-typing :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
@@ -177,11 +177,11 @@
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-of-type { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-/* + Slide on every screen (round 32A): one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
+/* + Slide on every screen: one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
    Nothing plays until ▶ Preview is pressed. A finger gets bigger buttons, a phone shows one layout a line so the words fit in the row */
 .editor .editor-template-grid .layout-tile > button { padding-bottom: 52px; }
 .editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
-/* a mouse (round 157): no empty row under the name; the + Add / Preview / star row shows on the bottom of the picture of the tile it is on */
+/* a mouse: no empty row under the name; the + Add / Preview / star row shows on the bottom of the picture of the tile it is on */
 @media (hover: hover) {
   .editor:not(.is-touch) .layout-tile { container-type: inline-size; }
   .editor:not(.is-touch) .editor-template-grid .layout-tile > button { padding-bottom: 8px; }
@@ -235,7 +235,7 @@
 .editor .editor-more-file { display: grid; gap: 2px; padding: 8px 12px 10px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; }
 .editor .editor-more-file b { font-family: var(--font-mono); font-size: var(--fs-md); overflow-wrap: anywhere; }
 .editor .editor-more-file span { font-size: var(--fs-sm); color: var(--color-text-muted); }
-/* ==== Tablets and phones, round 7 (js 20f): drawers that swipe shut, a field above the keyboard, small selections, touch sizes ==== */
+/* ==== Tablets and phones (js 20f): drawers that swipe shut, a field above the keyboard, small selections, touch sizes ==== */
 /* the drawers: a sideways swipe stays with the page (it closes the drawer, js 20f watchSwipe); up and down scroll */
 .editor.is-touch.is-compact .editor-dock { touch-action: pan-y; }
 /* the properties drawer of a phone lying down: the slide moves left of it and stays in view (js 20f docksChanged) */
@@ -274,7 +274,7 @@
 .editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
 .editor.is-narrow .editor-insert-menu .gallery-group { --cols: 3 !important; }
-/* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
+/* ==== Tablets and phones (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
 .editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }

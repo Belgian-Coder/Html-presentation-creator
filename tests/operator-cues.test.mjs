@@ -2,11 +2,11 @@
 // (speakers.namesOf, planOf, handoffAfter) and the lines of a lower third (broadcastOverlay.linesFor).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, slideStub } from './helpers.mjs';
 
 /** A slide stand-in: its name, its click steps and its attributes. */
 function slide(name, steps, attributes = {}) {
-  return { dataset: { name, title: attributes['data-title'] }, steps, querySelector: () => null, getAttribute: key => (key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes };
+  return { ...slideStub(name, attributes), dataset: { name, title: attributes['data-title'] }, steps, querySelector: () => null };
 }
 
 /** The talk a, b, c, e (e skipped) and the backup slide d, with their cues. */

@@ -44,6 +44,11 @@ export function load(pieces, stubs = {}) {
   return context;
 }
 
+/** A slide stub for the talk tests: its name, and the `attributes` that getAttribute and hasAttribute read. */
+export function slideStub(name, attributes = {}) {
+  return { dataset: { name }, getAttribute: key => (key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes };
+}
+
 /** Plain data from a value made inside the context (so deepStrictEqual compares it). */
 export const plain = value => JSON.parse(JSON.stringify(value === undefined ? null : value));
 

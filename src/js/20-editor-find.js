@@ -15,6 +15,7 @@
     current: -1,    // the match the slide shows
     SKIP: 'script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit]',   // (numbers and drawings a script makes stay as they are)
 
+    /** True while the Find bar shows. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Shows the bar with the keyboard in it; the words selected on the slide (one line) are what it looks for. */
     open() {
@@ -31,6 +32,7 @@
       field.focus();
       field.select();
     },
+    /** Hides the Find bar and the lit matches; the keyboard goes back to the slide. */
     close() {
       if (!this.isOpen()) return;
       this.element.hidden = true;
@@ -71,6 +73,7 @@
       event.preventDefault();
       if (event.target.dataset.findField === 'replace') this.replaceOne(); else this.step(event.shiftKey ? -1 : 1);
     },
+    /** A button of the Find bar: close, previous, next, Replace, Replace all. */
     onButton(what) {
       if (what === 'close') this.close();
       else if (what === 'prev' || what === 'next') this.step(what === 'next' ? 1 : -1);
@@ -178,6 +181,7 @@
     search(first) { this.scan(first); if (first) { const match = this.matches[this.current]; this.shown = !!match && match.spot.scene === editor.selected; } this.paint(true); },   // (already on the slide shown: Enter goes on to the next one)
     /** The editor drew a slide or a change: look again and light the matches (called from editor.renderPanel). */
     refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
+    /** Goes to the next (1) or previous (-1) match, round past the ends. */
     step(by) {
       if (!this.matches.length) return;
       if (this.shown) this.current = (this.current + by + this.matches.length) % this.matches.length;   // (the first match, from typing, is only shown: no step yet)

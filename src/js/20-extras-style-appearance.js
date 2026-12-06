@@ -13,6 +13,7 @@
       probe.remove();
       return px;
     },
+    /** Copy style: keeps the look of the selected element (its inline CSS of COPIED_STYLE). */
     copyStyle() {
       const element = editorCanvas.selected;
       if (!element) return;
@@ -25,6 +26,7 @@
       showToast(ui('editor.styleCopied'));
       editor.renderPanel();   // Paste style can be pressed now
     },
+    /** Paste style: gives the copied look to the selected elements, as one undo step. */
     pasteStyle() {
       const style = this.copiedStyle;
       if (!style) { showToast(ui('editor.noStyleCopied')); return; }
@@ -92,6 +94,7 @@
       editor.renderPanel();
       showToast(ui('editor.styleSaved', { name: clean }));
     },
+    /** Removes one of your own text styles (after asking). */
     removeTextStyle(id) {
       const key = String(id || '').replace(/^own:/, '');
       const styles = editor.textStyles();
@@ -146,6 +149,7 @@
       }).join('');
       return editorGallery.group(ui('editor.textStyles'), tiles) + '<button class="text-style-add" data-action="text-style-new" title="' + escapeHtml(ui('editor.styleSaveTooltip')) + '">' + escapeHtml(ui('editor.styleSave')) + '</button>';
     },
+    /** The Copy style and Paste style buttons. */
     styleButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-style" data-ui="editor.copyStyle" data-ui-title="editor.copyStyleTooltip"></button>' +
         '<button data-action="paste-style"' + (this.copiedStyle ? '' : ' disabled') + ' data-ui="editor.pasteStyle" data-ui-title="editor.pasteStyleTooltip"></button></div>';
@@ -180,6 +184,7 @@
     speedOf(element) { return element.style.getPropertyValue('animation-duration').trim() || element.style.getPropertyValue('transition-duration').trim(); },
     /** Rising in with the slide is an animation; appearing on a click is a transition. */
     speedProperty(element) { return element.hasAttribute('data-reveal-step') ? 'transition-duration' : 'animation-duration'; },
+    /** The Speed field of how `element` appears (a value written by hand in the file is listed too). */
     speedFieldHtml(element) {
       const current = this.speedOf(element);
       const choices = APPEAR_SPEEDS.slice();
@@ -196,7 +201,9 @@
 
     /* ---- Easing of appearing (Element tab, How it appears) ---- */
     easeProperty(element) { return element.hasAttribute('data-reveal-step') ? 'transition-timing-function' : 'animation-timing-function'; },
+    /** The easing of how `element` appears, from its own style ('' when the slide's CSS decides). */
     easeOf(element) { return element.style.getPropertyValue('animation-timing-function').trim() || element.style.getPropertyValue('transition-timing-function').trim(); },
+    /** The Movement field of how `element` appears (a value written by hand in the file is listed too). */
     easeFieldHtml(element) {
       const current = this.easeOf(element);
       const choices = APPEAR_EASINGS.slice();
@@ -216,6 +223,7 @@
       return { mode: element.hasAttribute('data-reveal-step') ? 'click' : element.classList.contains('reveal') ? 'slide' : 'always',
         step: element.getAttribute('data-reveal-step') || '', effect: element.getAttribute('data-reveal-effect') || '', speed: this.speedOf(element), ease: this.easeOf(element) };
     },
+    /** Copy how it appears: keeps the appearing of the selected element (not one made by an animation). */
     copyAppear() {
       const element = editorCanvas.selected;
       if (!element) return;
@@ -224,6 +232,7 @@
       showToast(ui('editor.appearCopied'));
       editor.renderPanel();
     },
+    /** Paste how it appears: gives the copied appearing to the selected elements, as one undo step. */
     pasteAppear() {
       const source = this.copiedAppear;
       if (!source) { showToast(ui('editor.noAppearCopied')); return; }
@@ -241,6 +250,7 @@
       }), { rerender: true });
       showToast(ui('editor.appearPasted', { count: targets.length }) + (targets.length < all.length ? ' ' + ui('editor.appearSkipped', { count: all.length - targets.length }) : ''));
     },
+    /** The Copy and Paste buttons of how it appears. */
     appearButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-appear" data-ui="editor.copyAppear" data-ui-title="editor.copyAppearTooltip"></button>' +
         '<button data-action="paste-appear"' + (this.copiedAppear ? '' : ' disabled') + ' data-ui="editor.pasteAppear" data-ui-title="editor.pasteAppearTooltip"></button></div>';
@@ -284,6 +294,7 @@
       items.push(value.slice(start).trim());
       return items;
     },
+    /** A CSS time ('300ms', '0.3s') in milliseconds. */
     toMs(value) { return /ms$/.test(value) ? parseFloat(value) : (parseFloat(value) || 0) * 1000; },
     /** Plays how the element appears, with what the slide's CSS gives it (read from the invisible copy, section 19):
         with the slide its @keyframes; on a click each changing property with its own duration, easing and delay. */
@@ -304,42 +315,48 @@
       let copy = probe && probe.scene;
       for (const index of editorCanvas.pathOf(element)) copy = copy && copy.children[index];
       if (!copy) return;
-      const camel = name => name.replace(/-([a-z])/g, (whole, letter) => letter.toUpperCase());
-      const parts = [];   // [{ keyframes, duration, easing, delay }]
-      const style = getComputedStyle(copy);
-      if (mode === 'slide') {
-        const names = this.listOf(style.animationName), durations = this.listOf(style.animationDuration), easings = this.listOf(style.animationTimingFunction);
-        const keyframes = this.keyframesNamed(names[0]);
-        if (keyframes) parts.push({ keyframes, duration: this.toMs(durations[0]), easing: easings[0], delay: 0 });
-      } else {
-        // each transition-property with the duration, easing and delay at its place (shorter lists repeat, as in CSS)
-        const properties = this.listOf(style.transitionProperty), durations = this.listOf(style.transitionDuration);
-        const easings = this.listOf(style.transitionTimingFunction), delays = this.listOf(style.transitionDelay);
-        const known = ['opacity', 'transform', 'filter', 'color', 'background-color', 'background-size', 'clip-path'];   // (clip-path: Wipes in)
-        const timings = {};
-        properties.forEach((property, i) => (property === 'all' ? known : [property]).forEach(name => {
-          timings[name] = { duration: this.toMs(durations[i % durations.length]), easing: easings[i % easings.length], delay: this.toMs(delays[i % delays.length]) };
-        }));
-        copy.style.transition = 'none';   // the end values at once, not the start of a transition
-        const read = () => { const now = getComputedStyle(copy); const values = {}; known.forEach(name => { values[name] = now.getPropertyValue(name); }); return values; };
-        const wasRevealed = copy.classList.contains('is-revealed');
-        copy.classList.remove('is-revealed');
-        const before = read();
-        copy.classList.add('is-revealed');
-        const after = read();
-        const revealedStyle = getComputedStyle(copy);
-        const clickAnimation = { name: this.listOf(revealedStyle.animationName)[0], duration: this.listOf(revealedStyle.animationDuration)[0], easing: this.listOf(revealedStyle.animationTimingFunction)[0] };
-        copy.classList.toggle('is-revealed', wasRevealed);
-        copy.style.transition = '';
-        const clickKeyframes = clickAnimation.name && clickAnimation.name !== 'none' ? this.keyframesNamed(clickAnimation.name) : null;   // an effect that is an animation (Shakes)
-        if (clickKeyframes) parts.push({ keyframes: clickKeyframes, duration: this.toMs(clickAnimation.duration), easing: clickAnimation.easing, delay: 0 });
-        known.forEach(name => {
-          const timing = timings[name];
-          if (!timing || !(timing.duration > 0) || before[name] === after[name]) return;
-          parts.push({ keyframes: [{ [camel(name)]: before[name] }, { [camel(name)]: after[name] }], duration: timing.duration, easing: timing.easing, delay: timing.delay });
-        });
-      }
+      const parts = mode === 'slide' ? this.slideAppearParts(copy) : this.clickAppearParts(copy);
       if (!parts.length || !parts.some(part => part.duration > 0)) { showToast(ui('editor.previewNothing')); return; }
+      this.playPreview(element, parts);
+    },
+    /** How the copy `copy` appears with the slide: its first @keyframes, as [{ keyframes, duration, easing, delay }] (empty: none). */
+    slideAppearParts(copy) {
+      const style = getComputedStyle(copy);
+      const names = this.listOf(style.animationName), durations = this.listOf(style.animationDuration), easings = this.listOf(style.animationTimingFunction);
+      const keyframes = this.keyframesNamed(names[0]);
+      return keyframes ? [{ keyframes, duration: this.toMs(durations[0]), easing: easings[0], delay: 0 }] : [];
+    },
+    /** How the copy `copy` appears on its click: an effect that is an animation, and each property that changes when it is revealed,
+        with its own transition (duration, easing, delay), as [{ keyframes, duration, easing, delay }]. */
+    clickAppearParts(copy) {
+      const camel = name => name.replace(/-([a-z])/g, (whole, letter) => letter.toUpperCase());
+      const parts = [];
+      const style = getComputedStyle(copy);
+      const known = ['opacity', 'transform', 'filter', 'color', 'background-color', 'background-size', 'clip-path'];   // (clip-path: Wipes in)
+      const timings = transitionTimings({ properties: this.listOf(style.transitionProperty), durations: this.listOf(style.transitionDuration).map(this.toMs),
+        easings: this.listOf(style.transitionTimingFunction), delays: this.listOf(style.transitionDelay).map(this.toMs) }, known);
+      copy.style.transition = 'none';   // the end values at once, not the start of a transition
+      const read = () => { const now = getComputedStyle(copy); const values = {}; known.forEach(name => { values[name] = now.getPropertyValue(name); }); return values; };
+      const wasRevealed = copy.classList.contains('is-revealed');
+      copy.classList.remove('is-revealed');
+      const before = read();
+      copy.classList.add('is-revealed');
+      const after = read();
+      const revealedStyle = getComputedStyle(copy);
+      const clickAnimation = { name: this.listOf(revealedStyle.animationName)[0], duration: this.listOf(revealedStyle.animationDuration)[0], easing: this.listOf(revealedStyle.animationTimingFunction)[0] };
+      copy.classList.toggle('is-revealed', wasRevealed);
+      copy.style.transition = '';
+      const clickKeyframes = clickAnimation.name && clickAnimation.name !== 'none' ? this.keyframesNamed(clickAnimation.name) : null;   // an effect that is an animation (Shakes)
+      if (clickKeyframes) parts.push({ keyframes: clickKeyframes, duration: this.toMs(clickAnimation.duration), easing: clickAnimation.easing, delay: 0 });
+      known.forEach(name => {
+        const timing = timings[name];
+        if (!timing || !(timing.duration > 0) || before[name] === after[name]) return;
+        parts.push({ keyframes: [{ [camel(name)]: before[name] }, { [camel(name)]: after[name] }], duration: timing.duration, easing: timing.easing, delay: timing.delay });
+      });
+      return parts;
+    },
+    /** Plays the appearing `parts` on `element` (slowed to at least 400 ms when the system asks for less motion); a newer preview stops it. */
+    playPreview(element, parts) {
       const slowedDown = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !root.classList.contains('force-motion');
       this.stopPreview();
       element.classList.add('is-previewing');   // the still rules skip .is-previewing, so the preview can move it

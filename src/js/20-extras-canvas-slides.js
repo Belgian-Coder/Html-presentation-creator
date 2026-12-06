@@ -2,6 +2,7 @@
 //@ inside: const editorLayers = { ... } (from 20-extras-style-appearance; the object ends here)
 //@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState, slideMorph (from 17-editor-core, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours, 07-components-media, 07-components-agenda-morph)
 //@ where: editor-only
+    /** Shows the grid on the canvas when it is on. */
     showView() {
       const stage = editor.element && editor.element.querySelector('.editor-stage');
       if (!stage) return;
@@ -9,6 +10,7 @@
       editor.element.querySelector('[data-action="view-grid"]').setAttribute('aria-pressed', String(this.grid));
       editor.element.querySelector('[data-action="view-snap"]').setAttribute('aria-pressed', String(this.snapping));
     },
+    /** Changes the grid or snapping (remembered in this browser for this presentation) and shows it. */
     setView(changes) {
       Object.assign(this, changes);
       try { localStorage.setItem(DECK_ID + '-editor.view', JSON.stringify({ grid: this.grid, snapping: this.snapping })); } catch (e) { /* not kept */ }
@@ -25,6 +27,7 @@
     },
     /** On the slide: placed on the slide itself, or in its layout column (.content, no box of its own). */
     lineUpOnSlide(element) { return element.parentElement === editorCanvas.scene || element.parentElement.matches('.content'); },
+    /** Lines up the selection at `edge` (left, centre, right, top, middle, bottom): several with each other, one on the slide. */
     lineUp(edge) {
       if (editorTools.group.length > 1) { editorTools.alignGroup(edge); return; }   // several: line up with each other
       const element = editorCanvas.selected;
@@ -39,6 +42,7 @@
 
     /* ---- Pan a zoomed slide: Space + drag, or the middle mouse button ---- */
     scrollArea() { return editor.element.querySelector('.editor-canvas-scroll'); },
+    /** True when the canvas is bigger than its window (there is something to pan). */
     canScroll() { const area = this.scrollArea(); return area.scrollWidth > area.clientWidth + 1 || area.scrollHeight > area.clientHeight + 1; },
     /** Space pans only when the keyboard is on the canvas (not on a button, where Space presses it). */
     canPan() {
@@ -47,10 +51,12 @@
         (editor.element.querySelector('.editor-canvas').contains(active) && !active.isContentEditable && !active.matches('button, input, select, textarea'));
       return onCanvas && this.canScroll();
     },
+    /** Space held or let go: the canvas shows it can be panned. */
     setSpace(on) {
       this.spaceHeld = on;
       if (editor.element) editor.element.querySelector('.editor-canvas').classList.toggle('is-pan-ready', on);
     },
+    /** Pans the canvas with the middle button, or the left one while Space is held. */
     startPan(event) {
       const area = event.currentTarget;
       if (!(event.button === 1 || (event.button === 0 && this.spaceHeld)) || !this.canScroll()) return;
@@ -193,6 +199,7 @@
       if (opening) box.style.visibility = 'hidden';
       flyer.animate(opening ? frames : frames.reverse(), { duration: 320, easing: 'cubic-bezier(.2, .75, .2, 1)' }).onfinish = () => { flyer.remove(); box.style.visibility = ''; };
     },
+    /** The slide of the model with this data-name, or null. */
     sceneNamed(name) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === name) || null; },
     /** Where a drop goes, from the pointer: before the picture under it or the next one on its row (also in the gaps);
         null = after the last picture (to the end). */
@@ -408,6 +415,7 @@
       if (pairs.every(([was, is]) => quiet(was) === quiet(is))) return 'comment';
       return pairs.some(([was, is]) => strip(was) !== strip(is)) ? 'type' : 'sliders';
     },
+    /** The History list under `button`: the last 20 changes, a press undoes back to one. */
     openHistory(button) {
       const steps = editor.history.slice(-20), live = editor.snapshot();
       const time = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
