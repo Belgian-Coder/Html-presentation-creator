@@ -245,9 +245,9 @@
       if (lang.textContent !== label) lang.textContent = label;
     },
     /** Live captions (the presenter's microphone, or a narration): in big type at the foot of the window. */
-    caption(text, hold, lines, lang) {
+    caption(text, hold, lines, lang, only) {
       if (!this.box) return;
-      this.lastCaption = { text, lines, lang };
+      this.lastCaption = { text, lines, lang, only };
       this.noteCaptionLanguages(lang, lines);
       this.paintCaption();
       const bar = this.box.querySelector('.rv-captions');
@@ -258,7 +258,7 @@
     /** The last caption again, in the language this viewer chose. */
     paintCaption() {
       const last = this.lastCaption || {};
-      paintCaption(this.box.querySelector('.rv-captions'), last.text, last.lang, last.lines, this.captionOnly);
+      paintCaption(this.box.querySelector('.rv-captions'), last.text, last.lang, last.lines, this.captionOnly || last.only || '');   // (the viewer's own choice, else the presenter's)
     },
     /** Translated captions arrived: the viewer may pick one language (the choice shows once there is more than one). */
     noteCaptionLanguages(lang, lines) {

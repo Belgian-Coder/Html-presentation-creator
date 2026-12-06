@@ -178,10 +178,10 @@
       setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0);
     },
     /** A line of live captions with its translations (an empty text clears it); it goes by itself after a silence. */
-    caption(text, lines, lang) {
+    caption(text, lines, lang, only) {
       if (!this.box) return;
       const bar = this.box.querySelector('.ov-caption');
-      paintCaption(bar, this.wantCaptions ? text : '', lang, lines, '');
+      paintCaption(bar, this.wantCaptions ? text : '', lang, lines, only || '');
       bar.hidden = !this.wantCaptions || !text;
       clearTimeout(this.captionTimer);
       if (!bar.hidden) this.captionTimer = setTimeout(() => { bar.hidden = true; }, CONFIG.captions.hideAfterMs);
@@ -222,6 +222,6 @@
   Object.assign(WINDOW_KINDS.overlay, {
     receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went, round 34B)
     greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
-    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: (text, lines, lang) => broadcastOverlay.caption(text, lines, lang),
+    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: (text, lines, lang, only) => broadcastOverlay.caption(text, lines, lang, only),
   });
 /* PRESENTER-ONLY-END */

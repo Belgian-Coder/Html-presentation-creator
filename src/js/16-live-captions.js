@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
+//@ uses: CONFIG, stage, storage, showToast, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -31,6 +31,7 @@
     hideTimer: null,
     finalText: '',
     shown: '',            // the original words on show now
+    heardAt: 0,           // when words were last heard (a pause starts a new line)
     machine: { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0 },
     locale: '',           // the locale recognised on this computer (nl-NL may be there when nl-BE is not)
     checkedFor: '',       // the language whose on-device availability is known
@@ -127,8 +128,7 @@
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
       this.on = true;
-      this.finalText = '';
-      captionTranslation.reset();
+      this.newLine();
       this.watchConnection();
       if (this.checkedFor !== this.language()) await this.checkLocal();
       await this.takeMicrophone();
@@ -194,6 +194,8 @@
           else interim += text;
         }
         if (this.machine.quickEnds) this.feed({ type: 'result' });
+        if (captionPaused(this.heardAt, performance.now(), CONFIG.captions.newLineAfterMs)) this.newLine();
+        this.heardAt = performance.now();
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
         captionTranslation.heard(added.trim(), interim.trim());
         this.show(mergeCaptionWords(this.finalText, interim, CONFIG.captions.showWords));
@@ -206,26 +208,30 @@
       catch (e) { if (track) { try { recognition.start(); } catch (again) { /* already started */ } } }   /* (a browser that refuses the track: the default input) */
     },
 
+    /** Forgets the words on show (and their translations): the next words start a new line. */
+    newLine() { this.finalText = ''; captionTranslation.reset(); },
+    /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
+    only() { return this.saved().translatedOnly && captionTranslation.targets().length ? 'translated' : ''; },
     /** Shows the caption (with its translations) here and in the other windows; it disappears after a moment of silence. */
     show(text) {
       this.shown = text;
       microphone.heard(text);
-      const lang = captionBase(this.language()), lines = text ? captionTranslation.lines() : [];
-      this.display(text, false, lines, lang);
-      sendToPeer('caption', lines.length ? { text, lang, lines } : { text, lang });
+      const lang = captionBase(this.language()), lines = text ? captionTranslation.lines() : [], only = this.only();
+      this.display(text, false, lines, lang, only);
+      sendToPeer('caption', lines.length ? { text, lang, lines, only } : { text, lang });
     },
     /** The words again with new translations (a translation arrived after them). */
     resend() { if (this.on && this.shown) this.show(this.shown); },
-    /** Puts the text in the caption bar of this window (also called for a message from the other window). lines: [{ lang, text }] translations. */
-    display(text, hold, lines, lang) {
-      readingView.caption(text, hold, lines, lang);   // (the reading view shows them in big type, round 34A)
+    /** Puts the text in the caption bar of this window (also called for a message from the other window). lines: [{ lang, text }] translations; only: '' or 'translated'. */
+    display(text, hold, lines, lang, only) {
+      readingView.caption(text, hold, lines, lang, only);   // (the reading view shows them in big type, round 34A)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
         stage.appendChild(bar);
       }
-      paintCaption(bar, text, lang, lines, '');
+      paintCaption(bar, text, lang, lines, only || '');
       bar.classList.toggle('is-shown', !!text);
       clearTimeout(this.hideTimer);
       if (text && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)

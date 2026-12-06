@@ -305,8 +305,8 @@
           deckLanguages.choose(payload.code || '', true);
           break;
         case 'caption':
-          liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang);   // (lines: the translations, round 39)
-          if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang);   // (the broadcast overlay has its own caption line, round 34B)
+          liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations, round 39)
+          if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang, payload.only);   // (the broadcast overlay has its own caption line, round 34B)
           break;
         default: {
           const take = sync.kind.receive && sync.kind.receive[message.type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third

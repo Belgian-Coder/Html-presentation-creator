@@ -17,7 +17,7 @@
     /** The languages picked (at most CONFIG.captions.maxTargets). */
     targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
-    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, final: '', interim: '', seq: 0, timer: 0 }); },
+    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, final: '', interim: '', seq: 0, line: 0, timer: 0 }); },
 
     /** Asks the browser, for each language one can pick, whether the pair is on this computer (available), can be downloaded, or not at all. */
     async check() {
@@ -70,7 +70,7 @@
       liveCaptions.resend();
     },
     /** A new caption start: no old translated words. */
-    reset() { Object.values(this.items).forEach(item => { item.final = ''; item.interim = ''; item.seq++; clearTimeout(item.timer); }); },
+    reset() { Object.values(this.items).forEach(item => { item.final = ''; item.interim = ''; item.seq++; item.line = (item.line || 0) + 1; clearTimeout(item.timer); }); },
     /** New words: `added` finished (translated in order), `interim` still being spoken (translated a little later). */
     heard(added, interim) {
       this.targets().forEach(code => {
@@ -78,8 +78,9 @@
         if (!item.translator) return;
         clearTimeout(item.timer);
         if (added) {
-          const seq = ++item.seq;
+          const seq = ++item.seq, line = item.line;
           item.chain = (item.chain || Promise.resolve()).then(() => item.translator.translate(added)).then(text => {
+            if (line !== item.line) return;   // (a new line started meanwhile: these words are gone from the original too)
             item.final = mergeCaptionWords(item.final, text, CONFIG.captions.keepWords);
             if (seq === item.seq) item.interim = '';
             liveCaptions.resend();
@@ -126,6 +127,7 @@
     wireSettings() {
       byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
+      byId('captionsTranslatedOnly').addEventListener('change', event => { liveCaptions.save({ translatedOnly: event.target.checked }); liveCaptions.resend(); });
       byId('captionsTargets').addEventListener('change', event => {
         const box = event.target.closest('input[data-target]');
         if (box) captionTranslation.choose(box.dataset.target, box.checked);
@@ -166,6 +168,9 @@
       const list = byId('captionsTargets');
       if (list.innerHTML !== rows) list.innerHTML = rows;
       box.hidden = !rows;
+      const only = byId('captionsTranslatedOnly');
+      only.checked = !!liveCaptions.saved().translatedOnly;
+      only.disabled = !chosen.length;
       const blocked = captionTranslation.choices().some(code => captionTranslation.item(code).state === 'blocked');
       reason.hidden = !hidden.length;
       reason.textContent = blocked ? ui('captions.translate.blocked') : ui(offline ? 'captions.translate.hiddenOffline' : 'captions.translate.hidden', { list: hidden.join(', ') });

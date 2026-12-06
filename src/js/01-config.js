@@ -100,6 +100,7 @@
       showWords: 18,                                  // the caption bar shows the last words spoken
       keepWords: 40,
       hideAfterMs: 4000,                              // the bar hides after this much silence
+      newLineAfterMs: 1800,                           // words after a pause this long start a new line (the old words go)
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
       retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this

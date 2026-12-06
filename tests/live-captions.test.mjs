@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionLines', 'captionMode', 'captionStatusKey']);
+const h = load(['captionBase', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionMode', 'captionStatusKey']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -83,4 +83,16 @@ test('line merging: words kept, tail shown, lines labelled and filtered', () => 
   assert.deepEqual(plain(h.captionLines('hallo', 'nl', lines, 'fr')), [{ lang: 'fr', text: 'bonjour', original: false }]);
   assert.deepEqual(plain(h.captionLines('hallo', 'nl', lines, 'de')).map(line => line.lang), ['nl']);
   assert.deepEqual(plain(h.captionLines('', 'nl', lines, '')), []);
+});
+
+test('captionLines: translated keeps every translation without the original, else the original', () => {
+  const lines = [{ lang: 'fr', text: 'bonjour' }, { lang: 'en', text: 'hello' }];
+  assert.deepEqual(plain(h.captionLines('hallo', 'nl', lines, 'translated')).map(line => line.lang), ['fr', 'en']);
+  assert.deepEqual(plain(h.captionLines('hallo', 'nl', [], 'translated')).map(line => line.lang), ['nl']);
+});
+
+test('captionPaused: a new line after a pause longer than the gap, and for the first words', () => {
+  assert.equal(h.captionPaused(0, 5000, 1800), true);
+  assert.equal(h.captionPaused(1000, 2500, 1800), false);
+  assert.equal(h.captionPaused(1000, 3000, 1800), true);
 });

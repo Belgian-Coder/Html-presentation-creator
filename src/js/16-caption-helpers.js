@@ -24,18 +24,21 @@
     const spoken = captionBase(source);
     return (Array.isArray(wanted) ? wanted : []).map(captionBase).filter((code, i, all) => code !== spoken && choices.includes(code) && all.indexOf(code) === i).slice(0, max);
   }
+  /** true when the next words start a new caption line: they come after a pause longer than `gapMs` (0 = never heard before). */
+  function captionPaused(lastHeardAt, now, gapMs) { return !lastHeardAt || now - lastHeardAt > gapMs; }
   /** Adds words to a running caption and keeps its last `keep` words. */
   function mergeCaptionWords(previous, addition, keep) {
     const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
     return words.slice(-keep).join(' ');
   }
-  /** The lines a caption box shows: the original (labelled by `lang`), then each translation; `only` (a code) keeps one, falling back to the original. */
+  /** The lines a caption box shows: the original (labelled by `lang`), then each translation; `only` keeps one language (a code)
+      or every translation ('translated'), falling back to the original when there is none yet. */
   function captionLines(text, lang, lines, only) {
     const all = [{ lang: captionBase(lang), text: String(text || ''), original: true }]
       .concat((Array.isArray(lines) ? lines : []).filter(line => line && line.text).map(line => ({ lang: captionBase(line.lang), text: String(line.text), original: false })));
     if (!all[0].text) return [];
     if (!only) return all;
-    const picked = all.filter(line => line.lang === only);
+    const picked = all.filter(line => (only === 'translated' ? !line.original : line.lang === only));
     return picked.length ? picked : all.slice(0, 1);
   }
 
