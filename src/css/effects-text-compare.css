@@ -17,7 +17,7 @@
 
 /* ---- fx-decode: a headline that starts as scrambling glyphs and resolves left to right ---- */
 .fx-decode { display: grid; gap: 28px; justify-items: start; }
-.fx-decode-title, .fx-decode-glyphs { grid-area: 1 / 1; margin: 0; max-width: 100%; font-family: var(--font-mono); font-size: calc(5.6rem * var(--title-scale, 1)); font-weight: 700; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.fx-decode-title, .fx-decode-glyphs { grid-area: 1 / 1; margin: 0; max-width: 100%; font-family: var(--font-mono); font-size: calc(5.6rem * var(--title-scale, 1)); font-weight: 700; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; }
 .fx-decode-title { color: var(--color-text); }
 .fx-decode-sub { grid-area: 2 / 1; }
 /* the glyph layer sits in the headline's own cell; it only shows while the effect runs */
@@ -88,8 +88,8 @@
 /* ---- fx-fill-text: one giant word filled with a slowly moving gradient and a shine sweep on enter ---- */
 .fx-fill-text { display: grid; gap: 24px; justify-items: start; }
 .fx-fill-text .fx-fill-word {
-  margin: 0; padding: .05em .04em .14em; font-family: var(--font-display); font-size: calc(14rem * var(--title-scale, 1)); font-weight: 900; line-height: .95; letter-spacing: var(--title-tracking);
-  overflow-wrap: anywhere; color: var(--color-accent);
+  margin: 0; padding: .05em .04em .14em; font-family: var(--font-display); font-size: var(--title-fit, calc(14rem * var(--title-scale, 1))); font-weight: 900; line-height: .95; letter-spacing: var(--title-tracking);
+  overflow-wrap: var(--title-wrap, normal); color: var(--color-accent);   /* (--title-fit: a long word gets smaller until it fits, js fitHeroTitle) */
 }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .fx-fill-text .fx-fill-word {
@@ -119,7 +119,7 @@
 @keyframes fx-fill-shine { 0%, 31% { background-position: 100% 0, 0% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); } 100% { background-position: 0% 0, 0% 0; } }
 
 /* ---- fx-word-cloud: words of different sizes; they fly in, settle, and float ---- */
-.fx-word-cloud { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+.fx-word-cloud { list-style: none; margin: 0 auto; padding: 0; max-width: 1080px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
 .fx-word-cloud > li { margin: 0; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); }
 .fx-word-cloud > li[data-weight="1"] { font-size: 1.8rem; color: var(--color-text-muted); }
 .fx-word-cloud > li[data-weight="2"] { font-size: 2.6rem; }
@@ -128,6 +128,17 @@
 .fx-word-cloud > li[data-weight="5"] { font-size: calc(6.6rem * var(--title-scale, 1)); color: var(--color-accent); }
 .fx-word-cloud > li:nth-child(4n) { color: var(--color-violet); }
 .fx-word-cloud > li:nth-child(5n + 2):not([data-weight="5"]) { color: var(--color-rose); }
+/* packed around the biggest word: the big words in the middle of the flow, the small ones at its two ends (odd ones before, even ones after);
+   every third small word a little tilted, so the cloud reads as a cloud and not as lines of tags */
+.fx-word-cloud > li:nth-child(odd) { order: -3; }
+.fx-word-cloud > li:nth-child(even) { order: 3; }
+.fx-word-cloud > li[data-weight="3"]:nth-child(odd) { order: -2; }
+.fx-word-cloud > li[data-weight="3"]:nth-child(even) { order: 2; }
+.fx-word-cloud > li[data-weight="4"]:nth-child(odd) { order: -1; }
+.fx-word-cloud > li[data-weight="4"]:nth-child(even) { order: 1; }
+.fx-word-cloud > li[data-weight="5"] { order: 0; }
+.fx-word-cloud > li:is([data-weight="1"], [data-weight="2"]):nth-child(3n) { rotate: -7deg; }
+.fx-word-cloud > li:is([data-weight="1"], [data-weight="2"]):nth-child(3n + 1) { rotate: 5deg; }
 /* the start state while the effect is built but the slide has not come on */
 .fx-word-cloud.fx-live:not(.is-shown) > li { opacity: 0; }
 

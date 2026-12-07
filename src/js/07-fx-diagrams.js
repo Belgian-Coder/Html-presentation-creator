@@ -14,7 +14,8 @@
       style.setAttribute('data-fx-runtime', '');
       const first = numbers[0] > 0 ? numbers[0] : 1;
       style.textContent = '@scope { ' + numbers.map((number, index) =>
-        ':scope > ol > li:nth-child(' + (index + 1) + ') { width: ' + clamp(number / first * 100, 30, 100).toFixed(1) + '%; }').join(' ') + ' }';
+        ':scope > ol > li:nth-child(' + (index + 1) + ') { width: ' + clamp(number / first * 100, 30, 100).toFixed(1) + '%; }').join(' ') +
+        (stages.length > 5 ? ' :scope { --fx-funnel-row: ' + Math.floor(540 / (stages.length * 1.46 - 0.46)) + 'px; --fx-funnel-gap: ' + Math.floor(540 / (stages.length * 1.46 - 0.46) * 0.46) + 'px; }' : '') + ' }';   // (six stages or more: lower rows, so the funnel stays on the slide)
       el.appendChild(style);
       for (let index = 1; index < stages.length; index++) {
         const badge = document.createElement('div');

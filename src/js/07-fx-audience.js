@@ -203,7 +203,10 @@
       const background = wheelRgbOf(style.getPropertyValue('--color-background')), text = wheelRgbOf(style.getPropertyValue('--color-text'));
       if (!background || !text) return;
       segs.forEach(seg => {
-        const fill = wheelRgbOf(getComputedStyle(seg.querySelector('path')).fill);
+        const path = seg.querySelector('path');
+        path.style.transition = 'none';   // (a piece of a slide that was hidden still fades from the old theme's colour: read the colour it ends on)
+        const fill = wheelRgbOf(getComputedStyle(path).fill);
+        path.style.transition = '';
         if (fill && wheelContrast(fill, text) > wheelContrast(fill, background)) seg.dataset.ink = 'text'; else delete seg.dataset.ink;
       });
     },
@@ -303,6 +306,7 @@
       const result = el.querySelector('.wheel-result');
       if (!result) return;
       result.querySelector('.wheel-name').textContent = name;
+      result.style.setProperty('--wheel-word', Math.max(8, ...name.split(/\s+/).map(word => word.length)));   // (a long word: the name gets smaller, so no word breaks)
       result.classList.remove('is-won');
       void result.offsetWidth;
       result.classList.add('is-won');

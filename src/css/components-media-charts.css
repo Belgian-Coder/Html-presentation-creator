@@ -24,7 +24,7 @@
 .sound-badge .sound-icon { font-size: 1.3em; line-height: 1; }
 #stage .sound-badge[data-badge-hidden] { visibility: hidden; }
 .video-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); background: #000; aspect-ratio: 16 / 9; }
-.content > .video-frame { justify-self: center; align-self: center; }   /* (narrower than the column: in its middle) */
+.content > .video-frame { justify-self: start; align-self: flex-start; }   /* (narrower than the column: on its left edge, under the heading; the column is a grid or a flex column) */
 /* no video chosen yet (data-asset=""): a 16:9 placeholder in the theme's colours, a play button and the frame's
    data-hint ("Your video here"); the editor's Replace on the video fills it */
 .video-frame:has(> video[data-asset=""]) { position: relative; border: 2px dashed var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, var(--color-background)); }

@@ -304,24 +304,34 @@
       el.appendChild(row);
       el.appendChild(layer);
     },
-    /** Lets `count` emoji rise, each with its own size, place, wobble and delay (or only fade, with less motion). */
+    /** The free room beside the prompt and its row of emoji, in px of the box: { left, right } (the edges of the text block) and its bottom. */
+    textBlock(el) {
+      const box = el.getBoundingClientRect(), scale = box.width / (el.offsetWidth || 1) || 1;
+      const parts = Array.from(el.querySelectorAll('.rain-caption, .rain-row')).map(part => part.getBoundingClientRect()).filter(rect => rect.width);
+      if (!parts.length) return { left: 0, right: 0, bottom: 0 };
+      return { left: (Math.min(...parts.map(rect => rect.left)) - box.left) / scale, right: (Math.max(...parts.map(rect => rect.right)) - box.left) / scale, bottom: (Math.max(...parts.map(rect => rect.bottom)) - box.top) / scale };
+    },
+    /** Lets `count` emoji rise from the bottom edge beside the text (never over it), each with its own size, place, wobble and delay (or only fade, with less motion). */
     shower(el, count, delay, calm) {
       const layer = el.querySelector('.rain-layer');
       if (!layer) return;
       const emojis = this.list(el);
-      const width = el.clientWidth || 1280, height = el.clientHeight || 500;
+      const width = el.offsetWidth || 1280, height = el.offsetHeight || 500;
+      const text = this.textBlock(el);
+      const sides = text.left > 170 && width - text.right > 170;   // (room on both sides: they rise past the text; else they stay under it)
       for (let i = 0; i < count; i++) {
-        if (layer.children.length > 140) return;
+        if (layer.children.length > 80) return;
         const item = document.createElement('span');
         item.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-        const size = calm ? 64 : 44 + Math.random() * 56;
-        const x = calm ? (width * (i + 1) / (count + 1)) - size / 2 : 20 + Math.random() * (width - 100);   // (less motion: a tidy row across the box)
-        const wobble = 30 + Math.random() * 50;
+        const size = calm ? 64 : 40 + Math.random() * 44;
+        const band = i % 2 ? [text.right + 40, width - size] : [0, text.left - size - 40];
+        const x = calm ? (width * (i + 1) / (count + 1)) - size / 2 : sides ? band[0] + Math.random() * Math.max(0, band[1] - band[0]) : Math.random() * (width - size);   // (less motion: a tidy row along the bottom)
+        const wobble = 20 + Math.random() * 30;
         const turn = (Math.random() - 0.5) * 50;
-        const rise = height * (0.75 + Math.random() * 0.45);
+        const rise = sides ? height * (0.6 + Math.random() * 0.35) : Math.max(size, height - text.bottom - size);
         item.style.fontSize = size + 'px';
         item.style.left = x + 'px';
-        if (calm) { item.textContent = emojis[i % emojis.length]; item.style.bottom = (height - size) / 2 + 'px'; }
+        if (calm) item.textContent = emojis[i % emojis.length];
         layer.appendChild(item);
         const keys = calm
           ? [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }]
@@ -362,7 +372,7 @@
       if (info.showEndState || step <= before) return;
       if (info.reduced) { this.shower(el, 8, 0, true); return; }
       for (let wave = 0; wave < 3; wave++) {   // three small waves make it rain
-        fx.timers.push(setTimeout(() => this.shower(el, 10, 0, false), wave * 450));
+        fx.timers.push(setTimeout(() => this.shower(el, 6, 0, false), wave * 450));
       }
     },
     leave(el) { this.clear(el); },

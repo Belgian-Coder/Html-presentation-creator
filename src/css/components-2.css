@@ -153,16 +153,15 @@
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent); position: relative; z-index: 1; }
 .roadmap li:not(:first-child)::after { content: ""; grid-row: 2; grid-column: 1; align-self: center; justify-self: start; height: 2px; width: calc(100% + 24px); margin-left: calc(9px - 100% - 24px); background: var(--color-line); }
 .roadmap li.is-revealed:not(:first-child)::after { background: var(--color-accent); transform-origin: left; animation: draw-x .6s var(--ease-out) both; }   /* (a revealed point draws its line) */
-/* the last point is the goal: the line runs on through it and fades out, its dot is larger, its title in the accent */
-.roadmap li:last-child:not(:first-child)::after { width: calc(200% + 15px); background: linear-gradient(90deg, var(--color-line) 50%, transparent); }
-.roadmap li.is-revealed:last-child:not(:first-child)::after { background: linear-gradient(90deg, var(--color-accent) 50%, transparent); }
+/* the last point is the goal: the line ends at its dot, the dot is larger, its title in the accent */
 .roadmap li:last-child::before { width: 28px; height: 28px; margin-left: -5px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 26%, transparent), 0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .roadmap li:last-child b { color: var(--color-accent-text, var(--color-accent)); }
 @keyframes draw-x { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .roadmap li.is-revealed:not(:first-child)::after { animation: none; } }
 .roadmap time { grid-row: 1; align-self: end; font-family: var(--font-mono); font-size: .93em; letter-spacing: .06em; color: var(--color-accent-text, var(--color-accent)); }
-.roadmap b { grid-row: 3; font-family: var(--font-display); font-size: 1.29em; line-height: 1.2; }
+.roadmap b { grid-row: 3; font-family: var(--font-display); font-size: 1.16em; line-height: 1.2; hyphens: auto; }
 .roadmap span { grid-row: 4; color: var(--color-text-muted); line-height: 1.35; }
+.roadmap > li:first-child:nth-last-child(n+6), .roadmap > li:first-child:nth-last-child(n+6) ~ li { font-size: .78em; }   /* (six points or more: smaller words, so the columns stay apart) */
 
 /* a shape that draws itself in (editor, Style: shapes): its lines are drawn, then its fill fades in; with the slide after its
    order, or on its click (its own, or that of a group around it; again after Back). --draw-length: each line's length on the

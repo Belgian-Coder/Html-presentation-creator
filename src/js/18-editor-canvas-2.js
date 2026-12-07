@@ -173,7 +173,7 @@
         element.style.removeProperty('--asset-background');   // put in by resolveAssets; the file names the asset
         if (element.getAttribute('style') === '') element.removeAttribute('style');
       });
-      copy.querySelectorAll('.hero h1').forEach(title => {   // a cover title's fitted size: worked out where it shows (fitHeroTitle)
+      copy.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => {   // a cover title's (or giant word's) fitted size: worked out where it shows (fitHeroTitle)
         title.style.removeProperty('--title-fit');
         title.style.removeProperty('--title-wrap');
         if (title.getAttribute('style') === '') title.removeAttribute('style');
