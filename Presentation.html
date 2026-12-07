@@ -65,6 +65,10 @@
   --scene-out: .22s;                           /* the outgoing slide fades (and settles back a hair) */
   --scene-enter-delay: 110ms;                  /* the incoming slide's parts start while the outgoing one is half gone: no empty frame */
   --reveal-stagger: 90ms;                      /* time between items that rise in one after another */
+  /* charts (round 183): one motion for every chart: the grid first, then the bars grow in reading order, each number rides its bar's end and counts up */
+  --chart-stagger: 40ms;                       /* time between two bars */
+  --chart-grow: 700ms;                         /* a bar grows (and its number counts) in this */
+  --ease-chart: cubic-bezier(.3,1.16,.5,1);    /* a bar overshoots a hair and settles */
   /* interface motion (menus, windows, messages, hover and press states): short, with the soft landing above */
   --motion-quick: 120ms;                       /* a colour or a press; something closing */
   --motion-base: 180ms;                        /* something opening */
@@ -552,16 +556,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { background-image: none; }
 .scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; transition: background-size .5s var(--ease-out); }
 .scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { background-size: 100% 4px; }
-/* underline: an accent line draws in under it; shake: it shakes once, to point at it (both there before their click) */
+/* underline: an accent line draws in under it; shake (round 183: no shaking any more): an accent ring swells out from it once and fades, to point at it (both there before their click) */
 .scene [data-reveal-step][data-reveal-effect="underline"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; padding-bottom: .08em; transition: background-size .6s var(--ease-out); }
 .scene [data-reveal-step][data-reveal-effect="underline"].is-revealed { background-size: 100% .12em; }
-@keyframes reveal-shake { 0%, 100% { translate: 0; } 15% { translate: -10px; } 30% { translate: 9px; } 45% { translate: -7px; } 60% { translate: 5px; } 75% { translate: -3px; } }
-.scene [data-reveal-step][data-reveal-effect="shake"].is-revealed:not([data-animation]) { animation: reveal-shake .7s var(--ease-out); }
-/* pulse: it grows a little and back, once · jump: it jumps up twice (both there before their click, to point at it) */
+@keyframes reveal-shake { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 70%, transparent); } to { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-accent) 0%, transparent); } }
+.scene [data-reveal-step][data-reveal-effect="shake"].is-revealed:not([data-animation]) { animation: reveal-shake .5s var(--ease-out) 2; }
+/* pulse: it grows a little and back, once · jump (round 183: no bouncing any more): it lifts a little while an accent line sweeps under it, in from the left and out to the right (both there before their click, to point at it) */
 @keyframes reveal-pulse { 0%, 100% { scale: 1; } 40% { scale: 1.14; } 70% { scale: .97; } }
-@keyframes reveal-jump { 0%, 100% { translate: 0 0; } 30% { translate: 0 -28px; } 55% { translate: 0 0; } 72% { translate: 0 -10px; } 88% { translate: 0 0; } }
+@keyframes reveal-jump { 0% { translate: 0 0; background-size: 0% .12em; background-position: 0 100%; } 40% { translate: 0 -6px; } 50% { background-size: 100% .12em; background-position: 0 100%; } 100% { translate: 0 0; background-size: 0% .12em; background-position: 100% 100%; } }
+.scene [data-reveal-step][data-reveal-effect="jump"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; }   /* (longhands: a card keeps its own background colour) */
 .scene [data-reveal-step][data-reveal-effect="pulse"].is-revealed:not([data-animation]) { animation: reveal-pulse .7s var(--ease-out); }
-.scene [data-reveal-step][data-reveal-effect="jump"].is-revealed:not([data-animation]) { animation: reveal-jump .8s var(--ease-out); }
+.scene [data-reveal-step][data-reveal-effect="jump"].is-revealed:not([data-animation]) { animation: reveal-jump 1.1s var(--ease-in-out); }
 /* glow: an accent glow swells around it and fades again (there before its click); its own look and shadow stay in the filter */
 /* (the same list in every keyframe, so each function eases in its own place: the look first, then the glow, then its own shadow;
    at 0% and 100% the glow is there with no strength, in the accent colour, so it never passes through black) */
@@ -642,11 +647,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
 .chart-value.is-highlight { fill: var(--color-accent); }
 .chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
-.scene.is-visible .chart-bar { animation: chart-grow .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * var(--reveal-stagger)); }
-.scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * var(--reveal-stagger)); }
+/* the chart motion (round 183, tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length) and counts up (js chartCounter) */
+.scene.is-visible .chart-bar { animation: chart-grow var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
+.scene.is-visible .chart-hbar { animation: chart-grow-x var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .98s + var(--i, 0) * var(--reveal-stagger)); }   /* (a number comes when its bar is 85 % grown: .3 s + 85 % of .8 s) */
 .scene.is-visible .chart-line { animation: chart-draw 1.2s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s); }
-.scene.is-visible :is(.chart-grid, .chart-axis, .chart-tick) { animation: chart-fade .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + var(--i, 0) * 70ms); }
+.scene.is-visible :is(.chart-grid, .chart-axis, .chart-tick) { animation: chart-fade .4s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-area { animation: chart-fade .9s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .9s); }
 /* presenting: the part under the mouse stays, the others step back; a dot grows; data-tip names the part (the hover tip, js 07) */
 .chart-bar, .chart-hbar, .chart-slice { transition: opacity .2s; }
@@ -657,10 +663,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   color: var(--color-text); font: 600 clamp(15px, 1.15vw, 24px)/1.3 var(--font-body); box-shadow: 0 10px 28px rgb(0 0 0 / .35); pointer-events: none; opacity: 0; translate: 0 4px; transition: opacity var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
 .chart-tip.is-shown { opacity: 1; translate: 0 0; }
 /* a chart waits for the click that shows it (not in an item that is there from the start: [data-cue-early], set by cueAccess.markEarly for the effects of SHOWN_BEFORE_CLICK) */
-.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) :is(.chart-bar, .chart-hbar, .chart-line) { animation-play-state: paused; }
+.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) :is(.chart-bar, .chart-hbar, .chart-line, .chart-value) { animation-play-state: paused; }
 @keyframes chart-grow { from { transform: scaleY(0); } }
 @keyframes chart-grow-x { from { transform: scaleX(0); } }
 @keyframes chart-fade { from { opacity: 0; } }
+@keyframes chart-ride { from { opacity: 0; translate: var(--ride-x, 0px) var(--ride-y, 0px); } 25% { opacity: 1; } to { opacity: 1; translate: 0 0; } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
@@ -682,8 +689,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-target { stroke: var(--color-text); stroke-width: 2.5; stroke-dasharray: 10 8; opacity: .75; }
 .chart-target-label { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 700; text-anchor: end; paint-order: stroke; stroke: var(--color-background); stroke-width: 8px; stroke-linejoin: round; }
 .chart-key { stroke: none; }
-.scene.is-visible .chart-series :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
-.scene.is-visible .chart-series :is(.chart-seg-label, .chart-end, .chart-delta) { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-series :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: calc(var(--scene-enter-delay) + .25s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-series :is(.chart-seg-label, .chart-end, .chart-delta) { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-value.is-riding { animation: chart-ride var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--o, 0s) + var(--t, 0s) + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-target-group { animation: chart-fade .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + 1s); }
 /* one series per click: the series waits, hidden and with its animation held; a still copy shows it unless it is not there yet (is-previewing) */
 .chart-series[data-series-step] { transition: opacity var(--duration-medium) var(--ease-out); }
@@ -982,9 +990,21 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-leader { stroke: var(--color-text-muted); stroke-width: 2; stroke-linecap: round; }
 .chart-drawing.is-gapped .is-segment { stroke: none; }
 .chart-tick.is-below { text-anchor: middle; }
-.chart-total.is-superseded { opacity: 0 !important; }
+.chart-drawing .is-superseded { opacity: 0 !important; }   /* (a running total the next section replaces; a takeaway the next focus replaces) */
 .chart-total { transition: opacity var(--duration-medium) var(--ease-out); }
 .chart-series .chart-leader { animation: chart-fade .5s var(--ease-out) both; }
+/* story highlight (round 183, js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at a quarter (mixed into the background: never grey, never see-through mud) */
+.chart-drawing .chart-series :is(.chart-bar, .chart-hbar, .chart-dot, .chart-line, .chart-area, .chart-value, .chart-seg-label, .chart-delta, .chart-end) { transition: fill .5s var(--ease-out), stroke .5s var(--ease-out), opacity .2s; }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-bar, .chart-hbar, .chart-dot) { fill: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-area { fill: color-mix(in srgb, var(--sc) 6%, transparent); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-value, .chart-seg-label, .chart-delta, .chart-end) { fill: var(--color-text-muted); }
+.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) { opacity: .45; transition: opacity .5s var(--ease-out); }
+/* the takeaway: a callout in the focused series' colour at its largest mark, while its focus lasts */
+.chart-note.is-takeaway .chart-note-pill { fill: color-mix(in srgb, var(--sc) 16%, var(--color-background)); stroke: var(--sc); stroke-width: 3; }
+.chart-note.is-takeaway .chart-note-line { stroke: var(--sc); }
+.chart-note.is-takeaway .chart-note-dot { fill: var(--sc); }
+.chart-note.is-takeaway .chart-note-text { font-weight: 800; }
 /* ===========================================================================
    5b. EFFECTS (.fx-*, section 7 of the script)
    Each effect's rules sit between its own banner. The HTML as written shows the
@@ -1175,7 +1195,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-gauge.fx-first .fx-gauge-readout { display: block; }
 
 /* ---- fx-line-draw: a line chart that draws itself, with a glowing dot, a fading area and callout bubbles ---- */
-.fx-line-draw { --fx-line-dur: 3.2s; --fx-line-lead: .5s; position: relative; width: 1280px; display: grid; gap: 6px; }
+.fx-line-draw { --fx-line-dur: 2s; --fx-line-lead: .5s; position: relative; width: 1280px; display: grid; gap: 6px; }
 .fx-line-draw .fx-line-draw-plot { grid-row: 1; position: relative; width: 1280px; height: 360px; }
 .fx-line-draw ul { grid-row: 2; display: flex; list-style: none; margin: 0; padding: 0; }
 .fx-line-draw li { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; justify-items: center; text-align: center; }
@@ -1206,9 +1226,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-line-draw.fx-live .dot { offset-distance: 0%; opacity: 0; }
 
 /* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
-.fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) linear var(--fx-line-lead) forwards; }
-.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
-.fx-line-draw.fx-live.is-drawing .area { animation: fx-line-draw-fade 1.6s var(--ease-out) calc(var(--fx-line-lead) + var(--fx-line-dur) * .45) forwards; }
+/* (round 183: one ease in and out for the line, its dot and the field under it; js cubicBezier times the points on it, sweepArea opens the field at the dot) */
+.fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards; }
+.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
+.fx-line-draw.fx-live.is-drawing .area { opacity: 1; }   /* (the field opens with the line's leading edge: js sweepArea clips it) */
 .fx-line-draw.fx-live.is-drawing .pt { animation: fx-line-draw-pt .45s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur)) forwards; }
 .fx-line-draw.fx-live.is-drawing .callout span { animation: fx-line-draw-pop .6s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur) + .1s) forwards; }
 
@@ -1240,7 +1261,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes fx-line-draw-trace { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
 @keyframes fx-line-draw-ride { from { offset-distance: 0%; opacity: 1; } to { offset-distance: 100%; opacity: 1; } }
 @keyframes fx-line-draw-glow { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-accent) 14%, transparent), 0 0 40px 14px color-mix(in srgb, var(--color-accent) 70%, transparent); } }
-@keyframes fx-line-draw-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fx-line-draw-pt { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
 @keyframes fx-line-draw-pop { from { opacity: 0; transform: translateX(calc(-50% + var(--shift, 0px))) scale(.3); } to { opacity: 1; transform: translateX(calc(-50% + var(--shift, 0px))) scale(1); } }
 
@@ -1747,9 +1767,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-kanban.fx-live .fx-ghost { transition: none; animation: none; }
 }
 
-/* ---- fx-orbit: items circling a central idea on two elliptical rings; a click stops on the next item ---- */
+/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (round 183: no endless spin) ---- */
 @property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.fx-orbit { position: relative; height: 520px; }
+@property --fx-orbit-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --fx-orbit-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.fx-orbit { position: relative; height: 520px; transition: --fx-orbit-turn 1.2s var(--ease-in-out); }   /* (--fx-orbit-turn: set by the script per click) */
 
 /* the two rings */
 .fx-orbit::before, .fx-orbit::after {
@@ -1773,13 +1795,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-orbit .fx-items:has(> li:nth-child(5):last-child) { --n: 5; }
 .fx-orbit .fx-items:has(> li:nth-child(4):last-child) { --n: 4; }
 .fx-orbit .fx-items > li {
-  --k: 0; --rx: 500px; --ry: 190px; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: var(--fx-orbit-a0);
+  --k: 0; --rx: 500px; --ry: 190px; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: calc(var(--fx-orbit-a0) + var(--fx-orbit-spin) + var(--fx-orbit-turn) * var(--fx-orbit-dir, 1));
   position: absolute; left: 50%; top: 240px; z-index: 1; max-width: 240px; padding: 12px 24px; text-align: center;
   translate: calc(-50% + cos(var(--fx-orbit-a)) * var(--rx)) calc(-50% + sin(var(--fx-orbit-a)) * var(--ry));
   color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
   border-radius: calc(14px * var(--radius-scale));
 }
-.fx-orbit .fx-items > li:nth-child(even) { --rx: 270px; --ry: 108px; }
+.fx-orbit .fx-items > li:nth-child(even) { --rx: 270px; --ry: 108px; --fx-orbit-dir: -1; }   /* (the inner ring turns the other way) */
 .fx-orbit .fx-items > li:nth-child(1) { --k: 0; }
 .fx-orbit .fx-items > li:nth-child(2) { --k: 1; }
 .fx-orbit .fx-items > li:nth-child(3) { --k: 2; }
@@ -1789,18 +1811,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-orbit .fx-items b { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
 .fx-orbit .fx-items span { display: block; margin-top: 4px; font-size: 1.4rem; line-height: 1.3; color: var(--color-text-muted); }
 
-/* playing: the items circle slowly (the description is then shown in the caption below) */
-.fx-orbit.fx-live .fx-items > li { animation: fx-orbit-spin 72s linear infinite; transition: scale .5s var(--ease-pop), opacity .4s, border-color .3s, box-shadow .4s; }
-.fx-orbit.fx-live .fx-items > li:nth-child(even) { animation-duration: 46s; animation-direction: reverse; }
-@keyframes fx-orbit-spin {
-  from { --fx-orbit-a: var(--fx-orbit-a0); }
-  to { --fx-orbit-a: calc(var(--fx-orbit-a0) + 360deg); }
-}
+/* playing: one turn that slows to a stop in the items' own places (the description is then shown in the caption below) */
+.fx-orbit.fx-live .fx-items > li { animation: fx-orbit-spin 8s var(--ease-out) both; transition: scale .5s var(--ease-out), opacity .4s, border-color .3s, box-shadow .4s; will-change: translate; }   /* (a layer each: moving items never repaint the dashed rings) */
+@keyframes fx-orbit-spin { from { --fx-orbit-spin: calc(-360deg * var(--fx-orbit-dir, 1)); } to { --fx-orbit-spin: 0deg; } }
 .fx-orbit.fx-live .fx-items span { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .still-slide:not(.editor-stage) .fx-orbit .fx-items > li:nth-child(even) span { display: none; }   /* (a still copy: the inner ring shows names only, its notes would overlap the core) */
 
-/* a click: everything stops, the chosen item grows */
-.fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }
+/* a click: the rings turn the chosen item to the front (right), it grows */
 .fx-orbit.fx-frozen .fx-items > li { animation: none !important; }   /* a jump (Back, less motion): the same fixed places every time */
 .fx-orbit.fx-paused:not(.is-done) .fx-items > li:not(.fx-on) { opacity: var(--dim-opacity, .5); }   /* (after the last click every item is back at full strength) */
 .fx-orbit .fx-items > li.fx-on {
@@ -1871,35 +1888,18 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
 }
 .fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: readable in light themes) */
-/* ---- fx-kinetic: words slam in one at a time (scale from big and blurred); the line shakes and flashes on each hit ---- */
+/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (round 183: no blur, no overshoot, no shake); the key word is the accent ---- */
 .fx-kinetic { margin: 0; font-family: var(--font-display); font-size: calc(11rem * var(--title-scale, 1)); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
-.fx-kinetic .split-part { display: inline-block; margin-inline: .04em; transform-origin: 50% 60%; }
+.fx-kinetic .split-part { display: inline-block; margin-inline: .04em; }
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
-/* the slam plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end) */
-.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-slam 460ms cubic-bezier(.2, .9, .25, 1) var(--fx-at) both; }
-/* (from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
-.fx-kinetic.fx-kinetic-playing .split-part { will-change: transform, opacity; }
-/* the key word also jolts (translate and rotate add to the slam's transform) */
-.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .key .split-part {
-  animation-name: fx-kinetic-slam, fx-kinetic-jolt;
-  animation-duration: 460ms, 520ms;
-  animation-timing-function: cubic-bezier(.2, .9, .25, 1), linear;
-  animation-delay: var(--fx-at), calc(var(--fx-at) + 250ms);
-  animation-fill-mode: both, none;
-}
-@keyframes fx-kinetic-slam {
-  0% { opacity: 0; transform: scale(1.8); filter: blur(5px); }
-  55% { opacity: 1; transform: scale(.9); filter: none; }
-  78% { transform: scale(1.05); }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-@keyframes fx-kinetic-jolt {
-  0%, 100% { translate: 0 0; rotate: 0deg; }
-  15% { translate: -10px 6px; rotate: -1.2deg; }
-  30% { translate: 9px -7px; rotate: 1deg; }
-  45% { translate: -6px -3px; rotate: -.6deg; }
-  60% { translate: 5px 4px; rotate: .4deg; }
-  80% { translate: -2px 1px; rotate: 0deg; }
+/* the rise plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end): a word moves up by its own height while
+   its clip opens by as much, so its foot stays on one line, the mask */
+.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-rise 620ms cubic-bezier(.2, .8, .2, 1) var(--fx-at) backwards; }   /* (backwards: once risen no clip is left, so the key word's glow shows whole) */
+/* (layers of their own only while the words rise: the script's fx-kinetic-playing) */
+.fx-kinetic.fx-kinetic-playing .split-part { will-change: transform; }
+@keyframes fx-kinetic-rise {
+  from { translate: 0 100%; clip-path: inset(-.3em -.2em calc(100% + .3em) -.2em); }   /* (nothing shows, not even the key word's glow) */
+  to { translate: 0 0; clip-path: inset(-.3em -.2em -.3em -.2em); }
 }
 
 /* ---- fx-decode: a headline that starts as scrambling glyphs and resolves left to right ---- */
@@ -2125,7 +2125,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
 
-/* ---- fx-versus: versus screen, two diagonal halves slide in and a VS slams down ---- */
+/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (round 183: no slam, no shake, no flicker) ---- */
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
 /* the whole box is the click item: it is always on screen, its parts play */
 .fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
@@ -2144,7 +2144,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-versus .vs-bolt i { position: absolute; inset: 0; background: var(--color-accent);
   clip-path: polygon(55.3% 0, 50.6% 14%, 54.4% 28%, 47.8% 42%, 51.6% 56%, 44.9% 70%, 47.2% 84%, 43.3% 100%, 44.7% 100%, 48.6% 84%, 46.3% 70%, 53% 56%, 49.2% 42%, 55.8% 28%, 52% 14%, 56.7% 0); }
 .fx-versus .vs-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--color-accent) 85%, transparent), transparent 70%); }
-.fx-versus .vs-badge { position: absolute; z-index: 4; top: 50%; left: 50%; translate: calc(-50% - 9px) -50%; font-family: var(--font-display); font-size: 9rem; font-weight: 900; font-style: italic; line-height: 1; color: var(--color-accent); -webkit-text-stroke: 6px var(--color-background); paint-order: stroke fill; text-shadow: 0 8px 0 rgb(0 0 0 / .25); }
+.fx-versus .vs-badge { position: absolute; z-index: 4; top: 50%; left: 50%; translate: calc(-50% - 9px) -50%; font-family: var(--font-display); font-size: 9rem; font-weight: 900; font-style: italic; line-height: 1; color: var(--color-accent); -webkit-text-stroke: 6px var(--color-background); paint-order: stroke fill; text-shadow: 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 /* start state while playing: halves outside, nothing else yet */
 /* (a hint: the two names faint at the edges, a thin line between them, a ghost of the VS) */
 .fx-versus.fx-live:not(.is-revealed) .vs-left::before { transform: translateX(-108%); }
@@ -2154,22 +2154,20 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-versus.fx-live:not(.is-revealed) .vs-bolt { opacity: .3; }
 .fx-versus.fx-live:not(.is-revealed) .vs-badge { opacity: .12; }
 /* click 1 */
-.fx-versus.fx-live.is-revealed { animation: vs-shake .35s linear .3s; }
-.fx-versus.fx-live.is-revealed .vs-left::before { animation: vs-from-left .45s var(--ease-out) both; }
-.fx-versus.fx-live.is-revealed .vs-right::before { animation: vs-from-right .45s var(--ease-out) both; }
-.fx-versus.fx-live.is-revealed .vs-badge { animation: vs-slam .45s var(--ease-pop) .25s both; }
-.fx-versus.fx-live.is-revealed .vs-flash { animation: vs-flash .45s ease-out .3s both; }
-.fx-versus.fx-live.is-revealed .vs-bolt { animation: vs-bolt .6s linear .25s both; }
-.fx-versus.fx-live.is-revealed h3 { animation: vs-name .35s var(--ease-out) .4s both; }
-.fx-versus.fx-live.is-revealed li { animation: vs-rise .35s var(--ease-out) both; animation-delay: calc(.45s + var(--i, 0) * .05s); }
+.fx-versus.fx-live.is-revealed .vs-left::before { animation: vs-from-left .6s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-right::before { animation: vs-from-right .6s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-badge { animation: vs-settle .6s var(--ease-out) .35s both; }
+.fx-versus.fx-live.is-revealed .vs-flash { animation: vs-flash .9s var(--ease-out) .35s both; }
+.fx-versus.fx-live.is-revealed .vs-bolt { animation: vs-bolt .5s var(--ease-out) .3s both; }
+.fx-versus.fx-live.is-revealed h3 { animation: vs-name .4s var(--ease-out) .45s both; }
+.fx-versus.fx-live.is-revealed li { animation: vs-rise .4s var(--ease-out) both; animation-delay: calc(.55s + var(--i, 0) * .06s); }
 .fx-versus li:nth-child(2) { --i: 1; }
 .fx-versus li:nth-child(3) { --i: 2; }
 @keyframes vs-from-left { from { transform: translateX(-108%); } to { transform: none; } }
 @keyframes vs-from-right { from { transform: translateX(108%); } to { transform: none; } }
-@keyframes vs-slam { 0% { opacity: 0; scale: 3.4; rotate: -8deg; } 55% { opacity: 1; scale: .86; rotate: 2deg; } 78% { scale: 1.08; rotate: 0deg; } 100% { opacity: 1; scale: 1; rotate: 0deg; } }
-@keyframes vs-flash { 0% { opacity: 0; } 12% { opacity: .85; } 100% { opacity: 0; } }
-@keyframes vs-bolt { 0% { opacity: 0; } 6% { opacity: 1; } 12% { opacity: .15; } 18% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: .55; } }
-@keyframes vs-shake { 0%, 100% { translate: 0 0; } 20% { translate: -8px 4px; } 40% { translate: 7px -5px; } 60% { translate: -4px 3px; } 80% { translate: 3px -2px; } }
+@keyframes vs-settle { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+@keyframes vs-flash { 0% { opacity: 0; } 40% { opacity: .3; } 100% { opacity: 0; } }
+@keyframes vs-bolt { from { opacity: 0; } to { opacity: .55; } }
 @keyframes vs-name { from { opacity: .35; } to { opacity: 1; } }
 @keyframes vs-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 /* coming back with Back, or less motion: everything at once */
@@ -2963,12 +2961,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-waterfall .link { position: absolute; left: var(--x); top: var(--y); width: var(--w2); height: 0; border-top: 2px dashed color-mix(in srgb, var(--color-text-muted) 70%, transparent); transform-origin: 0 50%; }
 .fx-waterfall .zero { position: absolute; left: 0; right: 0; top: var(--y); height: 0; border-top: 2px solid var(--color-line); }
 /* live: nothing stands until its click; the newest bar grows from its base and glows, its explanation fades in */
-.fx-waterfall.fx-live .bar { transform: scaleY(0); opacity: 0; transition: transform .8s var(--ease-out), opacity .2s var(--ease-out), box-shadow .6s var(--ease-out); }
+.fx-waterfall.fx-live .bar { transform: scaleY(0); opacity: 0; transition: transform var(--chart-grow) var(--ease-chart), opacity .2s var(--ease-out), box-shadow .6s var(--ease-out); }   /* (the chart motion of base.css; its number counts meanwhile: js waterfallCount) */
 .fx-waterfall.fx-live .bar.is-on { transform: none; opacity: 1; }
 .fx-waterfall.fx-live .bar.is-now { box-shadow: 0 0 34px color-mix(in srgb, var(--glow) 55%, transparent); }
-.fx-waterfall.fx-live .link { transform: scaleX(0); transition: transform .5s var(--ease-out) .3s; }
+.fx-waterfall.fx-live .link { transform: scaleX(0); transition: transform .35s var(--ease-out) .25s; }
 .fx-waterfall.fx-live .link.is-on { transform: none; }
-.scene .fx-waterfall.fx-live li[data-reveal-step] { transform: none; transition: opacity .4s var(--ease-out) .25s; }
+.scene .fx-waterfall.fx-live li[data-reveal-step] { transform: none; transition: opacity .25s var(--ease-out); }
+.fx-waterfall li.is-counting > span:not(.fx-waterfall-count) { display: none; }   /* (while it counts, a run-time copy stands in for the number) */
 .fx-waterfall.fx-live li em { display: block; opacity: 0; transform: translateY(10px); transition: opacity .4s var(--ease-out), transform .5s var(--ease-out); }
 .fx-waterfall.fx-live li.is-now em { opacity: 1; transform: none; transition-delay: .35s; }
 .fx-waterfall.fx-live li.is-now b { color: var(--color-text); }
@@ -3277,11 +3276,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .car-card { animation: pop-in var(--duration-medium) var(--ease-pop) both; animation-delay: calc(var(--order) * 220ms + 300ms); }
 .car-card svg * { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .scene.is-visible .car-card svg * { animation: draw-stroke .9s var(--ease-in-out) both; animation-delay: calc(var(--order) * 220ms + 450ms); }
-.scene.is-visible .car-options { animation: jolt .22s ease-out 3.62s; }   /* the row shakes when the stamp lands */
-@keyframes jolt { 30% { transform: translateY(4px); } 60% { transform: translateY(-2px); } }
 .chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
-.scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-pop) both 3.2s; }
-@keyframes stamp-in { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
+.scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-out) both 3.2s; }
+@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (round 183: it settles onto the card, no slam from big)  */
 .scene.is-visible .car-card.chosen { animation: pop-in var(--duration-medium) var(--ease-pop) both calc(var(--order) * 220ms + 300ms), choose-card .5s ease both 3.2s; }
 @keyframes choose-card { to { border-color: var(--color-accent); transform: scale(1.04); } }
 .scene.is-visible .car-card.chosen svg * { animation: draw-stroke .9s var(--ease-in-out) both calc(var(--order) * 220ms + 450ms), choose-stroke .5s ease both 3.2s; }
@@ -4434,7 +4431,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .conf-speaker b { font-size: clamp(1.6rem, 5.4vmin, 4.2rem); line-height: 1.1; color: var(--conf-accent); }
 .conf-flags { display: flex; flex-wrap: wrap; gap: 1vmin; align-self: center; }
 .conf-flag { padding: .4vmin 1.8vmin; border: .35vmin solid var(--conf-accent); border-radius: 99px; font-size: clamp(.9rem, 2.4vmin, 1.7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--conf-accent); }
-.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum) { display: none; }   /* (a total that differs from the bars: the sum shows, round 31B) */
+.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum):not(.fx-waterfall-count) { display: none; }   /* (a total that differs from the bars: the sum shows, round 31B) */
 .conf-flag-lost { border-color: var(--conf-rose); color: var(--conf-rose); }   /* (the presenter stopped sending: the clocks stand still, round 31B) */
 .confidence.is-stale .conf-clock { opacity: .55; }
 .second-state { color: var(--color-rose); font-style: normal; font-weight: 600; }
@@ -8971,7 +8968,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · benchmark: grouped horizontal bars, one row per test and a bar per product. A header row names the series (class="is-highlight" makes
-         one stand out); data-target draws a reference line, data-compare adds "+12% vs Rival A" to the highlighted series, data-labels="all|last|none". -->
+         one stand out); data-target draws a reference line, data-compare adds "+12% vs Rival A" to the highlighted series, data-labels="all|last|none".
+         Story highlight: data-focus-step="1" on a header cell brings that series forward on click 1 (the others fade to a quarter of their colour), with data-takeaway as its callout. -->
     <section class="scene" data-name="template-benchmark" data-category="numbers" data-keywords="benchmark compare products tests performance speed rivals competitors bars score data excel spreadsheet csv table kpi" data-title="Template: benchmark" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Benchmark</div>
@@ -8979,7 +8977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <figure class="chart reveal" style="--order:2" data-chart="hbar" data-unit="%" data-target="80" data-target-label="Target" data-compare="Rival A">
           <figcaption>Score on four tests, higher is better</figcaption>
           <table>
-            <thead><tr><th>Test</th><th class="is-highlight">Ours</th><th>Rival A</th><th>Rival B</th></tr></thead>
+            <thead><tr><th>Test</th><th class="is-highlight" data-focus-step="1" data-takeaway="Ahead on all four tests">Ours</th><th>Rival A</th><th>Rival B</th></tr></thead>
             <tr><th>Speed</th><td>92</td><td>82</td><td>71</td></tr>
             <tr><th>Accuracy</th><td>88</td><td>79</td><td>84</td></tr>
             <tr><th>Reliability</th><td>95</td><td>90</td><td>76</td></tr>
@@ -15054,9 +15052,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.copyToNone": "Tick one or more slides first.",
   "editor.copyToDone": "Copied to {count} slide(s). Undo takes them all away again.",
   "editor.effectUnderline": "Gets underlined",
-  "editor.effectShake": "Shakes (to point at it)",
+  "editor.effectShake": "Accent ring (to point at it)",
   "cue.underlines": "underlines {what}",
-  "cue.shakes": "shakes {what}",
+  "cue.shakes": "rings {what} in the accent colour",
   "editor.pastedTable": "Pasted as a table (the first row as its headings). Undo for nothing.",
   "editor.pastedList": "Pasted as a list, one point per line. Undo for nothing.",
   "editor.itemsAppear": "Its {count} items appear:",
@@ -15166,9 +15164,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.deckLoop": "Self-running: after the last slide, start again (with slides that move on by themselves)",
   "cue.selfRunning": "⏱ by itself after {seconds} s",
   "editor.effectPulse": "Pulses (to point at it)",
-  "editor.effectJump": "Jumps (to point at it)",
+  "editor.effectJump": "Lifts with a sweep (to point at it)",
   "cue.pulses": "pulses {what}",
-  "cue.jumps": "makes {what} jump",
+  "cue.jumps": "sweeps a line under {what}",
   "editor.slideSkip": "Hide this slide (skipped when presenting; it stays in the slide list)",
   "editor.touchNumbers": "Numbers",
   "editor.touchNumbersTooltip": "Edit the numbers of this chart, number or table",
@@ -20237,7 +20235,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a video that starts on a click (data-play-step, section 7) counts as a step too; so does each series of a chart that shows one per click
     const withPlay = Array.from(scene.querySelectorAll('[data-play-step]'))
       .reduce((highest, element) => Math.max(highest, parseInt(element.getAttribute('data-play-step'), 10) || 0), highestReveal);
-    return Array.from(scene.querySelectorAll('.chart[data-reveal-series], .chart[data-story], .chart:has([data-note-step])')).reduce((highest, figure) => Math.max(highest, chartSeriesLastStep(figure)), withPlay);
+    return Array.from(scene.querySelectorAll('.chart[data-reveal-series], .chart[data-story], .chart:has([data-note-step]), .chart:has([data-focus-step])')).reduce((highest, figure) => Math.max(highest, chartSeriesLastStep(figure)), withPlay);
   }
 
   /** The steps a slide's own behaviour handles (data-steps); reveal steps above that are only for data-reveal-step. */
@@ -22559,6 +22557,63 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (money) return { divide: CHART_SCALE[money[1]] };
     return /^\s?(mln|mn|mld|mrd|Mio|Mrd|mio|bln|tsd)\.?$/.test(post) ? { divide: 1 } : null;
   }
+
+  /** A css cubic-bezier(x1, y1, x2, y2) curve: its value at the time `t` (0 to 1); with `inverse`, the time at which it reaches the value `t` (a curve that only rises). */
+  function cubicBezier(x1, y1, x2, y2, t, inverse) {
+    const curve = (a, b, u) => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
+    const [find, give] = inverse ? [[y1, y2], [x1, x2]] : [[x1, x2], [y1, y2]];
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 30; k++) { const u = (lo + hi) / 2; if (curve(find[0], find[1], u) < t) lo = u; else hi = u; }
+    return curve(give[0], give[1], (lo + hi) / 2);
+  }
+  /* ---- Counting chart numbers (round 183): a number counts up from zero while its bar grows; one frame loop for all of them ---- */
+  /** The written number in `text` at `share` (0 to 1) of its way up from zero, with its own sign, unit, decimals and thousands marks ("€1,245.5" at .5 is "€622.8"); `mark` is its decimal mark ('' for none). */
+  function chartCountText(text, share, mark) {
+    return String(text).replace(/\d(?:[\d\s.,']*\d)?/, digits => {
+      const at = mark ? digits.lastIndexOf(mark) : -1, whole = at < 0 ? digits : digits.slice(0, at), decimals = at < 0 ? 0 : digits.length - at - 1;
+      const group = (/\D/.exec(whole) || [''])[0];
+      const [int, part] = (Number(whole.replace(/\D/g, '') + (at < 0 ? '' : '.' + digits.slice(at + 1))) * share).toFixed(decimals).split('.');
+      return (group ? int.replace(/\B(?=(\d{3})+(?!\d))/g, group) : int) + (part ? mark + part : '');
+    });
+  }
+  const chartCounter = {
+    runs: new Map(), raf: 0,
+    /** Counts the text of `node` from zero up to `text` in step with `animation` (its bar's growth: the same curve and time), then calls `done`. */
+    run(node, text, animation, mark, done) {
+      this.runs.set(node, { text, animation, mark, done });
+      node.textContent = chartCountText(text, 0, mark);
+      if (!this.raf) this.raf = requestAnimationFrame(() => this.tick());
+    },
+    /** One frame: every number as far as its bar has grown (written only when its words change); a finished one gets its own text back. */
+    tick() {
+      this.raf = 0;
+      this.runs.forEach((run, node) => {
+        const { animation } = run, timing = animation.effect ? animation.effect.getComputedTiming() : null;
+        if (!timing || animation.playState === 'finished' || animation.playState === 'idle') { this.stop(node); return; }
+        const time = Math.min(1, Math.max(0, (timing.localTime - timing.delay) / timing.duration));
+        const words = chartCountText(run.text, Math.min(1, cubicBezier(.3, 1.16, .5, 1, time)), run.mark);   // (the curve of css --ease-chart, as the bar grows)
+        if (node.textContent !== words) node.textContent = words;
+      });
+      if (this.runs.size) this.raf = requestAnimationFrame(() => this.tick());
+    },
+    /** Ends the count of `node` at once: its own text back. */
+    stop(node) {
+      const run = this.runs.get(node);
+      if (!run) return;
+      this.runs.delete(node);
+      node.textContent = run.text;
+      if (run.done) run.done();
+    },
+  };
+  // a chart's number that rides its bar (css chart-ride) counts while it rides; not with reduced or calm motion, in a still copy or on the editor's canvas
+  document.addEventListener('animationstart', event => {
+    const node = event.target;
+    if (event.animationName !== 'chart-ride' || motion.reduced || isCalmMotion() || node.closest('.still-slide, .editor-canvas, .editor-stage')) return;
+    const animation = node.getAnimations().find(item => item.animationName === 'chart-ride');
+    if (!animation || animation.playState !== 'running') return;   // (finished at once: Back, or a slide put at its end)
+    const own = chartCounter.runs.get(node);
+    chartCounter.run(node, own ? own.text : node.textContent, animation, documentDecimalMark());
+  });
   /* ---- Chart: a bar or line chart from the table inside .chart ----
      <figure class="chart" data-chart="bar" data-unit="%"> with <table><tr><th>Label</th><td>42</td></tr>...</table>.
      A row with class "is-highlight" is drawn in amber. The table stays in the page for screen
@@ -22581,25 +22636,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chartGroupFor([].concat(...rows.map(row => row.values)).map(item => ({ value: item.value, text: item.valueText })));
     return rows;
   }
-  /** The series of a table (one per value column): { name, highlight, colour } from the header row (class is-highlight and data-colour on a header cell), "Series 2" when there is none. */
+  /** The series of a table (one per value column): { name, highlight, colour, focus, takeaway } from the header row (class is-highlight, data-colour, data-focus-step and data-takeaway on a header cell), "Series 2" when there is none. */
   function chartSeriesOf(figure, rows) {
     const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
     const cells = head ? Array.from(head.querySelectorAll('th')) : [];
     const count = Math.max(1, ...rows.map(row => row.values.length));
-    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '' }));
+    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '', ...chartFocusOf(cells[s + 1]) }));
+  }
+  /** A series' story highlight (round 183): { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
+  function chartFocusOf(cell) {
+    const step = cell ? parseInt(cell.getAttribute('data-focus-step'), 10) : NaN;
+    return { focus: Number.isFinite(step) && step >= 0 ? step : null, takeaway: Number.isFinite(step) ? (cell.getAttribute('data-takeaway') || '').trim() : '' };
   }
   /** The text of the editor's Rows field: "label: value" per line (a * before a highlighted row); with several series a header line "| Ours | *Rival" (a * highlights a series) and "label | 12 | 9" per row. */
   function chartRowsText(figure) {
     const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
     if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n');
     const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow), corner = head ? head.querySelector('th').textContent.trim() : '';
-    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name)).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
+    const focus = item => (item.focus === null ? '' : ' [' + item.takeaway.replace(/[[\]|@]/g, ' ').trim() + ' @' + item.focus + ']');   // (a story highlight: "Ours [Ahead on every test @2]")
+    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name + focus(item))).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
   }
   /** The last click a chart uses: its series or story states (one per click, from its own click), or a callout that comes later. */
   function chartSeriesLastStep(figure) {
     const cells = Math.max(0, ...Array.from(figure.querySelectorAll('table tr')).map(row => row.cells.length));
     const grows = figure.hasAttribute('data-reveal-series') || figure.hasAttribute('data-story');
-    const notes = Array.from(figure.querySelectorAll('[data-note-step]')).map(cell => parseInt(cell.getAttribute('data-note-step'), 10) || 0);
+    const notes = Array.from(figure.querySelectorAll('[data-note-step], [data-focus-step]')).map(cell => parseInt(cell.getAttribute('data-note-step') || cell.getAttribute('data-focus-step'), 10) || 0);
     return Math.max(revealStepOf(figure) + (grows ? Math.max(0, cells - 2) : 0), ...notes);
   }
 
@@ -22768,7 +22829,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const lines = labels.lines[i];
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
       svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
-      svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
+      svg += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '; --ride-x:' + (negative ? barWidth : -barWidth).toFixed(1) + 'px" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
       avoid.push({ x: barX, y: middle - barHeight / 2, w: barWidth, h: barHeight });
       anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, barX + barWidth + 12, middle, 'right') });
     });
@@ -22856,7 +22917,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } else {
         svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
       }
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(valueTexts[i]) + '</text>';
+      const ride = isLine ? '' : '; --ride-y:' + (row.value < 0 ? 0 : zeroY - top).toFixed(1) + 'px';   // (a bar's number rides its end up as it grows: css chart-ride)
+      svg += '<text class="chart-value' + highlight + (isLine ? '' : ' is-riding') + '" style="--i:' + i + ride + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(valueTexts[i]) + '</text>';
       svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
       if (!isLine) avoid.push({ x: centerX - barWidth / 2, y: Math.min(top, zeroY), w: barWidth, h: Math.abs(zeroY - top) });
       anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, valueTexts[i], valueSize, centerX, top - 12, 'above') });
@@ -23219,7 +23281,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       group.classList.toggle('is-revealed', shown);
       if (previewing !== undefined) group.classList.toggle('is-previewing', !shown);
     });
-    root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
+    root.querySelectorAll('.chart-drawing [data-until]').forEach(part => part.classList.toggle('is-superseded', Number(part.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it; a takeaway: the next focus replaces it)
+    chartFocusStep(root, at);
   }
   /** A stacked chart's running total (data-count-from, data-count-to, data-count-token, data-count-decimals, data-count-group): counted up from the sum before this section when `animate`, else its final text at once. */
   function chartTotalCount(total, animate) {
@@ -23260,7 +23323,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The start of a series' group; `offset` seconds is when it starts after the slide comes (--o), the series together within 1 s. */
   function chartSeriesOpen(setup, s, offset) {
     const step = setup.reveal >= 0 && s > 0 ? ' data-series-step="' + (setup.reveal + s) + '"' : '';
-    return '<g class="chart-series' + (setup.series[s].highlight ? ' is-highlight' : '') + '" style="--sc:' + setup.colours[s] + '; --o:' + (chartStagger(setup.series.length, offset, 1) * s).toFixed(2) + 's"' + step + '>';
+    return '<g class="chart-series' + (setup.series[s].highlight ? ' is-highlight' : '') + '"' + chartFocusAttrs(setup.series, s) + ' style="--sc:' + setup.colours[s] + '; --o:' + (chartStagger(setup.series.length, offset, 1) * s).toFixed(2) + 's"' + step + '>';
+  }
+  /** A series' story highlight as attributes of its parts: data-series (its number), and with a focus data-focus-step (its click) and data-focus-until (the next focus' click, when the focus moves on). */
+  function chartFocusAttrs(series, s) {
+    const own = series[s].focus, until = chartFocusUntil(series, s);
+    if (own === null) return ' data-series="' + s + '"';
+    return ' data-series="' + s + '" data-focus-step="' + own + '"' + (until === null ? '' : ' data-focus-until="' + until + '"');
+  }
+  /** The click that ends the focus of series `s`: the next focus after it, or null (it stays). */
+  function chartFocusUntil(series, s) {
+    const own = series[s].focus, next = Math.min(...series.map(item => item.focus).filter(step => step !== null && step > own));
+    return own !== null && Number.isFinite(next) ? next : null;
+  }
+  /** Which series of each drawing in `root` are in focus at click `at` (a story highlight): the drawing gets is-focusing and those series is-focus; the others fade to a quarter of their own colour (css). */
+  function chartFocusStep(root, at) {
+    root.querySelectorAll('.chart-drawing').forEach(svg => {
+      const lit = new Set(Array.from(svg.querySelectorAll('.chart-series[data-focus-step]')).filter(group => Number(group.dataset.focusStep) <= at && !(Number(group.dataset.focusUntil) <= at)).map(group => group.dataset.series));
+      svg.classList.toggle('is-focusing', lit.size > 0);
+      svg.querySelectorAll('[data-series]').forEach(part => part.classList.toggle('is-focus', lit.has(part.dataset.series)));
+    });
   }
   /** The series that carries the delta labels: the later of the two it compares, so they show when both are there. */
   function chartDeltaSeries(setup) { return Math.max(setup.lead, setup.compare); }
@@ -23270,7 +23352,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setup.series.forEach((item, s) => {
       const width = 34 + chartTextWidth(item.name, CHART_LABEL.size, figure);
       if (x > 0 && x + width > CHART_SIZE.width) { x = 0; row++; }
-      svg += '<g class="chart-legend-item"><rect class="chart-key" style="fill:' + setup.colours[s] + '" x="' + x + '" y="' + (12 + row * 34) + '" width="24" height="24" rx="6"/><text class="chart-label chart-legend" x="' + (x + 34) + '" y="' + (32 + row * 34) + '">' + escapeHtml(item.name) + '</text></g>';
+      svg += '<g class="chart-legend-item" data-series="' + s + '"><rect class="chart-key" style="fill:' + setup.colours[s] + '" x="' + x + '" y="' + (12 + row * 34) + '" width="24" height="24" rx="6"/><text class="chart-label chart-legend" x="' + (x + 34) + '" y="' + (32 + row * 34) + '">' + escapeHtml(item.name) + '</text></g>';
       x += width + 36;
     });
     return { svg, height: 50 + row * 34, rows: row + 1 };
@@ -23331,7 +23413,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chartCrowded[wanted && !showValues || (!direct && legend.rows > 1) ? 'add' : 'delete'](figure);
     const showTicks = !!tickRoom || tickWidth <= columnWidth / 2 - (isLine ? 16 : cluster / 2) - 8;
     const endY = direct ? chartSpread(series.map((x, s) => yOf(setup.value(n - 1, s))), 30, legendHeight + 24, legendHeight + baseHeight - labelSpace) : [];
-    const stagger = chartStagger(n, .14, .7);
+    const stagger = chartStagger(n, count * .04, .6);   // (the bars of a group 40 ms apart, the groups one after another: css --chart-stagger)
     const nearTarget = value => setup.target !== null && Math.abs(yOf(value) - yOf(setup.target)) < 30;
     return { isLine, list, axisText, tickTexts, tickRoom, plotRight, endTexts, direct, columnWidth, legend, legendHeight, labelSet, height, yOf, zeroY, barWidth, barX, valueSize, showValues, showTicks, endY, stagger, nearTarget };
   }
@@ -23361,7 +23443,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let mark = '', word = '';
       rows.forEach((row, i) => {
         const value = setup.value(i, s), x = columnWidth * (i + .5), y = yOf(value), along = (i / Math.max(1, n - 1) * 1.2).toFixed(2) + 's';
-        const label = (text, at, tail) => '<text class="chart-value' + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + tail + '; font-size:' + valueSize + 'px" x="' + at[0] + '" y="' + at[1] + '">' + escapeHtml(text) + '</text>';
+        const label = (text, at, tail, ride) => '<text class="chart-value' + (item.highlight ? ' is-highlight' : '') + (ride === undefined ? '' : ' is-riding') + '" style="--t:' + tail + (ride ? '; --ride-y:' + ride.toFixed(1) + 'px' : '') + '; font-size:' + valueSize + 'px" x="' + at[0] + '" y="' + at[1] + '">' + escapeHtml(text) + '</text>';
         if (isLine) {
           if (i === 0) lines.push([]);
           lines[lines.length - 1].push(x.toFixed(1) + ',' + y.toFixed(1));
@@ -23374,7 +23456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         avoid.push({ x: barX(i, s), y: Math.min(y, zeroY), w: barWidth, h: Math.abs(zeroY - y) });
         mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
         anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, axisText(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
-        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .68).toFixed(2) + 's');   // (its number when the bar is 85 % grown)
+        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], t, value < 0 ? 0 : zeroY - y);   // (its number rides the bar's end up and counts)
         const delta = s === chartDeltaSeries(setup) && setup.delta(i);
         if (delta) {
           const at = [barX(i, setup.lead) + barWidth / 2, yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)];
@@ -23412,7 +23494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
     const { marks, words, anchors, avoid } = multiColumnSeries(figure, setup, g);
     const target = multiColumnTarget(figure, setup, g, anchors, avoid);
-    svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
+    svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .04, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
     svg += '</g>';
     if (tickRoom) {   // (the callouts are drawn outside that shifted group: their places move with it)
@@ -23445,7 +23527,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const top = legend.height + 6, bottom = top + n * rowHeight, height = bottom + (setup.target === null ? 8 : 44);
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight), valueSize = Math.min(22, barHeight + 2), showValues = valueSize >= 14 && setup.labels !== 'none';
     chartCrowded[(valueSize < 14 && setup.labels !== 'none') || legend.rows > 1 ? 'add' : 'delete'](figure);
-    const stagger = chartStagger(n, .14, .7), rowOf = (i, s) => top + i * rowHeight + (rowHeight - count * barHeight - (count - 1) * 4) / 2 + s * (barHeight + 4);
+    const stagger = chartStagger(n, count * .04, .6), rowOf = (i, s) => top + i * rowHeight + (rowHeight - count * barHeight - (count - 1) * 4) / 2 + s * (barHeight + 4);
     const endOf = (i, s) => { const value = setup.value(i, s), bar = Math.abs(value) * scale; return value < 0 ? zero - bar - 10 : zero + bar + 10; };
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + (top - 6) + '" y2="' + bottom + '"'; });
@@ -23462,7 +23544,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         avoid.push({ x, y, w: barWidth, h: barHeight });
         mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
         anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end, y + barHeight / 2, 'right') : null });
-        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + (i * stagger + .68).toFixed(2) + 's; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
+        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + t + '; --ride-x:' + (negative ? barWidth : -barWidth).toFixed(1) + 'px; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
         if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
           const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);
           const box = chartLabelBox(figure, deltaTexts[i], 20, endOf(i, setup.lead) + room, rowOf(i, setup.lead) + barHeight / 2, 'right');
@@ -23479,7 +23561,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       avoid.push({ x: x > width - 120 ? x - labelWidth : Math.min(x, width - 120) - labelWidth / 2, y: bottom + 8, w: labelWidth, h: 30 });
       target = chartTargetSvg(setup, 'x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (top - 6) + '" y2="' + bottom + '"', 'x="' + Math.min(x, width - 120).toFixed(1) + '" y="' + (bottom + 32) + '" style="text-anchor:' + (x > width - 120 ? 'end' : 'middle') + '"');
     }
-    svg += chartSeriesLayers(setup, marks, words, .06, target);
+    svg += chartSeriesLayers(setup, marks, words, .04, target);
     chartShow(figure, svg + legend.svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);
   }
@@ -23518,6 +23600,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The callouts of a table: { i (row), s (value column), text, step (0: by default) }. */
   function chartNotesOf(rows) {
     return rows.flatMap((row, i) => row.values.map((value, s) => ({ i, s, text: value.note, step: value.noteStep })).filter(item => item.text));
+  }
+  /** The takeaways of a story highlight (round 183): a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
+  function chartTakeawaysOf(figure, rows) {
+    const series = chartSeriesOf(figure, rows);
+    if (series.length < 2) return [];
+    return series.map((item, s) => ({ item, s })).filter(({ item }) => item.focus !== null && item.takeaway).map(({ item, s }) => {
+      const i = rows.reduce((best, row, k) => (row.values[s] && row.values[s].value > rows[best].values[s].value ? k : best), 0);
+      const until = chartFocusUntil(series, s);
+      return { i, s, text: item.takeaway, step: item.focus, attrs: (until === null ? '' : ' data-until="' + until + '"') + ' style="--sc:' + chartSeriesColours(series)[s] + '"' };
+    });
   }
   /** The place of each row in a list sorted by value, largest first (ties keep their order); no sort keeps the order of the table. */
   function chartStoryRanks(values, sort) {
@@ -23562,9 +23654,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { x: clamp(boxes[0].x, bounds.x, Math.max(bounds.x, bounds.x + bounds.w - size.w)), y: clamp(boxes[0].y, bounds.y, Math.max(bounds.y, bounds.y + bounds.h - size.h)), w: size.w, h: size.h };
   }
 
-  /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column. */
+  /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column; a takeaway (`attrs`: its colour and end) at its focus. */
   function chartNotesSvg(items, base, story) {
-    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + '" data-series-step="' + (story ? base + item.s : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
+    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
   }
   /** Puts the callouts that `only` accepts (all by default) next to their marks: `anchors` are { i, s, x, y, box }; a callout avoids the plot's edges, the boxes of the numbers, the `avoid` boxes (a story chart's bars) and the callouts placed before it. */
   function chartNotesPlace(figure, svg, anchors, only, avoid = []) {
@@ -23588,7 +23680,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** The callouts of a drawn chart (not a story chart): added on top of the drawing and placed (clear of the `avoid` boxes: totals, deltas, the target label, bars); `base` is the click of its first series (-1: no series click). */
   function chartNotesDraw(figure, rows, anchors, base, avoid) {
-    const svg = figure.querySelector('.chart-drawing'), items = chartNotesOf(rows);
+    const svg = figure.querySelector('.chart-drawing'), items = chartNotesOf(rows).concat(chartTakeawaysOf(figure, rows));
     if (!svg || !items.length) return;
     svg.insertAdjacentHTML('beforeend', chartNotesSvg(items, base, false));
     chartNotesPlace(figure, svg, anchors, null, avoid);
@@ -23869,7 +23961,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { place, centre, thick, labelSet, frame } = stackFrame, height = stackFrame.height + droppedRoom;
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
-    const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
+    const stagger = chartStagger(n, .04, .6), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
     return { stacks, hidden, ticks, tickText, tickWidth, tickRoom, textOf, cumulative, decimals, group, totalOf, headOf, legend, dropped, plotRight, place, centre, thick, labelSet, frame, height, box, nearTarget, stagger, size, outSize };
   }
   /** Stacked bars, step 2: the sections of every bar, with the numbers that fit inside and the totals; the others are kept in `outside`. */
@@ -23901,7 +23993,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
           }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
-          words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.token(i, 0)) + '" data-count-decimals="' + decimals + '" data-count-group="' + group + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
+          const rise = place(headOf(i, s)) - place(s ? headOf(i, s - 1) : 0), ride = setup.reveal < 0 ? ' is-riding' : '';   // (all at once: the total rides the last section's end and counts up; one per click counts itself, chartTotalCount)
+          words[s] += '<text class="chart-value chart-total' + ride + (horizontal ? ' is-start' : '') + '" style="--t:' + t + (ride ? '; --ride-' + (horizontal ? 'x:' : 'y:') + (-rise).toFixed(1) + 'px' : '') + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.token(i, 0)) + '" data-count-decimals="' + decimals + '" data-count-group="' + group + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
         }
       });
       marks.push(mark);
@@ -26134,7 +26227,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
 
-  /* ---- fx-line-draw: a line chart that draws itself (glowing dot, fading area, callout bubbles) ----
+  /* ---- fx-line-draw: a line chart that draws itself (glowing dot, the field under it opening with the line, callout bubbles) ----
      Story steps: an empty click item inside it with data-chart-focus="Mar-Jun" (a range of its categories), "Mar" (one point)
      or "all" (the whole chart again). On that click the chart glides (LINE_FOCUS_MS) to the focus with a point of context on
      each side, dims the rest, and a bubble at the focus end gives its value (and the change over a range; data-focus-text
@@ -26223,6 +26316,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (index > 0) lengths.push(lengths[index - 1] + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y));
       });
       const total = lengths[lengths.length - 1] || 1;
+      points.forEach((point, index) => { point.at = lengths[index] / total; });   // (its share of the line's length; the time the line, on the curve of css --ease-in-out, reaches it is cubicBezier(..., true))
       const line = 'M' + points.map(point => point.x.toFixed(1) + ' ' + point.y.toFixed(1)).join(' L');
       const area = line + ' L' + points[points.length - 1].x.toFixed(1) + ' ' + base + ' L' + points[0].x.toFixed(1) + ' ' + base + ' Z';
       const gradient = 'fx-line-draw-fill-' + (lineDrawCount++);
@@ -26238,7 +26332,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       svg += '<path class="line" d="' + line + '" pathLength="1"/>';
       svg += '<path class="line-focus" d=""/>';
       points.forEach((point, index) => {
-        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + (lengths[index] / total).toFixed(3) + '"/>';
+        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3) + '"/>';
       });
       svg += '</svg>';
       const plot = document.createElement('div');
@@ -26255,7 +26349,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!point.callout) return;
         const bubble = document.createElement('div');
         bubble.className = 'callout';
-        bubble.style.cssText = 'top:' + (point.y - 4).toFixed(1) + 'px; --at:' + (lengths[index] / total).toFixed(3);
+        bubble.style.cssText = 'top:' + (point.y - 4).toFixed(1) + 'px; --at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3);
         const label = document.createElement('span');
         label.textContent = point.callout;
         bubble.appendChild(label);
@@ -26391,6 +26485,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.classList.remove('is-drawing', 'is-done');
       void el.offsetWidth;
       el.classList.add(info.showEndState || info.reduced ? 'is-done' : 'is-drawing');
+      this.sweepArea(el, !info.showEndState && !info.reduced);
+    },
+    /** The field under the line opens with the line's leading edge (`on`; else it stops): a clip at the x of each point when the line reaches it, on the line's own curve and time. */
+    sweepArea(el, on) {
+      const fx = this.state(el), area = fx.parts && fx.parts.area;
+      if (fx.sweep) fx.sweep.cancel();
+      fx.sweep = null;
+      if (!on || !area) return;
+      const style = getComputedStyle(el), first = fx.points[0].x, span = (fx.points[fx.points.length - 1].x - first) || 1;
+      const frames = fx.points.map(point => ({ offset: point.at, clipPath: 'inset(0 ' + ((1 - (point.x - first) / span) * 100).toFixed(2) + '% 0 0)' }));
+      fx.sweep = area.animate(frames, { duration: parseFloat(style.getPropertyValue('--fx-line-dur')) * 1000 || 2000, delay: parseFloat(style.getPropertyValue('--fx-line-lead')) * 1000 || 0, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'backwards' });
     },
     /** A click: the story step on show glides in (Back, a still copy and less motion: at once). A chart without story steps has nothing to do. */
     step(el, step, scene, info) {
@@ -26406,6 +26511,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.classList.remove('is-drawing', 'is-done');
       const fx = this.state(el);
       this.stopGlide(el);
+      this.sweepArea(el, false);
       if (fx.parts && fx.shown) { fx.view = null; this.mark(el, null, ''); this.place(el, -0.5, fx.points.length - 0.5); }
       el.classList.remove('is-focused', 'fx-instant');
       fx.shown = null; fx.numberAt = null; fx.lastStep = -1;
@@ -26882,7 +26988,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
 
-  /* ---- fx-orbit: items circle (CSS); each click stops on the next item, grows it and shows its description ---- */
+  /** Turns the orbit's rings (--fx-orbit-turn, glided by css) the shortest way so `chosen` stands at the front (angle 0: the outer ring turns with it, the inner one against it); none: back to their own places. */
+  function orbitTurnTo(element, items, chosen) {
+    let turn = 0;
+    if (chosen) {
+      const index = items.indexOf(chosen), slots = [4, 5].includes(items.length) ? items.length : 6;   // (the places of css --n and --k)
+      const wanted = -(index < 6 ? index : 0) * 360 / slots * (index % 2 ? -1 : 1), now = element._orbitTurn || 0;
+      turn = now + ((((wanted - now) % 360) + 540) % 360 - 180);
+    }
+    element._orbitTurn = turn;
+    if (turn) element.style.setProperty('--fx-orbit-turn', turn.toFixed(1) + 'deg');
+    else element.style.removeProperty('--fx-orbit-turn');
+    if (!element.getAttribute('style')) element.removeAttribute('style');
+  }
+  /* ---- fx-orbit: items make one turn (CSS); each click turns the rings so the next item comes to the front, grows it and shows its description ---- */
   effects.push({
     name: 'orbit',
     selector: '.fx-orbit',
@@ -26911,6 +27030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const items = Array.from(element.querySelectorAll('.fx-items > li'));
       const chosen = step >= 1 ? items[Math.min(step, items.length) - 1] : null;
       items.forEach(item => item.classList.toggle('fx-on', item === chosen));
+      orbitTurnTo(element, items, chosen);
       element.classList.toggle('fx-paused', !!chosen);
       element.classList.toggle('is-done', step >= items.length);
       if (instant || !chosen) element.classList.toggle('fx-frozen', instant && !!chosen);   // a jump to the end stands still in fixed places
@@ -26989,37 +27109,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     leave(element) { this.show(element, 0, true); },
   });
 
-  /* ---- fx-kinetic: each word hit shakes the whole line and flashes it; Back shows the finished sentence ---- */
-  /** Stops the timers and the shake animations. */
+  /* ---- fx-kinetic: the words rise one at a time out of a mask (css); Back shows the finished sentence ---- */
+  /** Stops the timer that ends the rise. */
   function kineticStop(el) {
     if (!el._fx) return;
     el._fx.timers.forEach(timer => clearTimeout(timer));
     el._fx.timers = [];
-    el._fx.anims.forEach(animation => animation.cancel());
-    el._fx.anims = [];
     el.classList.remove('fx-kinetic-playing');
-  }
-  /** One camera shake and a light flash of the line; `strength` is 1 for a word and 2 for the key word. */
-  function kineticHit(el, strength) {
-    const move = amount => (amount * strength) + 'px';
-    el._fx.anims.push(el.animate([
-      { translate: '0 0', rotate: '0deg' },
-      { translate: move(-12) + ' ' + move(6), rotate: (-0.5 * strength) + 'deg', offset: .2 },
-      { translate: move(10) + ' ' + move(-7), rotate: (0.4 * strength) + 'deg', offset: .45 },
-      { translate: move(-5) + ' ' + move(3), rotate: '0deg', offset: .7 },
-      { translate: '0 0', rotate: '0deg' },
-    ], { duration: 340, easing: CONFIG.ease.out }));
-    el._fx.anims.push(el.animate([{ filter: 'brightness(' + (1 + 0.5 * strength) + ')' }, { filter: 'none' }], { duration: 280, easing: CONFIG.ease.out }));
   }
   effects.push({
     name: 'kinetic',
     selector: '.fx-kinetic',
-    /** Starts with empty timers (an old run is stopped first). */
+    /** Starts with no timer (an old run is stopped first). */
     build(el) {
       kineticStop(el);
-      el._fx = { timers: [], anims: [] };
+      el._fx = { timers: [] };
     },
-    /** The slide comes on: a hit is timed for every word's slam; Back or less motion shows the sentence finished. */
+    /** The slide comes on: the words rise (css); Back or less motion shows the sentence finished. */
     enter(el, scene, info) {
       const state = el._fx;
       if (!state) return;
@@ -27029,16 +27135,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const style = getComputedStyle(el);
       const base = (parseFloat(style.getPropertyValue('--scene-enter-delay')) || 300) + 700;
       const stagger = parseFloat(style.getPropertyValue('--split-stagger')) || 420;
-      const hits = new Map();   // word number -> is it the key word
-      el.querySelectorAll('.split-part').forEach(part => {
-        const number = Number(part.style.getPropertyValue('--i')) || 0;
-        hits.set(number, hits.get(number) || !!part.closest('.key'));
-      });
-      hits.forEach((isKey, number) => {
-        state.timers.push(setTimeout(() => kineticHit(el, isKey ? 2 : 1), base + number * stagger + 250));
-      });
-      el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they slam; css)
-      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + Math.max(0, ...hits.keys()) * stagger + 800));
+      const last = Math.max(0, ...Array.from(el.querySelectorAll('.split-part')).map(part => Number(part.style.getPropertyValue('--i')) || 0));
+      el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they rise; css)
+      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + last * stagger + 800));
     },
     /** The slide goes: stop everything and go back to the start state. */
     leave(el) {
@@ -27590,7 +27689,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     first(el) { this.setLean(el, 0); },
   });
 
-  /* ---- fx-versus: the halves slide in and VS slams down on click 1 (CSS plays it; the script only keeps Back instant) ---- */
+  /* ---- fx-versus: the halves slide in and the VS settles in on click 1 (CSS plays it; the script only keeps Back instant) ---- */
   effects.push({
     name: 'versus',
     selector: '.fx-versus',
@@ -29361,6 +29460,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     });
   }
+  /** The number of a waterfall bar counts up in step with its bar's growth (round 183): a run-time copy stands in for the written one, which stays as typed. */
+  function waterfallCount(item, bar) {
+    const shown = item.querySelector('.fx-waterfall-sum') || item.querySelector('span');
+    const growth = bar.getAnimations().find(animation => animation.transitionProperty === 'transform');
+    if (!shown || !growth) return;
+    const copy = chartPart('span', 'fx-waterfall-count'), text = shown.textContent;
+    shown.after(copy);
+    item.classList.add('is-counting');
+    chartCounter.run(copy, text, growth, writtenDecimalSign(text.replace(/[^\d.,]/g, '')), () => { copy.remove(); item.classList.remove('is-counting'); });
+  }
   effects.push({
     name: 'waterfall',
     selector: '.fx-waterfall',
@@ -29414,12 +29523,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The slide comes on screen: with Back or less motion nothing travels. */
     enter(el, scene, info) { chartInstant(el, info); },
-    /** A click: the bars up to this step stand, the newest one glows and its explanation shows. */
+    /** A click: the bars up to this step stand, the newest one glows (its number counts up as it grows) and its explanation shows. */
     step(el, step, scene, info) {
       chartInstant(el, info);
       const rows = waterfallRows(el);
       const shown = rows.filter(row => row.step <= step);
       const now = shown.length ? shown[shown.length - 1] : null;
+      const nowBar = now && el.querySelector('.bar[data-i="' + rows.indexOf(now) + '"]'), counts = nowBar && !nowBar.classList.contains('is-on') && !el.classList.contains('is-instant') && !isCalmMotion();
       rows.forEach((row, index) => {
         const on = row.step <= step;
         el.querySelectorAll('[data-i="' + index + '"]').forEach(part => {
@@ -29428,6 +29538,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         row.item.classList.toggle('is-now', row === now);
       });
+      if (counts) waterfallCount(now.item, nowBar);
     },
     /** A still copy before the first click (Save slides as pictures: At the start): only the start bar. */
     first(el) {
@@ -29437,6 +29548,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The slide goes: back to the empty start. */
     leave(el) {
       el.classList.remove('is-instant');
+      el.querySelectorAll('.fx-waterfall-count').forEach(copy => chartCounter.stop(copy));
       el.querySelectorAll('.is-on, .is-now').forEach(part => part.classList.remove('is-on', 'is-now'));
     },
   });
@@ -64075,7 +64187,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }));
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
-        head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
+        const headCell = name => {   // (a series name; "Ours [Ahead on every test @2]" is a story highlight: that click brings it forward with its takeaway)
+          const part = chartNoteSplit(name.replace(/^\*\s*/, '')), focus = /@\s*\d+\s*\]\s*$/.test(name), node = cell('th', focus ? part.value : name.replace(/^\*\s*/, ''), name.startsWith('*'));
+          if (focus) node.setAttribute('data-focus-step', String(part.step));
+          if (focus && part.note) node.setAttribute('data-takeaway', part.note);
+          return node;
+        };
+        head.append(cell('th', heads[0]), ...heads.slice(1).map(headCell));
         const renamed = heads.length - 1 === oldSeries.length;   // (a new name in the same column keeps that column's colour)
         head.querySelectorAll('th').forEach((th, k) => { const colour = colours.get(th.textContent) || (renamed && k && !oldSeries.some(item => item.name === th.textContent) ? oldSeries[k - 1].colour : ''); if (colour) th.setAttribute('data-colour', colour); });
         table.appendChild(document.createElement('thead')).appendChild(head);

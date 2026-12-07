@@ -26,23 +26,23 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 ## The parts
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
-- css/base.css, 154 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
+- css/base.css, 158 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 198 lines: Section 4: slide transitions
-- css/components.css, 228 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
-- css/components-media-charts.css, 119 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
+- css/components.css, 229 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
+- css/components-media-charts.css, 122 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/components-2.css, 265 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
-- css/components-3.css, 28 lines: Section 5: story charts (one state per click) and click-in callouts on charts
+- css/components-3.css, 40 lines: Section 5: story charts (one state per click) and click-in callouts on charts
 - css/effects-charts.css, 363 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
 - css/effects-diagrams.css, 286 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
-- css/effects-boards.css, 246 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
-- css/effects-text-compare.css, 310 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
+- css/effects-boards.css, 243 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
+- css/effects-text-compare.css, 291 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
 - css/effects-text-compare-2.css, 293 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - css/effects-audience-analysis.css, 280 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css)
 - css/effects-compare-charts.css, 85 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-live-screen.css, 53 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
-- css/effects-audience-analysis-2.css, 153 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
+- css/effects-audience-analysis-2.css, 154 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 171 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
-- css/slides.css, 327 lines: Sections 6-7: shared animations, per-slide styles
+- css/slides.css, 325 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 112 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 196 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/review-narrated.css, 153 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
@@ -79,7 +79,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
 - slides/ (38 files, one slide each, order in slides/order.txt): title, big-letters, agenda, chapter-1, big-number, three-options, timeline, product, three-points, four-cards, numbers, mindset, quiz, chapter-2, flow, chart, goals, quality, roadmap, process, compare, feature-table, image, walkthrough, docs, reuse, demo, chapter-3, myth-fact, principles, quote, team, takeaways, break, next, question, feedback, thanks
 - shell/stage-end.html, 6 lines: End of the slides: the "new slides go above" marker and the closing of #stage
-- templates/layouts.html [editor], 506 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords). Opens the EDITOR-ONLY block
+- templates/layouts.html [editor], 507 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords). Opens the EDITOR-ONLY block
 - templates/layouts-2.html [editor], 444 lines: Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts)
 - templates/layouts-3.html [editor], 469 lines: Hidden slide layouts for + Slide, part 3 (from the word and compare layouts)
 - templates/layouts-4.html [editor], 472 lines: Hidden slide layouts for + Slide, part 4 (the last layouts; closes the template list)
@@ -107,25 +107,25 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/05b-numbers.js, 126 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText)
 - js/05c-count-ups.js, 195 lines: Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure)
 - js/06-behaviours.js, 309 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
-- js/07-chart-helpers.js, 167 lines: Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures
-- js/07-components-charts.js, 334 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
+- js/07-chart-helpers.js, 224 lines: Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures
+- js/07-components-charts.js, 341 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
 - js/07-qr-code.js, 241 lines: Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing
-- js/07-components-charts-2.js, 370 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
-- js/07-components-charts-3.js, 265 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
-- js/07-components-charts-4.js, 209 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
+- js/07-components-charts-2.js, 390 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
+- js/07-components-charts-3.js, 275 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
+- js/07-components-charts-4.js, 210 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
 - js/07-components-media.js, 499 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
 - js/07-components-agenda-morph.js, 235 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 346 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
 - js/07-effects-registry.js, 279 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 658 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
-- js/07-fx-charts-2.js, 461 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
-- js/07-fx-diagrams.js, 569 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
-- js/07-fx-text.js, 550 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
+- js/07-fx-charts-2.js, 474 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
+- js/07-fx-diagrams.js, 583 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
+- js/07-fx-text.js, 529 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
 - js/07-fx-compare-media.js, 416 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - js/07-fx-audience.js, 358 lines: Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js)
 - js/07-fx-audience-poll.js, 420 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
 - js/07-fx-special.js, 593 lines: Effects: particles, parallax, cube, zoom detail, fireworks
-- js/07-fx-analysis.js, 261 lines: Effects: waterfall and small multiples
+- js/07-fx-analysis.js, 274 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 414 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 270 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
 - js/07-fx-live-screen.js, 453 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
@@ -237,7 +237,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-canvas-select-2.js [editor], 423 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout), second half of 18-canvas-select
 - js/18-canvas-element.js [editor], 234 lines: Section 18: editorCanvas methods for your own guides, moves by keys, and the top of the Element tab (kind, path, panel builders)
 - js/18-canvas-element-sections.js [editor], 278 lines: Section 18: editorCanvas methods for the Element tab's sections (kind, number, chart, quiz, table, link, list, layout, appears, advanced, keyframes)
-- js/18-canvas-element-2.js [editor], 348 lines: Section 18: editorCanvas methods for element changes from the Element tab, and chart rows and series
+- js/18-canvas-element-2.js [editor], 354 lines: Section 18: editorCanvas methods for element changes from the Element tab, and chart rows and series
 - js/18-canvas-element-animations.js [editor], 119 lines: Section 18: editorCanvas methods for own animations (choose, change, set the trigger, preview)
 - js/18-canvas-buttons.js [editor], 299 lines: Section 18: editorCanvas methods for the Element tab's buttons (runAction), chart colours, keyframes and text formatting
 - js/18-canvas-files.js [editor], 250 lines: Section 18: editorCanvas methods for files (pictures, videos, the logo, replacing media) and the start of Insert a block

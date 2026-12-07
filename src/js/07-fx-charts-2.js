@@ -170,7 +170,7 @@
     },
   });
 
-  /* ---- fx-line-draw: a line chart that draws itself (glowing dot, fading area, callout bubbles) ----
+  /* ---- fx-line-draw: a line chart that draws itself (glowing dot, the field under it opening with the line, callout bubbles) ----
      Story steps: an empty click item inside it with data-chart-focus="Mar-Jun" (a range of its categories), "Mar" (one point)
      or "all" (the whole chart again). On that click the chart glides (LINE_FOCUS_MS) to the focus with a point of context on
      each side, dims the rest, and a bubble at the focus end gives its value (and the change over a range; data-focus-text
@@ -259,6 +259,7 @@
         if (index > 0) lengths.push(lengths[index - 1] + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y));
       });
       const total = lengths[lengths.length - 1] || 1;
+      points.forEach((point, index) => { point.at = lengths[index] / total; });   // (its share of the line's length; the time the line, on the curve of css --ease-in-out, reaches it is cubicBezier(..., true))
       const line = 'M' + points.map(point => point.x.toFixed(1) + ' ' + point.y.toFixed(1)).join(' L');
       const area = line + ' L' + points[points.length - 1].x.toFixed(1) + ' ' + base + ' L' + points[0].x.toFixed(1) + ' ' + base + ' Z';
       const gradient = 'fx-line-draw-fill-' + (lineDrawCount++);
@@ -274,7 +275,7 @@
       svg += '<path class="line" d="' + line + '" pathLength="1"/>';
       svg += '<path class="line-focus" d=""/>';
       points.forEach((point, index) => {
-        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + (lengths[index] / total).toFixed(3) + '"/>';
+        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3) + '"/>';
       });
       svg += '</svg>';
       const plot = document.createElement('div');
@@ -291,7 +292,7 @@
         if (!point.callout) return;
         const bubble = document.createElement('div');
         bubble.className = 'callout';
-        bubble.style.cssText = 'top:' + (point.y - 4).toFixed(1) + 'px; --at:' + (lengths[index] / total).toFixed(3);
+        bubble.style.cssText = 'top:' + (point.y - 4).toFixed(1) + 'px; --at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3);
         const label = document.createElement('span');
         label.textContent = point.callout;
         bubble.appendChild(label);
@@ -427,6 +428,17 @@
       el.classList.remove('is-drawing', 'is-done');
       void el.offsetWidth;
       el.classList.add(info.showEndState || info.reduced ? 'is-done' : 'is-drawing');
+      this.sweepArea(el, !info.showEndState && !info.reduced);
+    },
+    /** The field under the line opens with the line's leading edge (`on`; else it stops): a clip at the x of each point when the line reaches it, on the line's own curve and time. */
+    sweepArea(el, on) {
+      const fx = this.state(el), area = fx.parts && fx.parts.area;
+      if (fx.sweep) fx.sweep.cancel();
+      fx.sweep = null;
+      if (!on || !area) return;
+      const style = getComputedStyle(el), first = fx.points[0].x, span = (fx.points[fx.points.length - 1].x - first) || 1;
+      const frames = fx.points.map(point => ({ offset: point.at, clipPath: 'inset(0 ' + ((1 - (point.x - first) / span) * 100).toFixed(2) + '% 0 0)' }));
+      fx.sweep = area.animate(frames, { duration: parseFloat(style.getPropertyValue('--fx-line-dur')) * 1000 || 2000, delay: parseFloat(style.getPropertyValue('--fx-line-lead')) * 1000 || 0, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'backwards' });
     },
     /** A click: the story step on show glides in (Back, a still copy and less motion: at once). A chart without story steps has nothing to do. */
     step(el, step, scene, info) {
@@ -442,6 +454,7 @@
       el.classList.remove('is-drawing', 'is-done');
       const fx = this.state(el);
       this.stopGlide(el);
+      this.sweepArea(el, false);
       if (fx.parts && fx.shown) { fx.view = null; this.mark(el, null, ''); this.place(el, -0.5, fx.points.length - 0.5); }
       el.classList.remove('is-focused', 'fx-instant');
       fx.shown = null; fx.numberAt = null; fx.lastStep = -1;

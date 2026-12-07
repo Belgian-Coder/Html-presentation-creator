@@ -87,12 +87,13 @@
 .fx-waterfall .link { position: absolute; left: var(--x); top: var(--y); width: var(--w2); height: 0; border-top: 2px dashed color-mix(in srgb, var(--color-text-muted) 70%, transparent); transform-origin: 0 50%; }
 .fx-waterfall .zero { position: absolute; left: 0; right: 0; top: var(--y); height: 0; border-top: 2px solid var(--color-line); }
 /* live: nothing stands until its click; the newest bar grows from its base and glows, its explanation fades in */
-.fx-waterfall.fx-live .bar { transform: scaleY(0); opacity: 0; transition: transform .8s var(--ease-out), opacity .2s var(--ease-out), box-shadow .6s var(--ease-out); }
+.fx-waterfall.fx-live .bar { transform: scaleY(0); opacity: 0; transition: transform var(--chart-grow) var(--ease-chart), opacity .2s var(--ease-out), box-shadow .6s var(--ease-out); }   /* (the chart motion of base.css; its number counts meanwhile: js waterfallCount) */
 .fx-waterfall.fx-live .bar.is-on { transform: none; opacity: 1; }
 .fx-waterfall.fx-live .bar.is-now { box-shadow: 0 0 34px color-mix(in srgb, var(--glow) 55%, transparent); }
-.fx-waterfall.fx-live .link { transform: scaleX(0); transition: transform .5s var(--ease-out) .3s; }
+.fx-waterfall.fx-live .link { transform: scaleX(0); transition: transform .35s var(--ease-out) .25s; }
 .fx-waterfall.fx-live .link.is-on { transform: none; }
-.scene .fx-waterfall.fx-live li[data-reveal-step] { transform: none; transition: opacity .4s var(--ease-out) .25s; }
+.scene .fx-waterfall.fx-live li[data-reveal-step] { transform: none; transition: opacity .25s var(--ease-out); }
+.fx-waterfall li.is-counting > span:not(.fx-waterfall-count) { display: none; }   /* (while it counts, a run-time copy stands in for the number) */
 .fx-waterfall.fx-live li em { display: block; opacity: 0; transform: translateY(10px); transition: opacity .4s var(--ease-out), transform .5s var(--ease-out); }
 .fx-waterfall.fx-live li.is-now em { opacity: 1; transform: none; transition-delay: .35s; }
 .fx-waterfall.fx-live li.is-now b { color: var(--color-text); }

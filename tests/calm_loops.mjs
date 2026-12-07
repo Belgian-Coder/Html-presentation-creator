@@ -1,5 +1,5 @@
 // calm_loops.mjs: Settings › Calm motion stops the decorative endless loops (the calm-motion rules in src/css/print.css).
-//   Puts the slides of tests/fixtures/calm-loops.html (iceberg waves, orbit, constellation, slow zoom, drifting background, parallax, cube)
+//   Puts the slides of tests/fixtures/calm-loops.html (iceberg waves, constellation, slow zoom, drifting background, parallax, cube)
 //   into a copy of Presentation.html, shows each one to its last click, and lists the endless animations that run on it:
 //   without Calm motion each fixture slide must loop (else the fixture no longer tests anything), with it none may run.
 //   The count-ups show their final number at once with Calm motion too (the numbers slide of the deck is checked for it).

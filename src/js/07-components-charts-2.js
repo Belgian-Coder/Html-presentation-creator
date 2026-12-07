@@ -92,7 +92,8 @@
       group.classList.toggle('is-revealed', shown);
       if (previewing !== undefined) group.classList.toggle('is-previewing', !shown);
     });
-    root.querySelectorAll('.chart-total[data-until]').forEach(total => total.classList.toggle('is-superseded', Number(total.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it)
+    root.querySelectorAll('.chart-drawing [data-until]').forEach(part => part.classList.toggle('is-superseded', Number(part.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it; a takeaway: the next focus replaces it)
+    chartFocusStep(root, at);
   }
   /** A stacked chart's running total (data-count-from, data-count-to, data-count-token, data-count-decimals, data-count-group): counted up from the sum before this section when `animate`, else its final text at once. */
   function chartTotalCount(total, animate) {
@@ -133,7 +134,26 @@
   /** The start of a series' group; `offset` seconds is when it starts after the slide comes (--o), the series together within 1 s. */
   function chartSeriesOpen(setup, s, offset) {
     const step = setup.reveal >= 0 && s > 0 ? ' data-series-step="' + (setup.reveal + s) + '"' : '';
-    return '<g class="chart-series' + (setup.series[s].highlight ? ' is-highlight' : '') + '" style="--sc:' + setup.colours[s] + '; --o:' + (chartStagger(setup.series.length, offset, 1) * s).toFixed(2) + 's"' + step + '>';
+    return '<g class="chart-series' + (setup.series[s].highlight ? ' is-highlight' : '') + '"' + chartFocusAttrs(setup.series, s) + ' style="--sc:' + setup.colours[s] + '; --o:' + (chartStagger(setup.series.length, offset, 1) * s).toFixed(2) + 's"' + step + '>';
+  }
+  /** A series' story highlight as attributes of its parts: data-series (its number), and with a focus data-focus-step (its click) and data-focus-until (the next focus' click, when the focus moves on). */
+  function chartFocusAttrs(series, s) {
+    const own = series[s].focus, until = chartFocusUntil(series, s);
+    if (own === null) return ' data-series="' + s + '"';
+    return ' data-series="' + s + '" data-focus-step="' + own + '"' + (until === null ? '' : ' data-focus-until="' + until + '"');
+  }
+  /** The click that ends the focus of series `s`: the next focus after it, or null (it stays). */
+  function chartFocusUntil(series, s) {
+    const own = series[s].focus, next = Math.min(...series.map(item => item.focus).filter(step => step !== null && step > own));
+    return own !== null && Number.isFinite(next) ? next : null;
+  }
+  /** Which series of each drawing in `root` are in focus at click `at` (a story highlight): the drawing gets is-focusing and those series is-focus; the others fade to a quarter of their own colour (css). */
+  function chartFocusStep(root, at) {
+    root.querySelectorAll('.chart-drawing').forEach(svg => {
+      const lit = new Set(Array.from(svg.querySelectorAll('.chart-series[data-focus-step]')).filter(group => Number(group.dataset.focusStep) <= at && !(Number(group.dataset.focusUntil) <= at)).map(group => group.dataset.series));
+      svg.classList.toggle('is-focusing', lit.size > 0);
+      svg.querySelectorAll('[data-series]').forEach(part => part.classList.toggle('is-focus', lit.has(part.dataset.series)));
+    });
   }
   /** The series that carries the delta labels: the later of the two it compares, so they show when both are there. */
   function chartDeltaSeries(setup) { return Math.max(setup.lead, setup.compare); }
@@ -143,7 +163,7 @@
     setup.series.forEach((item, s) => {
       const width = 34 + chartTextWidth(item.name, CHART_LABEL.size, figure);
       if (x > 0 && x + width > CHART_SIZE.width) { x = 0; row++; }
-      svg += '<g class="chart-legend-item"><rect class="chart-key" style="fill:' + setup.colours[s] + '" x="' + x + '" y="' + (12 + row * 34) + '" width="24" height="24" rx="6"/><text class="chart-label chart-legend" x="' + (x + 34) + '" y="' + (32 + row * 34) + '">' + escapeHtml(item.name) + '</text></g>';
+      svg += '<g class="chart-legend-item" data-series="' + s + '"><rect class="chart-key" style="fill:' + setup.colours[s] + '" x="' + x + '" y="' + (12 + row * 34) + '" width="24" height="24" rx="6"/><text class="chart-label chart-legend" x="' + (x + 34) + '" y="' + (32 + row * 34) + '">' + escapeHtml(item.name) + '</text></g>';
       x += width + 36;
     });
     return { svg, height: 50 + row * 34, rows: row + 1 };
@@ -204,7 +224,7 @@
     chartCrowded[wanted && !showValues || (!direct && legend.rows > 1) ? 'add' : 'delete'](figure);
     const showTicks = !!tickRoom || tickWidth <= columnWidth / 2 - (isLine ? 16 : cluster / 2) - 8;
     const endY = direct ? chartSpread(series.map((x, s) => yOf(setup.value(n - 1, s))), 30, legendHeight + 24, legendHeight + baseHeight - labelSpace) : [];
-    const stagger = chartStagger(n, .14, .7);
+    const stagger = chartStagger(n, count * .04, .6);   // (the bars of a group 40 ms apart, the groups one after another: css --chart-stagger)
     const nearTarget = value => setup.target !== null && Math.abs(yOf(value) - yOf(setup.target)) < 30;
     return { isLine, list, axisText, tickTexts, tickRoom, plotRight, endTexts, direct, columnWidth, legend, legendHeight, labelSet, height, yOf, zeroY, barWidth, barX, valueSize, showValues, showTicks, endY, stagger, nearTarget };
   }
@@ -234,7 +254,7 @@
       let mark = '', word = '';
       rows.forEach((row, i) => {
         const value = setup.value(i, s), x = columnWidth * (i + .5), y = yOf(value), along = (i / Math.max(1, n - 1) * 1.2).toFixed(2) + 's';
-        const label = (text, at, tail) => '<text class="chart-value' + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + tail + '; font-size:' + valueSize + 'px" x="' + at[0] + '" y="' + at[1] + '">' + escapeHtml(text) + '</text>';
+        const label = (text, at, tail, ride) => '<text class="chart-value' + (item.highlight ? ' is-highlight' : '') + (ride === undefined ? '' : ' is-riding') + '" style="--t:' + tail + (ride ? '; --ride-y:' + ride.toFixed(1) + 'px' : '') + '; font-size:' + valueSize + 'px" x="' + at[0] + '" y="' + at[1] + '">' + escapeHtml(text) + '</text>';
         if (isLine) {
           if (i === 0) lines.push([]);
           lines[lines.length - 1].push(x.toFixed(1) + ',' + y.toFixed(1));
@@ -247,7 +267,7 @@
         avoid.push({ x: barX(i, s), y: Math.min(y, zeroY), w: barWidth, h: Math.abs(zeroY - y) });
         mark += '<rect class="chart-bar' + (value < 0 ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + barX(i, s).toFixed(1) + '" y="' + Math.min(y, zeroY).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.abs(zeroY - y).toFixed(1) + '" rx="5"/>';
         anchors.push({ i, s, x: barX(i, s) + barWidth / 2, y: value < 0 ? zeroY : y, box: showValues ? chartLabelBox(figure, axisText(i, s), valueSize, barX(i, s) + barWidth / 2, y - 10, 'above') : null });
-        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], (i * stagger + .68).toFixed(2) + 's');   // (its number when the bar is 85 % grown)
+        if (showValues || (setup.labels === 'last' && i === n - 1)) word += label(axisText(i, s), [(barX(i, s) + barWidth / 2).toFixed(1), ((value < 0 ? zeroY : y) - 10).toFixed(1)], t, value < 0 ? 0 : zeroY - y);   // (its number rides the bar's end up and counts)
         const delta = s === chartDeltaSeries(setup) && setup.delta(i);
         if (delta) {
           const at = [barX(i, setup.lead) + barWidth / 2, yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)];
@@ -285,7 +305,7 @@
     if (showTicks) svg += list.map((value, i) => nearTarget(value) ? '' : '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
     const { marks, words, anchors, avoid } = multiColumnSeries(figure, setup, g);
     const target = multiColumnTarget(figure, setup, g, anchors, avoid);
-    svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .06, target);
+    svg += '<g' + (tickRoom ? ' transform="translate(' + tickRoom + ' 0)"' : '') + '>' + chartSeriesLayers(setup, marks, words, isLine ? .9 : .04, target);
     rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', (columnWidth * (i + .5)).toFixed(1), legendHeight + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
     svg += '</g>';
     if (tickRoom) {   // (the callouts are drawn outside that shifted group: their places move with it)
@@ -318,7 +338,7 @@
     const top = legend.height + 6, bottom = top + n * rowHeight, height = bottom + (setup.target === null ? 8 : 44);
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight), valueSize = Math.min(22, barHeight + 2), showValues = valueSize >= 14 && setup.labels !== 'none';
     chartCrowded[(valueSize < 14 && setup.labels !== 'none') || legend.rows > 1 ? 'add' : 'delete'](figure);
-    const stagger = chartStagger(n, .14, .7), rowOf = (i, s) => top + i * rowHeight + (rowHeight - count * barHeight - (count - 1) * 4) / 2 + s * (barHeight + 4);
+    const stagger = chartStagger(n, count * .04, .6), rowOf = (i, s) => top + i * rowHeight + (rowHeight - count * barHeight - (count - 1) * 4) / 2 + s * (barHeight + 4);
     const endOf = (i, s) => { const value = setup.value(i, s), bar = Math.abs(value) * scale; return value < 0 ? zero - bar - 10 : zero + bar + 10; };
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + (top - 6) + '" y2="' + bottom + '"'; });
@@ -335,7 +355,7 @@
         avoid.push({ x, y, w: barWidth, h: barHeight });
         mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
         anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end, y + barHeight / 2, 'right') : null });
-        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + (i * stagger + .68).toFixed(2) + 's; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
+        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + t + '; --ride-x:' + (negative ? barWidth : -barWidth).toFixed(1) + 'px; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
         if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
           const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);
           const box = chartLabelBox(figure, deltaTexts[i], 20, endOf(i, setup.lead) + room, rowOf(i, setup.lead) + barHeight / 2, 'right');
@@ -352,7 +372,7 @@
       avoid.push({ x: x > width - 120 ? x - labelWidth : Math.min(x, width - 120) - labelWidth / 2, y: bottom + 8, w: labelWidth, h: 30 });
       target = chartTargetSvg(setup, 'x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (top - 6) + '" y2="' + bottom + '"', 'x="' + Math.min(x, width - 120).toFixed(1) + '" y="' + (bottom + 32) + '" style="text-anchor:' + (x > width - 120 ? 'end' : 'middle') + '"');
     }
-    svg += chartSeriesLayers(setup, marks, words, .06, target);
+    svg += chartSeriesLayers(setup, marks, words, .04, target);
     chartShow(figure, svg + legend.svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);
   }

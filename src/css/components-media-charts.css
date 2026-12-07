@@ -61,11 +61,12 @@
 .chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
 .chart-value.is-highlight { fill: var(--color-accent); }
 .chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
-.scene.is-visible .chart-bar { animation: chart-grow .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * var(--reveal-stagger)); }
-.scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * var(--reveal-stagger)); }
+/* the chart motion (round 183, tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length) and counts up (js chartCounter) */
+.scene.is-visible .chart-bar { animation: chart-grow var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
+.scene.is-visible .chart-hbar { animation: chart-grow-x var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .98s + var(--i, 0) * var(--reveal-stagger)); }   /* (a number comes when its bar is 85 % grown: .3 s + 85 % of .8 s) */
 .scene.is-visible .chart-line { animation: chart-draw 1.2s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s); }
-.scene.is-visible :is(.chart-grid, .chart-axis, .chart-tick) { animation: chart-fade .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + var(--i, 0) * 70ms); }
+.scene.is-visible :is(.chart-grid, .chart-axis, .chart-tick) { animation: chart-fade .4s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-area { animation: chart-fade .9s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .9s); }
 /* presenting: the part under the mouse stays, the others step back; a dot grows; data-tip names the part (the hover tip, js 07) */
 .chart-bar, .chart-hbar, .chart-slice { transition: opacity .2s; }
@@ -76,10 +77,11 @@
   color: var(--color-text); font: 600 clamp(15px, 1.15vw, 24px)/1.3 var(--font-body); box-shadow: 0 10px 28px rgb(0 0 0 / .35); pointer-events: none; opacity: 0; translate: 0 4px; transition: opacity var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
 .chart-tip.is-shown { opacity: 1; translate: 0 0; }
 /* a chart waits for the click that shows it (not in an item that is there from the start: [data-cue-early], set by cueAccess.markEarly for the effects of SHOWN_BEFORE_CLICK) */
-.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) :is(.chart-bar, .chart-hbar, .chart-line) { animation-play-state: paused; }
+.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) :is(.chart-bar, .chart-hbar, .chart-line, .chart-value) { animation-play-state: paused; }
 @keyframes chart-grow { from { transform: scaleY(0); } }
 @keyframes chart-grow-x { from { transform: scaleX(0); } }
 @keyframes chart-fade { from { opacity: 0; } }
+@keyframes chart-ride { from { opacity: 0; translate: var(--ride-x, 0px) var(--ride-y, 0px); } 25% { opacity: 1; } to { opacity: 1; translate: 0 0; } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
@@ -101,8 +103,9 @@
 .chart-target { stroke: var(--color-text); stroke-width: 2.5; stroke-dasharray: 10 8; opacity: .75; }
 .chart-target-label { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 700; text-anchor: end; paint-order: stroke; stroke: var(--color-background); stroke-width: 8px; stroke-linejoin: round; }
 .chart-key { stroke: none; }
-.scene.is-visible .chart-series :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
-.scene.is-visible .chart-series :is(.chart-seg-label, .chart-end, .chart-delta) { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-series :is(.chart-bar, .chart-hbar, .chart-line, .chart-area, .chart-dot, .chart-value, .chart-seg-label, .chart-end, .chart-delta) { animation-delay: calc(var(--scene-enter-delay) + .25s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-series :is(.chart-seg-label, .chart-end, .chart-delta) { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--o, 0s) + var(--t, 0s)); }
+.scene.is-visible .chart-value.is-riding { animation: chart-ride var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--o, 0s) + var(--t, 0s) + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-target-group { animation: chart-fade .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + 1s); }
 /* one series per click: the series waits, hidden and with its animation held; a still copy shows it unless it is not there yet (is-previewing) */
 .chart-series[data-series-step] { transition: opacity var(--duration-medium) var(--ease-out); }

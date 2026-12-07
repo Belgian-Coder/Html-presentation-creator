@@ -72,7 +72,7 @@
     // a video that starts on a click (data-play-step, section 7) counts as a step too; so does each series of a chart that shows one per click
     const withPlay = Array.from(scene.querySelectorAll('[data-play-step]'))
       .reduce((highest, element) => Math.max(highest, parseInt(element.getAttribute('data-play-step'), 10) || 0), highestReveal);
-    return Array.from(scene.querySelectorAll('.chart[data-reveal-series], .chart[data-story], .chart:has([data-note-step])')).reduce((highest, figure) => Math.max(highest, chartSeriesLastStep(figure)), withPlay);
+    return Array.from(scene.querySelectorAll('.chart[data-reveal-series], .chart[data-story], .chart:has([data-note-step]), .chart:has([data-focus-step])')).reduce((highest, figure) => Math.max(highest, chartSeriesLastStep(figure)), withPlay);
   }
 
   /** The steps a slide's own behaviour handles (data-steps); reveal steps above that are only for data-reveal-step. */

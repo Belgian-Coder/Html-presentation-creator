@@ -297,7 +297,13 @@
       }));
       if (lines.length && lines[0].includes('|')) {
         const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
-        head.append(cell('th', heads[0]), ...heads.slice(1).map(name => cell('th', name.replace(/^\*\s*/, ''), name.startsWith('*'))));
+        const headCell = name => {   // (a series name; "Ours [Ahead on every test @2]" is a story highlight: that click brings it forward with its takeaway)
+          const part = chartNoteSplit(name.replace(/^\*\s*/, '')), focus = /@\s*\d+\s*\]\s*$/.test(name), node = cell('th', focus ? part.value : name.replace(/^\*\s*/, ''), name.startsWith('*'));
+          if (focus) node.setAttribute('data-focus-step', String(part.step));
+          if (focus && part.note) node.setAttribute('data-takeaway', part.note);
+          return node;
+        };
+        head.append(cell('th', heads[0]), ...heads.slice(1).map(headCell));
         const renamed = heads.length - 1 === oldSeries.length;   // (a new name in the same column keeps that column's colour)
         head.querySelectorAll('th').forEach((th, k) => { const colour = colours.get(th.textContent) || (renamed && k && !oldSeries.some(item => item.name === th.textContent) ? oldSeries[k - 1].colour : ''); if (colour) th.setAttribute('data-colour', colour); });
         table.appendChild(document.createElement('thead')).appendChild(head);

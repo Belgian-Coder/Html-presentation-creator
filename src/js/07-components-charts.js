@@ -23,25 +23,31 @@
     chartGroupFor([].concat(...rows.map(row => row.values)).map(item => ({ value: item.value, text: item.valueText })));
     return rows;
   }
-  /** The series of a table (one per value column): { name, highlight, colour } from the header row (class is-highlight and data-colour on a header cell), "Series 2" when there is none. */
+  /** The series of a table (one per value column): { name, highlight, colour, focus, takeaway } from the header row (class is-highlight, data-colour, data-focus-step and data-takeaway on a header cell), "Series 2" when there is none. */
   function chartSeriesOf(figure, rows) {
     const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
     const cells = head ? Array.from(head.querySelectorAll('th')) : [];
     const count = Math.max(1, ...rows.map(row => row.values.length));
-    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '' }));
+    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '', ...chartFocusOf(cells[s + 1]) }));
+  }
+  /** A series' story highlight (round 183): { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
+  function chartFocusOf(cell) {
+    const step = cell ? parseInt(cell.getAttribute('data-focus-step'), 10) : NaN;
+    return { focus: Number.isFinite(step) && step >= 0 ? step : null, takeaway: Number.isFinite(step) ? (cell.getAttribute('data-takeaway') || '').trim() : '' };
   }
   /** The text of the editor's Rows field: "label: value" per line (a * before a highlighted row); with several series a header line "| Ours | *Rival" (a * highlights a series) and "label | 12 | 9" per row. */
   function chartRowsText(figure) {
     const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
     if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n');
     const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow), corner = head ? head.querySelector('th').textContent.trim() : '';
-    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name)).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
+    const focus = item => (item.focus === null ? '' : ' [' + item.takeaway.replace(/[[\]|@]/g, ' ').trim() + ' @' + item.focus + ']');   // (a story highlight: "Ours [Ahead on every test @2]")
+    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name + focus(item))).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
   }
   /** The last click a chart uses: its series or story states (one per click, from its own click), or a callout that comes later. */
   function chartSeriesLastStep(figure) {
     const cells = Math.max(0, ...Array.from(figure.querySelectorAll('table tr')).map(row => row.cells.length));
     const grows = figure.hasAttribute('data-reveal-series') || figure.hasAttribute('data-story');
-    const notes = Array.from(figure.querySelectorAll('[data-note-step]')).map(cell => parseInt(cell.getAttribute('data-note-step'), 10) || 0);
+    const notes = Array.from(figure.querySelectorAll('[data-note-step], [data-focus-step]')).map(cell => parseInt(cell.getAttribute('data-note-step') || cell.getAttribute('data-focus-step'), 10) || 0);
     return Math.max(revealStepOf(figure) + (grows ? Math.max(0, cells - 2) : 0), ...notes);
   }
 
@@ -210,7 +216,7 @@
       const lines = labels.lines[i];
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
       svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
-      svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
+      svg += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '; --ride-x:' + (negative ? barWidth : -barWidth).toFixed(1) + 'px" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
       avoid.push({ x: barX, y: middle - barHeight / 2, w: barWidth, h: barHeight });
       anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, barX + barWidth + 12, middle, 'right') });
     });
@@ -298,7 +304,8 @@
       } else {
         svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
       }
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(valueTexts[i]) + '</text>';
+      const ride = isLine ? '' : '; --ride-y:' + (row.value < 0 ? 0 : zeroY - top).toFixed(1) + 'px';   // (a bar's number rides its end up as it grows: css chart-ride)
+      svg += '<text class="chart-value' + highlight + (isLine ? '' : ' is-riding') + '" style="--i:' + i + ride + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(valueTexts[i]) + '</text>';
       svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
       if (!isLine) avoid.push({ x: centerX - barWidth / 2, y: Math.min(top, zeroY), w: barWidth, h: Math.abs(zeroY - top) });
       anchors.push({ i, s: 0, x: centerX, y: top, box: chartLabelBox(figure, valueTexts[i], valueSize, centerX, top - 12, 'above') });

@@ -1,35 +1,18 @@
 /*@ Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
-/* ---- fx-kinetic: words slam in one at a time (scale from big and blurred); the line shakes and flashes on each hit ---- */
+/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (round 183: no blur, no overshoot, no shake); the key word is the accent ---- */
 .fx-kinetic { margin: 0; font-family: var(--font-display); font-size: calc(11rem * var(--title-scale, 1)); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
-.fx-kinetic .split-part { display: inline-block; margin-inline: .04em; transform-origin: 50% 60%; }
+.fx-kinetic .split-part { display: inline-block; margin-inline: .04em; }
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
-/* the slam plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end) */
-.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-slam 460ms cubic-bezier(.2, .9, .25, 1) var(--fx-at) both; }
-/* (from 1.8x and a 5px blur; 3.6x with 24px froze frames. Layers of their own only while the words slam: the script's fx-kinetic-playing) */
-.fx-kinetic.fx-kinetic-playing .split-part { will-change: transform, opacity; }
-/* the key word also jolts (translate and rotate add to the slam's transform) */
-.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .key .split-part {
-  animation-name: fx-kinetic-slam, fx-kinetic-jolt;
-  animation-duration: 460ms, 520ms;
-  animation-timing-function: cubic-bezier(.2, .9, .25, 1), linear;
-  animation-delay: var(--fx-at), calc(var(--fx-at) + 250ms);
-  animation-fill-mode: both, none;
-}
-@keyframes fx-kinetic-slam {
-  0% { opacity: 0; transform: scale(1.8); filter: blur(5px); }
-  55% { opacity: 1; transform: scale(.9); filter: none; }
-  78% { transform: scale(1.05); }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-@keyframes fx-kinetic-jolt {
-  0%, 100% { translate: 0 0; rotate: 0deg; }
-  15% { translate: -10px 6px; rotate: -1.2deg; }
-  30% { translate: 9px -7px; rotate: 1deg; }
-  45% { translate: -6px -3px; rotate: -.6deg; }
-  60% { translate: 5px 4px; rotate: .4deg; }
-  80% { translate: -2px 1px; rotate: 0deg; }
+/* the rise plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end): a word moves up by its own height while
+   its clip opens by as much, so its foot stays on one line, the mask */
+.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-rise 620ms cubic-bezier(.2, .8, .2, 1) var(--fx-at) backwards; }   /* (backwards: once risen no clip is left, so the key word's glow shows whole) */
+/* (layers of their own only while the words rise: the script's fx-kinetic-playing) */
+.fx-kinetic.fx-kinetic-playing .split-part { will-change: transform; }
+@keyframes fx-kinetic-rise {
+  from { translate: 0 100%; clip-path: inset(-.3em -.2em calc(100% + .3em) -.2em); }   /* (nothing shows, not even the key word's glow) */
+  to { translate: 0 0; clip-path: inset(-.3em -.2em -.3em -.2em); }
 }
 
 /* ---- fx-decode: a headline that starts as scrambling glyphs and resolves left to right ---- */
@@ -255,7 +238,7 @@
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
 
-/* ---- fx-versus: versus screen, two diagonal halves slide in and a VS slams down ---- */
+/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (round 183: no slam, no shake, no flicker) ---- */
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
 /* the whole box is the click item: it is always on screen, its parts play */
 .fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
@@ -274,7 +257,7 @@
 .fx-versus .vs-bolt i { position: absolute; inset: 0; background: var(--color-accent);
   clip-path: polygon(55.3% 0, 50.6% 14%, 54.4% 28%, 47.8% 42%, 51.6% 56%, 44.9% 70%, 47.2% 84%, 43.3% 100%, 44.7% 100%, 48.6% 84%, 46.3% 70%, 53% 56%, 49.2% 42%, 55.8% 28%, 52% 14%, 56.7% 0); }
 .fx-versus .vs-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--color-accent) 85%, transparent), transparent 70%); }
-.fx-versus .vs-badge { position: absolute; z-index: 4; top: 50%; left: 50%; translate: calc(-50% - 9px) -50%; font-family: var(--font-display); font-size: 9rem; font-weight: 900; font-style: italic; line-height: 1; color: var(--color-accent); -webkit-text-stroke: 6px var(--color-background); paint-order: stroke fill; text-shadow: 0 8px 0 rgb(0 0 0 / .25); }
+.fx-versus .vs-badge { position: absolute; z-index: 4; top: 50%; left: 50%; translate: calc(-50% - 9px) -50%; font-family: var(--font-display); font-size: 9rem; font-weight: 900; font-style: italic; line-height: 1; color: var(--color-accent); -webkit-text-stroke: 6px var(--color-background); paint-order: stroke fill; text-shadow: 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 /* start state while playing: halves outside, nothing else yet */
 /* (a hint: the two names faint at the edges, a thin line between them, a ghost of the VS) */
 .fx-versus.fx-live:not(.is-revealed) .vs-left::before { transform: translateX(-108%); }
@@ -284,22 +267,20 @@
 .fx-versus.fx-live:not(.is-revealed) .vs-bolt { opacity: .3; }
 .fx-versus.fx-live:not(.is-revealed) .vs-badge { opacity: .12; }
 /* click 1 */
-.fx-versus.fx-live.is-revealed { animation: vs-shake .35s linear .3s; }
-.fx-versus.fx-live.is-revealed .vs-left::before { animation: vs-from-left .45s var(--ease-out) both; }
-.fx-versus.fx-live.is-revealed .vs-right::before { animation: vs-from-right .45s var(--ease-out) both; }
-.fx-versus.fx-live.is-revealed .vs-badge { animation: vs-slam .45s var(--ease-pop) .25s both; }
-.fx-versus.fx-live.is-revealed .vs-flash { animation: vs-flash .45s ease-out .3s both; }
-.fx-versus.fx-live.is-revealed .vs-bolt { animation: vs-bolt .6s linear .25s both; }
-.fx-versus.fx-live.is-revealed h3 { animation: vs-name .35s var(--ease-out) .4s both; }
-.fx-versus.fx-live.is-revealed li { animation: vs-rise .35s var(--ease-out) both; animation-delay: calc(.45s + var(--i, 0) * .05s); }
+.fx-versus.fx-live.is-revealed .vs-left::before { animation: vs-from-left .6s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-right::before { animation: vs-from-right .6s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-badge { animation: vs-settle .6s var(--ease-out) .35s both; }
+.fx-versus.fx-live.is-revealed .vs-flash { animation: vs-flash .9s var(--ease-out) .35s both; }
+.fx-versus.fx-live.is-revealed .vs-bolt { animation: vs-bolt .5s var(--ease-out) .3s both; }
+.fx-versus.fx-live.is-revealed h3 { animation: vs-name .4s var(--ease-out) .45s both; }
+.fx-versus.fx-live.is-revealed li { animation: vs-rise .4s var(--ease-out) both; animation-delay: calc(.55s + var(--i, 0) * .06s); }
 .fx-versus li:nth-child(2) { --i: 1; }
 .fx-versus li:nth-child(3) { --i: 2; }
 @keyframes vs-from-left { from { transform: translateX(-108%); } to { transform: none; } }
 @keyframes vs-from-right { from { transform: translateX(108%); } to { transform: none; } }
-@keyframes vs-slam { 0% { opacity: 0; scale: 3.4; rotate: -8deg; } 55% { opacity: 1; scale: .86; rotate: 2deg; } 78% { scale: 1.08; rotate: 0deg; } 100% { opacity: 1; scale: 1; rotate: 0deg; } }
-@keyframes vs-flash { 0% { opacity: 0; } 12% { opacity: .85; } 100% { opacity: 0; } }
-@keyframes vs-bolt { 0% { opacity: 0; } 6% { opacity: 1; } 12% { opacity: .15; } 18% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: .55; } }
-@keyframes vs-shake { 0%, 100% { translate: 0 0; } 20% { translate: -8px 4px; } 40% { translate: 7px -5px; } 60% { translate: -4px 3px; } 80% { translate: 3px -2px; } }
+@keyframes vs-settle { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+@keyframes vs-flash { 0% { opacity: 0; } 40% { opacity: .3; } 100% { opacity: 0; } }
+@keyframes vs-bolt { from { opacity: 0; } to { opacity: .55; } }
 @keyframes vs-name { from { opacity: .35; } to { opacity: 1; } }
 @keyframes vs-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 /* coming back with Back, or less motion: everything at once */

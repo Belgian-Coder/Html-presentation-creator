@@ -23,6 +23,18 @@
 .chart-leader { stroke: var(--color-text-muted); stroke-width: 2; stroke-linecap: round; }
 .chart-drawing.is-gapped .is-segment { stroke: none; }
 .chart-tick.is-below { text-anchor: middle; }
-.chart-total.is-superseded { opacity: 0 !important; }
+.chart-drawing .is-superseded { opacity: 0 !important; }   /* (a running total the next section replaces; a takeaway the next focus replaces) */
 .chart-total { transition: opacity var(--duration-medium) var(--ease-out); }
 .chart-series .chart-leader { animation: chart-fade .5s var(--ease-out) both; }
+/* story highlight (round 183, js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at a quarter (mixed into the background: never grey, never see-through mud) */
+.chart-drawing .chart-series :is(.chart-bar, .chart-hbar, .chart-dot, .chart-line, .chart-area, .chart-value, .chart-seg-label, .chart-delta, .chart-end) { transition: fill .5s var(--ease-out), stroke .5s var(--ease-out), opacity .2s; }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-bar, .chart-hbar, .chart-dot) { fill: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-area { fill: color-mix(in srgb, var(--sc) 6%, transparent); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-value, .chart-seg-label, .chart-delta, .chart-end) { fill: var(--color-text-muted); }
+.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) { opacity: .45; transition: opacity .5s var(--ease-out); }
+/* the takeaway: a callout in the focused series' colour at its largest mark, while its focus lasts */
+.chart-note.is-takeaway .chart-note-pill { fill: color-mix(in srgb, var(--sc) 16%, var(--color-background)); stroke: var(--sc); stroke-width: 3; }
+.chart-note.is-takeaway .chart-note-line { stroke: var(--sc); }
+.chart-note.is-takeaway .chart-note-dot { fill: var(--sc); }
+.chart-note.is-takeaway .chart-note-text { font-weight: 800; }

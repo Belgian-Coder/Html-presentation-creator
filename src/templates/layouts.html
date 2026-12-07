@@ -241,7 +241,8 @@
     </section>
 
     <!-- TEMPLATE · benchmark: grouped horizontal bars, one row per test and a bar per product. A header row names the series (class="is-highlight" makes
-         one stand out); data-target draws a reference line, data-compare adds "+12% vs Rival A" to the highlighted series, data-labels="all|last|none". -->
+         one stand out); data-target draws a reference line, data-compare adds "+12% vs Rival A" to the highlighted series, data-labels="all|last|none".
+         Story highlight: data-focus-step="1" on a header cell brings that series forward on click 1 (the others fade to a quarter of their colour), with data-takeaway as its callout. -->
     <section class="scene" data-name="template-benchmark" data-category="numbers" data-keywords="benchmark compare products tests performance speed rivals competitors bars score data excel spreadsheet csv table kpi" data-title="Template: benchmark" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Benchmark</div>
@@ -249,7 +250,7 @@
         <figure class="chart reveal" style="--order:2" data-chart="hbar" data-unit="%" data-target="80" data-target-label="Target" data-compare="Rival A">
           <figcaption>Score on four tests, higher is better</figcaption>
           <table>
-            <thead><tr><th>Test</th><th class="is-highlight">Ours</th><th>Rival A</th><th>Rival B</th></tr></thead>
+            <thead><tr><th>Test</th><th class="is-highlight" data-focus-step="1" data-takeaway="Ahead on all four tests">Ours</th><th>Rival A</th><th>Rival B</th></tr></thead>
             <tr><th>Speed</th><td>92</td><td>82</td><td>71</td></tr>
             <tr><th>Accuracy</th><td>88</td><td>79</td><td>84</td></tr>
             <tr><th>Reliability</th><td>95</td><td>90</td><td>76</td></tr>

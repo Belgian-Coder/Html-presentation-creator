@@ -55,6 +55,10 @@
   --scene-out: .22s;                           /* the outgoing slide fades (and settles back a hair) */
   --scene-enter-delay: 110ms;                  /* the incoming slide's parts start while the outgoing one is half gone: no empty frame */
   --reveal-stagger: 90ms;                      /* time between items that rise in one after another */
+  /* charts (round 183): one motion for every chart: the grid first, then the bars grow in reading order, each number rides its bar's end and counts up */
+  --chart-stagger: 40ms;                       /* time between two bars */
+  --chart-grow: 700ms;                         /* a bar grows (and its number counts) in this */
+  --ease-chart: cubic-bezier(.3,1.16,.5,1);    /* a bar overshoots a hair and settles */
   /* interface motion (menus, windows, messages, hover and press states): short, with the soft landing above */
   --motion-quick: 120ms;                       /* a colour or a press; something closing */
   --motion-base: 180ms;                        /* something opening */

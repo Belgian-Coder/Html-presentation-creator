@@ -55,7 +55,7 @@
     first(el) { this.setLean(el, 0); },
   });
 
-  /* ---- fx-versus: the halves slide in and VS slams down on click 1 (CSS plays it; the script only keeps Back instant) ---- */
+  /* ---- fx-versus: the halves slide in and the VS settles in on click 1 (CSS plays it; the script only keeps Back instant) ---- */
   effects.push({
     name: 'versus',
     selector: '.fx-versus',

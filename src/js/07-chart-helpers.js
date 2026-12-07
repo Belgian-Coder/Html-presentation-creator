@@ -165,3 +165,60 @@
     if (money) return { divide: CHART_SCALE[money[1]] };
     return /^\s?(mln|mn|mld|mrd|Mio|Mrd|mio|bln|tsd)\.?$/.test(post) ? { divide: 1 } : null;
   }
+
+  /** A css cubic-bezier(x1, y1, x2, y2) curve: its value at the time `t` (0 to 1); with `inverse`, the time at which it reaches the value `t` (a curve that only rises). */
+  function cubicBezier(x1, y1, x2, y2, t, inverse) {
+    const curve = (a, b, u) => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
+    const [find, give] = inverse ? [[y1, y2], [x1, x2]] : [[x1, x2], [y1, y2]];
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 30; k++) { const u = (lo + hi) / 2; if (curve(find[0], find[1], u) < t) lo = u; else hi = u; }
+    return curve(give[0], give[1], (lo + hi) / 2);
+  }
+  /* ---- Counting chart numbers (round 183): a number counts up from zero while its bar grows; one frame loop for all of them ---- */
+  /** The written number in `text` at `share` (0 to 1) of its way up from zero, with its own sign, unit, decimals and thousands marks ("€1,245.5" at .5 is "€622.8"); `mark` is its decimal mark ('' for none). */
+  function chartCountText(text, share, mark) {
+    return String(text).replace(/\d(?:[\d\s.,']*\d)?/, digits => {
+      const at = mark ? digits.lastIndexOf(mark) : -1, whole = at < 0 ? digits : digits.slice(0, at), decimals = at < 0 ? 0 : digits.length - at - 1;
+      const group = (/\D/.exec(whole) || [''])[0];
+      const [int, part] = (Number(whole.replace(/\D/g, '') + (at < 0 ? '' : '.' + digits.slice(at + 1))) * share).toFixed(decimals).split('.');
+      return (group ? int.replace(/\B(?=(\d{3})+(?!\d))/g, group) : int) + (part ? mark + part : '');
+    });
+  }
+  const chartCounter = {
+    runs: new Map(), raf: 0,
+    /** Counts the text of `node` from zero up to `text` in step with `animation` (its bar's growth: the same curve and time), then calls `done`. */
+    run(node, text, animation, mark, done) {
+      this.runs.set(node, { text, animation, mark, done });
+      node.textContent = chartCountText(text, 0, mark);
+      if (!this.raf) this.raf = requestAnimationFrame(() => this.tick());
+    },
+    /** One frame: every number as far as its bar has grown (written only when its words change); a finished one gets its own text back. */
+    tick() {
+      this.raf = 0;
+      this.runs.forEach((run, node) => {
+        const { animation } = run, timing = animation.effect ? animation.effect.getComputedTiming() : null;
+        if (!timing || animation.playState === 'finished' || animation.playState === 'idle') { this.stop(node); return; }
+        const time = Math.min(1, Math.max(0, (timing.localTime - timing.delay) / timing.duration));
+        const words = chartCountText(run.text, Math.min(1, cubicBezier(.3, 1.16, .5, 1, time)), run.mark);   // (the curve of css --ease-chart, as the bar grows)
+        if (node.textContent !== words) node.textContent = words;
+      });
+      if (this.runs.size) this.raf = requestAnimationFrame(() => this.tick());
+    },
+    /** Ends the count of `node` at once: its own text back. */
+    stop(node) {
+      const run = this.runs.get(node);
+      if (!run) return;
+      this.runs.delete(node);
+      node.textContent = run.text;
+      if (run.done) run.done();
+    },
+  };
+  // a chart's number that rides its bar (css chart-ride) counts while it rides; not with reduced or calm motion, in a still copy or on the editor's canvas
+  document.addEventListener('animationstart', event => {
+    const node = event.target;
+    if (event.animationName !== 'chart-ride' || motion.reduced || isCalmMotion() || node.closest('.still-slide, .editor-canvas, .editor-stage')) return;
+    const animation = node.getAnimations().find(item => item.animationName === 'chart-ride');
+    if (!animation || animation.playState !== 'running') return;   // (finished at once: Back, or a slide put at its end)
+    const own = chartCounter.runs.get(node);
+    chartCounter.run(node, own ? own.text : node.textContent, animation, documentDecimalMark());
+  });

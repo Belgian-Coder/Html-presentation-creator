@@ -191,7 +191,7 @@
 .fx-gauge.fx-first .fx-gauge-readout { display: block; }
 
 /* ---- fx-line-draw: a line chart that draws itself, with a glowing dot, a fading area and callout bubbles ---- */
-.fx-line-draw { --fx-line-dur: 3.2s; --fx-line-lead: .5s; position: relative; width: 1280px; display: grid; gap: 6px; }
+.fx-line-draw { --fx-line-dur: 2s; --fx-line-lead: .5s; position: relative; width: 1280px; display: grid; gap: 6px; }
 .fx-line-draw .fx-line-draw-plot { grid-row: 1; position: relative; width: 1280px; height: 360px; }
 .fx-line-draw ul { grid-row: 2; display: flex; list-style: none; margin: 0; padding: 0; }
 .fx-line-draw li { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; justify-items: center; text-align: center; }
@@ -222,9 +222,10 @@
 .fx-line-draw.fx-live .dot { offset-distance: 0%; opacity: 0; }
 
 /* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
-.fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) linear var(--fx-line-lead) forwards; }
-.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
-.fx-line-draw.fx-live.is-drawing .area { animation: fx-line-draw-fade 1.6s var(--ease-out) calc(var(--fx-line-lead) + var(--fx-line-dur) * .45) forwards; }
+/* (round 183: one ease in and out for the line, its dot and the field under it; js cubicBezier times the points on it, sweepArea opens the field at the dot) */
+.fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards; }
+.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
+.fx-line-draw.fx-live.is-drawing .area { opacity: 1; }   /* (the field opens with the line's leading edge: js sweepArea clips it) */
 .fx-line-draw.fx-live.is-drawing .pt { animation: fx-line-draw-pt .45s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur)) forwards; }
 .fx-line-draw.fx-live.is-drawing .callout span { animation: fx-line-draw-pop .6s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur) + .1s) forwards; }
 
@@ -256,7 +257,6 @@
 @keyframes fx-line-draw-trace { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
 @keyframes fx-line-draw-ride { from { offset-distance: 0%; opacity: 1; } to { offset-distance: 100%; opacity: 1; } }
 @keyframes fx-line-draw-glow { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-accent) 14%, transparent), 0 0 40px 14px color-mix(in srgb, var(--color-accent) 70%, transparent); } }
-@keyframes fx-line-draw-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fx-line-draw-pt { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
 @keyframes fx-line-draw-pop { from { opacity: 0; transform: translateX(calc(-50% + var(--shift, 0px))) scale(.3); } to { opacity: 1; transform: translateX(calc(-50% + var(--shift, 0px))) scale(1); } }
 
