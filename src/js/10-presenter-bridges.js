@@ -32,8 +32,6 @@
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
   /** The Tech check (round 27B, Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
   function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }
-  /** Settings › Screens and screen sharing (the presenter view's Screens dialog). */
-  function openScreens() { if (hasPresenterView()) presenterView.openScreens(); }
   /** Settings and the editor: the Connect window (screens, windows, phone, devices, microphone, Tech check; section 12e). */
   function openConnect(from) { if (hasPresenterView()) presenterView.openConnect(from); }
   function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }

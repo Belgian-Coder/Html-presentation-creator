@@ -259,7 +259,7 @@
     reset() {
       this.results = {};
       this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });
-      if (!liveCaptions.on) ['captions', 'captionsOffline'].forEach(step => { this.results[step] = { status: 'skip', detail: ui('tech.captionsOff') }; });   // (known before the run: said at once)
+      if (!liveCaptions.on) ['captions', 'captionsOffline'].forEach(step => { this.results[step] = { status: 'skip', detail: ui('tech.captionsOff'), early: true }; });   // (known before the run: said at once, not counted as done until the run passes it)
       this.finished = false;
       this.audienceInfo = null;
     },
@@ -303,7 +303,7 @@
         return '<li data-step="' + step + '" data-status="' + result.status + '"' + (step === this.fresh ? ' data-fresh' : '') + '><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
           '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
       }).join('');
-      const decided = this.STEPS.filter(step => ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;
+      const decided = this.STEPS.filter(step => !this.results[step].early && ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;   // (only the steps the run has done: 0 before it starts)
       this.element.querySelector('.tech-check-progress').style.setProperty('--done', Math.round(100 * decided / this.STEPS.length) + '%');
       const failed = this.STEPS.filter(step => this.results[step].status === 'fail');
       const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;

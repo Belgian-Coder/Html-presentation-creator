@@ -4622,13 +4622,15 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .connect-group { display: grid; gap: 6px; }
 .connect-group h3 { margin: 0; font-size: 1rem; }
 .connect-hub li[hidden] { display: none; }
-.connect-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.connect-hub .second-open-list li { flex-wrap: wrap; }   /* (a long button, as in French on a phone, goes under the text instead of over it) */
+.connect-text { display: grid; gap: 2px; flex: 1 1 12em; min-width: 0; }
+.connect-hub .second-open-list li > button { flex: none; max-width: 100%; margin-left: auto; white-space: normal; text-align: center; }
 .connect-text small { font-size: .82rem; color: var(--color-text-muted); }
 .connect-on { flex: none; font-size: .8rem; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); }
 .connect-on[hidden] { display: none; }
 .connect-hub li.is-on { border-color: var(--color-accent); }
+.connect-mic .second-open-list { margin-top: 4px; }
 .connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
-.connect-mic .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the heading says Microphone: the label stays for screen readers only, as .sr-only) */
 .connect-mic .mic-select { max-width: 100%; min-width: 0; }
 .connect-mic .mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
 .connect-group[hidden] { display: none; }
@@ -4806,6 +4808,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 5.2vmin, 4rem); line-height: 1.1; overflow-wrap: anywhere; }
 .ov-role { font-size: clamp(1rem, 3.1vmin, 2.4rem); line-height: 1.2; color: var(--color-text-muted); }
 .ov-caption { position: absolute; left: 50%; bottom: var(--ov-y); transform: translateX(-50%); max-width: calc(100vw - 2 * var(--ov-x)); padding: 1vmin 2.4vmin; border-radius: 1.2vmin; background: rgb(0 0 0 / .74); color: #fff; font-size: clamp(1.1rem, 3.6vmin, 2.8rem); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.ov-start { position: absolute; left: 50%; top: 4vh; transform: translateX(-50%); max-width: 80vw; padding: 1.2vmin 2.4vmin; border-radius: 1vmin; background: rgb(0 0 0 / .7); color: #fff; font-size: clamp(.85rem, 2vmin, 1.3rem); text-align: center; }
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
@@ -10810,7 +10813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <div class="settings-sections" id="settingsSections">
         <p class="settings-note settings-no-match" id="settingsNoMatch" data-ui="settings.searchEmpty" role="status" hidden></p>
-      <section data-group="look">
+      <section data-group="look" data-keywords="settings.kw.theme">
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
         <div class="theme-pane" id="themePane" role="group" data-ui-aria-label="settings.themeHeading"></div>
@@ -10858,13 +10861,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="look">
+      <section data-group="look" data-keywords="settings.kw.layouts">
         <h3 data-ui="settings.layoutsHeading"></h3>
         <p class="settings-note" data-ui="settings.layoutsNote"></p>
         <div class="settings-actions"><button id="btnShowTemplates" data-ui="settings.showTemplates"></button></div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="look">
+      <section data-group="look" data-keywords="settings.kw.texts">
         <h3 data-ui="settings.textsHeading"></h3>
         <p class="settings-note" data-ui="settings.textsNote"></p>
         <div class="settings-actions">
@@ -10874,14 +10877,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <!-- PRESENTER-ONLY-END -->
       </details>
-      <section id="routeSection" data-group="time" hidden>
+      <section id="routeSection" data-group="time" hidden data-keywords="settings.kw.route">
         <h3 data-ui="route.heading"></h3>
         <p class="settings-note" data-ui="route.note"></p>
         <div class="settings-actions">
           <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
         </div>
       </section>
-      <section data-group="time">
+      <section data-group="time" data-keywords="settings.kw.times">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
         <div class="settings-actions talk-length">
@@ -10904,14 +10907,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="time">
+      <section data-group="time" data-keywords="settings.kw.rehearse">
         <h3 data-ui="rehearse.heading"></h3>
         <div class="rehearsal-view" id="rehearsalView"></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
       <details class="settings-more">
         <summary></summary>
-      <section data-group="time">
+      <section data-group="time" data-keywords="settings.kw.export">
         <h3 data-ui="settings.exportHeading"></h3>
         <div class="settings-actions">
           <button id="btnImport" data-ui="settings.import"></button>
@@ -10921,13 +10924,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       </details>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.connect">
         <h3 data-ui="connect.title"></h3>
         <p class="settings-note" data-ui="connect.settingsNote"></p>
         <div class="settings-actions"><button id="btnConnect" data-ui="connect.button"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.clicker">
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
         <div class="clicker-keys" id="clickerKeys"></div>
@@ -10943,26 +10946,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.tech">
         <h3 data-ui="tech.heading"></h3>
         <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.projector">
         <h3 data-ui="settings.projectorHeading"></h3>
         <p class="settings-note" data-ui="settings.projectorNote"></p>
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.remote">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
         <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section id="devicesSection" data-group="devices">
+      <section id="devicesSection" data-group="devices" data-keywords="settings.kw.devices">
         <h3 data-ui="devices.heading"></h3>
         <p class="settings-note" data-ui="devices.note"></p>
         <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
@@ -10979,7 +10982,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <!-- PRESENTER-ONLY-END -->
       </details>
-      <section data-group="present">
+      <section data-group="present" data-keywords="settings.kw.spotlight">
         <h3 data-ui="settings.spotlightHeading"></h3>
         <p class="settings-note" data-ui="settings.spotlightNote"></p>
         <div class="spot-row">
@@ -10992,14 +10995,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
         <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
       </section>
-      <section id="narratedSection" data-group="present" hidden>
+      <section id="narratedSection" data-group="present" hidden data-keywords="settings.kw.narrated">
         <h3 data-ui="narrated.heading"></h3>
         <p class="settings-note" data-ui="narrated.note"></p>
         <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="present">
+      <section data-group="present" data-keywords="settings.kw.booth">
         <h3 data-ui="settings.boothHeading"></h3>
         <p class="settings-note" data-ui="settings.boothNote"></p>
         <div class="settings-actions">
@@ -11008,7 +11011,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       </details>
-      <section data-group="files">
+      <section data-group="files" data-keywords="settings.kw.print">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
@@ -11029,7 +11032,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         <!-- PRESENTER-ONLY-END -->
       </section>
-      <section data-group="files">
+      <section data-group="files" data-keywords="settings.kw.file">
         <h3 data-ui="settings.fileHeading"></h3>
         <p class="settings-note" data-ui="settings.fileNote"></p>
         <div class="settings-actions">
@@ -11037,17 +11040,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
-      <section id="readingSection" data-group="access">
+      <section id="readingSection" data-group="access" data-keywords="settings.kw.reading">
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
       </section>
-      <section id="languageSection" data-group="access" hidden>
+      <section id="languageSection" data-group="access" hidden data-keywords="settings.kw.language">
         <h3 data-ui="lang.heading"></h3>
         <p class="settings-note" data-ui="lang.note"></p>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
       </section>
-      <section data-group="access">
+      <section data-group="access" data-keywords="settings.kw.calm">
         <h3 data-ui="settings.calmHeading"></h3>
         <p class="settings-note" data-ui="settings.calmNote"></p>
         <div class="calm-row">
@@ -11055,7 +11058,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </section>
-      <section data-group="access">
+      <section data-group="access" data-keywords="settings.kw.speech">
         <h3 data-ui="settings.speechHeading"></h3>
         <h4 data-ui="settings.captionsHeading"></h4>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
@@ -11093,7 +11096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="access">
+      <section data-group="access" data-keywords="settings.kw.letter">
         <h3 data-ui="settings.letterHeading"></h3>
         <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
       </section>
@@ -11312,7 +11315,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.pause": "Pause",
   "presenter.resume": "Resume",
   "presenter.start": "Start",
-  "presenter.reset": "Reset",
+  "presenter.reset": "Reset timer",
   "presenter.spotlightButton": "Spotlight",
   "presenter.spotlightTooltip": "Spotlight (L) follows the mouse over the slide; mouse wheel or + / −: size",
   "presenter.zoomButton": "Zoom",
@@ -11320,7 +11323,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.chaptersButton": "Chapters (C)",
   "presenter.chaptersTooltip": "Show or hide the chapter list (or hover over the right edge)",
   "presenter.openAudienceButton": "Open audience window",
-  "presenter.openAudienceTooltip": "Open the audience window on this computer, even on a touch screen",
+  "presenter.openAudienceTooltip": "Shows the slides on the projector; this window becomes your presenter view",
   "presenter.projectorButton": "Screens…",
   "presenter.projectorTooltip": "Choose the screen for the slides and the other windows",
   "presenter.settingsButton": "Settings (S)",
@@ -11386,7 +11389,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.stop": "Stop drawing, spotlight, zoom or laser",
   "presenter.blackButton": "Black",
   "presenter.blackTooltip": "Black screen for the audience (B)",
-  "presenter.whiteButton": "White",
+  "presenter.whiteButton": "White screen",
   "presenter.whiteTooltip": "White screen for the audience (W)",
   "presenter.penButton": "Pen",
   "presenter.penTooltip": "Draw on the slide (D); Esc stops drawing",
@@ -11507,7 +11510,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.sentToProjector": "Sent to the other screen. Check the projector, then click the audience window and press F.",
   "toast.moveNotAllowed": "The browser did not allow moving the window. Drag it to the projector instead.",
   "screens.button": "Screens…",
-  "screens.settingsButton": "Screens and screen sharing…",
   "screens.title": "Screens",
   "screens.note": "Choose where each window shows. This browser remembers the choice for each screen by its name.",
   "screens.askNote": "The browser asks once whether this page may see your screens. Then it can put the slides on the projector by itself.",
@@ -11624,6 +11626,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.navFiles": "Files and print",
   "settings.searchPlaceholder": "Find a setting",
   "settings.searchEmpty": "No setting matches these words.",
+  "settings.kw.letter": "letter keys shortcuts keyboard single key",
+  "settings.kw.speech": "live captions subtitles speech recognition microphone voice next read aloud deaf hearing translate",
+  "settings.kw.calm": "calm motion reduce animation movement",
+  "settings.kw.language": "language translation dutch french english",
+  "settings.kw.reading": "reading view large text accessibility low vision notebook bookmarks notes",
+  "settings.kw.file": "save copy file download share without editor",
+  "settings.kw.print": "print pdf handout paper cue sheet notes white",
+  "settings.kw.booth": "booth kiosk loop automatic self running unattended fair",
+  "settings.kw.narrated": "narrated narration voice over lesson play self running",
+  "settings.kw.spotlight": "spotlight pointer laser highlight mouse dim",
+  "settings.kw.devices": "devices stream deck logitech spotlight usb bluetooth buttons hid",
+  "settings.kw.remote": "phone remote qr code smartphone mobile pair wifi wireless",
+  "settings.kw.projector": "projector check contrast resolution beamer readability colours",
+  "settings.kw.tech": "tech check test sound audio tone projector clicker microphone before you start",
+  "settings.kw.clicker": "clicker presenter remote keys buttons wireless",
+  "settings.kw.connect": "connect projector beamer second screen display monitor audience window extra windows teleprompter prompter confidence monitor stage reading view operator broadcast overlay stream obs lower third screen sharing teams zoom microphone live captions",
+  "settings.kw.export": "import export backup json report plan",
+  "settings.kw.rehearse": "rehearse rehearsal practice practise dry run recording voice coach",
+  "settings.kw.times": "time plan timing minutes seconds duration length estimate pace clock schedule",
+  "settings.kw.route": "talk version route short long",
+  "settings.kw.texts": "interface texts words labels buttons translate wording export",
+  "settings.kw.layouts": "layouts templates slide designs examples",
+  "settings.kw.theme": "theme colours colors palette fonts typeface look dark light brand accent background",
   "settings.more": "More: {group}",
   "settings.customise": "Customise colours and fonts…",
   "settings.resetBrowser": "Reset everything kept in this browser",
@@ -11947,6 +11972,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "overlay.captions": "Live captions",
   "overlay.close": "Close overlay",
   "overlay.help": "B: background · G: safe areas · A: left, centre or right · H: this help",
+  "overlay.waiting": "Broadcast overlay · waiting for a lower third · B: background · H: help",
   "lesson.extraHelp": "Extra help",
   "transcript.extraSlide": "Extra help: {title}",
   "editor.lessonRight": "This is the right answer",
@@ -11965,9 +11991,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.lessonBranchNormalGroup": "Normal slides (not extra help)",
   "rehearse.voice": "Record my voice while I rehearse",
   "rehearse.voiceNote": "The microphone is asked for only when a rehearsal starts. The recording stays in this browser unless you keep it in the file.",
-  "rehearse.voiceButton": "Voice",
+  "rehearse.voiceButton": "Record voice",
   "rehearse.voiceTooltip": "Record your voice during the next rehearsal (the microphone is asked for then)",
-  "coach.button": "Coach",
+  "coach.button": "Coach me",
   "coach.tooltip": "Coach the next rehearsal: pace, filler words, slides read aloud, pauses (speech recognised on this computer)",
   "coach.on": "The coach listens in the next rehearsal.",
   "coach.off": "The coach is off.",
@@ -12186,15 +12212,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "tech.settingsNote": "A short test before the talk: your clicker, the audience window, a cue to it and back, sound, caption place and the projector window. It shows what passed and where it failed.",
   "tech.open": "Open the tech check…",
   "remote.heading": "Phone as remote",
-  "remote.settingsNote": "Drive the talk from your phone over the local Wi-Fi, without a server: Next and Back, the slide title, the next slide, the clock, your notes, black screen and a pointer. Both devices need this file and the same network.",
+  "remote.settingsNote": "Drive the talk from your phone over the local Wi-Fi, without a server: Next and Back, the slide title, the next slide, the clock, your notes, black screen and a pointer. Both devices need this file and the same network. Pairing takes about a minute, about 3 when the phone first needs a copy of the file.",
   "remote.open": "Pair a phone…",
   "remote.beRemote": "Use this device as the remote",
   "remote.button": "Phone as remote…",
   "remote.tooltip": "Pair your phone by QR code and use it as the remote",
   "remote.title": "Phone as remote",
   "remote.step1": "1. Scan this with the phone",
-  "remote.howLink": "Point the phone's camera at the code and open the link. Several codes take turns: scan each one.",
-  "remote.howFile": "First copy this file to the phone: it opens from this computer, so the phone cannot reach it here. On the phone, open that copy, then Settings › Phone as remote › Use this device as the remote, and scan this code there, or paste the code below (send it to yourself first).",
+  "remote.howLink": "Takes about a minute. Point the phone's camera at the code and open the link. Several codes take turns: scan each one.",
+  "remote.howFile": "Takes about 3 minutes: the phone needs its own copy of this file (this one opens from this computer, so the phone cannot reach it). 1. Copy the file to the phone and open it there. 2. On the phone: Settings › Before you present › More › Phone as remote › Use this device as the remote. 3. Scan this code there, or paste the code below (send it to yourself first).",
   "remote.previousCode": "Previous code",
   "remote.nextCode": "Next code",
   "remote.codeLabel": "Pairing code {number} of {count}",
@@ -12229,7 +12255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "remote.badCode": "That code was not read correctly. Check it and try again.",
   "remote.ownCode": "That is the laptop's own code: the phone must read it.",
   "remote.otherCode": "That code belongs to another pairing. Press New code on the laptop and start again.",
-  "remote.phoneTitle": "Phone remote",
+  "remote.phoneTitle": "Phone as remote",
   "remote.phoneHow": "On the laptop, open Settings › Before you present › More › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view). Then scan its code here.",
   "remote.scanLaptop": "Scan the laptop's code",
   "remote.phoneNoScanner": "This browser cannot read QR codes in the page. Scan the code with the camera app, copy its text and paste it below.",
@@ -12398,6 +12424,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "connect.show": "Show",
   "connect.moreWindows": "More windows",
   "connect.clickerNote": "Teach the page the buttons of your clicker",
+  "connect.captionsLabel": "Live captions",
+  "connect.captionsNote": "Your words as text on the slides, heard by this microphone",
   "connect.more.second": "In another language, or two side by side",
   "connect.more.confidence": "For the stage: next slide, time, messages",
   "connect.more.prompter": "What you say now, in very large type",
@@ -14066,7 +14094,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hold.escHint": "The audience is on hold, so Esc does not close the view. Shift+H shows them the current slide; then Esc closes it.",
   "hold.noAudience": "No audience window is open. The hold screen shows when one opens.",
   "keys.hold": "Hold screen for the audience; again: back to the slide",
-  "log.button": "Log",
+  "log.button": "Event log",
   "log.tooltip": "What happened while presenting",
   "log.title": "Event log",
   "log.empty": "Nothing yet.",
@@ -16858,7 +16886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.stop": "Tekenen, spotlight, zoom of laser stoppen",
 "presenter.blackButton": "Zwart",
 "presenter.blackTooltip": "Zwart scherm voor het publiek (B)",
-"presenter.whiteButton": "Wit",
+"presenter.whiteButton": "Wit scherm",
 "presenter.whiteTooltip": "Wit scherm voor het publiek (W)",
 "presenter.penButton": "Pen",
 "presenter.penTooltip": "Teken op de dia (D); Esc stopt het tekenen",
@@ -16924,10 +16952,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.navFiles": "Bestanden en afdrukken",
 "settings.searchPlaceholder": "Zoek een instelling",
 "settings.searchEmpty": "Geen instelling past bij deze woorden.",
+"settings.kw.letter": "lettertoetsen sneltoetsen toetsenbord",
+"settings.kw.speech": "live ondertitels ondertiteling spraakherkenning microfoon stem volgende voorlezen doof slechthorend vertalen",
+"settings.kw.calm": "rustige beweging minder animaties beweging",
+"settings.kw.language": "taal vertaling nederlands frans engels",
+"settings.kw.reading": "leesweergave grote tekst toegankelijkheid slechtziend notitieboek bladwijzers",
+"settings.kw.file": "kopie opslaan bestand downloaden delen zonder editor",
+"settings.kw.print": "afdrukken printen pdf hand-out papier draaiboek notities wit",
+"settings.kw.booth": "stand kiosk lus automatisch zelfstandig beurs",
+"settings.kw.narrated": "ingesproken vertelling voice-over les afspelen",
+"settings.kw.spotlight": "spotlight aanwijzer laser markeren muis dimmen",
+"settings.kw.devices": "apparaten stream deck logitech spotlight usb bluetooth knoppen",
+"settings.kw.remote": "telefoon afstandsbediening qr-code smartphone gsm mobiel koppelen wifi draadloos",
+"settings.kw.projector": "projectorcheck contrast resolutie beamer leesbaarheid kleuren",
+"settings.kw.tech": "techniekcheck test geluid toon projector clicker microfoon controle",
+"settings.kw.clicker": "clicker presenter afstandsbediening toetsen knoppen draadloos",
+"settings.kw.connect": "verbinden projector beamer tweede scherm monitor publieksvenster extra vensters teleprompter spreekmonitor podium leesweergave operator uitzendoverlay stream obs naambalk scherm delen teams zoom microfoon ondertitels",
+"settings.kw.export": "importeren exporteren reservekopie json rapport planning",
+"settings.kw.rehearse": "repeteren repetitie oefenen proefrun opname stem coach",
+"settings.kw.times": "tijdsplanning planning tijd minuten seconden duur lengte schatting tempo klok",
+"settings.kw.route": "presentatieversie versie route kort lang",
+"settings.kw.texts": "interfaceteksten woorden labels knoppen vertalen exporteren",
+"settings.kw.layouts": "indelingen sjablonen lay-outs ontwerpen voorbeelden",
+"settings.kw.theme": "thema kleuren palet lettertypes letters uiterlijk donker licht huisstijl accent achtergrond",
 "settings.more": "Meer: {group}",
 "settings.customise": "Kleuren en lettertypen aanpassen…",
 "settings.resetBrowser": "Alles herstellen wat deze browser bewaart",
 "confirm.resetBrowser": "De waarden uit het bestand terugzetten voor: {what}? Dit kan niet ongedaan worden gemaakt.",
+"confirm.reloadForTemplates": "Hiermee laad je de presentatie opnieuw: de echte tijden per dia van deze keer gaan verloren en je moet het publieksvenster opnieuw openen (P). Doorgaan?",
+"confirm.resetTexts": "Alle tekstwijzigingen in deze browser ongedaan maken (teksten van de dia's en van de interface)?",
 "settings.printWhiteHandoutHint": "De hand-out met notities op een wit blad, zodat je inkt spaart. Bewaard in deze browser.",
 "settings.layoutsHeading": "Dia-indelingen",
 "settings.layoutsNote": "Toon elke dia-indeling als een dia, om ze te bekijken. De pagina laadt opnieuw.",
@@ -16948,7 +17001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.totalOf": "Totaal {time} van {talk}",
 "settings.totalOver": "Totaal {time} van {talk} · {diff} te lang",
 "settings.totalLeft": "Totaal {time} van {talk} · {diff} speling",
-"settings.planFrom": "Planning uit",
+"settings.planFrom": "Planning op basis van",
 "settings.planFromTalk": "Deze presentatie (echte tijden)",
 "settings.planFromAverage": "Gemiddelde van je repetities",
 "settings.planFromRun": "Repetitie {when}",
@@ -17705,6 +17758,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "overlay.captions": "Live ondertitels",
 "overlay.close": "Overlay sluiten",
 "overlay.help": "B: achtergrond · G: veilige zones · A: links, midden of rechts · H: deze hulp",
+"overlay.waiting": "Uitzendoverlay · wacht op een naambalk · B: achtergrond · H: hulp",
 "overlay.hide": "Naambalk verbergen",
 "overlay.rowLabel": "Overlay",
 "overlay.seconds": "{n} seconden",
@@ -17742,15 +17796,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.notesLabel": "Notities",
 "presenter.notesSmaller": "Kleinere notitietekst",
 "presenter.openAudienceButton": "Publieksvenster openen",
-"presenter.openAudienceTooltip": "Open het publieksvenster op deze computer, ook op een aanraakscherm",
+"presenter.openAudienceTooltip": "Toont de dia's op de projector; dit venster wordt je presentatorweergave",
 "presenter.pause": "Pauze",
 "presenter.phoneNavLabel": "Navigatie tussen dia's",
 "presenter.previewBig": "Grotere diavoorvertoning",
 "presenter.previewSmall": "Kleinere diavoorvertoning (meer plaats voor notities)",
 "presenter.projectorButton": "Schermen…",
-"presenter.projectorTooltip": "Het scherm kiezen voor de dia's en de andere vensters",
+"presenter.projectorTooltip": "Kies het scherm voor de dia's en de andere vensters",
 "presenter.releaseShort": "Vrijgeven",
-"presenter.reset": "Op nul",
+"presenter.reset": "Timer op nul",
 "presenter.resume": "Verder",
 "presenter.settingsButton": "Instellingen (S)",
 "presenter.settingsTooltip": "Instellingen, export, afdrukken en pdf",
@@ -17896,7 +17950,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.totalLine": "van {plan} gepland",
 "rehearse.usePlan": "Mijn gemiddelde tijden als planning gebruiken",
 "rehearse.voice": "Mijn stem opnemen tijdens het oefenen",
-"rehearse.voiceButton": "Stem",
+"rehearse.voiceButton": "Stem opnemen",
 "rehearse.voiceNoMic": "De microfoon kon niet gebruikt worden. De repetitie gaat verder zonder je stem.",
 "rehearse.voiceNoRecorder": "Deze browser kan geen geluid opnemen. De repetitie gaat verder zonder je stem.",
 "rehearse.voiceNote": "De microfoon wordt pas gevraagd als een repetitie start. De opname blijft in deze browser, tenzij je ze in het bestand bewaart.",
@@ -17905,7 +17959,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.voiceRecording": "Je stem wordt ook opgenomen.",
 "rehearse.voiceSaved": "Je stem is bewaard: {length}, {size}.",
 "rehearse.voiceTooltip": "Je stem opnemen bij de volgende repetitie (de microfoon wordt dan gevraagd)",
-"coach.button": "Coach",
+"coach.button": "Coach mij",
 "coach.tooltip": "Coach bij de volgende repetitie: tempo, stopwoorden, voorgelezen dia's, pauzes (spraak herkend op deze computer)",
 "coach.on": "De coach luistert mee bij de volgende repetitie.",
 "coach.off": "De coach staat uit.",
@@ -18050,7 +18104,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.imageReplaced": "Afbeelding vervangen door {file}.",
 "toast.moveNotAllowed": "De browser liet niet toe het venster te verplaatsen. Sleep het zelf naar de projector.",
 "screens.button": "Schermen…",
-"screens.settingsButton": "Schermen en scherm delen…",
 "screens.title": "Schermen",
 "screens.note": "Kies waar elk venster komt. Deze browser onthoudt de keuze per scherm, bij zijn naam.",
 "screens.askNote": "De browser vraagt één keer of deze pagina je schermen mag zien. Daarna zet hij de dia's zelf op de projector.",
@@ -18126,15 +18179,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "overlay.windowTitle": "Uitzendoverlay",
 "prompter.windowTitle": "Teleprompter",
 "remote.heading": "Telefoon als afstandsbediening",
-"remote.settingsNote": "Bedien je presentatie vanaf je telefoon via het lokale wifi, zonder server: Volgende en Vorige, de titel van de dia, de volgende dia, de klok, je notities, zwart scherm en een aanwijzer. Beide apparaten hebben dit bestand en hetzelfde netwerk nodig.",
+"remote.settingsNote": "Bedien je presentatie vanaf je telefoon via het lokale wifi, zonder server: Volgende en Vorige, de titel van de dia, de volgende dia, de klok, je notities, zwart scherm en een aanwijzer. Beide apparaten hebben dit bestand en hetzelfde netwerk nodig. Koppelen duurt ongeveer een minuut, ongeveer 3 als de telefoon eerst een kopie van het bestand nodig heeft.",
 "remote.open": "Een telefoon koppelen…",
 "remote.beRemote": "Dit apparaat als afstandsbediening gebruiken",
 "remote.button": "Telefoon als afstandsbediening…",
 "remote.tooltip": "Koppel je telefoon met een QR-code en gebruik hem als afstandsbediening",
 "remote.title": "Telefoon als afstandsbediening",
 "remote.step1": "1. Scan dit met de telefoon",
-"remote.howLink": "Richt de camera van de telefoon op de code en open de link. Er wisselen meerdere codes af: scan ze allemaal.",
-"remote.howFile": "Zet eerst een kopie van dit bestand op de telefoon: het opent van deze computer, dus de telefoon kan het hier niet bereiken. Open die kopie op de telefoon, dan Instellingen › Telefoon als afstandsbediening › Dit apparaat als afstandsbediening gebruiken, en scan daar deze code, of plak de code hieronder (stuur hem eerst naar jezelf).",
+"remote.howLink": "Duurt ongeveer een minuut. Richt de camera van de telefoon op de code en open de link. Er wisselen meerdere codes af: scan ze allemaal.",
+"remote.howFile": "Duurt ongeveer 3 minuten: de telefoon heeft een eigen kopie van dit bestand nodig (dit opent van deze computer, dus de telefoon kan het niet bereiken). 1. Zet het bestand op de telefoon en open het daar. 2. Op de telefoon: Instellingen › Voor je presenteert › Meer › Telefoon als afstandsbediening › Dit apparaat als afstandsbediening gebruiken. 3. Scan daar deze code, of plak de code hieronder (stuur hem eerst naar jezelf).",
 "remote.previousCode": "Vorige code",
 "remote.nextCode": "Volgende code",
 "remote.codeLabel": "Koppelcode {number} van {count}",
@@ -18169,7 +18222,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.badCode": "Die code is niet goed gelezen. Controleer hem en probeer opnieuw.",
 "remote.ownCode": "Dat is de eigen code van de laptop: de telefoon moet die lezen.",
 "remote.otherCode": "Die code hoort bij een andere koppeling. Druk op de laptop op Nieuwe code en begin opnieuw.",
-"remote.phoneTitle": "Afstandsbediening",
+"remote.phoneTitle": "Telefoon als afstandsbediening",
 "remote.phoneHow": "Open op de laptop Instellingen › Voor je presenteert › Meer › Telefoon als afstandsbediening › Een telefoon koppelen (of Meer › Verbinden… › Telefoon als afstandsbediening in de presentatorweergave). Scan dan hier de code.",
 "settings.navDevices": "Voor je presenteert",
 "settings.speechHeading": "Spraak",
@@ -18188,6 +18241,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "connect.show": "Tonen",
 "connect.moreWindows": "Meer vensters",
 "connect.clickerNote": "Leer de pagina de knoppen van je clicker",
+"connect.captionsLabel": "Live ondertitels",
+"connect.captionsNote": "Je woorden als tekst op de dia's, gehoord via deze microfoon",
 "connect.more.second": "In een andere taal, of twee naast elkaar",
 "connect.more.confidence": "Voor het podium: volgende dia, tijd, berichten",
 "connect.more.prompter": "Wat je nu zegt, in heel grote letters",
@@ -18370,10 +18425,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.readmeSaved": "Version de la présentation : le fichier a été enregistré pour la dernière fois le {stamp}.",
 "editor.pack.readmeNotSaved": "Version de la présentation : le fichier n’a pas encore été enregistré.",
 "editor.pack.readmeUnsaved": "Le dossier contient aussi des modifications faites après cet enregistrement.",
-"editor.pack.readmeTalk": "Version de l’exposé : {version} ({count} diapositives{backups}).",
+"editor.pack.readmeTalk": "Version de la présentation : {version} ({count} diapositives{backups}).",
 "editor.pack.readmeBackups": ", {count} diapositives de réserve",
 "editor.pack.readmeFiles": "FICHIERS",
-"editor.pack.fileAudience": "L’exposé, en lecture seule (sans éditeur). Ouvrez-le dans Chrome ou Edge.",
+"editor.pack.fileAudience": "La présentation, en lecture seule (sans éditeur). Ouvrez-le dans Chrome ou Edge.",
 "editor.pack.filePrint": "Copie à imprimer. Ouvrez-la et la fenêtre d’impression apparaît : choisissez Enregistrer au format PDF comme imprimante (une diapositive par page). Gardez-la dans le même dossier que la copie pour le public.",
 "editor.pack.fileCue": "Conduite : chaque diapositive avec ses clics, ses notes et son temps. Ouvrez-la et imprimez-la, ou gardez-la sur un second écran.",
 "editor.pack.fileMedia": "Liste des médias : chaque image, vidéo et son de cette version, avec sa taille et sa diapositive.",
@@ -18382,10 +18437,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.run2": "2. Ouvrez {file} dans Chrome ou Edge.",
 "editor.pack.run3": "3. Appuyez sur P pour la vue présentateur avec les notes et le minuteur ; elle ouvre la fenêtre du public. Faites glisser cette fenêtre sur le projecteur et appuyez sur F pour le plein écran.",
 "editor.pack.run4": "4. Flèche droite ou Espace avance, flèche gauche recule, B noircit l’écran.",
-"editor.pack.run5": "5. Pas de projecteur, ou l’exposé ne démarre pas ? Ouvrez {file} et enregistrez un PDF.",
+"editor.pack.run5": "5. Pas de projecteur, ou la présentation ne démarre pas ? Ouvrez {file} et enregistrez un PDF.",
 "controls.label": "Commandes de la présentation",
 "stage.label": "Diapositives",
-"stage.talkEndLabel": "Toutes les diapositives de l’exposé",
+"stage.talkEndLabel": "Toutes les diapositives de la présentation",
 "controls.previous": "Précédente",
 "controls.next": "Suivante",
 "controls.chapterBar": "Aller à la diapositive",
@@ -18413,7 +18468,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.stop": "Arrêter le dessin, le spot, le zoom ou le laser",
 "presenter.blackButton": "Noir",
 "presenter.blackTooltip": "Écran noir pour le public (B)",
-"presenter.whiteButton": "Blanc",
+"presenter.whiteButton": "Écran blanc",
 "presenter.whiteTooltip": "Écran blanc pour le public (W)",
 "presenter.penButton": "Stylo",
 "presenter.penTooltip": "Dessinez sur la diapositive (D) ; Échap arrête le dessin",
@@ -18479,10 +18534,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.navFiles": "Fichiers et impression",
 "settings.searchPlaceholder": "Chercher un réglage",
 "settings.searchEmpty": "Aucun réglage ne correspond à ces mots.",
+"settings.kw.letter": "touches lettres raccourcis clavier",
+"settings.kw.speech": "sous-titres en direct reconnaissance vocale micro voix suivant lecture à voix haute sourd malentendant traduire",
+"settings.kw.calm": "mouvements calmes réduire animations mouvement",
+"settings.kw.language": "langue traduction néerlandais français anglais",
+"settings.kw.reading": "vue lecture grand texte accessibilité malvoyant carnet signets",
+"settings.kw.file": "enregistrer copie fichier télécharger partager sans éditeur",
+"settings.kw.print": "imprimer pdf document papier conduite notes blanc",
+"settings.kw.booth": "stand kiosque boucle automatique défilement salon",
+"settings.kw.narrated": "narration commentaire voix off leçon lecture automatique",
+"settings.kw.spotlight": "spot pointeur laser surligner souris assombrir",
+"settings.kw.devices": "appareils stream deck logitech spotlight usb bluetooth boutons",
+"settings.kw.remote": "téléphone télécommande qr code smartphone portable mobile associer jumeler wifi sans fil",
+"settings.kw.projector": "vérification du projecteur contraste résolution lisibilité couleurs",
+"settings.kw.tech": "vérification technique test son tonalité projecteur micro contrôle",
+"settings.kw.clicker": "présentateur sans fil télécommande clicker touches boutons",
+"settings.kw.connect": "connecter projecteur vidéoprojecteur second écran deuxième écran moniteur fenêtre du public fenêtres téléprompteur prompteur moniteur de retour scène vue lecture régie opérateur incrustation vidéo stream obs bandeau partage d’écran teams zoom micro sous-titres",
+"settings.kw.export": "importer exporter sauvegarde json rapport plan",
+"settings.kw.rehearse": "répéter répétition entraînement s’entraîner enregistrement voix coach",
+"settings.kw.times": "plan horaire temps minutes secondes durée estimation rythme chrono",
+"settings.kw.route": "version de la présentation parcours courte longue",
+"settings.kw.texts": "textes de l’interface mots libellés boutons traduire exporter",
+"settings.kw.layouts": "mises en page modèles dispositions exemples",
+"settings.kw.theme": "thème couleurs palette polices typographie apparence sombre clair charte accent fond",
 "settings.more": "Plus : {group}",
 "settings.customise": "Personnaliser les couleurs et les polices…",
 "settings.resetBrowser": "Rétablir tout ce que garde ce navigateur",
 "confirm.resetBrowser": "Remettre les valeurs du fichier pour : {what} ? Impossible d’annuler.",
+"confirm.reloadForTemplates": "La présentation va se recharger : les temps réels par diapositive de cette séance seront perdus et la fenêtre du public devra être rouverte (P). Continuer ?",
+"confirm.resetTexts": "Annuler toutes les modifications de texte faites dans ce navigateur (textes des diapositives et de l’interface) ?",
 "settings.printWhiteHandoutHint": "Le document avec notes sur une page blanche, pour économiser l’encre. Gardé dans ce navigateur.",
 "settings.layoutsHeading": "Mises en page des diapositives",
 "settings.layoutsNote": "Affiche chaque mise en page comme une diapositive, pour les parcourir. La page se recharge.",
@@ -18491,7 +18571,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsMore": "Plus d’options de sous-titres",
 "settings.colSlide": "Diapositive",
 "settings.colPlan": "Prévu",
-"settings.colTook": "A pris",
+"settings.colTook": "Réel",
 "settings.deleteTheme": "Supprimer le thème",
 "settings.themeNamePlaceholder": "Nom d’un nouveau thème",
 "settings.saveTheme": "Enregistrer comme thème",
@@ -18499,12 +18579,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.timesHeading": "Temps par diapositive",
 "settings.timesNote": "Minutes:secondes (1:30) ou secondes (90). Le mode présentateur utilise ce plan pour montrer si vous êtes en avance ou en retard. Les diapositives de réserve n’en font pas partie.",
 "settings.resetTimes": "Rétablir les temps",
-"settings.talkMinutes": "Durée de l’exposé (minutes)",
+"settings.talkMinutes": "Durée de la présentation (minutes)",
 "settings.totalOf": "Total {time} sur {talk}",
 "settings.totalOver": "Total {time} sur {talk} · {diff} de trop",
 "settings.totalLeft": "Total {time} sur {talk} · {diff} de marge",
-"settings.planFrom": "Plan d’après",
-"settings.planFromTalk": "Cet exposé (temps réels)",
+"settings.planFrom": "Plan basé sur",
+"settings.planFromTalk": "Cette présentation (temps réels)",
 "settings.planFromAverage": "Moyenne de mes répétitions",
 "settings.planFromRun": "Répétition {when}",
 "settings.usePlanFrom": "Utiliser comme plan",
@@ -19188,7 +19268,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.goToHint": "Aller à {number} · Entrée",
 "keys.goToNone": "Pas de diapositive {number}",
 "keys.goToNumber": "Aller à une diapositive : tapez son numéro, puis Entrée",
-"log.button": "Journal",
+"log.button": "Journal des évènements",
 "log.clear": "Effacer",
 "log.colDetails": "Détails",
 "log.colElapsed": "Écoulé",
@@ -19260,6 +19340,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "overlay.captions": "Sous-titres en direct",
 "overlay.close": "Fermer l’incrustation",
 "overlay.help": "B : arrière-plan · G : zones sûres · A : gauche, centre ou droite · H : cette aide",
+"overlay.waiting": "Incrustation vidéo · en attente d’un bandeau · B : arrière-plan · H : aide",
 "overlay.hide": "Masquer le bandeau",
 "overlay.rowLabel": "Incrustation",
 "overlay.seconds": "{n} secondes",
@@ -19297,7 +19378,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.notesLabel": "Notes",
 "presenter.notesSmaller": "Notes plus petites",
 "presenter.openAudienceButton": "Ouvrir la fenêtre du public",
-"presenter.openAudienceTooltip": "Ouvrez la fenêtre du public sur cet ordinateur, même sur un écran tactile",
+"presenter.openAudienceTooltip": "Affiche les diapositives sur le projecteur ; cette fenêtre devient votre vue présentateur",
 "presenter.pause": "Pause",
 "presenter.phoneNavLabel": "Navigation entre diapositives",
 "presenter.previewBig": "Aperçu plus grand",
@@ -19305,7 +19386,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.projectorButton": "Écrans…",
 "presenter.projectorTooltip": "Choisir l’écran des diapositives et des autres fenêtres",
 "presenter.releaseShort": "Reprendre",
-"presenter.reset": "Remise à 0",
+"presenter.reset": "Chrono à zéro",
 "presenter.resume": "Reprendre",
 "presenter.settingsButton": "Réglages (S)",
 "presenter.settingsTooltip": "Réglages, export, impression et PDF",
@@ -19314,7 +19395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.spotlightButton": "Spot",
 "presenter.spotlightTooltip": "Spot (L) suit la souris sur la diapositive ; molette ou + / − : taille",
 "presenter.start": "Lancer",
-"presenter.talkTime": "Durée de l’exposé : {time}",
+"presenter.talkTime": "Durée de la présentation : {time}",
 "presenter.talkTimeOfPlan": "{time} sur {plan}",
 "presenter.timerTooltip": "Temps écoulé (cliquez pour mettre en pause)",
 "presenter.windowTitle": "Présentateur",
@@ -19451,7 +19532,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.totalLine": "sur un plan de {plan}",
 "rehearse.usePlan": "Utiliser mes temps moyens comme plan",
 "rehearse.voice": "Enregistrer ma voix pendant la répétition",
-"rehearse.voiceButton": "Voix",
+"rehearse.voiceButton": "Enregistrer la voix",
 "rehearse.voiceNoMic": "Le micro n’a pas pu être utilisé. La répétition continue sans votre voix.",
 "rehearse.voiceNoRecorder": "Ce navigateur ne peut pas enregistrer de son. La répétition continue sans votre voix.",
 "rehearse.voiceNote": "Le micro n’est demandé qu’au début d’une répétition. L’enregistrement reste dans ce navigateur, sauf si vous le gardez dans le fichier.",
@@ -19460,7 +19541,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.voiceRecording": "Votre voix est aussi enregistrée.",
 "rehearse.voiceSaved": "Votre voix a été gardée : {length}, {size}.",
 "rehearse.voiceTooltip": "Enregistrer votre voix lors de la prochaine répétition (le micro sera alors demandé)",
-"coach.button": "Coach",
+"coach.button": "Me coacher",
 "coach.tooltip": "Coach pour la prochaine répétition : rythme, mots parasites, diapositives lues, pauses (parole reconnue sur cet ordinateur)",
 "coach.on": "Le coach écoutera lors de la prochaine répétition.",
 "coach.off": "Le coach est désactivé.",
@@ -19605,7 +19686,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.imageReplaced": "Image remplacée par {file}.",
 "toast.moveNotAllowed": "Le navigateur n’a pas permis de déplacer la fenêtre. Faites-la glisser vers le projecteur.",
 "screens.button": "Écrans…",
-"screens.settingsButton": "Écrans et partage d’écran…",
 "screens.title": "Écrans",
 "screens.note": "Choisissez où va chaque fenêtre. Ce navigateur retient le choix pour chaque écran, par son nom.",
 "screens.askNote": "Le navigateur demande une fois si cette page peut voir vos écrans. Ensuite il met les diapositives sur le projecteur tout seul.",
@@ -19681,15 +19761,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "overlay.windowTitle": "Incrustation vidéo",
 "prompter.windowTitle": "Téléprompteur",
 "remote.heading": "Téléphone comme télécommande",
-"remote.settingsNote": "Pilotez l’exposé depuis votre téléphone par le Wi-Fi local, sans serveur : Suivante et Précédente, le titre de la diapositive, la suivante, l’horloge, vos notes, l’écran noir et un pointeur. Les deux appareils ont besoin de ce fichier et du même réseau.",
+"remote.settingsNote": "Pilotez la présentation depuis votre téléphone par le Wi-Fi local, sans serveur : Suivante et Précédente, le titre de la diapositive, la suivante, l’horloge, vos notes, l’écran noir et un pointeur. Les deux appareils ont besoin de ce fichier et du même réseau. L’association prend environ une minute, environ 3 quand le téléphone doit d’abord recevoir une copie du fichier.",
 "remote.open": "Associer un téléphone…",
 "remote.beRemote": "Utiliser cet appareil comme télécommande",
 "remote.button": "Téléphone comme télécommande…",
 "remote.tooltip": "Associez votre téléphone par QR code et utilisez-le comme télécommande",
 "remote.title": "Téléphone comme télécommande",
 "remote.step1": "1. Scannez ceci avec le téléphone",
-"remote.howLink": "Pointez l’appareil photo du téléphone vers le code et ouvrez le lien. Plusieurs codes défilent : scannez-les tous.",
-"remote.howFile": "Copiez d’abord ce fichier sur le téléphone : il s’ouvre depuis cet ordinateur, le téléphone ne peut donc pas l’atteindre ici. Sur le téléphone, ouvrez cette copie, puis Réglages › Téléphone comme télécommande › Utiliser cet appareil comme télécommande, et scannez-y ce code, ou collez le code ci-dessous (envoyez-le-vous d’abord).",
+"remote.howLink": "Comptez environ une minute. Pointez l’appareil photo du téléphone vers le code et ouvrez le lien. Plusieurs codes défilent : scannez-les tous.",
+"remote.howFile": "Comptez environ 3 minutes : le téléphone a besoin de sa propre copie de ce fichier (celui-ci s’ouvre depuis cet ordinateur, le téléphone ne peut donc pas l’atteindre). 1. Copiez le fichier sur le téléphone et ouvrez-le. 2. Sur le téléphone : Réglages › Avant de présenter › Plus › Téléphone comme télécommande › Utiliser cet appareil comme télécommande. 3. Scannez-y ce code, ou collez le code ci-dessous (envoyez-le-vous d’abord).",
 "remote.previousCode": "Code précédent",
 "remote.nextCode": "Code suivant",
 "remote.codeLabel": "Code d’association {number} sur {count}",
@@ -19724,7 +19804,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.badCode": "Ce code n’a pas été bien lu. Vérifiez-le et réessayez.",
 "remote.ownCode": "C’est le code de l’ordinateur lui-même : c’est le téléphone qui doit le lire.",
 "remote.otherCode": "Ce code appartient à une autre association. Appuyez sur Nouveau code sur l’ordinateur et recommencez.",
-"remote.phoneTitle": "Télécommande",
+"remote.phoneTitle": "Téléphone comme télécommande",
 "remote.phoneHow": "Sur l’ordinateur, ouvrez Réglages › Avant de présenter › Plus › Téléphone comme télécommande › Associer un téléphone (ou Plus › Connecter… › Téléphone comme télécommande dans la vue présentateur). Scannez ensuite son code ici.",
 "settings.navDevices": "Avant de présenter",
 "settings.speechHeading": "Parole",
@@ -19743,6 +19823,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "connect.show": "Afficher",
 "connect.moreWindows": "Autres fenêtres",
 "connect.clickerNote": "Apprenez à la page les boutons de votre présentateur sans fil",
+"connect.captionsLabel": "Sous-titres en direct",
+"connect.captionsNote": "Vos paroles en texte sur les diapositives, captées par ce micro",
 "connect.more.second": "Dans une autre langue, ou deux côte à côte",
 "connect.more.confidence": "Pour la scène : diapositive suivante, heure, messages",
 "connect.more.prompter": "Ce que vous dites maintenant, en très gros caractères",
@@ -19997,6 +20079,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       enterDelayMs: 300,                              // 🎉 with the slide: the wait before the first item when the CSS gives no --scene-enter-delay
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
+    overlayLabelMs: 5000,                             // the broadcast overlay window names itself this long when it opens (it is blank until a lower third comes)
     presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
@@ -21306,6 +21389,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const table = this.fromLanguages[(root.getAttribute('lang') || '').split('-')[0].toLowerCase()];
       return table && typeof table === 'object' ? table : null;
     },
+    /** A key's texts in every language of the file (English, Dutch, French), one after the other: the settings search takes words of any of them. */
+    everyLanguage(key) {
+      if (!this.fromLanguages) this.fromLanguages = dataBlocks.read('deckUiTextsLang', {});
+      return [this.file(), ...Object.values(this.fromLanguages)].map(table => (table && hasOwn(table, key) && typeof table[key] === 'string' ? table[key] : '')).join(' ');
+    },
     /** The texts changed in this browser (key -> text), read once from storage. */
     overrides() {
       if (!this.changed) {
@@ -22008,7 +22096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
-      const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000 } : null;
+      const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
       return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold, clock } : null;
     },
   };
@@ -35065,13 +35153,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       paceTracker.reset(state.currentIndex);
     },
     /** The clock as a reload keeps it: elapsed time, paused, waiting for the first Next. */
-    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance }; },
+    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance, pace: paceTracker.snapshot() }; },
     /** Puts a kept clock back (the presenter view is open): a running clock went on while the page reloaded. */
     restoreClock(clock, goneMs) {
       this.accumulatedMs = clock.ms + (clock.paused ? 0 : goneMs);
       this.startedAt = Date.now();
       this.paused = clock.paused;
       this.waitingForFirstAdvance = clock.waiting;
+      if (clock.pace) paceTracker.restore(clock.pace);   // (the plan keeps its start slide, so the time left does not jump)
       this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
@@ -35185,6 +35274,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.enteredAtMs = presenterTimer.elapsedMs();
       this.startIndex = clamp(atIndex, 0, mainSlideCount - 1);   // opened on a backup slide: the plan starts at the last slide
       this.furthestIndex = this.startIndex;
+    },
+    /** The tracker as a reload keeps it (with the clock). */
+    snapshot() { return { spent: this.spentMs.slice(), entered: this.enteredAtMs, start: this.startIndex, furthest: this.furthestIndex }; },
+    /** Puts a kept tracker back (restoreClock); a tracker of another number of slides is left as it is. */
+    restore(kept) {
+      if (!kept || !Array.isArray(kept.spent) || kept.spent.length !== scenes.length) return;
+      this.spentMs = kept.spent.map(ms => (Number.isFinite(ms) ? ms : 0));
+      this.enteredAtMs = Number(kept.entered) || 0;
+      this.startIndex = clamp(Number(kept.start) || 0, 0, mainSlideCount - 1);
+      this.furthestIndex = clamp(Number(kept.furthest) || 0, 0, scenes.length - 1);
     },
     /** Books the time spent on the slide we leave. */
     onSlideChange(previousIndex, nextIndex) {
@@ -37038,8 +37137,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
   /** The Tech check (round 27B, Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
   function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }
-  /** Settings › Screens and screen sharing (the presenter view's Screens dialog). */
-  function openScreens() { if (hasPresenterView()) presenterView.openScreens(); }
   /** Settings and the editor: the Connect window (screens, windows, phone, devices, microphone, Tech check; section 12e). */
   function openConnect(from) { if (hasPresenterView()) presenterView.openConnect(from); }
   function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }
@@ -38240,7 +38337,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
     openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check
-    openScreens: () => screenPlacement.openDialog(false),   // Settings: Screens and screen sharing
     openConnect: from => connectHub.open(from),   // Settings and the editor: the Connect window (section 12e)
     techCheckIsOpen: () => techCheck.isOpen(),
     techCheckKey: event => techCheck.onKey(event),
@@ -39077,7 +39173,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     reset() {
       this.results = {};
       this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });
-      if (!liveCaptions.on) ['captions', 'captionsOffline'].forEach(step => { this.results[step] = { status: 'skip', detail: ui('tech.captionsOff') }; });   // (known before the run: said at once)
+      if (!liveCaptions.on) ['captions', 'captionsOffline'].forEach(step => { this.results[step] = { status: 'skip', detail: ui('tech.captionsOff'), early: true }; });   // (known before the run: said at once, not counted as done until the run passes it)
       this.finished = false;
       this.audienceInfo = null;
     },
@@ -39121,7 +39217,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return '<li data-step="' + step + '" data-status="' + result.status + '"' + (step === this.fresh ? ' data-fresh' : '') + '><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
           '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
       }).join('');
-      const decided = this.STEPS.filter(step => ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;
+      const decided = this.STEPS.filter(step => !this.results[step].early && ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;   // (only the steps the run has done: 0 before it starts)
       this.element.querySelector('.tech-check-progress').style.setProperty('--done', Math.round(100 * decided / this.STEPS.length) + '%');
       const failed = this.STEPS.filter(step => this.results[step].status === 'fail');
       const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
@@ -41279,12 +41375,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="ov-guides" hidden aria-hidden="true"></div>' +
         '<div class="ov-third" aria-live="polite"><span class="ov-chapter"></span><div class="ov-plate"><b class="ov-name"></b><span class="ov-role"></span></div></div>' +
         '<div class="ov-caption" hidden></div>' +
-        '<div class="ov-help" hidden data-ui="overlay.help"></div>';
+        '<div class="ov-help" hidden data-ui="overlay.help"></div>' +
+        '<div class="ov-start" data-ui="overlay.waiting"></div>';
       deck.appendChild(box);
       applyInterfaceTexts(box);
+      this.startTimer = setTimeout(() => this.dropStartLabel(), CONFIG.overlayLabelMs);   // (blank until a lower third comes: it says what it is for a while)
       this.third = box.querySelector('.ov-third');
       this.applyLook();
     },
+    /** Removes the label the window shows when it opens. */
+    dropStartLabel() { clearTimeout(this.startTimer); const label = this.box && this.box.querySelector('.ov-start'); if (label) label.remove(); },
     /** The background, the safe-area guides and the side, as set. */
     applyLook() {
       const settings = this.settings, box = this.box;
@@ -41309,6 +41409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.hideTimer = setTimeout(() => this.showThird(lines), 650);
         return;
       }
+      this.dropStartLabel();
       const third = this.third;
       third.querySelector('.ov-chapter').textContent = lines.chapter || '';
       third.querySelector('.ov-chapter').hidden = !lines.chapter;
@@ -41380,7 +41481,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* PRESENTER-ONLY-END */
   /* ---- Phone as remote: the codes (round 39; js 12d phoneRemote uses them) ----
      No server: the laptop's offer and the phone's answer travel as QR codes (or a typed code). A data-channel description
-     is mostly ICE user name and password, the DTLS fingerprint and the candidates; `pack` keeps only those (about 80 bytes
+     is mostly ICE user name and password, the DTLS fingerprint and the candidates; `pack` keeps only those (about 75 bytes
      for a phone, base64url in a QR), `buildSdp` writes a full description again. A description that does not fit that
      shape is deflated whole (CompressionStream). A body is "c" + packed or "z" + deflated, in base64url. A QR holds one
      chunk: R1, the kind (O offer, A answer), a 2-letter id, its number and the count, then a piece of the body. */
@@ -41417,29 +41518,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'a=end-of-candidates', 'a=ice-ufrag:' + info.ufrag, 'a=ice-pwd:' + info.pwd, 'a=ice-options:trickle', 'a=fingerprint:sha-256 ' + hex,
         'a=setup:' + info.setup, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144'].join('\r\n') + '\r\n';
     },
-    /** The parts as bytes: version 1, setup, ufrag, pwd, fingerprint, then each candidate (4: IPv4, 16: a .local name, 0: a name) and its port. */
+    /** The parts as bytes. Version 2 (the usual one): setup in the first byte (2 + 16 x setup), ICE name and password as their base64 bytes
+        (length byte + 128: 3 bytes for "Wz7q" in place of 4), then the fingerprint and the candidates (4: IPv4, 16: a .local name, 0: a name)
+        with their ports. Version 1 (first byte 1, then setup; texts as they are) when a text does not fit version 2. */
     pack(info) {
-      const out = [1, this.SETUPS.indexOf(info.setup)];
-      const text = value => { const bytes = Array.from(new TextEncoder().encode(value)); out.push(bytes.length, ...bytes); };
-      text(info.ufrag);
-      text(info.pwd);
-      out.push(...info.fingerprint, info.candidates.length);
+      const encoder = new TextEncoder();
+      const plainText = value => { const bytes = Array.from(encoder.encode(value)); return [bytes.length, ...bytes]; };
+      const compactText = value => {
+        if (/^[A-Za-z0-9+/]+$/.test(value) && value.length % 4 === 0) { const bytes = Array.from(atob(value), char => char.charCodeAt(0)); if (bytes.length < 128 && btoa(String.fromCharCode(...bytes)) === value) return [128 + bytes.length, ...bytes]; }
+        const bytes = plainText(value);
+        return bytes[0] < 128 ? bytes : null;
+      };
+      const texts = [info.ufrag, info.pwd, ...info.candidates.map(candidate => candidate.address)];
+      const compact = texts.every(value => compactText(value));   // (a text of 128 bytes or more: version 1)
+      const text = compact ? compactText : plainText;
+      const out = compact ? [2 + 16 * this.SETUPS.indexOf(info.setup)] : [1, this.SETUPS.indexOf(info.setup)];
+      out.push(...text(info.ufrag), ...text(info.pwd), ...info.fingerprint, info.candidates.length);
       info.candidates.forEach(({ address, port }) => {
         const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address), uuid = this.UUID.exec(address);
         if (ipv4 && ipv4.slice(1).every(part => Number(part) < 256)) out.push(4, ...ipv4.slice(1).map(Number));
         else if (uuid) out.push(16, ...uuid.slice(1).join('').match(/../g).map(pair => parseInt(pair, 16)));
-        else { out.push(0); text(address); }
+        else out.push(0, ...plainText(address));
         out.push(port >> 8, port & 255);
       });
       return new Uint8Array(out);
     },
-    /** The parts from pack's bytes (throws on bytes it did not make). */
+    /** The parts from pack's bytes, version 1 or 2 (throws on bytes it did not make). */
     unpack(bytes) {
       let at = 0;
       const take = count => { if (at + count > bytes.length) throw new Error('short code'); const part = Array.from(bytes.slice(at, at + count)); at += count; return part; };
-      const text = () => new TextDecoder().decode(new Uint8Array(take(take(1)[0])));
-      const [version, setupIndex] = take(2);
-      if (version !== 1 || !this.SETUPS[setupIndex]) throw new Error('unknown code');
+      const plainText = () => new TextDecoder().decode(new Uint8Array(take(take(1)[0])));
+      const compactText = () => { const length = take(1)[0]; return length >= 128 ? btoa(String.fromCharCode(...take(length - 128))) : new TextDecoder().decode(new Uint8Array(take(length))); };
+      const first = take(1)[0], version = first === 1 ? 1 : first & 15, setupIndex = version === 1 ? take(1)[0] : first >> 4;
+      if ((version !== 1 && version !== 2) || !this.SETUPS[setupIndex]) throw new Error('unknown code');
+      const text = version === 2 ? compactText : plainText;
       const info = { setup: this.SETUPS[setupIndex], ufrag: text(), pwd: text(), fingerprint: take(32), candidates: [] };
       const count = take(1)[0];
       for (let index = 0; index < count; index++) {
@@ -41447,7 +41559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let address;
         if (kind === 4) address = take(4).join('.');
         else if (kind === 16) { const hex = take(16).map(byte => byte.toString(16).padStart(2, '0')).join(''); address = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-') + '.local'; }
-        else if (kind === 0) address = text();
+        else if (kind === 0) address = plainText();
         else throw new Error('unknown candidate');
         const [high, low] = take(2);
         info.candidates.push({ address, port: high * 256 + low });
@@ -41491,8 +41603,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (kind === 'z') return this.inflate(bytes);
       throw new Error('unknown code');
     },
-    /** A body as the code to type: base32 of its kind letter and its bytes. */
-    typedCode(body) { const bytes = this.fromBase64url(String(body).slice(1)); return this.toBase32(Uint8Array.from([String(body).charCodeAt(0), ...bytes])); },
+    /** A body as the code to type: base32 of its kind letter and its bytes; a packed version 2 body leaves the letter out (its first byte tells it). */
+    typedCode(body) {
+      const bytes = this.fromBase64url(String(body).slice(1));
+      return this.toBase32(String(body).charAt(0) === 'c' && this.isCompactStart(bytes[0]) ? bytes : Uint8Array.from([String(body).charCodeAt(0), ...bytes]));
+    },
+    /** True for the first byte of a version 2 pack (2, 18 or 34: never "c" or "z"). */
+    isCompactStart(byte) { return (byte & 15) === 2 && byte >> 4 < this.SETUPS.length; },
     /** The 2-letter id of a pairing, made from its offer's body: a typed offer (no QR chunk to carry the id) gives the phone the same id. */
     pairId(body) {
       const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -41503,7 +41620,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A typed code back to a body, or null. */
     bodyOfTyped(text) {
       const bytes = this.fromBase32(text);
-      if (!bytes || bytes.length < 2 || (bytes[0] !== 99 && bytes[0] !== 122)) return null;   // ("c" or "z")
+      if (!bytes || bytes.length < 2) return null;
+      if (this.isCompactStart(bytes[0])) return 'c' + this.toBase64url(bytes);   // (a version 2 pack, typed without its "c")
+      if (bytes[0] !== 99 && bytes[0] !== 122) return null;   // ("c" or "z")
       return String.fromCharCode(bytes[0]) + this.toBase64url(bytes.slice(1));
     },
     /** The body cut into QR chunks of at most `size` letters of body each (at most 9 chunks; null when it needs more). */
@@ -42900,7 +43019,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ]],
       ];
     },
-    rows() { return this.groups().flatMap(group => group[1]); },
+    /** The rows under the microphone: live captions (they use it) open their card in Settings. */
+    micRows() { return [{ id: 'captions', label: 'connect.captionsLabel', note: 'connect.captionsNote', run: () => this.settingsAt('captionsOn'), on: () => liveCaptions.on, back: true }]; },
+    rows() { return this.groups().flatMap(group => group[1]).concat(this.micRows()); },
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** Opens the window (the keyboard goes to its first row); `from`: what closing it goes back to (an element, or 'settings'). */
     open(from) {
@@ -42934,7 +43055,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       settingsPanel.open();
       const button = byId(id);
       if (!button) return;
-      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8 });
+      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8, behavior: 'instant' });   // (at once: a long glide on a phone)
       button.focus({ preventScroll: true });
     },
     /** Builds the window: a group per heading (the extra windows folded), the microphone, the Tech check last. */
@@ -42955,11 +43076,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.groups().map(([heading, items, more]) => more
             ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'
             : '<section class="connect-group"><h3 data-ui="' + heading + '"></h3>' + list(items) + '</section>').join('') +
-          '<section class="connect-group connect-mic"><h3 data-ui="mic.label"></h3></section>' +
+          '<section class="connect-group connect-mic"><h3 id="connectMicHeading" data-ui="mic.label"></h3>' + list(this.micRows()) + '</section>' +
           '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b>' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
             '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
         '</div>';
-      element.querySelector('.connect-mic').appendChild(microphone.picker(false));   // the choice, its level meter and its test (16-microphone)
+      const picker = microphone.picker(false);   // the choice, its level meter and its test (16-microphone)
+      picker.querySelector('.mic-choice > span').hidden = true;   // (the heading says Microphone once; the list is named by it)
+      picker.querySelector('.mic-select').setAttribute('aria-labelledby', 'connectMicHeading');
+      element.querySelector('.connect-mic h3').after(picker);
       deck.appendChild(element);
       applyInterfaceTexts(element);
       element.querySelector('.second-close').addEventListener('click', () => this.close());
@@ -44071,6 +44195,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
     'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
     'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck' };
+  /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
+  function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  /** True when every word typed (`query`) starts a word of `text`, case and accents left out ("phone" is not found in "microphone"; an empty query matches everything). */
+  function settingsMatch(query, text) {
+    const folded = ' ' + foldSearchText(text);
+    return foldSearchText(query).split(' ').filter(Boolean).every(word => folded.includes(' ' + word));
+  }
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -44158,7 +44289,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
-      if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
@@ -44361,19 +44491,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
     },
 
-    /** Shows only the cards whose texts (headings, notes, labels) hold the words typed in the search field, case and accents left out;
-        the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
+    /** Shows only the cards whose texts (headings, notes, labels) or search words (data-keywords: English, Dutch and French) hold the words typed
+        in the search field, case and accents left out; the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
     search(query) {
-      const fold = text => text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
-      const words = fold(query.trim()).split(/\s+/).filter(Boolean);
+      const searching = !!query.trim();
       byId('settingsSearch').value = query;
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
       cards.forEach(card => {
-        const text = fold(Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' '));
-        card.classList.toggle('is-filtered-out', !words.every(word => text.includes(word)));
+        const text = Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : '');
+        card.classList.toggle('is-filtered-out', !settingsMatch(query, text));
       });
-      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = words.length > 0; });
-      byId('settingsNoMatch').hidden = !words.length || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
+      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
+      byId('settingsNoMatch').hidden = !searching || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
       byId('settingsSections').scrollTop = 0;
       this.renderNav();
     },

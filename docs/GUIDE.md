@@ -195,7 +195,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Audience window | Open the audience window. The button says **Show** when it is already open |
 | More windows | A closed group: Second audience window, Confidence monitor, Teleprompter, Reading view, Operator window, Broadcast overlay (left out on a phone or small tablet). **On** marks the open ones |
 | Phone as remote, Clicker, Devices | Pair a phone. Teach the page your clicker's buttons. Stream Deck and Logitech Spotlight |
-| Microphone | The microphone for captions and recordings, with a test |
+| Microphone, Live captions | The microphone for captions and recordings, with a test. **Live captions** opens their card in Settings |
 | Tech check | The last step: a pass or fail test before the talk |
 
 When a dialog opened from Connect closes, you are back in Connect. Closing Connect takes you back to where you opened it.
@@ -235,7 +235,7 @@ Limits: a browser popup keeps a thin address bar at the top. It is not part of t
 
 Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
 
-**Pair.** On the laptop: *More › Connect… › Phone as remote…* in the presenter view, or *Settings › Before you present › More › Phone as remote › Pair a phone…*. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+**Pair.** It takes about a minute, or about 3 when the phone first needs a copy of the file. On the laptop: *More › Connect… › Phone as remote…* in the presenter view, or *Settings › Before you present › More › Phone as remote › Pair a phone…*. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
 
 1. On the phone, open the same presentation.
    - **A hosted copy** (a web address): scan the QR with the camera app and open the link.
@@ -342,6 +342,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 **Broadcast overlay.** *More › Connect… › More windows › Broadcast overlay*, *File › Windows › Broadcast overlay…*, or `?view=overlay`. A window to capture for a stream or recording (OBS and others). It shows only lower thirds, inside the safe area, in the deck's own fonts and colours.
 - **Lower third.** It shows the speaker, the role and the chapter label. Give a speaker a role in the Slide tab's **Role of this speaker**.
 - **When.** At each chapter, at each slide, or only when you press **Show lower third** in your presenter view. You also choose how many seconds it stays. A cue `Lower third: Name / Role | at click 1` shows its own words.
+- **When it opens.** The window is blank until a lower third comes. For 5 seconds it names itself and its keys.
 - **Window keys.** **B** changes the background (transparent, green, blue or magenta key colour), **G** shows the safe areas and **A** moves the lower third.
 - **Captions.** Tick **Live captions** in the overlay row to add captions under it.
 
@@ -1132,7 +1133,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view. Settin
 
 **Groups.** The sections are cards in six groups, in the order you need them: **Look**, **Time**, **Before you present** (Connect, Clicker, Tech check, Projector check), **Presenting**, **Files and print**, **Reading and access**. Rare cards wait in a closed **More** fold at the end of their group. The list on the left (rows above the cards on a narrow screen) jumps to a group and follows your scrolling.
 
-**Find a setting.** Settings opens with the keyboard in this field (on a computer). It shows only the cards whose words match. **Esc** empties it.
+**Find a setting.** Settings opens with the keyboard in this field (on a computer). It shows only the cards whose words match. Common words in English, Dutch or French also work, such as *teleprompter*, *QR* or *second screen*. Accents do not matter. **Esc** empties it.
 
 **Themes.** Themes are small previews: point at one to see it on the slides, click to keep it. **Customise colours and fonts…** opens the single colours, palette suggestions and font pairings. It opens by itself once you changed a colour. In the editor, fonts are set in *All slides › Fonts*; Settings links there.
 

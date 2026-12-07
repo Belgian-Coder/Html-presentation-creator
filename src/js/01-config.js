@@ -32,6 +32,7 @@
       enterDelayMs: 300,                              // 🎉 with the slide: the wait before the first item when the CSS gives no --scene-enter-delay
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
+    overlayLabelMs: 5000,                             // the broadcast overlay window names itself this long when it opens (it is blank until a lower third comes)
     presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often

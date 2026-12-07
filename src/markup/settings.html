@@ -16,7 +16,7 @@
         </div>
         <div class="settings-sections" id="settingsSections">
         <p class="settings-note settings-no-match" id="settingsNoMatch" data-ui="settings.searchEmpty" role="status" hidden></p>
-      <section data-group="look">
+      <section data-group="look" data-keywords="settings.kw.theme">
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
         <div class="theme-pane" id="themePane" role="group" data-ui-aria-label="settings.themeHeading"></div>
@@ -64,13 +64,13 @@
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="look">
+      <section data-group="look" data-keywords="settings.kw.layouts">
         <h3 data-ui="settings.layoutsHeading"></h3>
         <p class="settings-note" data-ui="settings.layoutsNote"></p>
         <div class="settings-actions"><button id="btnShowTemplates" data-ui="settings.showTemplates"></button></div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="look">
+      <section data-group="look" data-keywords="settings.kw.texts">
         <h3 data-ui="settings.textsHeading"></h3>
         <p class="settings-note" data-ui="settings.textsNote"></p>
         <div class="settings-actions">
@@ -80,14 +80,14 @@
       </section>
       <!-- PRESENTER-ONLY-END -->
       </details>
-      <section id="routeSection" data-group="time" hidden>
+      <section id="routeSection" data-group="time" hidden data-keywords="settings.kw.route">
         <h3 data-ui="route.heading"></h3>
         <p class="settings-note" data-ui="route.note"></p>
         <div class="settings-actions">
           <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
         </div>
       </section>
-      <section data-group="time">
+      <section data-group="time" data-keywords="settings.kw.times">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
         <div class="settings-actions talk-length">
@@ -110,14 +110,14 @@
         </div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="time">
+      <section data-group="time" data-keywords="settings.kw.rehearse">
         <h3 data-ui="rehearse.heading"></h3>
         <div class="rehearsal-view" id="rehearsalView"></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
       <details class="settings-more">
         <summary></summary>
-      <section data-group="time">
+      <section data-group="time" data-keywords="settings.kw.export">
         <h3 data-ui="settings.exportHeading"></h3>
         <div class="settings-actions">
           <button id="btnImport" data-ui="settings.import"></button>
@@ -127,13 +127,13 @@
       </section>
       </details>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.connect">
         <h3 data-ui="connect.title"></h3>
         <p class="settings-note" data-ui="connect.settingsNote"></p>
         <div class="settings-actions"><button id="btnConnect" data-ui="connect.button"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.clicker">
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
         <div class="clicker-keys" id="clickerKeys"></div>
@@ -149,26 +149,26 @@
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.tech">
         <h3 data-ui="tech.heading"></h3>
         <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button><button id="btnScreens" data-ui="screens.settingsButton"></button></div>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.projector">
         <h3 data-ui="settings.projectorHeading"></h3>
         <p class="settings-note" data-ui="settings.projectorNote"></p>
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="devices">
+      <section data-group="devices" data-keywords="settings.kw.remote">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
         <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section id="devicesSection" data-group="devices">
+      <section id="devicesSection" data-group="devices" data-keywords="settings.kw.devices">
         <h3 data-ui="devices.heading"></h3>
         <p class="settings-note" data-ui="devices.note"></p>
         <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
@@ -185,7 +185,7 @@
       </section>
       <!-- PRESENTER-ONLY-END -->
       </details>
-      <section data-group="present">
+      <section data-group="present" data-keywords="settings.kw.spotlight">
         <h3 data-ui="settings.spotlightHeading"></h3>
         <p class="settings-note" data-ui="settings.spotlightNote"></p>
         <div class="spot-row">
@@ -198,14 +198,14 @@
         <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
         <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
       </section>
-      <section id="narratedSection" data-group="present" hidden>
+      <section id="narratedSection" data-group="present" hidden data-keywords="settings.kw.narrated">
         <h3 data-ui="narrated.heading"></h3>
         <p class="settings-note" data-ui="narrated.note"></p>
         <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="present">
+      <section data-group="present" data-keywords="settings.kw.booth">
         <h3 data-ui="settings.boothHeading"></h3>
         <p class="settings-note" data-ui="settings.boothNote"></p>
         <div class="settings-actions">
@@ -214,7 +214,7 @@
         </div>
       </section>
       </details>
-      <section data-group="files">
+      <section data-group="files" data-keywords="settings.kw.print">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
@@ -235,7 +235,7 @@
         <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         <!-- PRESENTER-ONLY-END -->
       </section>
-      <section data-group="files">
+      <section data-group="files" data-keywords="settings.kw.file">
         <h3 data-ui="settings.fileHeading"></h3>
         <p class="settings-note" data-ui="settings.fileNote"></p>
         <div class="settings-actions">
@@ -243,17 +243,17 @@
         </div>
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
-      <section id="readingSection" data-group="access">
+      <section id="readingSection" data-group="access" data-keywords="settings.kw.reading">
         <h3 data-ui="readview.settingsHeading"></h3>
         <p class="settings-note" data-ui="readview.settingsNote"></p>
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
       </section>
-      <section id="languageSection" data-group="access" hidden>
+      <section id="languageSection" data-group="access" hidden data-keywords="settings.kw.language">
         <h3 data-ui="lang.heading"></h3>
         <p class="settings-note" data-ui="lang.note"></p>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
       </section>
-      <section data-group="access">
+      <section data-group="access" data-keywords="settings.kw.calm">
         <h3 data-ui="settings.calmHeading"></h3>
         <p class="settings-note" data-ui="settings.calmNote"></p>
         <div class="calm-row">
@@ -261,7 +261,7 @@
           <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </section>
-      <section data-group="access">
+      <section data-group="access" data-keywords="settings.kw.speech">
         <h3 data-ui="settings.speechHeading"></h3>
         <h4 data-ui="settings.captionsHeading"></h4>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
@@ -299,7 +299,7 @@
       </section>
       <details class="settings-more">
         <summary></summary>
-      <section data-group="access">
+      <section data-group="access" data-keywords="settings.kw.letter">
         <h3 data-ui="settings.letterHeading"></h3>
         <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
       </section>
