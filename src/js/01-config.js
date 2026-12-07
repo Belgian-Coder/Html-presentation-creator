@@ -161,6 +161,7 @@
       estimates: 'estimates',
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Time (data-talk-minutes of the file otherwise)
       notesScale: 'notesScale',
+      presenterLook: 'presenterLook',                  // the presenter view in the slides' colours (true) or its own dark look
       previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview
       spotlight: 'spotlight',
       slideTexts: 'slideTexts',                       // texts changed in the Texts drawer

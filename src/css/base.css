@@ -68,6 +68,8 @@
   --exit-transition: opacity var(--motion-quick) var(--ease-in), translate var(--motion-quick) var(--ease-in), scale var(--motion-quick) var(--ease-in), display var(--motion-quick) allow-discrete;   /* a window or menu that is hidden: it leaves instead of vanishing (display switches at the end, so nothing waits; a reopen reverses it) */
   --state-transition: background-color var(--motion-quick) var(--ease-out), border-color var(--motion-quick) var(--ease-out), color var(--motion-quick) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out), scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out);
 }
+/* the deck's own colours, kept at the root: the editor's chrome and the presenter view's own dark look change the --color-* names for their parts, and give these back to whatever draws a slide inside them */
+:root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); --deck-teal: var(--color-teal); --deck-rose: var(--color-rose); --deck-ink-on-accent: var(--ink-on-accent, var(--color-background)); }
 
 /* Interface things that open fade and slide in a little, and fade out when removed through fadeOut() (js/03).
    translate and scale are their own properties, so they add to a transform the element has. :where keeps the weight at nothing, so .is-leaving wins. */

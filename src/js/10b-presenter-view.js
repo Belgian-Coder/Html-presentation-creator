@@ -215,7 +215,8 @@
   /** The small preview of slide `index` at click `step` (0: the slide as it opens); -1 shows "End of the presentation" (or "Last backup slide"). */
   function renderNextSlidePreview(index, step) {
     const box = presenter.panel.querySelector('.presenter-preview');
-    box.innerHTML = '';
+    const old = Array.from(box.children);   // (the picture before: the new one fades in over it, then it goes)
+    if (index < 0) box.innerHTML = '';
     const label = presenter.panel.querySelector('.presenter-next-row .presenter-label > span[data-ui]');
     const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
@@ -234,6 +235,13 @@
     }
     box.appendChild(previewStage);
     scalePreview();
+    crossFadePreview(previewStage, old.filter(child => child !== previewStage));
+  }
+
+  /** The next-slide picture changes softly: the new one fades in over the old one, which then goes (at once with less motion). */
+  function crossFadePreview(picture, old) {
+    if (motion.reduced || !old.length || !picture.animate) { old.forEach(child => child.remove()); return; }
+    picture.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }).finished.then(() => old.forEach(child => child.remove()), () => old.forEach(child => child.remove()));
   }
 
   /* ---- Speaker notes: <aside class="speaker-notes"> inside a slide ---- */
@@ -260,7 +268,7 @@
         if (isCurrent && !first) first = line;
       });
       if (first && (first.offsetTop < box.scrollTop || first.offsetTop + first.offsetHeight > box.scrollTop + box.clientHeight)) {
-        box.scrollTop = Math.max(0, first.offsetTop - 8);
+        box.scrollTo({ top: Math.max(0, first.offsetTop - 8), behavior: motion.reduced ? 'auto' : 'smooth' });   // (the line of this click glides into view)
       }
     },
     /** The notes' text size kept in this browser (1: normal). */
