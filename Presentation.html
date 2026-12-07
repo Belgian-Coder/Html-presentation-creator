@@ -65998,85 +65998,93 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const range = selection.getRangeAt(0);
       const host = (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest('[contenteditable="true"]');
       if (!host || !this.scene.contains(host)) { showToast(ui('editor.selectWordsFirst')); return; }
-      if (!this.typingRecorded) {
-        const label = kind === 'size' ? (value > 1 ? 'editor.historyBigger' : 'editor.historySmaller') : { b: 'editor.historyBold', i: 'editor.historyItalic', u: 'editor.historyUnderline', s: 'editor.historyStrike' }[kind];
-        const named = label && !editor.nextLabel;   // (the step says "Text bigger" or "Bold", not "Change")
-        if (named) editor.nextLabel = ui(label);
-        editor.record();
-        if (named) editor.nextLabel = null;
-        this.typingRecorded = true;
-      }
-      if (kind === null) {
-        // the bold or accent the words sit in is taken away (with its whole run), then the words themselves
-        const start = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
-        const wrapper = start.closest('b, strong, i, em, s, u, sup, sub, small, mark, span, a');
-        if (wrapper && host.contains(wrapper) && wrapper !== host) {
-          wrapper.replaceWith(...wrapper.childNodes);
-        } else {
-          const text = range.toString();
-          range.deleteContents();
-          range.insertNode(document.createTextNode(text));
-        }
-        host.querySelectorAll('span:empty, b:empty, strong:empty, small:empty, em:empty, s:empty, u:empty, sup:empty, sub:empty, a:empty').forEach(empty => empty.remove());
-      } else if (kind === 'size' || kind === 'colour') {
-        // a size or colour of their own: on a span around exactly these words (made once, then changed: the words stay selected for the next click)
-        const element = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
-        // (class text-format: the slide's own rules for spans in cards, titles … never reach it, css/05)
-        let span = element.closest('span.text-format');
-        if (!span || span === host || !host.contains(span) || span.textContent.trim() !== range.toString().trim()) {
-          span = document.createElement('span');
-          span.className = 'text-format';
-          const words = range.extractContents();
-          if (kind === 'colour') words.querySelectorAll('span.text-format[style]').forEach(inner => {   // older colours inside: the new one decides (sizes inside stay: they grow along)
-            inner.style.removeProperty('color');
-            if (!inner.getAttribute('style')) inner.replaceWith(...inner.childNodes);
-          });
-          span.appendChild(words);
-          range.insertNode(span);
-        }
-        if (kind === 'size') {
-          const size = Math.round(clamp((parseFloat(span.style.fontSize) || 1) * value, 0.4, 4) * 100) / 100;
-          if (Math.abs(size - 1) < 0.01) span.style.removeProperty('font-size'); else span.style.fontSize = size + 'em';
-        } else if (value) span.style.color = value;
-        else span.style.removeProperty('color');
-        const again = document.createRange();   // the words stay selected: click again
-        if (!span.getAttribute('style')) {   // back to the text's own: no span left
-          const first = span.firstChild, last = span.lastChild;
-          span.replaceWith(...span.childNodes);
-          if (first) { again.setStartBefore(first); again.setEndAfter(last); }
-        } else again.selectNodeContents(span);
-        selection.removeAllRanges();
-        selection.addRange(again);
-      } else {
-        const inLink = node => { const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement; const link = element && element.closest('a'); return link && host.contains(link) ? link : null; };
-        const oldLink = kind === 'link' && inLink(range.startContainer);
-        if (oldLink && oldLink === inLink(range.endContainer)) {   // words in a link already: that link gets the new address (never a link in a link)
-          oldLink.setAttribute('href', value);
-          if (value.startsWith('#')) { oldLink.removeAttribute('target'); oldLink.removeAttribute('rel'); }
-          else { oldLink.setAttribute('target', '_blank'); oldLink.setAttribute('rel', 'noopener'); }
-          host.normalize();
-          this.finishTyping();
-          return;
-        }
-        let wrapper;
-        if (kind === 'b') wrapper = document.createElement('b');
-        else if (kind === 'i') wrapper = document.createElement('em');
-        else if (kind === 's') wrapper = document.createElement('s');
-        else if (['u', 'sup', 'sub'].includes(kind)) wrapper = document.createElement(kind);   // underlined, raised (m²), lowered (CO₂)
-        else if (kind === 'link') {   // opens in a new tab when presenting; only web, mail or a slide of this file (#name)
-          wrapper = document.createElement('a');
-          wrapper.setAttribute('href', value);
-          if (!value.startsWith('#')) { wrapper.setAttribute('target', '_blank'); wrapper.setAttribute('rel', 'noopener'); }
-        } else if (kind === 'marker') wrapper = Object.assign(document.createElement('span'), { className: 'marker' });   // a highlighter stroke behind the words (css/05)
-        else wrapper = Object.assign(document.createElement('span'), { className: 'highlight' });
-        const words = range.extractContents();
-        if (kind === 'link') words.querySelectorAll('a').forEach(link => link.replaceWith(...link.childNodes));   // (part of) another link: the new one only
-        wrapper.appendChild(words);
-        range.insertNode(wrapper);
-        if (kind === 'link') host.querySelectorAll('a:empty').forEach(empty => empty.remove());
-      }
+      this.recordFormatStep(kind, value);
+      if (kind === null) this.clearFormat(range, host);
+      else if (kind === 'size' || kind === 'colour') this.formatSpan(kind, value, range, host, selection);
+      else this.wrapWords(kind, value, range, host);
       host.normalize();
       this.finishTyping();
+    },
+    /** One undo step before the first format of this typing, named "Bold", "Text bigger" … when it has a name of its own. */
+    recordFormatStep(kind, value) {
+      if (this.typingRecorded) return;
+      const label = kind === 'size' ? (value > 1 ? 'editor.historyBigger' : 'editor.historySmaller') : { b: 'editor.historyBold', i: 'editor.historyItalic', u: 'editor.historyUnderline', s: 'editor.historyStrike' }[kind];
+      const named = label && !editor.nextLabel;   // (the step says "Text bigger" or "Bold", not "Change")
+      if (named) editor.nextLabel = ui(label);
+      editor.record();
+      if (named) editor.nextLabel = null;
+      this.typingRecorded = true;
+    },
+    /** Plain: the bold or accent the words sit in is taken away (with its whole run), else the words themselves lose their formatting. */
+    clearFormat(range, host) {
+      const start = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+      const wrapper = start.closest('b, strong, i, em, s, u, sup, sub, small, mark, span, a');
+      if (wrapper && host.contains(wrapper) && wrapper !== host) {
+        wrapper.replaceWith(...wrapper.childNodes);
+      } else {
+        const text = range.toString();
+        range.deleteContents();
+        range.insertNode(document.createTextNode(text));
+      }
+      host.querySelectorAll('span:empty, b:empty, strong:empty, small:empty, em:empty, s:empty, u:empty, sup:empty, sub:empty, a:empty').forEach(empty => empty.remove());
+    },
+    /** A size or colour of their own: on a span around exactly these words (made once, then changed: the words stay selected for the next click). */
+    formatSpan(kind, value, range, host, selection) {
+      const element = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+      // (class text-format: the slide's own rules for spans in cards, titles … never reach it, css/05)
+      let span = element.closest('span.text-format');
+      if (!span || span === host || !host.contains(span) || span.textContent.trim() !== range.toString().trim()) {
+        span = document.createElement('span');
+        span.className = 'text-format';
+        const words = range.extractContents();
+        if (kind === 'colour') words.querySelectorAll('span.text-format[style]').forEach(inner => {   // older colours inside: the new one decides (sizes inside stay: they grow along)
+          inner.style.removeProperty('color');
+          if (!inner.getAttribute('style')) inner.replaceWith(...inner.childNodes);
+        });
+        span.appendChild(words);
+        range.insertNode(span);
+      }
+      if (kind === 'size') {
+        const size = Math.round(clamp((parseFloat(span.style.fontSize) || 1) * value, 0.4, 4) * 100) / 100;
+        if (Math.abs(size - 1) < 0.01) span.style.removeProperty('font-size'); else span.style.fontSize = size + 'em';
+      } else if (value) span.style.color = value;
+      else span.style.removeProperty('color');
+      const again = document.createRange();   // the words stay selected: click again
+      if (!span.getAttribute('style')) {   // back to the text's own: no span left
+        const first = span.firstChild, last = span.lastChild;
+        span.replaceWith(...span.childNodes);
+        if (first) { again.setStartBefore(first); again.setEndAfter(last); }
+      } else again.selectNodeContents(span);
+      selection.removeAllRanges();
+      selection.addRange(again);
+    },
+    /** Bold, italic, struck, underlined, raised, lowered, a link, a marker stroke or the accent: the words go into a new element of that kind
+        (words already in one link: that link gets the new address, never a link in a link). */
+    wrapWords(kind, value, range, host) {
+      const inLink = node => { const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement; const link = element && element.closest('a'); return link && host.contains(link) ? link : null; };
+      const oldLink = kind === 'link' && inLink(range.startContainer);
+      if (oldLink && oldLink === inLink(range.endContainer)) {
+        oldLink.setAttribute('href', value);
+        if (value.startsWith('#')) { oldLink.removeAttribute('target'); oldLink.removeAttribute('rel'); }
+        else { oldLink.setAttribute('target', '_blank'); oldLink.setAttribute('rel', 'noopener'); }
+        return;
+      }
+      let wrapper;
+      if (kind === 'b') wrapper = document.createElement('b');
+      else if (kind === 'i') wrapper = document.createElement('em');
+      else if (kind === 's') wrapper = document.createElement('s');
+      else if (['u', 'sup', 'sub'].includes(kind)) wrapper = document.createElement(kind);   // underlined, raised (m²), lowered (CO₂)
+      else if (kind === 'link') {   // opens in a new tab when presenting; only web, mail or a slide of this file (#name)
+        wrapper = document.createElement('a');
+        wrapper.setAttribute('href', value);
+        if (!value.startsWith('#')) { wrapper.setAttribute('target', '_blank'); wrapper.setAttribute('rel', 'noopener'); }
+      } else if (kind === 'marker') wrapper = Object.assign(document.createElement('span'), { className: 'marker' });   // a highlighter stroke behind the words (css/05)
+      else wrapper = Object.assign(document.createElement('span'), { className: 'highlight' });
+      const words = range.extractContents();
+      if (kind === 'link') words.querySelectorAll('a').forEach(link => link.replaceWith(...link.childNodes));   // (part of) another link: the new one only
+      wrapper.appendChild(words);
+      range.insertNode(wrapper);
+      if (kind === 'link') host.querySelectorAll('a:empty').forEach(empty => empty.remove());
     },
 
     /* ---- Files: images, videos, the logo ---- */
